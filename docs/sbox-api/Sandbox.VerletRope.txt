@@ -1,0 +1,48 @@
+# https://sbox.game/api/Sandbox.VerletRope
+
+Inheritence
+Component
+VerletRope
+Summary
+Verlet integration-based rope physics simulation component.
+Constructors
+VerletRope
+	
+Properties
+Attachment
+	The GameObject the end of the rope attaches to.
+
+DampingFactor
+	Dampens rope movement. Higher values make the rope settle faster.
+
+LengthOverride
+	Controls the rope's length directly, will override the initial length and slack will not be applied. When set to 0, the rope's initial length between attachment points is used.
+
+LinkedRenderer
+	The LineRenderer used to visualize the rope.
+
+Radius
+	Radius of the rope for collision detection.
+
+SegmentCount
+	Number of segments in the rope. Higher values increase visual fidelity and collision accuracy but quickly reduce performance.
+
+Slack
+	Additional slack, added to the rope length.
+
+SoftBendFactor
+	Controls how easily the rope bends. Lower values allow more bending, higher values make it stiffer.
+
+Stiffness
+	Rope stiffness factor. Higher values make the rope more rigid.
+Methods
+OnDestroy
+	
+
+OnDirty
+	
+
+OnEnabled
+	
+
+OnUpdate

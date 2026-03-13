@@ -1,0 +1,46 @@
+# https://sbox.game/api/Sandbox.TrailRenderer
+
+Inheritence
+Component
+Renderer
+TrailRenderer
+Summary
+Renders a trail behind the object, when it moves.
+Constructors
+TrailRenderer
+	
+Properties
+BlendMode
+	
+
+CastShadows
+	
+
+Color
+	
+
+Emitting
+	When enabled, new points are added to the trail.
+
+Face
+	
+
+LifeTime
+	
+
+MaxPoints
+	
+
+Opaque
+	
+
+PointDistance
+	
+
+Texturing
+	
+
+Width
+	
+
+Wireframe

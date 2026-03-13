@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.Storage
+
+Static Methods
+CreateEntry
+	Create a new storage entry of the given type.
+
+GetAll

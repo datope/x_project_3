@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.Option
+
+Summary
+An option for a UI.DropDown or UI.ButtonGroup.
+Constructors
+Option
+	
+Fields
+Icon
+	Icon for this option.
+
+Subtitle
+	
+
+Title
+	The user-friendly text to show.
+
+Tooltip
+	Tooltip for this option.
+
+Value
+	The internal value for this option.

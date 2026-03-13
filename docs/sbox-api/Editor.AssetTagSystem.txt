@@ -1,0 +1,13 @@
+# https://sbox.game/api/Editor.AssetTagSystem
+
+Summary
+Handles asset tags.
+Static Properties
+All
+	List of all registered tags.
+Static Methods
+GetTagIcon
+	Get an auto generated icon for given tag.
+
+IsAutoTag
+	Return true if this tag is automatically applied

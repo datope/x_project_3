@@ -1,0 +1,38 @@
+# https://sbox.game/api/Sandbox.Storage.Entry
+
+Summary
+A folder of content stored on disk
+Constructors
+Entry
+	Creates a new storage entry with the specified type
+Properties
+Created
+	When this content was created
+
+Files
+	This is where you save and load your files to
+
+Id
+	The identity of this content
+
+Thumbnail
+	Gets the thumbnail texture for this storage entry, if one exists
+
+Type
+	The type of content, eg "save", "dupe"
+Methods
+Delete
+	Deletes this storage entry and all its files from disk
+
+GetMeta
+	Get a meta value
+
+Publish
+obsolete
+	
+
+SetMeta
+	Set a meta value
+
+SetThumbnail
+	Sets the thumbnail for this storage entry

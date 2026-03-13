@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Highlight
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Highlight
+Summary
+This should be added to a camera that you want to outline stuff
+Constructors
+Highlight
+	
+Methods
+Render

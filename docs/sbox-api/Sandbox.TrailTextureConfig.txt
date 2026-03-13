@@ -1,0 +1,44 @@
+# https://sbox.game/api/Sandbox.TrailTextureConfig
+
+Summary
+Defines how a trail is going to be textured. Used by TrailRenderer.
+Constructors
+TrailTextureConfig
+	
+Properties
+Clamp
+obsolete
+	If true the texture will be clamped instead of repeating
+
+FilterMode
+	
+
+Material
+	
+
+Offset
+	
+
+Scale
+	
+
+Scroll
+	
+
+Texture
+obsolete
+	
+
+TextureAddressMode
+	
+
+UnitsPerTexture
+	
+
+WorldSpace
+	
+Methods
+DoesMaterialUseLineShader
+	
+Static Properties
+Default

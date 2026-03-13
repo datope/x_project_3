@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.ModelEditor.HandPoseAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+HandPoseAttribute
+Summary
+A helper used for VR hand purposes.
+Constructors
+HandPoseAttribute
+	
+Properties
+Enabled
+	Internal name of the key that controls whether this helper is visible or not.
+
+Label
+	Text label this helper will have when hovered/selected.
+Methods
+AddKeys

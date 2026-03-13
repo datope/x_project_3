@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Gradient.BlendMode
+
+Summary
+Describes how the line should behave when entering/leaving a frame
+Static Fields
+Linear
+	Linear interoplation between
+
+Stepped
+	No interpolation use last raw value

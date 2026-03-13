@@ -1,0 +1,22 @@
+# https://sbox.game/api/Editor.GameEditorSession
+
+Inheritence
+SceneEditorSession
+GameEditorSession
+Constructors
+GameEditorSession
+	
+Properties
+IsPlaying
+	
+
+Parent
+	
+Methods
+Destroy
+	
+
+FrameTo
+	
+
+StopPlaying

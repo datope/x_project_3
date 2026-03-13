@@ -1,0 +1,22 @@
+# https://sbox.game/api/Ray
+
+Summary
+A struct describing an origin and direction
+Constructors
+Ray
+	
+Properties
+Forward
+	Direction of the ray.
+
+Position
+	Origin of the ray.
+Methods
+Project
+	Returns a point on the ray at given distance.
+
+ToLocal
+	Convert a ray to be local to this transform
+
+ToWorld
+	Convert a ray from being local to this transform

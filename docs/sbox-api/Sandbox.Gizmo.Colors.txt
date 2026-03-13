@@ -1,0 +1,39 @@
+# https://sbox.game/api/Sandbox.Gizmo.Colors
+
+Summary
+Using pure primary colors is horrible. Lets make it easier to avoid.
+Static Properties
+Active
+	
+
+Blue
+	
+
+Forward
+	
+
+Green
+	
+
+Hovered
+	
+
+Left
+	
+
+Pitch
+	
+
+Red
+	
+
+Roll
+	
+
+Selected
+	
+
+Up
+	
+
+Yaw

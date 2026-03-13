@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.CompilerExtensions
+
+Static Methods
+AddBaseReference
+	Add a reference to the "<c>base</c>" package.
+
+AddEditorReference
+	Add a reference to the given package's editor assembly.
+
+AddReference
+	Add a reference to the given compiler.
+
+AddToolBaseReference
+	Add a reference to the "<c>toolbase</c>" package.

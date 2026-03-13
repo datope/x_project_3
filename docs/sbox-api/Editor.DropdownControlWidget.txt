@@ -1,0 +1,47 @@
+# https://sbox.game/api/Editor.DropdownControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+DropdownControlWidget
+Summary
+Base class for dropdown control widgets with multi-select support.
+Constructors
+DropdownControlWidget
+	
+Fields
+_menu
+	
+Properties
+IsControlActive
+	
+
+IsControlButton
+	
+
+IsControlHovered
+	
+
+IsMultiSelect
+	
+Methods
+AddMenuOption
+	
+
+OnDoubleClick
+	
+
+OnMouseClick
+	
+
+PaintControl
+	
+
+PaintDisplayText
+	Override to paint the display text in the control
+
+PopulateMenu
+	Override to populate the menu with options
+
+StartEditing

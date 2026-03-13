@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Physics.PhysicsSpring
+
+Summary
+Spring related settings for joints such as Physics.FixedJoint.
+Constructors
+PhysicsSpring
+	
+Properties
+Damping
+	The damping ratio of the spring, usually between 0 and 1
+
+Frequency
+	The stiffness of the spring
+
+Maximum
+	For weld joints only, maximum force. Not for breaking.

@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Sprite.BroadcastEventType
+
+Static Fields
+CustomMessage
+	A custom string will be broadcast by invoking an Action on the SpriteRenderer
+
+PlaySound
+	Plays a sound from the sprite's position
+
+SpawnPrefab
+	Spawns a prefab at the sprite's position

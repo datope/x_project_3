@@ -1,0 +1,20 @@
+# https://sbox.game/api/Color.Rgba16
+
+Constructors
+Rgba16
+	
+Fields
+a
+	The alpha/transparency color component, in range of 0 (fully transparent) to 255 (fully opaque).
+
+b
+	The blue color component
+
+g
+	The green color component
+
+r
+	The red color component
+Methods
+ToColor
+	Convert this object to Color.

@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.HighlightOutline
+
+Inheritence
+Component
+HighlightOutline
+Summary
+This component should be added to stuff you want to be outlined. You will also need to add the Highlight component to the camera you want to render the outlines.
+Constructors
+HighlightOutline
+	
+Properties
+Color
+	The colour of the glow outline
+
+InsideColor
+	Color of the inside of the glow
+
+InsideObscuredColor
+	Color of the inside of the glow when the mesh is obscured by something closer.
+
+Material
+	If defined, the glow will use this material rather than a generated one.
+
+ObscuredColor
+	The colour of the glow when the mesh is obscured by something closer.
+
+OverrideTargets
+	Specify targets of the outline manually
+
+Targets
+	Specify targets of the outline manually
+
+Width
+	The width of the line of the glow
+Methods
+GetOutlineTargets
+	Get a list of targets that we want to draw the outline around

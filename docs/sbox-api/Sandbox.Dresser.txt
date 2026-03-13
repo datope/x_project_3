@@ -1,0 +1,52 @@
+# https://sbox.game/api/Sandbox.Dresser
+
+Inheritence
+Component
+Dresser
+Summary
+Allows easily dressing a citizen or human in clothing
+Constructors
+Dresser
+	
+Properties
+ApplyHeightScale
+	Should we change the height too?
+
+BodyTarget
+	Who are we dressing? This should be the renderer of the body of a Citizen or Human
+
+Clothing
+	
+
+IsDressing
+	True if we're dressing, in an async way
+
+ManualAge
+	
+
+ManualHeight
+	
+
+ManualTint
+	
+
+Source
+	Where to get the clothing from
+
+WorkshopItems
+	
+Methods
+Apply
+	
+
+CancelDressing
+	If we're dressing in an async way - stop it.
+
+Clear
+	
+
+OnManualChange
+	Called when Height, Age or Tint is changed
+
+Randomize
+	Make a random outfit

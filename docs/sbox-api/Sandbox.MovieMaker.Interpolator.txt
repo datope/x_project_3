@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Interpolator
+
+Summary
+Helper for accessing MovieMaker.IInterpolator<T> implementations, for interpolating between two values of the same type
+Static Methods
+CanInterpolate
+	Attempts to find a default interpolator for the given <paramref name="type" />, returning <see langword="null" /> if not found.
+
+GetDefault
+	Attempts to find a default interpolator for type <typeparamref name="T" />, returning <see langword="null" /> if not found.
+
+GetDefaultOrThrow

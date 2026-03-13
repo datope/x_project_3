@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Localization.Languages
+
+Summary
+A list of supported languages and metadata surrounding them
+Static Properties
+List
+	Enumerate all languages, in no particular order
+Static Methods
+Find
+	Find a language by shortname, or full name

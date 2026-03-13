@@ -1,0 +1,36 @@
+# https://sbox.game/api/Editor.TextAreaControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+TextAreaControlWidget
+Constructors
+TextAreaControlWidget
+	
+Fields
+TextEdit
+	
+Properties
+IsControlActive
+	
+
+ReadOnly
+	
+
+SupportsMultiEdit
+	
+Methods
+DoLayout
+	
+
+OnMultipleDifferentValues
+	Change text to pink if we're editing multiple values, and they differ
+
+OnValueChanged
+	
+
+StringToValue
+	
+
+ValueToString

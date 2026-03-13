@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.Audio.MultiChannelBuffer
+
+Summary
+Holds up to 8 mix buffers, which usually represent output speakers.
+Constructors
+MultiChannelBuffer
+	
+Properties
+ChannelCount
+	How many channels do we have
+Methods
+CopyFrom
+	Set this buffer to this value
+
+CopyFromUpmix
+	Copies from one buffer to the other. If the other has less channels, we'll upmix
+
+Dispose
+	Delete and release all resources. Cannot be used again.
+
+Get
+	Get MixBuffer number i
+
+MixFrom
+	Mix the target buffer into this buffer
+
+Scale
+	Scale volume of this buffer
+
+Silence
+	Silence all buffers

@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.SoundscapeTrigger.TriggerType
+
+Static Fields
+Box
+	Can be heard within the bounds of a box.
+
+Point
+	Can be heard from anywhere.
+
+Sphere
+	Can be heard within a radius.

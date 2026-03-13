@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.SandboxToolExtensions.PropertyPath
+
+Summary
+Describes the path to a SerializedProperty from either a GameObject or Component.
+Properties
+FullName
+	Names of each property in Sandbox.SandboxToolExtensions.PropertyPath.Properties, separated by <c>'.'</c>s.
+
+Properties
+	Full path to reach the original property, starting from a property on a Sandbox.GameObject or Sandbox.Component.
+
+Targets
+	Sandbox.GameObject(s) or Sandbox.Component(s) that contain the original property.

@@ -1,0 +1,10 @@
+# https://sbox.game/api/Editor.GameMode
+
+Summary
+Registers a widget with the input system, so it uses SDL.
+Static Methods
+ClearPlayMode
+	
+
+SetPlayWidget
+	Given a widget, register it for SDL input, and tell the engine this is the swapchain we have

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.PhysicsGroupDescription.BodyPart.HullPart
+
+Inheritence
+Part
+HullPart
+Properties
+Bounds
+	
+Methods
+GetLines
+	For debug rendering
+
+GetPoints

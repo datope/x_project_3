@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.TextRenderer.HAlignment
+
+Summary
+Represents the horizontal alignment of the text.
+Static Fields
+Center
+	
+
+Left
+	
+
+Right

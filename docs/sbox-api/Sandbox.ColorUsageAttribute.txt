@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.ColorUsageAttribute
+
+Summary
+When applied to a Color property, allows you to specify whether the color should have an alpha channel and/or be in HDR.
+Constructors
+ColorUsageAttribute
+	
+Properties
+HasAlpha
+	
+
+IsHDR

@@ -1,0 +1,36 @@
+# https://sbox.game/api/Sandbox.ParticleModelRenderer
+
+Inheritence
+Component
+ParticleController
+ParticleModelRenderer
+Summary
+Renders particles as models, using the particle's position, rotation, and size.
+Constructors
+ParticleModelRenderer
+	
+Properties
+CastShadows
+	Indicates whether particles cast shadows.
+
+Choices
+	List of model entries available for rendering.
+
+ComponentVersion
+	Version of the component.
+
+MaterialOverride
+	Material override for rendering.
+
+Models
+obsolete
+	List of models for rendering. This property is obsolete; use Sandbox.ParticleModelRenderer.Choices instead.
+
+RenderOptions
+	Render options for advanced rendering.
+
+RotateWithGameObject
+	If true, the models will rotate relative to the this GameObject
+
+Scale
+	Scale factor for particle rendering.

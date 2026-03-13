@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Global
+
+Summary
+Utility info for tools usage.
+Static Properties
+BackendTitle
+	Front facing identity for the backend
+
+BackendUrl
+	Url for the backend
+
+GameIdent
+	Identity of the gamemode the local client is currently playing.
+
+InGame
+	Is the local client in game or not.
+
+IsApiConnected
+	Are we connected to the API? (If not, offline mode. Requires Steam Servers to be online to connect..)
+
+MapName
+	Name of the map the local client is on.

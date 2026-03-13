@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Component.IPressable.Event
+
+Summary
+Describes who pressed it.
+Constructors
+Event
+	
+Properties
+Ray
+	
+
+Source
+	
+Methods
+Deconstruct

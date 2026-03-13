@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.PhysicsBodyBuilder.HullSimplify
+
+Summary
+Settings for simplifying a hull shape.
+Fields
+AngleTolerance
+	Maximum allowed angle change between faces, in degrees.
+
+DistanceTolerance
+	Maximum distance a vertex can be moved during simplification.
+
+MaxEdges
+	Maximum number of edges allowed after simplification.
+
+MaxFaces
+	Maximum number of faces allowed after simplification.
+
+MaxVerts
+	Maximum number of vertices allowed after simplification.
+
+Method
+	The simplification method to use.

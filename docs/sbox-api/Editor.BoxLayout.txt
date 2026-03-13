@@ -1,0 +1,22 @@
+# https://sbox.game/api/Editor.BoxLayout
+
+Inheritence
+QObject
+Layout
+BoxLayout
+Summary
+A widget layout. You can think of it as an invisible box of rows or columns, each one containing a widget, useful for automatic positioning and scaling.
+Methods
+Add
+	
+
+AddSpacingCell
+	Add a spacing item
+
+AddStretchCell
+	Add a stretch item
+
+GetCellStretch
+	
+
+SetCellStretch

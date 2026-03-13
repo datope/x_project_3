@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.SceneCubemap
+
+Inheritence
+SceneObject
+SceneLight
+SceneCubemap
+Constructors
+SceneCubemap
+	
+Properties
+Feathering
+	
+
+Priority
+	
+
+Projection
+	
+
+ProjectionBounds
+	
+
+Texture
+	
+
+TintColor
+	
+Methods
+RenderDirty
+	Marks the cubemap as dirty, to be re-rendered on the next render.

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Editor.StackLineHandlerAttribute
+
+Summary
+Marks a method as a custom handler for stack trace lines matching a certain pattern. The method must take in a T:System.Text.RegularExpressions.Match parameter, and return a Editor.StackRow (or null).
+Constructors
+StackLineHandlerAttribute
+	
+Properties
+Order
+	
+
+Regex

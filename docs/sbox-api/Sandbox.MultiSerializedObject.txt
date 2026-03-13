@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.MultiSerializedObject
+
+Inheritence
+SerializedObject
+MultiSerializedObject
+Summary
+An object (or data) that can be accessed as an object
+Constructors
+MultiSerializedObject
+	
+Properties
+IsMultipleTargets
+	True if the target is multiple objects
+
+IsValid
+	
+
+Targets
+	A list of actual target objects - if applicable
+
+TypeIcon
+	
+
+TypeName
+	
+
+TypeTitle
+	
+Methods
+Add
+	Add an object. Don't forget to rebuild after editing!
+
+Rebuild
+	Rebuild the object after modifying. This updates PropertyList.

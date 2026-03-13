@@ -1,0 +1,43 @@
+# https://sbox.game/api/Sandbox.Achievement
+
+Properties
+CurrentValue
+	
+
+Description
+	
+
+GlobalFraction
+	
+
+GlobalUnlocked
+	
+
+HasProgression
+	
+
+Icon
+	
+
+IsUnlocked
+	
+
+IsVisible
+	Returns whether this achievement should be visible to the player
+
+Name
+	
+
+ProgressionFraction
+	A float, representing the progression of this stat. 0 is 0%, 1 is 100%. Not clamped.
+
+Range
+	
+
+Score
+	
+
+Title
+	
+
+UnlockTimestamp

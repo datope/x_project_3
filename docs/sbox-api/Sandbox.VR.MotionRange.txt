@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.VR.MotionRange
+
+Static Fields
+Controller
+	Provides hand poses that estimate how the user's hand wraps around a controller, if they're using one.
+
+Hand
+	The default motion range. Provides hand poses that either estimate or fully represent the user's hand.

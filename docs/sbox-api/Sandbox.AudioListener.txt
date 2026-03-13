@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.AudioListener
+
+Inheritence
+Component
+AudioListener
+Summary
+If this exists and is enabled in a scene, then the client will hear from this point rather than from the cameras point of view.
+Constructors
+AudioListener
+	
+Properties
+UseCameraDirection
+	If true, while the audio listener position will be used, the rotation element will come from the camera.

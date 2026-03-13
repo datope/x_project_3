@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.ResourceLibrary
+
+Summary
+Keeps a library of all available Resource.
+Static Methods
+Get
+obsolete
+	Get a cached resource by its hash.
+
+GetAll
+	Get all cached resources of given type.
+
+GetThumbnail
+	Render a thumbnail for this resource
+
+LoadAsync
+	Load a resource by its file path.
+
+TryGet
+	Try to get a cached resource by its file path.

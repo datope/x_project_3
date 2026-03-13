@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.UI.ControlSheetGroup
+
+Inheritence
+Panel
+ControlSheetGroup
+Summary
+A group for ControlSheet, consists of a title and a body containing properties.
+Constructors
+ControlSheetGroup
+	
+Properties
+Body
+	
+
+Closed
+	
+
+Header
+	
+
+ToggleContainer
+	
+Methods
+SetToggle
+	Set the control that is going to toggle this group open and closed.
+
+SetVisibility
+	Hide this group if these attributes say so.
+
+Tick

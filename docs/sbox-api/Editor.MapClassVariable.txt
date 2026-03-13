@@ -1,0 +1,31 @@
+# https://sbox.game/api/Editor.MapClassVariable
+
+Summary
+Represents a variable.
+Constructors
+MapClassVariable
+	
+Properties
+DefaultValue
+	Default value for this variable.
+
+Description
+	Description for this variable.
+
+GroupName
+	Category or group for this variable.
+
+LongName
+	The user friendly name for UI.
+
+Metadata
+	General purpose key-value store to alter functionality of UI, map compilation, editor helpers, etc.
+
+Name
+	The internal name.
+
+PropertyType
+	Data type for this variable.
+
+PropertyTypeOverride
+	Internal, used to override the type to one the tools understand.

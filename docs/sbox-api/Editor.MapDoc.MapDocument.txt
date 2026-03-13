@@ -1,0 +1,13 @@
+# https://sbox.game/api/Editor.MapDoc.MapDocument
+
+Summary
+Represents an open map document. A document has a tree of Editor.MapDoc.MapNode that represent the world.
+Properties
+PathName
+	The map file name
+
+World
+	The world
+Methods
+DeleteNode
+	Removes the node from the world, deletes all children too.

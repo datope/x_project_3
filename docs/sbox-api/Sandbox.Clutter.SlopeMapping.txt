@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Clutter.SlopeMapping
+
+Summary
+Maps an clutter entry to a slope angle range.
+Constructors
+SlopeMapping
+	
+Properties
+EntryIndex
+	Which clutter entry to use for this slope range.
+
+MaxAngle
+	Maximum slope angle (degrees) for this entry.
+
+MinAngle
+	Minimum slope angle (degrees) for this entry.

@@ -1,0 +1,25 @@
+# https://sbox.game/api/HalfEdgeMesh.HalfEdgeHandle
+
+Properties
+Face
+	
+
+Index
+	
+
+IsValid
+	
+
+NextEdge
+	
+
+OppositeEdge
+	
+
+Vertex
+	
+Methods
+<Clone>$
+	
+Static Properties
+Invalid

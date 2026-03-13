@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Curve.HandleMode
+
+Summary
+Describes how the line should behave when entering/leaving a frame
+Static Fields
+Flat
+	Curves are generated automatically
+
+Linear
+	No curves, linear interpolation from this handle to the next
+
+Mirrored
+	The In and Out are user set, but are joined (mirrored)
+
+Split
+	The In and Out are user set and operate independently
+
+Stepped
+	No interpolation use raw values

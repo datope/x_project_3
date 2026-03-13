@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.BoneCollection.Bone
+
+Summary
+A bone in a BoneCollection.
+Constructors
+Bone
+	
+Properties
+Children
+	List of all bones that descend from this bone.
+
+HasChildren
+	Whether this bone has any child bones.
+
+Index
+	Numerical index of this bone.
+
+LocalTransform
+	Transform on this bone, relative to the root bone.
+
+Name
+	Name of this bone.
+
+Parent
+	The parent bone.
+Methods
+IsNamed
+	Whether this bone has given name or not.

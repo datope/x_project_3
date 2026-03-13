@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SceneDynamicObject
+
+Inheritence
+SceneObject
+SceneDynamicObject
+Constructors
+SceneDynamicObject
+	
+Properties
+Material
+	
+Methods
+AddVertex
+	
+
+Clear
+	
+
+Init
+	
+
+Write

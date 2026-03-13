@@ -1,0 +1,25 @@
+# https://sbox.game/api/Editor.AdvancedDropdownWidget.ItemEntry
+
+Inheritence
+QObject
+Widget
+ItemEntry
+Summary
+A leaf item entry widget.
+Constructors
+ItemEntry
+	
+Properties
+Icon
+	
+
+IsSelected
+	
+
+Item
+	The source item for this entry.
+
+Text
+	
+Methods
+OnPaint

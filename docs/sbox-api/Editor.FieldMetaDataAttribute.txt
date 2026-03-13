@@ -1,0 +1,14 @@
+# https://sbox.game/api/Editor.FieldMetaDataAttribute
+
+Inheritence
+FieldMetaDataAttribute
+EnableColorAlphaAttribute
+ScaleBoneRelativeAttribute
+ScaleWorldAttribute
+Summary
+Base attribute which allows adding metadata to properties.
+Constructors
+FieldMetaDataAttribute
+	
+Methods
+AddMetaData

@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.DepthOfField
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+DepthOfField
+Summary
+Applies a depth of field effect to the camera
+Constructors
+DepthOfField
+	
+Properties
+BackBlur
+	Should we blur what's behind the focal point?
+
+BlurSize
+	How blurry to make stuff that isn't in focus.
+
+FocalDistance
+	How far away from the camera to focus in world units.
+
+FocusRange
+	This modulates how far is the blur to the image.
+
+FrontBlur
+	Should we blur what's ahead the focal point towards us?
+Methods
+Render

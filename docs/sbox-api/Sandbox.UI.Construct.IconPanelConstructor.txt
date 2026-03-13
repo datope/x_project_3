@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.UI.Construct.IconPanelConstructor
+
+Static Methods
+Icon
+	Create and return an icon (panel) with given icon and optionally given CSS classes.

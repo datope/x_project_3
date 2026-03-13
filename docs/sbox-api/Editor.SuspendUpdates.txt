@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.SuspendUpdates
+
+Summary
+Suspends updates in the widget for this using scope.
+Methods
+Dispose
+	
+Static Methods
+For

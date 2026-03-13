@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.SpawnPoint
+
+Inheritence
+Component
+SpawnPoint
+Summary
+Dictates where players will spawn when they join the game when using a NetworkHelper.
+Constructors
+SpawnPoint
+	
+Properties
+Color

@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.VectorIntControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+VectorIntControlWidget
+Constructors
+VectorIntControlWidget
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+OnPaint
+	
+
+StartEditing

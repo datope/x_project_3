@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Sprite
+
+Inheritence
+Resource
+GameResource
+Sprite
+Summary
+Represents a sprite resource that can be static or animated. Sprites are rendererd using the SpriteRenderer component.
+Constructors
+Sprite
+	
+Properties
+Animations
+	A list of animations that can be played. Some animations can consist of multiple frames. If a sprite is static, it will only contain a single default animation.
+Methods
+GetAnimation
+	Get an animation by its index. Returns null if out of bounds.
+
+GetAnimationIndex
+	Get the index of an animation by its name. Returns -1 if not found.
+Static Methods
+FromTexture
+	Returns a sprite with a single frame animation using the provided texture.
+
+FromTextures

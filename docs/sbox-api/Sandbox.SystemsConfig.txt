@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SystemsConfig
+
+Inheritence
+ConfigData
+SystemsConfig
+Summary
+Configuration for GameObjectSystem properties at a project level. Specific scenes may override this as well - but will be serialized directly in the scene.
+Constructors
+SystemsConfig
+	
+Properties
+Systems
+	Stores GameObjectSystems to property names to property values
+Methods
+GetPropertyValue
+	Get property value for a specific system type. Returns the configured value, or a default value for the type if not found.
+
+SetPropertyValue
+	Set property value for a specific system type
+
+TryGetPropertyValue
+	Try to get property value for a specific system type. Returns true if the property was found in the config.

@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.VR.VRModelRenderer.ModelSources
+
+Summary
+Represents a controller to use when fetching the model (which device)
+Static Fields
+LeftHand
+	The left controller
+
+RightHand
+	The right controller

@@ -1,0 +1,97 @@
+# https://sbox.game/api/Sandbox.MathX
+
+Summary
+A class to add functionality to the math library that System.Math and System.MathF don't provide. A lot of these methods are also extensions, so you can use for example `int i = 1.0f.FloorToInt();`
+Static Methods
+AlmostEqual
+	Returns true if given value is close to given value within given tolerance.
+
+Approach
+	Adds or subtracts given amount based on whether the input is smaller of bigger than the target.
+
+CeilToInt
+	Rounds up given float to next integer value.
+
+Clamp
+	Clamp a float between 2 given extremes. If given value is lower than the given minimum value, returns the minimum value, etc.
+
+DegreeToRadian
+	Convert degrees to radians. <para>180 degrees is System.Math.PI (roughly 3.14) radians, etc.</para>
+
+DeltaDegrees
+	Difference between two angles in degrees. Will always be between -180 and +180.
+
+DeltaRadians
+	Difference between two angles in radians. Will always be between -PI and +PI.
+
+ExponentialDecay
+	Smoothly approach the target value using exponential decay. Cheaper than SmoothDamp but doesn't track velocity for momentum. Good for non-physical smoothing.
+
+Floor
+	Remove the fractional part of given floating point number
+
+FloorToInt
+	Remove the fractional part and return the float as an integer.
+
+GradiansToDegrees
+	Convert gradians to degrees. <para>100 gradian is 90 degrees, 200 gradian is 180 degrees, etc.</para>
+
+GradiansToRadians
+	Convert gradians to radians. <para>200 gradian is System.Math.PI (roughly 3.14) radians, etc.</para>
+
+InchToMeter
+	Convert inches to meters.
+
+InchToMillimeter
+	Convert inches to millimeters.
+
+Lerp
+	Performs linear interpolation on floating point numbers.
+
+LerpDegrees
+	Linearly interpolates between two angles in degrees, taking the shortest arc.
+
+LerpDegreesTo
+	
+
+LerpInverse
+	Performs inverse of a linear interpolation, that is, the return value is the fraction of a linear interpolation.
+
+LerpRadians
+	Linearly interpolates between two angles in radians, taking the shortest arc.
+
+LerpRadiansTo
+	
+
+LerpTo
+	
+
+MeterToInch
+	Convert meters to inches.
+
+MillimeterToInch
+	Convert millimeters to inches.
+
+NormalizeDegrees
+	Convert angle to between 0 - 360
+
+RadianToDegree
+	Convert radians to degrees. <para>180 degrees is System.Math.PI (roughly 3.14) radians, etc.</para>
+
+Remap
+	Remap a float value from a one range to another. Clamps value between newLow and newHigh.
+
+SmoothDamp
+	Smoothly move towards the target
+
+SnapToGrid
+	Snap number to grid
+
+SphereCameraDistance
+	Given a sphere and a field of view, how far from the camera should we be to fully see the sphere?
+
+SpringDamp
+	Smoothly move towards the target using a spring-like motion
+
+UnsignedMod
+	Does what you expected to happen when you did "a % b"

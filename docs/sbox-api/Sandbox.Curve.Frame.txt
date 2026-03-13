@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.Curve.Frame
+
+Summary
+Keyframes times and values should range between 0 and 1
+Constructors
+Frame
+	
+Properties
+In
+	This is the slope of entry, formula is something like tan( angle )
+
+Mode
+	How the line should behave when entering/leaving this frame
+
+Out
+	This is the slope of exit, formula is something like tan( angle )
+
+Time
+	The delta position on the time line (0-1)
+
+Value
+	The delta position on the value line (0-1)
+Methods
+CompareTo
+	
+
+WithTime
+	
+
+WithValue

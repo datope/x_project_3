@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.MapDoc.MapWorld
+
+Inheritence
+MapNode
+MapWorld
+Summary
+MapWorld is the root node of a Editor.MapDoc.MapDocument, however it can have multiple sub Editor.MapDoc.MapWorld of prefabs.
+Properties
+Children
+	All children nodes of this world.
+
+EditorSession
+	
+
+MapPathName
+	
+
+Scene

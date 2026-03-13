@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Compiled.MovieClip
+
+Summary
+An immutable compiled MovieMaker.IMovieClip designed to be serialized.
+Properties
+Duration
+	
+
+Tracks
+	
+Methods
+GetTrack
+	
+Static Properties
+Empty
+	A clip with no tracks.
+Static Methods
+FromTracks
+	
+
+GetProperty
+	
+
+GetReference
+	
+
+RootComponent
+	
+
+RootGameObject

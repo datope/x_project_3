@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Model.BodyGroupMaskAttribute
+
+Summary
+Used to mark properties as a body group mask, so the correct editor can be used
+Constructors
+BodyGroupMaskAttribute
+	
+Properties
+ModelParameter

@@ -1,0 +1,71 @@
+# https://sbox.game/api/Sandbox.VR.TrackedDeviceRole
+
+Static Fields
+Camera
+	Represents a camera - such as a base station
+
+Chest
+	Represents the chest
+
+Gamepad
+	Represents a gamepad
+
+Head
+	Represents the head
+
+Keyboard
+	Represents a keyboard
+
+LeftAnkle
+	Represents the left ankle
+
+LeftElbow
+	Represents the left elbow
+
+LeftFoot
+	Represents the left foot
+
+LeftHand
+	Represents the left hand
+
+LeftKnee
+	Represents the left knee
+
+LeftShoulder
+	Represents the left shoulder
+
+LeftWrist
+	Represents the left wrist
+
+RightAnkle
+	Represents the right ankle
+
+RightElbow
+	Represents the right elbow
+
+RightFoot
+	Represents the right foot
+
+RightHand
+	Represents the right hand
+
+RightKnee
+	Represents the right knee
+
+RightShoulder
+	Represents the right shoulder
+
+RightWrist
+	Represents the right wrist
+
+Stylus
+	Represents a stylus
+
+Treadmill
+	Represents a treadmill
+
+Unknown
+	Unknown device role
+
+Waist
+	Represents the waist

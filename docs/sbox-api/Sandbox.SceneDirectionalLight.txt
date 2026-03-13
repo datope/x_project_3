@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.SceneDirectionalLight
+
+Inheritence
+SceneObject
+SceneLight
+SceneDirectionalLight
+Summary
+A directional scene light that is used to mimic sun light in a SceneWorld. Direction is controlled by this objects' Rotation.
+Constructors
+SceneDirectionalLight
+	
+Properties
+ShadowCascadeCount
+	Control number of shadow cascades
+
+SkyColor
+obsolete
+	Ambient light color outside of all light probes.
+Methods
+SetCascadeDistanceScale
+	Set the max distance of the shadow cascade

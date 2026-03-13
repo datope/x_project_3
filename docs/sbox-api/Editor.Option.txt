@@ -1,0 +1,68 @@
+# https://sbox.game/api/Editor.Option
+
+Inheritence
+QObject
+Option
+Constructors
+Option
+	
+Fields
+FetchCheckedState
+	A method to get the checked state. Called periodically to update the status
+
+Toggled
+	
+
+Triggered
+	
+Properties
+Checkable
+	Whether this option is a toggle option. Editor.Option.Checked.
+
+Checked
+	Whether this option is toggled/checked. Editor.Option.Checkable.
+
+Enabled
+	Whether this option can be clicked. Will also be visually different.
+
+Icon
+	The icon for this option.
+
+IconImage
+	The icon for this option.
+
+IconText
+	Text to display if Editor.Option.Text is empty.
+
+Shortcut
+obsolete
+	
+
+ShortcutName
+	
+
+StatusText
+obsolete
+	
+
+StatusTip
+	
+
+Text
+	Text for this option.
+
+Tooltip
+obsolete
+	
+
+ToolTip
+	
+Methods
+OnToggled
+	Called when this option was toggled.
+
+OnTriggered
+	Called when this option was clicked..
+
+SetIcon
+	Sets an icon for the option via a raw image.

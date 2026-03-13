@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Package.PackageUsageStats
+
+Summary
+Statistics for user interactions with this package
+Properties
+Day
+	Usage for the last 24 hours
+
+Month
+	Usage for the last 3 days
+
+Total
+	Total lifetime usage stats
+
+Trend
+	The trend is a number that represents whether it's been popular recently. Higher means more popular.
+
+UsersNow
+	How many users are using it right now
+
+Week
+	Usage for the last week

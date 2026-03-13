@@ -1,0 +1,22 @@
+# https://sbox.game/api/Editor.ComboBox.InsertMode
+
+Static Fields
+AfterCurrent
+	
+
+Alphabetically
+	
+
+AtBottom
+	
+
+AtCurrent
+	
+
+AtTop
+	
+
+BeforeCurrent
+	
+
+Skip

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.VideoPlayer.TextureChangedDelegate
+
+Constructors
+TextureChangedDelegate
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Time
+
+Constructors
+Time
+	
+Static Properties
+Delta
+	The delta between the last frame and the current (for all intents and purposes).
+
+Now
+	The time since the game startup.
+
+NowDouble
+	The time since the game startup as a double.
+Static Methods
+Scope

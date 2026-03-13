@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.PolygonMesh.TextureJustification
+
+Static Fields
+Bottom
+	
+
+Center
+	
+
+Fit
+	
+
+FitX
+	
+
+FitY
+	
+
+Left
+	
+
+None
+	
+
+Right
+	
+
+Top

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Soundscape.StingSound
+
+Constructors
+StingSound
+	
+Properties
+Distance
+	How far away from the camera should the sound play.
+
+InstanceCount
+	How many instances of this sting should exist.
+
+RepeatTime
+	How often should this sound be repeated.
+
+SoundFile
+	The sound event to play.

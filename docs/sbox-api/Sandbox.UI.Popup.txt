@@ -1,0 +1,59 @@
+# https://sbox.game/api/Sandbox.UI.Popup
+
+Inheritence
+Panel
+BasePopup
+Popup
+Constructors
+Popup
+	
+Fields
+Header
+	Header panel that holds Sandbox.UI.Popup.TitleLabel and Sandbox.UI.Popup.IconPanel.
+
+IconPanel
+	Panel that dispalys Sandbox.UI.Popup.Icon.
+
+TitleLabel
+	Label that dispalys Sandbox.UI.Popup.Title.
+Properties
+CloseWhenParentIsHidden
+	If true, will close this popup when the Sandbox.UI.Popup.PopupSource is hidden.
+
+Icon
+	If set, will add an unselectable header with given icon and Sandbox.UI.Popup.Title.
+
+PopupSource
+	Which panel triggered this popup. Set by Sandbox.UI.Popup.SetPositioning(Sandbox.UI.Panel,Sandbox.UI.Popup.PositionMode,System.Single) or the constructor.
+
+PopupSourceOffset
+	Offset away from Sandbox.UI.Popup.PopupSource based on Sandbox.UI.Popup.Position.
+
+Position
+	Positioning mode for this popup.
+
+SelectedChild
+	Currently selected option in the popup. Used internally for keyboard navigation.
+
+Title
+	If set, will add an unselectable header with given text and Sandbox.UI.Popup.Icon.
+Methods
+AddOption
+	Add an option to this popup with given text and click action.
+
+Failure
+	Closes all panels, marks this one as a failure and closes it.
+
+MoveSelection
+	Move selection in given direction.
+
+OnLayout
+	
+
+SetPositioning
+	Sets Sandbox.UI.Popup.PopupSource, Sandbox.UI.Popup.Position and Sandbox.UI.Popup.PopupSourceOffset. Applies relevant CSS classes.
+
+Success
+	Closes all panels, marks this one as a success and closes it.
+
+Tick

@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.ModelPhysics.Joint
+
+Summary
+Represents a Joint between two bodies with local frames for each.
+Constructors
+Joint
+	Represents a Sandbox.Joint between two bodies with local frames for each.
+Properties
+Body1
+	
+
+Body2
+	
+
+Component
+	
+
+LocalFrame1
+	
+
+LocalFrame2
+	
+Methods
+Deconstruct

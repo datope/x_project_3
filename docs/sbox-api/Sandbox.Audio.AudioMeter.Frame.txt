@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Audio.AudioMeter.Frame
+
+Properties
+MaxLevel
+	
+
+MaxLevelLeft
+	
+
+MaxLevelRight
+	
+
+VoiceCount
+	The amount of individual voices playing

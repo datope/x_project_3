@@ -1,0 +1,49 @@
+# https://sbox.game/api/Sandbox.Movement.MoveModeLadder
+
+Inheritence
+Component
+MoveMode
+MoveModeLadder
+Summary
+The character is climbing up a ladder
+Constructors
+MoveModeLadder
+	
+Properties
+ClimbableTags
+	A list of tags we can climb up - when they're on triggers
+
+ClimbingObject
+	The GameObject we're climbing. This will usually be a ladder trigger.
+
+ClimbingRotation
+	When climbing, this is the rotation of the wall/ladder you're climbing, where Forward is the direction to look at the ladder, and Up is the direction to climb.
+
+Priority
+	
+
+Speed
+	
+Methods
+OnFixedUpdate
+	
+
+OnModeBegin
+	
+
+OnModeEnd
+	
+
+OnRotateRenderBody
+	
+
+PostPhysicsStep
+	
+
+Score
+	
+
+UpdateMove
+	
+
+UpdateRigidBody

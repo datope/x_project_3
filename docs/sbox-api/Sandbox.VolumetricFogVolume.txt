@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.VolumetricFogVolume
+
+Inheritence
+Component
+VolumetricFogVolume
+Summary
+Adds a volumetric fog volume to the scene.
+Constructors
+VolumetricFogVolume
+	
+Properties
+Bounds
+	
+
+FalloffExponent
+	
+
+Strength
+	
+Methods
+DrawGizmos
+	
+
+OnDisabled
+	
+
+OnEnabled
+	
+
+OnPreRender

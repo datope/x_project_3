@@ -1,0 +1,43 @@
+# https://sbox.game/api/Sandbox.Light
+
+Inheritence
+Component
+Light
+DirectionalLight
+PointLight
+SpotLight
+Constructors
+Light
+	
+Properties
+FogMode
+	
+
+FogStrength
+	
+
+LightColor
+	The main color of the light
+
+Shadows
+	Should this light cast shadows?
+Methods
+CreateSceneObject
+	
+
+OnAwake
+	
+
+OnDirty
+	
+
+OnDisabled
+	
+
+OnEnabled
+	
+
+OnTagsChanged
+	Tags have been updated - lets update our light's tags
+
+UpdateSceneObject

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.ModelParts
+
+Constructors
+ModelParts
+	
+Properties
+All
+	All body parts in this model.
+
+Count
+	How many body parts there are in this model.
+
+DefaultMask
+	Default body groups mask for this model.
+Methods
+Get
+	Get body part by name.

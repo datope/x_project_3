@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.AnimationSequence
+
+Constructors
+AnimationSequence
+	
+Properties
+Duration
+	The duration of the currently playing sequence (seconds)
+
+IsFinished
+	Get whether the current animation sequence has finished
+
+Name
+	The name of the currently playing animation sequence
+
+SequenceNames
+	The list of sequences that can be used
+
+Time
+	The elapsed time of the currently playing animation sequence (seconds)
+
+TimeNormalized
+	The normalized (between 0 and 1) elapsed time of the currently playing animation sequence

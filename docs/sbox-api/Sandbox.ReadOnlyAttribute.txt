@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.ReadOnlyAttribute
+
+Summary
+Display this in the inspector - but don't let anyone edit it
+Constructors
+ReadOnlyAttribute

@@ -1,0 +1,47 @@
+# https://sbox.game/api/Sandbox.StreamPrediction
+
+Properties
+BroadcasterId
+	
+
+BroadcasterLogin
+	
+
+BroadcasterName
+	
+
+CreatedAt
+	
+
+EndedAt
+	
+
+Id
+	
+
+LockedAt
+	
+
+Outcomes
+	
+
+PredictionWindow
+	
+
+Status
+	
+
+Title
+	
+
+WinningOutcomeId
+	
+Methods
+Cancel
+	Cancel this prediction
+
+Lock
+	Lock this prediction
+
+Resolve
+	Resolve this prediction and choose winning outcome to pay out channel points

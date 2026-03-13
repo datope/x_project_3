@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.ModelCollider
+
+Inheritence
+Component
+Collider
+ModelCollider
+Summary
+Defines a collider based on a model.
+Constructors
+ModelCollider
+	
+Properties
+Model
+	
+Methods
+CreatePhysicsShapes
+	
+
+DrawGizmos
+	
+
+OnAwake

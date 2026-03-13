@@ -1,0 +1,18 @@
+# https://sbox.game/api/GroupAttribute
+
+Inheritence
+GroupAttribute
+ToggleGroupAttribute
+Summary
+Sets the category or the group of a type or a type member. This info can then be retrieved via DisplayInfo library.
+Constructors
+GroupAttribute
+	
+Properties
+Icon
+	
+
+StartFolded
+	If true then the group should start closed
+
+Value

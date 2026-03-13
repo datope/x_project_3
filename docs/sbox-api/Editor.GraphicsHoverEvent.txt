@@ -1,0 +1,15 @@
+# https://sbox.game/api/Editor.GraphicsHoverEvent
+
+Summary
+Information about a Editor.GraphicsItems mouse hover event.
+Properties
+Accepted
+	
+
+LocalPosition
+	
+
+ScenePosition
+	
+
+ScreenPosition

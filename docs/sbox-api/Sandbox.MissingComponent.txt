@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.MissingComponent
+
+Inheritence
+Component
+MissingComponent
+Summary
+This is added when a component is missing. It will store the json data of the missing component, so we don't lose any data.
+Constructors
+MissingComponent
+	
+Methods
+GetJson
+	Get the Json data that was deserialized

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.ModelEditor.EditorWidgetAttribute
+
+Inheritence
+MetaDataAttribute
+EditorWidgetAttribute
+Summary
+Adds a custom editor widget to the game data node. Currently only 1 option is available - "HandPosePairEditor"
+Constructors
+EditorWidgetAttribute
+	
+Methods
+AddHelpers

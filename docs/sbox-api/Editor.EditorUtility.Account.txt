@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.EditorUtility.Account
+
+Static Properties
+Favourites
+	
+
+Memberships
+	
+
+ServiceLinks
+	
+Static Methods
+Assure
+	
+
+IsMember
+	
+
+Refresh

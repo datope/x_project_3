@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.SkinnedModelRenderer.SequenceAccessor
+
+Properties
+Blending
+	
+
+Duration
+	
+
+IsFinished
+	
+
+Looping
+	
+
+Name
+	
+
+PlaybackRate
+	Control playback rate of sequence.
+
+SequenceNames
+	
+
+Time
+	
+
+TimeNormalized

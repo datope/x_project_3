@@ -1,0 +1,82 @@
+# https://sbox.game/api/Sandbox.UI.Styles
+
+Inheritence
+BaseStyles
+Styles
+PanelStyle
+Summary
+Represents all supported CSS properties and their currently assigned values.
+Constructors
+Styles
+	
+Fields
+BoxShadow
+	
+
+FilterDropShadow
+	
+
+TextShadow
+	
+
+Transitions
+	List of transitions this style sheet has.
+Properties
+BorderColor
+	
+
+BorderWidth
+	
+
+HasBorder
+	
+
+HasTransitions
+	Whether this style sheet has any transitions that would need to be run.
+
+Margin
+	
+
+Padding
+	
+Methods
+Add
+	
+
+ApplyAnimation
+	
+
+ApplyScale
+	
+
+BuildTransformMatrix
+	Creates a matrix based on this style's "transform" and other related properties
+
+Dirty
+	
+
+From
+	
+
+FromLerp
+	
+
+GetInset
+	
+
+GetOutset
+	
+
+LerpProperty
+	
+
+ResetAnimation
+	Stops the animation. If we have animation vars we'll start again.
+
+Set
+	
+
+StartAnimation
+	Stop any previous animations and start this one. Make it last this long.
+Static Fields
+Default

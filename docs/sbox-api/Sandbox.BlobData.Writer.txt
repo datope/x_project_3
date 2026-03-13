@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.BlobData.Writer
+
+Summary
+Context for writing binary blob data. Wraps ByteStream for allocation-free serialization.
+Fields
+Stream
+	The underlying byte stream.

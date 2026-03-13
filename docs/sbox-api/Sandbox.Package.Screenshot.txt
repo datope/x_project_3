@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.Package.Screenshot
+
+Constructors
+Screenshot
+	
+Properties
+Created
+	
+
+Height
+	
+
+IsVideo
+	True if this is a loading screen rather than a regular screenshot
+
+Thumb
+	
+
+Url
+	
+
+Width
+	
+Methods
+GetThumbUrl
+	Return the URL of a thumbnail matching this exact size. For caching reasons it's going to be best if we can keep this to round number sizes (256, 512 etc) rather than trying to exact fit.

@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Package.FindResult
+
+Summary
+A result from the call to FindAsync
+Constructors
+FindResult
+	
+Properties
+Facets
+	Facets particular to this search
+
+Milliseconds
+	The amount of time the query took
+
+Orders
+	A list of sort orders. There may be other sort orders, but we provide a list here that can be easily used to save rewriting the same code over and over.
+
+Packages
+	A list of packages retrieved
+
+Properties
+	Binary options
+
+Tags
+	A list of tags relevant to this search
+
+TotalCount
+	The total amount of packages

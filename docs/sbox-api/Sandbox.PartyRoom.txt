@@ -1,0 +1,55 @@
+# https://sbox.game/api/Sandbox.PartyRoom
+
+Summary
+A Party. A Party with your friends.
+Properties
+Id
+	The unique identifier of this lobby
+
+JoinState
+	The current join state of the owner of the party
+
+Members
+	A list of members in this room
+
+OnChatMessage
+	
+
+OnJoin
+	
+
+OnLeave
+	
+
+OnVoiceData
+	
+
+Owner
+	
+
+PackageIdent
+	What package is this party's owner playing?
+
+VoiceCommunicationAllowed
+	Allow communication via voice when in the main menu.
+
+VoiceRecording
+	
+Methods
+Leave
+	
+
+SendChatMessage
+	
+
+SetOwner
+	Set the owner to someone else. You need to be the owner
+Static Properties
+Current
+	
+Static Methods
+Create
+obsolete
+	
+
+Find

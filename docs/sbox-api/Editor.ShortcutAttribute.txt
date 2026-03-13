@@ -1,0 +1,16 @@
+# https://sbox.game/api/Editor.ShortcutAttribute
+
+Constructors
+ShortcutAttribute
+	
+Properties
+Identifier
+	
+
+Keys
+	
+
+TargetOverride
+	
+
+Type

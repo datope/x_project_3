@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Volumes.SceneVolume.VolumeTypes
+
+Static Fields
+Box
+	A box, like a cube.
+
+Capsule
+	A capsule, like a pill or a hotdog.
+
+Infinite
+	A global, infinite, boundless volume.
+
+Sphere
+	A sphere. It's like the earth. Or an eyeball.

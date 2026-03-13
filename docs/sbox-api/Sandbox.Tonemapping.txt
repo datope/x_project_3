@@ -1,0 +1,38 @@
+# https://sbox.game/api/Sandbox.Tonemapping
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Tonemapping
+Summary
+Applies a tonemapping effect to the camera.
+Constructors
+Tonemapping
+	
+Properties
+AutoExposureEnabled
+	
+
+ComponentVersion
+	
+
+ExposureCompensation
+	
+
+ExposureMethod
+	
+
+MaximumExposure
+	
+
+MinimumExposure
+	
+
+Mode
+	Which tonemapping algorithm to use for color grading.
+
+Rate
+	
+Methods
+Render

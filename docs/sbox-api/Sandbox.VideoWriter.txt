@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.VideoWriter
+
+Summary
+Allows the creation of video content by encoding a sequence of frames.
+Properties
+Height
+	
+
+Width
+	
+Methods
+AddFrame
+	
+
+Dispose
+	Dispose this recorder, the encoder will be flushed and video finalized.
+
+FinishAsync
+	Finish creating this video. The encoder will be flushed and video finalized.

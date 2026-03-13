@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.ColorSampler
+
+Constructors
+ColorSampler
+	
+Fields
+OnCancelled
+	
+
+OnPicked
+	
+Methods
+Finalize
+	
+
+Hide
+	
+
+Show

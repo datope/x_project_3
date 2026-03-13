@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.GlyphStyle
+
+Methods
+WithNeutralColorABXY
+	ABXY Buttons will match the base style color instead of their normal associated color
+
+WithSolidABXY
+	ABXY Buttons will have a solid fill
+Static Fields
+Dark
+	White detail/borders on a black background
+
+Knockout
+	Face buttons will have colored labels/outlines on a knocked out background Rest of inputs will have white detail/borders on a knocked out background
+
+Light
+	Black detail/borders on a white background

@@ -1,0 +1,69 @@
+# https://sbox.game/api/Sandbox.Physics.PhysicsJoint
+
+Inheritence
+PhysicsJoint
+BallSocketJoint
+ControlJoint
+FixedJoint
+HingeJoint
+PulleyJoint
+SliderJoint
+SpringJoint
+Summary
+A physics constraint.
+Properties
+AngularStrength
+	Strength of the angular constraint. If it takes any more energy than this, it'll break.
+
+Body1
+	The source physics body this joint is attached to.
+
+Body2
+	The target physics body this joint is constraining.
+
+Collisions
+	Enables or disables collisions between the 2 constrained physics bodies.
+
+IsActive
+obsolete
+	
+
+Point1
+	A specific point this joint is attached at on Sandbox.Physics.PhysicsJoint.Body1
+
+Point2
+	A specific point this joint is attached at on Sandbox.Physics.PhysicsJoint.Body2
+
+Strength
+	Strength of the linear constraint. If it takes any more energy than this, it'll break.
+
+World
+	The Sandbox.PhysicsWorld this joint belongs to.
+Methods
+Remove
+	Removes this joint.
+Static Methods
+CreateBallSocket
+	Creates a ball socket constraint.
+
+CreateControl
+	
+
+CreateFixed
+	Creates an almost solid constraint between two physics bodies.
+
+CreateHinge
+	
+
+CreateLength
+	Creates a constraint like a rope, where it has no minimum length but its max length is restrained.
+
+CreatePulley
+obsolete
+	
+
+CreateSlider
+	Creates a slider constraint between two physics bodies via Sandbox.Physics.PhysicsPoints.
+
+CreateSpring
+	Creates a constraint that will try to stay the same length, like a spring, or a rod.

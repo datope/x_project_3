@@ -1,0 +1,12 @@
+# https://sbox.game/api/ToggleGroupAttribute
+
+Inheritence
+GroupAttribute
+ToggleGroupAttribute
+Summary
+Very much like a GroupAttribute, except we're indicating that the group can be toggle on and off using the named property
+Constructors
+ToggleGroupAttribute
+	
+Properties
+Label

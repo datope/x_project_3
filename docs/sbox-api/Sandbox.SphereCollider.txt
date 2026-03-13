@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.SphereCollider
+
+Inheritence
+Component
+Collider
+SphereCollider
+Summary
+Defines a sphere collider.
+Constructors
+SphereCollider
+	
+Properties
+Center
+	
+
+Radius

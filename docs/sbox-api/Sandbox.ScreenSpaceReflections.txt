@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.ScreenSpaceReflections
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+ScreenSpaceReflections
+Constructors
+ScreenSpaceReflections
+	
+Properties
+RoughnessCutoff
+	Stop tracing rays after this roughness value. This is meant to be used to avoid tracing rays for very rough surfaces which are unlikely to have any reflections. This is a performance optimization.
+Methods
+OnDisabled
+	
+
+OnEnabled
+	
+
+Render

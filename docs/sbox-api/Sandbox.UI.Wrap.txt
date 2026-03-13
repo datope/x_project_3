@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.Wrap
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+NoWrap
+	Elements will be laid out in a single line.
+
+Wrap
+	Elements will be moved to subsequent lines on overflow.
+
+WrapReverse
+	Same as Sandbox.UI.Wrap.Wrap, but the line order will be reversed, i.e. if one item overflows the width, it will be placed on the first line, and the others will be placed on the second line.

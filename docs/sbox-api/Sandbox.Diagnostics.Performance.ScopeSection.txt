@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.Diagnostics.Performance.ScopeSection
+
+Summary
+This exists to allow the creation of performance scopes without
+Methods
+Dispose

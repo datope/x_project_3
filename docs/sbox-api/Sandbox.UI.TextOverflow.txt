@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.TextOverflow
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Clip
+	Visually cut off the overflowing text.
+
+Ellipsis
+	Replace part of the text near the overflow point with ellipsis, and cut off the rest.
+
+None
+	Display overflown text.

@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.SkyBox2D
+
+Inheritence
+Component
+SkyBox2D
+Summary
+Adds a 2D skybox to the world
+Constructors
+SkyBox2D
+	
+Properties
+SkyIndirectLighting
+	
+
+SkyMaterial
+	
+
+SkyTexture
+	
+
+Tint
+	
+Methods
+OnAwake
+	
+
+OnDirty
+	
+
+OnDisabled
+	
+
+OnEnabled
+	
+
+OnTagsChanged
+	Tags have been updated

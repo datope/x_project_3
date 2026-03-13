@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Internal.GlobalGameNamespace
+
+Static Properties
+Cookie
+obsolete
+	Data storage that persists across sessions.
+
+Log
+	Log information to console for debugging purposes.
+
+TypeLibrary
+	Allows access to all available types, reflection style.

@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.MenuAttribute
+
+Constructors
+MenuAttribute
+	
+Properties
+Icon
+	
+
+Path
+	
+
+Priority
+	
+
+Shortcut
+obsolete
+	
+
+Target

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.Image
+
+Inheritence
+Panel
+Image
+Summary
+A generic box that displays a given texture within itself.
+Constructors
+Image
+	
+Properties
+HasContent
+	
+
+Texture
+	The texture being displayed by this panel.
+Methods
+SetProperty
+	
+
+SetTexture
+	Set Sandbox.UI.Image.Texture from a file path. URLs supported.

@@ -1,0 +1,26 @@
+# https://sbox.game/api/Editor.MapEditor.SelectMode
+
+Static Fields
+Edges
+	Select edges
+
+Faces
+	Select faces
+
+Groups
+	Select groups, ungrouped entities, and ungrouped solids
+
+Meshes
+	Select point entities, solids in entities, solids
+
+Nav
+	Select nav mesh components
+
+Objects
+	Select entities and solids not in entities
+
+Tiles
+	Select the grid tiles
+
+Verticies
+	Select vertices

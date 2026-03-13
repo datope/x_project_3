@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.ParticleModelRenderer.ModelEntry
+
+Summary
+Entry for a model, including its material group and body group settings.
+Constructors
+ModelEntry
+	
+Properties
+BodyGroups
+	Body group mask for the model.
+
+HasBodyGroups
+	Indicates whether the model has body groups.
+
+HasMaterialGroups
+	Indicates whether the model has material groups.
+
+MaterialGroup
+	Material group for the model.
+
+Model
+	The model associated with this entry.

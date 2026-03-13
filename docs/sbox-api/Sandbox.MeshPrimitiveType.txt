@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.MeshPrimitiveType
+
+Summary
+Possible primitive types of a Mesh.
+Static Fields
+Lines
+	
+
+LineStrip
+	
+
+Points
+	
+
+Triangles
+	
+
+TriangleStrip

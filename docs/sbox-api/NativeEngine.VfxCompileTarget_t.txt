@@ -1,0 +1,16 @@
+# https://sbox.game/api/NativeEngine.VfxCompileTarget_t
+
+Static Fields
+COMPILE_TARGET_MAX
+	
+
+COMPILE_TARGET_UNSUPPORTED
+	
+
+SM_5_0
+	
+
+SM_6_0
+	
+
+SM_6_0_VULKAN

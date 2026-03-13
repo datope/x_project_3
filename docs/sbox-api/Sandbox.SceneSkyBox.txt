@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SceneSkyBox
+
+Inheritence
+SceneObject
+SceneSkyBox
+Summary
+Renders a skybox within a SceneWorld.
+Constructors
+SceneSkyBox
+	
+Properties
+FogParams
+	Controls the skybox specific fog.
+
+SkyMaterial
+	The skybox material. Typically it should use the "Sky" shader.
+
+SkyTint
+	Skybox color tint.
+Methods
+SetSkyLighting
+obsolete

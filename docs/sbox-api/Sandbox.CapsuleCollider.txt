@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.CapsuleCollider
+
+Inheritence
+Component
+Collider
+CapsuleCollider
+Summary
+Defines a capsule collider.
+Constructors
+CapsuleCollider
+	
+Properties
+End
+	Top point of the capsule
+
+Radius
+	Radius of the capsule
+
+Start
+	Bottom point of the capsule
+Methods
+CreatePhysicsShapes
+	
+
+DrawGizmos

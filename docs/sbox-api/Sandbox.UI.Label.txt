@@ -1,0 +1,134 @@
+# https://sbox.game/api/Sandbox.UI.Label
+
+Inheritence
+Panel
+Label
+IconPanel
+Summary
+A generic text label. Can be made editable.
+Constructors
+Label
+	
+Fields
+StringInfo
+	Information about the Sandbox.UI.Label.Text on a per-element scale. It handles multi-character Unicode units (graphemes) correctly.
+Properties
+CaretPosition
+	Position of the text cursor/caret within the text, at which newly typed characters are inserted.
+
+HasContent
+	
+
+IsRich
+	Set to true if this is rich text. This means it can support some inline html elements.
+
+Multiline
+	Enables multi-line support for editing purposes.
+
+Selectable
+	Can be selected
+
+SelectionColor
+	The color used for text selection highlight
+
+SelectionEnd
+	
+
+SelectionStart
+	
+
+ShouldDrawSelection
+	
+
+Text
+	Text to display on the label.
+
+TextLength
+	Amount of characters in the text of the text entry. Not bytes.
+
+Tokenize
+	If true and the text starts with #, it will be treated as a language token.
+Methods
+CaretSantity
+	Ensure the text caret and selection are in sane positions, that is, not outside of the text bounds.
+
+FinalLayout
+	
+
+GetCaretRect
+	
+
+GetClipboardValue
+	
+
+GetLetterAt
+	
+
+GetLetterAtScreenPosition
+	
+
+GetSelectedText
+	Returns the selected text.
+
+GetWordBoundaryIndices
+	Returns a list of positions in the text of each side of each word within the Sandbox.UI.Label.Text.<br /> This is used for Control + Arrow Key navigation.
+
+HasSelection
+	
+
+InsertText
+	
+
+LanguageChanged
+	When the language changes, if we're token based we need to update to the new phrase.
+
+MoveCaretLine
+	Move the text caret to next or previous line.
+
+MoveCaretPos
+	Move the text caret by given amount.
+
+MoveToLineEnd
+	Move the text caret to the end of the current line.
+
+MoveToLineStart
+	Move the text caret to the start of the current line.
+
+MoveToWordBoundaryLeft
+	Move the text caret to the closest word start or end to the left of current position.<br /> This simulates holding Control key while pressing left arrow key.
+
+MoveToWordBoundaryRight
+	Move the text caret to the closest word start or end to the right of current position.<br /> This simulates holding Control key while pressing right arrow key.
+
+OnClick
+	
+
+OnDeleted
+	
+
+OnMouseMove
+	
+
+RemoveText
+	Remove given amount of characters from the label at given <paramref name="start" /> position.
+
+ReplaceSelection
+	Replace the currently selected text with given text.
+
+ScrollToCaret
+	Put the caret within the visible region.
+
+SelectWord
+	Select a work at given word position.
+
+SetCaretPosition
+	Set the text caret position to the given index.
+
+SetContent
+	
+
+SetProperty
+	
+
+SetSelection
+	Sets the text selection.

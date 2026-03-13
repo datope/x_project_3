@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.PhysicsBodyBuilder.SimplifyMethod
+
+Summary
+The method used to simplify a hull.
+Static Fields
+IFR
+	Iterative Face Removal � removes faces to reduce complexity.
+
+IVR
+	Iterative Vertex Removal � removes vertices gradually.
+
+None
+	No simplification � use the exact points provided.
+
+QEM
+	Quadratic Error Metric � prioritizes preserving shape accuracy.

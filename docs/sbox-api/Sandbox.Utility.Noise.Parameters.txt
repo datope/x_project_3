@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Utility.Noise.Parameters
+
+Inheritence
+Parameters
+FractalParameters
+Summary
+Parameters for constructing a noise field. Use Utility.Noise.FractalParameters if you want a noise field made from multiple octaves.
+Constructors
+Parameters
+	Parameters for constructing a noise field. Use Sandbox.Utility.Noise.FractalParameters if you want a noise field made from multiple octaves.
+Properties
+EqualityContract
+	
+
+Frequency
+	How quickly should samples change across space.
+
+Seed
+	Seed state to initialize the field with.
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

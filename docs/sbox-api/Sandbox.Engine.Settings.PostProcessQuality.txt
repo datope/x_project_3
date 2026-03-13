@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Engine.Settings.PostProcessQuality
+
+Summary
+Controls the quality level of post processing effects such as: ambient occlusion, depth of field, motion blur and more
+Static Fields
+High
+	
+
+Low
+	
+
+Medium

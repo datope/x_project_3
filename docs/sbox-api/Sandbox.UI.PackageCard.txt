@@ -1,0 +1,40 @@
+# https://sbox.game/api/Sandbox.UI.PackageCard
+
+Inheritence
+Panel
+PackageCard
+Constructors
+PackageCard
+	
+Properties
+Decorated
+	
+
+OnLaunch
+	Called when the icon part of the card is pressed
+
+OnMenu
+	Called when the icon part of the card is right clicked
+
+Package
+	
+
+UsersNow
+	
+Methods
+BuildHash
+	
+
+BuildRenderTree
+	
+
+FormatHoursPlayed
+	
+
+UpdatedString
+	
+
+UpdateFaves
+	
+
+UpdateUsers

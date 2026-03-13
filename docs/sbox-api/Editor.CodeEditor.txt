@@ -1,0 +1,28 @@
+# https://sbox.game/api/Editor.CodeEditor
+
+Summary
+For opening source code files in whatever code editor the user has selected.
+Static Properties
+Current
+	The current code editor we're using.
+
+Title
+	Friendly name for our current code editor.
+Static Methods
+AddonSolutionPath
+	
+
+CanOpenFile
+	Returns true if the file exists and can be opened by the current code editor.
+
+FindSolutionFromPath
+	Finds a .sln this path belongs to, this is pretty much entirely for internal usage to open engine slns
+
+OpenAddon
+	
+
+OpenFile
+	
+
+OpenSolution
+	Open the solution of all s&box projects

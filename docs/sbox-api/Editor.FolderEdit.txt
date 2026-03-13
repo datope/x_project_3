@@ -1,0 +1,35 @@
+# https://sbox.game/api/Editor.FolderEdit
+
+Inheritence
+QObject
+Widget
+LineEdit
+FolderEdit
+Summary
+An editable text box with a button to browse for an arbitrary folder using OS file browser dialog.
+Constructors
+FolderEdit
+	
+Fields
+FolderSelected
+	Path to the user selected folder.
+Properties
+DialogTitle
+	Title override for the "browse folder" dialog.
+Methods
+Browse
+	Open a "browse folder" dialog.
+
+OnDragDrop
+	
+
+OnDragHover
+	
+
+OnMouseEnter
+	
+
+OnMouseLeave
+	
+
+OnPaint

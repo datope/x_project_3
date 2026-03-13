@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.PointerEvents
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+All
+	Accept all events in all cases.
+
+None
+	Do not accept any pointer events.

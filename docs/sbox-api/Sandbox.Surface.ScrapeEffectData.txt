@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Surface.ScrapeEffectData
+
+Constructors
+ScrapeEffectData
+	
+Properties
+RoughDecal
+	Use one of these particles during a rough scrape.
+
+RoughnessFactor
+	Similar to friction but only affects whether a scrape is rough or smooth.
+
+RoughParticles
+obsolete
+	Spawn one of these particle effects during a rough scrape.
+
+RoughThreshold
+	Surface roughness greater than this results in rough scrapes.
+
+SmoothDecal
+	Use one of these particles during a smooth scrape.
+
+SmoothParticles
+obsolete
+	Spawn one of these particle effects during a smooth scrape.

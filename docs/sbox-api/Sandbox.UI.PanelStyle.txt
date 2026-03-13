@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.UI.PanelStyle
+
+Inheritence
+BaseStyles
+Styles
+PanelStyle
+Properties
+HasAfterElement
+	This style has a ::after element available. This is signalling to the panel system that if we apply this style, we should also create a ::after element.
+
+HasBeforeElement
+	This style has a ::before element available. This is signalling to the panel system that if we apply this style, we should also create a ::before element.
+Methods
+Dirty
+	
+
+Set
+	
+
+SetBackgroundImage
+	
+
+SetBackgroundImageAsync
+	
+
+SetRect

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Editor.MapEditor.History
+
+Summary
+Undo/redo history for the current active mapdoc
+Static Methods
+Keep
+	Keeps a map node and all its children, so changes to it can be undone.
+
+KeepNew
+	Keeps a new object node and all of its children, so they can be deleted on an undo.
+
+MarkUndoPosition
+	Mark new undo position

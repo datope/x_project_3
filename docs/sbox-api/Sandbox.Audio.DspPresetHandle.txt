@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Audio.DspPresetHandle
+
+Summary
+A handle to a DspPreset
+Properties
+Name
+	
+Static Methods
+GetDropdownSelection
+	
+
+JsonRead
+	
+
+JsonWrite

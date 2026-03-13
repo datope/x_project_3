@@ -1,0 +1,14 @@
+# https://sbox.game/api/Editor.Animate
+
+Static Methods
+Add
+	
+
+CancelAll
+	Cancel all of this object's active animations
+
+Frame
+	
+
+IsActive
+	Returns true if this object has any active animations

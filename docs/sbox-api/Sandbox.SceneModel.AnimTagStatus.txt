@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.SceneModel.AnimTagStatus
+
+Summary
+Enumeration that describes how the AnimGraph tag state changed. Used in SceneModel.AnimTagEvent.
+Static Fields
+End
+	The tag has become inactive
+
+Fired
+	Tag was activated and deactivated on the same frame
+
+Start
+	The tag has become active

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.VR.VRTrackedObject.TrackingTypes
+
+Summary
+Represents transform values to update
+Static Fields
+All
+	Update both the position and rotation
+
+None
+	Don't update the position or the rotation
+
+Position
+	Update the position only
+
+Rotation
+	Update the rotation only

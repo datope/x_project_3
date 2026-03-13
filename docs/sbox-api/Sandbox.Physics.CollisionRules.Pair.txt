@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.Physics.CollisionRules.Pair
+
+Summary
+A pair of case- and order-insensitive tags, used as a key to look up a Physics.CollisionRules.Result.
+Constructors
+Pair
+	Initializes from a pair of tags.
+Properties
+Left
+	First of the two tags.
+
+Right
+	Second of the two tags.
+Methods
+Contains
+	Returns true if either Sandbox.Physics.CollisionRules.Pair.Left or Sandbox.Physics.CollisionRules.Pair.Right matches the given tag.
+
+GetEnumerator

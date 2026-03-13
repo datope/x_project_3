@@ -1,0 +1,77 @@
+# https://sbox.game/api/Editor.EditorScene
+
+Static Properties
+GizmoSettings
+	
+
+PlayMode
+	Should the game start in play mode when hitting play, instead of playing the active scene.
+
+Selection
+	
+Static Methods
+Copy
+	
+
+Cut
+	
+
+Discard
+	
+
+LoadFromResource
+	
+
+NewScene
+	
+
+Open
+	
+
+OpenPrefab
+	Opens the given prefab file for editing, if it's not already open.
+
+OpenScene
+	Opens the given scene file for editing, if it's not already open.
+
+Paste
+	
+
+PasteAsChild
+	
+
+Play
+	
+
+PlayMap
+	
+
+RestoreState
+	
+
+SaveAllSessions
+	
+
+SaveSession
+	
+
+SaveSessionAs
+	
+
+SceneEditorTick
+	Called once a frame to keep the game camera in sync with the main camera in the editor scene
+
+SelectAll
+	
+
+Stop
+	
+
+TakeHighResScreenshot
+	Capture a high resolution screenshot using the active scene camera.
+
+TogglePlay
+	Toggles play mode.
+
+UpdatePrefabInstances
+	Update any/all instances of a prefab in any open sessions

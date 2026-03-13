@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.SoundPointComponent
+
+Inheritence
+Component
+BaseSoundComponent
+SoundPointComponent
+Summary
+Plays a sound at a point in the world.
+Constructors
+SoundPointComponent
+	
+Methods
+StartSound
+	
+
+StopSound

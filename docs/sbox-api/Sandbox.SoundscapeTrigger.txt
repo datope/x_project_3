@@ -1,0 +1,49 @@
+# https://sbox.game/api/Sandbox.SoundscapeTrigger
+
+Inheritence
+Component
+SoundscapeTrigger
+Summary
+Plays a soundscape when the listener enters the trigger area.
+Constructors
+SoundscapeTrigger
+	
+Properties
+BoxSize
+	The size of the Soundscape when Sandbox.SoundscapeTrigger.Type is set to Sandbox.SoundscapeTrigger.TriggerType.Box.
+
+Playing
+	
+
+Radius
+	The radius of the Soundscape when Sandbox.SoundscapeTrigger.Type is set to Sandbox.SoundscapeTrigger.TriggerType.Sphere.
+
+Soundscape
+	
+
+StayActiveOnExit
+	When true the soundscape will keep playing after exiting the area, and will only stop playing once another soundscape takes over.
+
+TargetMixer
+	The mixer that the soundscape will play on.
+
+Type
+	Determines when/where the soundscape can be heard.
+
+Volume
+	
+Methods
+DrawGizmos
+	
+
+OnDestroy
+	
+
+OnDisabled
+	
+
+OnUpdate
+	
+
+TestListenerPosition
+	Return true if they should hear this soundscape when in this position

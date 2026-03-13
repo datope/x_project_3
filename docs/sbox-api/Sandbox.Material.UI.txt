@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Material.UI
+
+Summary
+Static materials for UI rendering purposes.
+Static Properties
+Basic
+	As basic 2D drawing material. Supports Texture and vertex color.
+
+Box
+	CSS Box rendering

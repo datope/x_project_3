@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.InputSettings
+
+Inheritence
+ConfigData
+InputSettings
+Summary
+A class that holds all configured input settings for a game. This is serialized as a config and shared from the server to the client.
+Constructors
+InputSettings
+	
+Properties
+Actions
+	A list of actions used by the game.
+Methods
+InitDefault

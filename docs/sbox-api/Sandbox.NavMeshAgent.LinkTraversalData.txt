@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.NavMeshAgent.LinkTraversalData
+
+Summary
+Holds information about the current link the agent is traversing.
+Properties
+AgentInitialPosition
+	The position at which the agent entered the link.
+
+LinkComponent
+	The Link component that the agent is traversing. May be null if the agent is traversing a link created without a NavMeshLink component.
+
+LinkEnterPosition
+	The start position of the traversal. Depending on the direction traversing, this is either LinkComponent.WorldStartPositionOnNavMesh or LinkComponent.WorldEndPositionOnNavMesh.
+
+LinkExitPosition
+	The end position of the traversal. Where the agent should exit. Depending on the direction traversing, this is either LinkComponent.WorldStartPositionOnNavMesh or LinkComponent.WorldEndPositionOnNavMesh.

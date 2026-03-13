@@ -1,0 +1,15 @@
+# https://sbox.game/api/Editor.TransformControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+TransformControlWidget
+Constructors
+TransformControlWidget
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+OnPaint

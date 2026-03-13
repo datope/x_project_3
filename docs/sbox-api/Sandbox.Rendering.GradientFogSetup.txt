@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.Rendering.GradientFogSetup
+
+Summary
+Setup for defining gradient fog in a view
+Properties
+Color
+	The color of the gradient fog.
+
+DistanceFalloffExponent
+	The exponent controlling the distance-based falloff of the fog.
+
+Enabled
+	Whether the fog is enabled.
+
+EndDistance
+	End distance of the fog.
+
+EndHeight
+	The ending height of the gradient fog.
+
+MaximumOpacity
+	The maximum opacity of the gradient fog.
+
+StartDistance
+	Start distance of the fog.
+
+StartHeight
+	The starting height of the gradient fog.
+
+VerticalFalloffExponent
+	The exponent controlling the vertical falloff of the fog.
+Methods
+LerpTo
+	Lerp this GradientFogSetup to a another, allowing transition states.

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.LaunchArguments
+
+Summary
+These are arguments that were set when launching the current game. This is used to pre-configure the game from the menu
+Static Properties
+GameSettings
+	The game settings to apply on join. These are a list of convars.
+
+Map
+	The map to start with. It's really up to the game to use this
+
+MaxPlayers
+	Preferred max players for multiplayer games. Used by games, but not enforced.
+
+Privacy
+	Default privacy for lobbies created on game start.
+
+ServerName
+	The hostname for the server.

@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.IconButton.WithNumber
+
+Inheritence
+QObject
+Widget
+IconButton
+WithNumber
+Constructors
+WithNumber
+	
+Properties
+Number
+	
+Methods
+OnPaint
+	
+
+SizeHint

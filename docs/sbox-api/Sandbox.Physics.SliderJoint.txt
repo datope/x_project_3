@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Physics.SliderJoint
+
+Inheritence
+PhysicsJoint
+SliderJoint
+Summary
+A slider constraint, basically allows movement only on the arbitrary axis between the 2 constrained objects on creation.
+Properties
+Friction
+	Slider friction.
+
+MaxLength
+	Maximum length it should be allowed to go
+
+MinLength
+	Minimum length it should be allowed to go

@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Physics.FixedJoint
+
+Inheritence
+PhysicsJoint
+FixedJoint
+Summary
+A generic "rope" type constraint.
+Remarks
+TODO: How is this different from Physics.SpringJoint? Should they be merged?
+Properties
+SpringAngular
+	How springy and tight the joint will be in its rotation.
+
+SpringLinear
+	How springy and tight the joint will be in its movement.

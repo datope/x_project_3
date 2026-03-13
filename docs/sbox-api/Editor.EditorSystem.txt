@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.EditorSystem
+
+Inheritence
+EditorSystem
+EditorSystemPublic
+Constructors
+EditorSystem
+	
+Properties
+Camera
+	The main editor camera
+
+Scene
+	The scene we're currently editing
+Methods
+ForEachAsync
+	
+
+ProgressSection
+	Start a progress section

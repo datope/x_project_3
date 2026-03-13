@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.ParticleEffect.TimingMode
+
+Static Fields
+GameTime
+	Use game simulation time (affected by game time scale).
+
+RealTime
+	Use real-world time (ignores game time scale).

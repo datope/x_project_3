@@ -1,0 +1,48 @@
+# https://sbox.game/api/Sandbox.Services.Inventory.ItemDefinition
+
+Summary
+Describes a type of item that can be in the inventory
+Constructors
+ItemDefinition
+	
+Properties
+Asset
+	
+
+BasePrice
+	If we're for sale but on sale, this is our regular price
+
+Category
+	
+
+Description
+	
+
+DescriptionWithMeta
+	
+
+IconUrl
+	
+
+IconUrlLarge
+	
+
+Id
+	
+
+Name
+	
+
+PackageIdent
+	
+
+Price
+	If we're for sale, this is our price
+
+SellEnd
+	
+
+SellStart
+	
+
+StoreHidden

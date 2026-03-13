@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.TextureImagePathAttribute
+
+Summary
+When added to a string property, will allow selection of anything that a Texture can be
+Constructors
+TextureImagePathAttribute

@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.PopupDialogWidget
+
+Inheritence
+QObject
+Widget
+PopupDialogWidget
+Constructors
+PopupDialogWidget
+	
+Properties
+ButtonLayout
+	
+
+MessageLabel
+	
+Methods
+OnClose
+	
+
+OnPaint

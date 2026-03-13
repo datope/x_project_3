@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.PrefabScene.VariableCollection
+
+Summary
+A collection of variabnles that have been configured for this scene
+Constructors
+VariableCollection
+	
+Methods
+ClearVariable
+	
+
+Create
+	
+
+GetEnumerator
+	
+
+IsVariable
+	
+
+Remove
+	
+Static Methods
+DeconstructKey

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Json.PointerJsonConverter
+
+Summary
+Custom JSON converter for the Pointer class that serializes a Pointer as a string and deserializes a string back into a Pointer using the Parse method.
+Constructors
+PointerJsonConverter
+	
+Methods
+Read
+	
+
+Write

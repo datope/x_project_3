@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.SteamId
+
+Summary
+Represents a Steam ID (64-bit unique identifier for Steam accounts). Provides type-safe storage and conversion between long/ulong representations.
+Constructors
+SteamId
+	Creates a Steam ID from an unsigned 64-bit integer.
+Properties
+AccountType
+	Gets the type of Steam account this ID represents.
+
+Value
+	Gets the Steam ID as a signed 64-bit integer.
+
+ValueUnsigned
+	Gets the Steam ID as an unsigned 64-bit integer.

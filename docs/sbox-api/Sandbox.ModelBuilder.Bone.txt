@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.ModelBuilder.Bone
+
+Summary
+A bone definition for use with ModelBuilder.
+Constructors
+Bone
+	A bone definition for use with Sandbox.ModelBuilder.
+Properties
+Name
+	Name of the bone.
+
+ParentName
+	Name of the parent bone.
+
+Position
+	Position of the bone, relative to its parent.
+
+Rotation
+	Rotation of the bone, relative to its parent.
+Methods
+Deconstruct

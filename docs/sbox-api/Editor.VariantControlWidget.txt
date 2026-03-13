@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.VariantControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+VariantControlWidget
+Constructors
+VariantControlWidget

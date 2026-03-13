@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.Services.Leaderboards.Board2.Entry
+
+Fields
+CountryCode
+	The country which this entry is from
+
+Data
+	Data associated with this entry
+
+DisplayName
+	The player's display name
+
+Rank
+	The rank in the board
+
+SteamId
+	The steamid of the entry
+
+Timestamp
+	The time this entry was created.
+
+Value
+	The value in the board

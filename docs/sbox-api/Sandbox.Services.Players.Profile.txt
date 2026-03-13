@@ -1,0 +1,36 @@
+# https://sbox.game/api/Sandbox.Services.Players.Profile
+
+Summary
+Player profile
+Constructors
+Profile
+	
+Properties
+Avatar
+	
+
+Id
+	
+
+IsFriend
+	
+
+Name
+	
+
+Online
+	
+
+Private
+	
+
+Score
+	
+
+Url
+	
+Static Properties
+Local
+	
+Static Methods
+Get

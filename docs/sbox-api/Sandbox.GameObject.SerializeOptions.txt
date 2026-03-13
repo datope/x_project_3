@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.GameObject.SerializeOptions
+
+Constructors
+SerializeOptions
+	
+Properties
+Cloning
+obsolete
+	We're cloning this object
+
+SceneForNetwork
+	If we're serializing for network, we won't include any networked objects
+
+SingleNetworkObject
+	We're going to send a single network object

@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.ScreenPanel.AutoScale
+
+Static Fields
+ConsistentHeight
+	The height is scaled on the assumptiuon that we're always 1080p
+
+FollowDesktopScaling
+	We use the same scaling as the desktop

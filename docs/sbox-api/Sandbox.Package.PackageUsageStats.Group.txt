@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Package.PackageUsageStats.Group
+
+Properties
+Seconds
+	Total combined user-seconds
+
+Sessions
+	Total combined user-seconds
+
+Users
+	Unique Users

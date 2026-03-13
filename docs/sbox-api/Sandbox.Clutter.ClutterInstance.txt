@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Clutter.ClutterInstance
+
+Summary
+Represents a single clutter instance to be spawned.
+Properties
+Entry
+	
+
+IsModel
+	
+
+Transform

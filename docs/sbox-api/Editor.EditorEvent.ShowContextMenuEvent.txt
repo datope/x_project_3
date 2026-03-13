@@ -1,0 +1,24 @@
+# https://sbox.game/api/Editor.EditorEvent.ShowContextMenuEvent
+
+Summary
+Event args for Editor.EditorEvent.ISceneView.ShowContextMenu events.
+Constructors
+ShowContextMenuEvent
+	
+Properties
+CursorRay
+	Cursor ray when right-click was pressed.
+
+Menu
+	Context menu being opened. Feel free to add options to it in your handler.
+
+Session
+	Scene editor session that the context menu is being opened for.
+
+Trace
+	Trace result if we hit an object in the scene when right-clicking.
+Methods
+<Clone>$
+	
+
+Deconstruct

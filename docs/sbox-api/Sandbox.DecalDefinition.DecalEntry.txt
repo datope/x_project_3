@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.DecalDefinition.DecalEntry
+
+Constructors
+DecalEntry
+	
+Properties
+Depth
+obsolete
+	
+
+Height
+obsolete
+	
+
+Material
+obsolete
+	
+
+Rotation
+obsolete
+	
+
+Width
+obsolete

@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.Clutter.ClutterDefinition
+
+Inheritence
+Resource
+GameResource
+ClutterDefinition
+Summary
+A weighted collection of Prefabs and Models for random selection during clutter placement.
+Constructors
+ClutterDefinition
+	
+Properties
+Entries
+	List of weighted entries
+
+IsEmpty
+	
+
+Scatterer
+	
+
+TileRadius
+	Number of tiles to generate around the camera in each direction. Higher values = more visible range but more memory usage.
+
+TileSize
+	Gets the tile size as a float value.
+
+TileSizeEnum
+	Size of each tile in world units for infinite streaming mode.
+Methods
+CreateAssetTypeIcon

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.PartyRoom.OwnerJoinState
+
+Summary
+Used by party members to know when to preload the game package, and when to connect to the party leader's server.
+Static Fields
+Loading
+	
+
+None
+	
+
+Ready

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.FontStyle
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Italic
+	Italic/cursive slanted text.
+
+None
+	No font styling, default.
+
+Oblique
+	Non cursive slanted text, if the font supports it, italic otherwise.

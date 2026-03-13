@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.ModelHitboxes
+
+Inheritence
+Component
+ModelHitboxes
+Summary
+Hitboxes from a model
+Constructors
+ModelHitboxes
+	
+Properties
+Renderer
+	The target SkinnedModelRenderer that holds the model/skeleton you want to take the hitboxes from.
+
+Target
+	The target GameObject to report in trace hits. If this is unset we'll defaault to the gameobject on which this component is.
+Methods
+AddHitbox
+	
+
+Rebuild
+	
+
+UpdatePositions

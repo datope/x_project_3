@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Rendering.RendererSetup
+
+Summary
+When manually rendering a Renderer this will let you override specific elements of that render. This means you can use most of the Renderer's properties, but override some without disturbing the Renderer itself.
+Fields
+Color
+	Overrides the color used for rendering
+
+Material
+	Overrides the material used for rendering
+
+Transform
+	Overrides the transform used for rendering

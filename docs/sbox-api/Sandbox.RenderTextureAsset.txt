@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.RenderTextureAsset
+
+Inheritence
+Resource
+GameResource
+RenderTextureAsset
+Summary
+Asset that owns a GPU render target texture which can be shared across runtime systems.
+Constructors
+RenderTextureAsset
+	
+Properties
+ClearColor
+	Optional clear colour applied when the texture is (re)created.
+
+Format
+	Color format used when building the render target. Unsupported formats fall back to RGBA8888.
+
+Size
+	Resolution of the render target in pixels.
+
+Texture

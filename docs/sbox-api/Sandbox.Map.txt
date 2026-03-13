@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Map
+
+Constructors
+Map
+	
+Properties
+PhysicsGroup
+	The world physics objects
+
+SceneMap
+	The world geometry;
+Methods
+Delete
+	
+Static Methods
+CreateAsync

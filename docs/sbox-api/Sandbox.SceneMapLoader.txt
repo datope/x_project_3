@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SceneMapLoader
+
+Inheritence
+MapLoader
+SceneMapLoader
+Constructors
+SceneMapLoader
+	
+Methods
+CreateCombinedLightProbeVolume
+	
+
+CreateLightProbeVolume
+	
+
+CreateModel
+	
+
+CreateObject
+	
+
+CreatePointWorldText

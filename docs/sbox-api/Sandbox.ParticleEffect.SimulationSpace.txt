@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.ParticleEffect.SimulationSpace
+
+Static Fields
+Local
+	Forces are applied in local space, relative to the emitter's position and rotation.
+
+World
+	Forces are applied in world space, independent of the emitter's position or rotation.

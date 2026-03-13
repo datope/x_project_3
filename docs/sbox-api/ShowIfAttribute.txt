@@ -1,0 +1,14 @@
+# https://sbox.game/api/ShowIfAttribute
+
+Inheritence
+InspectorVisibilityAttribute
+ConditionalVisibilityAttribute
+HideIfAttribute
+ShowIfAttribute
+Summary
+Show this property if a given property within the same class has the given value. Used typically in the Editor Inspector.
+Constructors
+ShowIfAttribute
+	
+Methods
+TestCondition

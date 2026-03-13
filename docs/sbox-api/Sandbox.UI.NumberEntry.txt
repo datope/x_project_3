@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.UI.NumberEntry
+
+Inheritence
+Panel
+BaseControl
+TextEntry
+NumberEntry
+Summary
+Like TextEntry, except just for numbers
+Constructors
+NumberEntry
+	
+Methods
+Rebuild

@@ -1,0 +1,32 @@
+# https://sbox.game/api/Editor.ExportConfig
+
+Constructors
+ExportConfig
+	
+Fields
+CodePackages
+	Assemblies can reference asset packages. This is a list of packages that the compiled code references.
+Properties
+AppId
+	The Steam AppID for the target .exe
+
+AssemblyFiles
+	If the compile process created any assemblies
+
+BuildDate
+	Game's build date
+
+ExecutableName
+	The target .exe name for this export
+
+Project
+	
+
+StartupImage
+	The splash screen to use
+
+TargetDir
+	Where are we putting the exported build?
+
+TargetIcon
+	The icon for the target .exe

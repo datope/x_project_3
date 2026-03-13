@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.PhysicsMotionType
+
+Summary
+Represents PhysicsBody motion type.
+Static Fields
+Dynamic
+	Physically simulated body.
+
+Invalid
+	Invalid type.
+
+Keyframed
+	No physics simulation, but can be moved via setting position/rotation.
+
+Static
+	Cannot move at all.

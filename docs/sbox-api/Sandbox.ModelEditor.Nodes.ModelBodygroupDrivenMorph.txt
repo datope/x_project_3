@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Nodes.ModelBodygroupDrivenMorph
+
+Constructors
+ModelBodygroupDrivenMorph
+	
+Properties
+bodygroupChoice
+	
+
+BodygroupName
+	
+
+MorphChannel

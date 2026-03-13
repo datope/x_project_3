@@ -1,0 +1,45 @@
+# https://sbox.game/api/Sandbox.UI.WebPanel
+
+Inheritence
+Panel
+WebPanel
+Summary
+A panel that displays an interactive web page.
+Constructors
+WebPanel
+	
+Properties
+Surface
+	Access to the HTML surface to change URL, etc.
+
+Url
+	
+Methods
+OnBlur
+	
+
+OnButtonEvent
+	
+
+OnDeleted
+	
+
+OnFocus
+	
+
+OnKeyTyped
+	
+
+OnLayout
+	
+
+OnMouseDown
+	
+
+OnMouseMove
+	
+
+OnMouseUp
+	
+
+OnMouseWheel

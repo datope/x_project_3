@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.InfoBoxAttribute
+
+Summary
+Draw a box with information above this property
+Constructors
+InfoBoxAttribute
+	
+Properties
+Icon
+	The icon to show (material icons)
+
+Message
+	Message to display
+
+Tint
+	The color of this info box. Helps group things, helps things to stand out. Defaults to blue.

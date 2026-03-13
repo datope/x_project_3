@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.SoundHandle.LipSyncAccessor
+
+Properties
+Enabled
+	Enables lipsync processing.
+
+FrameDelay
+	Frame delay in milliseconds.
+
+FrameNumber
+	Count from start of recognition.
+
+LaughterScore
+	Laughter score for the current audio frame.
+
+Visemes
+	A list of 15 lipsync viseme weights. Requires Sandbox.SoundHandle.LipSyncAccessor.Enabled to be true.

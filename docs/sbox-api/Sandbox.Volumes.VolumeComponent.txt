@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.Volumes.VolumeComponent
+
+Inheritence
+Component
+VolumeComponent
+DspVolume
+NavMeshArea
+PostProcessVolume
+Constructors
+VolumeComponent
+	
+Properties
+IsInfinite
+	True if SceneVolume.Type == SceneVolume.VolumeTypes.Infinite
+
+SceneVolume
+	
+Methods
+DrawGizmos
+	
+
+GetEdgeDistance
+	Calculates the shortest distance from the specified world position to the nearest edge of the scene volume.

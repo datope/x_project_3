@@ -1,0 +1,24 @@
+# https://sbox.game/api/Editor.IconButton.WithCornerIcon
+
+Inheritence
+QObject
+Widget
+IconButton
+WithCornerIcon
+Constructors
+WithCornerIcon
+	
+Properties
+CornerIcon
+	Icon to show in the bottom right corner
+
+CornerIconColor
+	The color of the icon in the corner
+
+CornerIconOffset
+	The position of the icon in the corner
+
+CornerIconSize
+	The size of the icon in the corner
+Methods
+OnPaint

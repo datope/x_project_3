@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.Package.SortOrder
+
+Summary
+Describes a sort order which can be used with the package/find api
+Constructors
+SortOrder
+	Describes a sort order which can be used with the package/find api
+Properties
+Icon
+	
+
+Name
+	
+
+Title
+	
+Methods
+Deconstruct

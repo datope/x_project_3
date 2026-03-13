@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Internal.GlobalToolsNamespace
+
+Static Properties
+BindSystem
+	
+
+EditorCookie
+	
+
+EditorJsonOptions
+	
+
+EditorNodeLibrary
+	
+
+EditorTypeLibrary
+	
+
+EditorWindow
+	
+
+ProjectCookie

@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.LipSync
+
+Inheritence
+Component
+LipSync
+Summary
+Drive morphs with lipsync from sounds.
+Constructors
+LipSync
+	
+Properties
+MorphScale
+	
+
+MorphSmoothTime
+	
+
+Renderer
+	
+
+Sound

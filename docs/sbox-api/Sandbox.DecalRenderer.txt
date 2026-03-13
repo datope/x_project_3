@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.DecalRenderer
+
+Inheritence
+Component
+Renderer
+DecalRenderer
+Summary
+Component that creates a projected decal relative to its GameObject.
+Constructors
+DecalRenderer
+	
+Properties
+Material
+obsolete
+	
+
+Size
+	
+
+TintColor
+	
+
+TriPlanar

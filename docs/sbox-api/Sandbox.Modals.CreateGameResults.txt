@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Modals.CreateGameResults
+
+Constructors
+CreateGameResults
+	
+Properties
+GameSettings
+	
+
+MapIdent
+	
+
+MaxPlayers
+	
+
+Privacy
+	
+
+ServerName

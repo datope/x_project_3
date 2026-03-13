@@ -1,0 +1,181 @@
+# https://sbox.game/api/Sandbox.Model
+
+Inheritence
+Resource
+Model
+Summary
+A model.
+Properties
+AnimationCount
+	Number of animations this model has.
+
+AnimationNames
+	
+
+AnimGraph
+	Get the animgraph this model uses.
+
+AttachmentCount
+obsolete
+	Returns amount of attachment points this model has.
+
+Attachments
+	Access to bones of this model.
+
+BodyGroupCount
+obsolete
+	
+
+BodyParts
+obsolete
+	
+
+BoneCount
+	Number of bones this model has.
+
+Bones
+	Access to bones of this model.
+
+Bounds
+	Total bounds of all the meshes.
+
+Data
+	
+
+DefaultBodyGroupMask
+obsolete
+	
+
+HitboxSet
+	Access to default hitbox set of this model
+
+IsError
+	Whether this model is an error model or invalid or not.
+
+IsProcedural
+	Whether this model is procedural, i.e. it was created at runtime via Sandbox.ModelBuilder.Create.
+
+IsValid
+	
+
+MaterialGroupCount
+	Number of material groups this model has.
+
+Materials
+	Retrieves an enumerable collection of all Materials on the meshes. This is fast, and cached. The order of these items is the same order used in ModelRenderer.Materials etc
+
+MeshCount
+	Total number of meshes this model is made out of.
+
+MorphCount
+	Number of morph controllers this model has.
+
+Morphs
+	Access to bones of this model.
+
+Name
+	Name of the model, usually being its file path.
+
+Parts
+	Access to body parts of this model.
+
+Physics
+	
+
+PhysicsBounds
+	Total bounds of all the physics shapes.
+
+RenderBounds
+	Render view bounds.
+
+Trace
+	Trace against the triangles in this mesh
+Methods
+CreateBoneObjects
+	Creates a dictionary of bone names to game objects, where each game object is a bone object in the scene.
+
+GetAnimationName
+	Returns name of an animation at given animation index.
+
+GetAttachment
+obsolete
+	Retrieves attachment transform based on given attachment name.
+
+GetAttachmentName
+obsolete
+	Returns name of an attachment at given index.
+
+GetBaseVertex
+	
+
+GetBoneName
+	Returns name of a bone at given bone index.
+
+GetBoneParent
+	Returns the id of given bone's parent bone.
+
+GetBoneTransform
+	Returns transform of given bone at bind position.
+
+GetBreakCommands
+	Internal function used to get a list of break commands the model has.
+
+GetData
+	Extracts data from model based on the given type's <see cref="T:Sandbox.ModelEditor.GameDataAttribute">ModelDoc.GameDataAttribute</see>.
+
+GetIndexCount
+	
+
+GetIndexStart
+	
+
+GetIndices
+	Experimental!
+
+GetMaterialGroupIndex
+	Retrieves the index of a material group given its name.
+
+GetMaterialGroupName
+	Returns name of a material group at given group index.
+
+GetMaterials
+	Retrieves an enumerable collection of Materials belonging to a specified group.
+
+GetMorphName
+	Returns name of a morph controller at given index.
+
+GetVertices
+	Experimental!
+
+GetVisemeMorph
+	Get morph weight for viseme.
+
+HasData
+	Tests if this model has generic data based on given type's <see cref="T:Sandbox.ModelEditor.GameDataAttribute">ModelDoc.GameDataAttribute</see>. This will be faster than testing this via GetData<![CDATA[<>]]>()
+
+TryGetData
+	Tries to extract data from model based on the given type's <see cref="T:Sandbox.ModelEditor.GameDataAttribute">ModelDoc.GameDataAttribute</see>.
+Static Properties
+Builder
+	Returns a static Sandbox.ModelBuilder instance, allowing for runtime model creation.
+
+Cube
+	A cube model
+
+Error
+	An error model
+
+Plane
+	A plane model
+
+Sphere
+	A sphere model
+Static Methods
+HasRenderMeshes
+	Returns false if model has no valid render meshes, or is null.
+
+Load
+	Load a model by file path.
+
+LoadAsync
+	Load a model by file path.

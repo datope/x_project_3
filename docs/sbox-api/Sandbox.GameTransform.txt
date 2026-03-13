@@ -1,0 +1,57 @@
+# https://sbox.game/api/Sandbox.GameTransform
+
+Fields
+OnTransformChanged
+	Called when the transform is changed
+Properties
+GameObject
+	
+
+InterpolatedLocal
+	The current interpolated local transform.
+
+Local
+	The current local transform.
+
+LocalPosition
+obsolete
+	Position in local coordinates.
+
+LocalRotation
+obsolete
+	Rotation in local coordinates.
+
+LocalScale
+obsolete
+	Scale in local coordinates.
+
+Position
+obsolete
+	The position in world coordinates.
+
+Proxy
+	
+
+Rotation
+obsolete
+	The rotation in world coordinates.
+
+Scale
+obsolete
+	The scale in world coordinates.
+
+World
+	The current world transform.
+Methods
+ClearInterpolation
+	Clear any interpolation and force us to reach our final destination immediately. If we own this object we'll tell other clients to clear interpolation too when they receive the next network update from us.
+
+ClearLerp
+obsolete
+	
+
+DisableProxy
+	Disable the proxy temporarily
+
+LerpTo
+	Performs linear interpolation between this and the given transform.

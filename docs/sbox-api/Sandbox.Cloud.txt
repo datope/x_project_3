@@ -1,0 +1,35 @@
+# https://sbox.game/api/Sandbox.Cloud
+
+Summary
+For accessing assets from the cloud - from code
+Static Methods
+Asset
+	Returns the path of the asset referenced by this package
+
+IsInstalled
+	Checks if a cloud package is installed.
+
+Load
+	Loads a resource asynchronously from the cloud by its identifier, downloading the package if the client doesn't have it locally.
+
+Material
+	Loads a material from the cloud by its identifier. The asset is downloaded during code compilation, so it's treated like a local material since it's shipped along with your package. <br></br> If you wish to load a material at runtime, use Sandbox.Cloud.Load``1(System.String,System.Boolean) instead.
+
+Model
+	Loads a model from the cloud by its identifier. The asset is downloaded during code compilation, so it's treated like a local model since it's shipped along with your package. <br></br> If you wish to load a model at runtime, use Sandbox.Cloud.Load``1(System.String,System.Boolean) instead.
+
+ParticleSystem
+obsolete
+	
+
+ResolvePrimaryAsset
+	Resolve a primary asset to a loaded package
+
+ResolvePrimaryAssetsFromJson
+	Given a json value, walk it and find paths, resolve them to packages
+
+Shader
+	Loads a shader from the cloud by its identifier. The asset is downloaded during code compilation, so it's treated like a local shader since it's shipped along with your package. <br></br> If you wish to load a shader at runtime, use Sandbox.Cloud.Load``1(System.String,System.Boolean) instead.
+
+SoundEvent
+	Loads a sound event from the cloud by its identifier. The asset is downloaded during code compilation, so it's treated like a local particle system since it's shipped along with your package. <br></br> If you wish to load a sound event at runtime, use Sandbox.Cloud.Load``1(System.String,System.Boolean) instead.

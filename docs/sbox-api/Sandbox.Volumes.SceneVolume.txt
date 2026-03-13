@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.Volumes.SceneVolume
+
+Summary
+A generic way to represent volumes in a scene. If we all end up using this instead of defining our own version in everything, we can improve this and improve everything at the same time.
+Constructors
+SceneVolume
+	
+Fields
+Box
+	
+
+Capsule
+	
+
+Sphere
+	
+
+Type
+	
+Methods
+DrawGizmos
+	Draws an editable sphere/box gizmo, for adjusting the volume
+
+GetBounds
+	Returns the axis-aligned bounding box that encloses the current volume.
+
+GetEdgeDistance
+	Calculates the shortest distance from the specified world position to the edge of this volume.
+
+GetVolume
+	Get the actual amount of volume in this shape. This is useful if you want to make a system where you prioritize by volume size. Don't forget to multiply by scale!
+
+Test
+	Is this point within the volume

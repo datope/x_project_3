@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Speech.Recognition
+
+Static Properties
+IsListening
+	Whether or not we are currently listening for speech.
+
+IsSupported
+	Whether or not speech recognition is supported and a language is available.
+Static Methods
+Start
+	
+
+Stop
+	Stop any active listening for speech.

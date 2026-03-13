@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Diagnostics.PerformanceStats.Block
+
+Fields
+ByteAlloc
+	
+
+FrameAvg
+	
+
+FrameMax
+	
+
+FrameMin
+	
+
+Gc0
+	
+
+Gc1
+	
+
+Gc2
+	
+
+GcPause

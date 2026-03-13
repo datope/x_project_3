@@ -1,0 +1,52 @@
+# https://sbox.game/api/Sandbox.PrefabFile
+
+Inheritence
+Resource
+GameResource
+PrefabFile
+Summary
+A GameObject which is saved to a file.
+Constructors
+PrefabFile
+	
+Properties
+ActionGraphTarget
+	
+
+ActionGraphTargetType
+	
+
+DontBreakAsTemplate
+	If true then the prefab will not be broken when created as a template
+
+MenuIcon
+	Icon to show to the left of the option in the menu
+
+MenuPath
+	If ShowInMenu is true, this is the path in the menu for this prefab
+
+ResourceVersion
+	
+
+RootObject
+	Contains the original JSON read from File.
+
+ShowInMenu
+	If true then we'll show this in the right click menu, so people can create it
+Methods
+CreateAssetTypeIcon
+	
+
+GetMetadata
+	Read metadata saved using a ISceneMetadata based component, such as SceneInformation
+
+GetScene
+	Get the actual scene scene
+
+OnDestroy
+	
+
+PostLoad
+	
+
+PostReload

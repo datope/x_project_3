@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.CollisionSoundSystem
+
+Inheritence
+GameObjectSystem
+GameObjectSystem<T>
+CollisionSoundSystem
+Summary
+This system exists to collect pending collision sounds and filter them into a unique set, to avoid unnesssary sounds playing, when they're going to be making the same sound anyway.
+Constructors
+CollisionSoundSystem
+	
+Methods
+AddShapeCollision
+	Add a collision sound for this shape
+
+RegisterCollision
+	Register this physics collision with the sound system

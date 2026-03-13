@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.InspectorVisibilityAttribute
+
+Inheritence
+InspectorVisibilityAttribute
+ConditionalVisibilityAttribute
+HideIfAttribute
+ShowIfAttribute
+Summary
+Hide a property if a condition matches.
+Constructors
+InspectorVisibilityAttribute
+	
+Methods
+TestCondition

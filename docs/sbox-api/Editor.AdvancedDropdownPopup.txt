@@ -1,0 +1,17 @@
+# https://sbox.game/api/Editor.AdvancedDropdownPopup
+
+Inheritence
+QObject
+Widget
+PopupWidget
+AdvancedDropdownPopup
+Summary
+A popup wrapper around Editor.AdvancedDropdownWidget.
+Constructors
+AdvancedDropdownPopup
+	
+Properties
+Dropdown
+	
+
+OnSelect

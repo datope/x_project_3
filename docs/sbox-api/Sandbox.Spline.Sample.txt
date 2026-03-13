@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.Spline.Sample
+
+Summary
+Information about the spline at a specific distance.
+Fields
+Distance
+	
+
+Position
+	
+
+Roll
+	
+
+Scale
+	
+
+Tangent
+	
+
+Up

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.FixedJoint
+
+Inheritence
+Component
+Joint
+FixedJoint
+Summary
+Weld two physics objects together
+Constructors
+FixedJoint
+	
+Properties
+AngularDamping
+	
+
+AngularFrequency
+	
+
+LinearDamping
+	
+
+LinearFrequency

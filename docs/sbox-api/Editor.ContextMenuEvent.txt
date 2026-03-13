@@ -1,0 +1,12 @@
+# https://sbox.game/api/Editor.ContextMenuEvent
+
+Summary
+Information about a Editor.Widgets context menu event.
+Properties
+Accepted
+	
+
+LocalPosition
+	
+
+ScreenPosition

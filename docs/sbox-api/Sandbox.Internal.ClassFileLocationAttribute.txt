@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Internal.ClassFileLocationAttribute
+
+Inheritence
+ClassFileLocationAttribute
+SourceLocationAttribute
+Summary
+Automatically added to codegenerated classes to let them determine their location This helps when looking for resources relative to them, like style sheets. Replaced in Sept 2023 by SourceLocationAttribute, which is added to classes and members.
+Constructors
+ClassFileLocationAttribute
+	
+Properties
+Path

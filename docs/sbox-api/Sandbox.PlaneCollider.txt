@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.PlaneCollider
+
+Inheritence
+Component
+Collider
+PlaneCollider
+Summary
+Defines a plane collider.
+Constructors
+PlaneCollider
+	
+Properties
+Center
+	The center of the plane relative to this GameObject.
+
+IsConcave
+	
+
+Normal
+	The normal of the plane, determining its orientation.
+
+Scale
+	The size of the plane, from corner to corner.

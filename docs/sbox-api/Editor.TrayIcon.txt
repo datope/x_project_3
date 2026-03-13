@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.TrayIcon
+
+Inheritence
+QObject
+TrayIcon
+Summary
+Like a widget - but is drawn
+Constructors
+TrayIcon
+	
+Properties
+Visible
+	
+Methods
+SetIcon
+	
+
+ShowMessage

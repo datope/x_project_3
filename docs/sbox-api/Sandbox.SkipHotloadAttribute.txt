@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.SkipHotloadAttribute
+
+Summary
+Skip processing a specific field, or any fields in a type marked by this attribute. Field processing will still occur if a type marked by this attribute was defined in a swapped assembly.
+Remarks
+This is nice for speeding up hotloading, particularly when used on types with lots of fields, or on fields that are the only path to large networks of objects that all don't need replacing during the hotload.
+Constructors
+SkipHotloadAttribute

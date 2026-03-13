@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.SceneSpriteSystem
+
+Inheritence
+GameObjectSystem
+GameObjectSystem<T>
+SceneSpriteSystem
+Constructors
+SceneSpriteSystem
+	
+Methods
+Dispose

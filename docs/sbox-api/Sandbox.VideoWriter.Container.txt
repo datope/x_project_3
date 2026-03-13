@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.VideoWriter.Container
+
+Static Fields
+MP4
+	MP4 container (does not support transparency)
+
+WebM
+	WebM container (supports transparency)
+
+WebP
+	WebP container (supports transparency)

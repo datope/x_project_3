@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.MaterialGroupBuilder
+
+Properties
+Name
+	The name of the material group.
+Methods
+AddMaterial
+	Add a material to the group.
+
+AddMaterials
+	
+
+WithName

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Engine.Shaders.ShaderCompileOptions
+
+Summary
+Options used when compiling a shader
+Properties
+ConsoleOutput
+	Write to console. Used when running from the command line.
+
+ForceRecompile
+	
+
+SingleThreaded

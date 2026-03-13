@@ -1,0 +1,35 @@
+# https://sbox.game/api/Sandbox.Sound
+
+Summary
+Single source for creating sounds
+Static Properties
+DspNames
+	Get a list of available DSP names
+
+Listener
+	Sound listener of the active scene.
+
+MasterVolume
+	The user's preference for their master volume.
+
+VoiceSampleRate
+	The sample rate for voice data
+Static Methods
+Play
+	
+
+PlayFile
+obsolete
+	
+
+Preload
+	Precaches sound files associated with given sound event by name. This helps avoid stutters on first load of each sound file.
+
+SetEffect
+obsolete
+	
+
+StopAll
+	
+
+UncompressVoiceData

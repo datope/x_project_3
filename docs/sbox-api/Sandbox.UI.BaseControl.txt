@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.UI.BaseControl
+
+Inheritence
+Panel
+BaseControl
+ColorAlphaControl
+ColorControl
+ColorHueControl
+ColorPickerControl
+ColorSaturationValueControl
+EnumControl
+SliderControl
+SwitchControl
+TextEntry
+NumberEntry
+VectorControl
+Constructors
+BaseControl
+	
+Properties
+Property
+	
+
+SupportsMultiEdit
+	
+Methods
+Rebuild
+	Called whenever SerializedProperty changes to another property and we think we probably need to rebuild
+
+Tick
+	
+Static Methods
+CreateFor
+	Create a BaseControl for a given SerializedProperty. We'll look at BaseControls with [CustomEditor] attributes and see if any of them can handle this property.

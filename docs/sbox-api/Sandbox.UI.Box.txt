@@ -1,0 +1,40 @@
+# https://sbox.game/api/Sandbox.UI.Box
+
+Summary
+Represents position and size of a UI.Panel on the screen.
+Constructors
+Box
+	
+Fields
+Border
+	The size of border.
+
+ClipRect
+	Sandbox.UI.Box.Rect minus the border sizes. Used internally to "clip" (hide) everything outside of these bounds, if the panels Sandbox.UI.OverflowMode is not set to Sandbox.UI.OverflowMode.Visible.
+
+Margin
+	The size of border.
+
+Padding
+	The size of padding.
+
+Rect
+	Position and size of the element on the screen, <b>including its padding</b>, <i>but not margin</i>.
+
+RectInner
+	Position and size of only the element's inner content on the screen, <i>without padding OR margin</i>.
+
+RectOuter
+	Position and size of the element on the screen, <b>including both - its padding AND margin</b>.
+Properties
+Bottom
+	Position of the bottom edge in screen coordinates.
+
+Left
+	Position of the left edge in screen coordinates.
+
+Right
+	Position of the right edge in screen coordinates.
+
+Top
+	Position of the top edge in screen coordinates.

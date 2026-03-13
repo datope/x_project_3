@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.PartyRoom.Entry
+
+Properties
+GameTitle
+	
+
+IsFull
+	
+
+IsPlaying
+	
+
+Members
+	
+
+Name
+	
+
+OwnerId
+	
+
+Package
+	
+Methods
+Join

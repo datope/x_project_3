@@ -1,0 +1,11 @@
+# https://sbox.game/api/Editor.EditorUtility.Mounting
+
+Static Methods
+Get
+	Get the mount
+
+Refresh
+	Flush this source to force a refresh. Unmount and re-mount, updating and getting a list of all the new files. This is used during development to force an update of the files, so you don't have to restart the editor.
+
+SetMounted
+	Set a mount state. This state will be saved in the project, and your game will require it if you publish it.

@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.SceneAnimationSystem
+
+Inheritence
+GameObjectSystem
+GameObjectSystem<T>
+SceneAnimationSystem
+Constructors
+SceneAnimationSystem

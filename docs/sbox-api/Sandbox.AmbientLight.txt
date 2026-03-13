@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.AmbientLight
+
+Inheritence
+Component
+AmbientLight
+Summary
+Adds an ambient light to the scene, applied globally.
+Constructors
+AmbientLight
+	
+Properties
+Color
+	Ambient light color outside of all light probes.

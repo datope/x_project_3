@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.Services.Leaderboards.Board
+
+Constructors
+Board
+	
+Properties
+Description
+	The description of this board, which was set in the backend.
+
+DisplayName
+	The display name of this board, which was set in the backend.
+
+Entries
+	The group of entries for this board. This is usually the entries that surround the TargetSteamId.
+
+Group
+	global, country, friends
+
+MaxEntries
+	The maximum entries to respond with.
+
+TargetSteamId
+	The steamid to get information about. If unset then this defaults to the current player.
+
+Title
+	The group name of this board. For example, "Global" for global, "Friends" for friends.
+
+TotalEntries
+	The total number of chart entries for this board.
+
+Unit
+	The unit type chosen for this board
+Methods
+Refresh

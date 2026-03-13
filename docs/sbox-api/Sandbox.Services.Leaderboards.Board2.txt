@@ -1,0 +1,85 @@
+# https://sbox.game/api/Sandbox.Services.Leaderboards.Board2
+
+Constructors
+Board2
+	
+Properties
+Entries
+	The group of entries for this board. This is usually the entries that surround the TargetSteamId.
+
+MaxEntries
+	The maximum entries to respond with.
+
+Offset
+	The offset to start at. If less than 0, we will start from the bottom.
+
+Stat
+	
+
+TargetSteamId
+	The steamid to get information about. If unset then this defaults to the current player.
+
+TimePeriodDescription
+	If you are restructing by time period, this is the name of the period
+
+TotalEntries
+	The total number of chart entries for this board.
+Methods
+CenterOnMe
+	Center the results on you, show the surrounding results with you in the middle.
+
+CenterOnSteamId
+	Center the results on this steamid, show the surrounding results with this in the middle.
+
+FilterByDay
+	
+
+FilterByMonth
+	
+
+FilterByNone
+	
+
+FilterByWeek
+	
+
+FilterByYear
+	
+
+IncludeSteamIds
+	If they have any results, include these steamids in the results - regardless of their position.
+
+Refresh
+	
+
+SetAggregationAvg
+	
+
+SetAggregationLast
+	
+
+SetAggregationMax
+	
+
+SetAggregationMin
+	
+
+SetAggregationSum
+	
+
+SetCountryAuto
+	
+
+SetCountryCode
+	
+
+SetDatePeriod
+	
+
+SetFriendsOnly
+	
+
+SetSortAscending
+	
+
+SetSortDescending

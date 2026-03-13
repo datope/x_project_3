@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Utility.Crc32
+
+Summary
+Generates 32-bit ['a'] (CRC32) checksums. Used for data integrity verification and fast hashing.
+Static Methods
+FromBytes
+	
+
+FromStreamAsync
+	Generates a CRC32 checksum from a stream asynchronously.
+
+FromString
+	Generates a CRC32 checksum from a string.

@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.BlendMode
+
+Summary
+Blend modes used by the UI system
+Static Fields
+Lighten
+	
+
+Multiply
+	
+
+Normal
+	
+
+PremultipliedAlpha

@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.Storage.Query
+
+Summary
+Query the Steam Workshop for items
+Constructors
+Query
+	
+Properties
+Author
+	Filter results to items published by this Steam ID. When set, uses a user-specific query instead of a global one.
+
+FileIds
+	Specific workshop file IDs to query. When set, other filters are ignored and the query returns details for these specific items.
+
+KeyValues
+	KeyValues that the item must match to be included in results.
+
+MaxCacheAge
+	Max Cache Age in seconds
+
+RankTrendDays
+	Number of days to consider for rank trend calculations
+
+SearchText
+	Search Text
+
+SortOrder
+	Sort Order
+
+TagsExcluded
+	Tags that the item must not have any of to be included in results.
+
+TagsRequired
+	Tags that the item must have all of to be included in results.
+Methods
+Run
+	Run the query

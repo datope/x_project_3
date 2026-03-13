@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.VR.AnalogInput2D
+
+Summary
+Represents a two-dimensional VR analog input action (e.g. joysticks)
+Properties
+Active
+	Whether or not this action is currently accessible (if false, then Sandbox.VR.AnalogInput2D.Value will always be 0 and will never change).
+
+Delta
+	How much Sandbox.VR.AnalogInput2D.Value has changed since the last update, with both axes ranging from 0 to 1.
+
+Value
+	The current value of this input, with both axes ranging from 0 to 1.

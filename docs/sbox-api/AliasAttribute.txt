@@ -1,0 +1,10 @@
+# https://sbox.game/api/AliasAttribute
+
+Summary
+Alternate class name(s) for this type to the one specified via LibraryAttribute. This info can then be retrieved via DisplayInfo library.
+Constructors
+AliasAttribute
+	
+Properties
+Value
+	The aliases for this class.

@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.SpriteAnimationControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+SpriteAnimationControlWidget
+Constructors
+SpriteAnimationControlWidget
+	
+Properties
+ValueHash
+	
+Methods
+OnPaint
+	
+
+OnValueChanged

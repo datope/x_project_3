@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.ConfigData
+
+Inheritence
+ConfigData
+CollisionRules
+CursorSettings
+InputSettings
+MixerSettings
+NetworkingSettings
+PhysicsSettings
+SystemsConfig
+Summary
+Project configuration data is derived from this class
+Constructors
+ConfigData
+	
+Properties
+Guid
+	
+
+Version
+	
+Methods
+Deserialize
+	
+
+OnValidate
+	Called after deserialization, and before serialization. A place to error check and make sure everything is fine.
+
+Serialize

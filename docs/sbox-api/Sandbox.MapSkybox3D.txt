@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.MapSkybox3D
+
+Inheritence
+Component
+MapSkybox3D
+Constructors
+MapSkybox3D
+	
+Methods
+OnDisabled
+	
+
+OnEnabled

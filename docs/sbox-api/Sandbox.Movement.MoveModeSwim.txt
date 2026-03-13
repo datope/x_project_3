@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.Movement.MoveModeSwim
+
+Inheritence
+Component
+MoveMode
+MoveModeSwim
+Summary
+The character is swimming
+Constructors
+MoveModeSwim
+	
+Properties
+Priority
+	
+
+SwimLevel
+	
+
+WaterLevel
+	We will update this based on how much you're in a "water" tagged trigger.
+Methods
+OnFixedUpdate
+	
+
+OnModeBegin
+	
+
+OnModeEnd
+	
+
+Score
+	
+
+UpdateMove
+	
+
+UpdateRigidBody

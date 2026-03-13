@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.MixinParameter
+
+Summary
+A single parameter in a mixin definition.
+Constructors
+MixinParameter
+	A single parameter in a mixin definition.
+Fields
+DefaultValue
+	Default value, or null if the parameter is required
+
+IsVariadic
+	Whether this is a variadic parameter (collects remaining arguments)
+
+Name
+	Parameter name without the $ prefix (and without ... for variadic)

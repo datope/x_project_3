@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.LoadingScreen
+
+Summary
+Holds metadata and raw data relating to a Saved Game.
+Static Properties
+IsVisible
+	
+
+Media
+	A URL or filepath to show as the background image.
+
+Subtitle
+	A subtitle to show
+
+Tasks
+	A list of tasks that are currently being awaited during loading.
+
+Title
+	A title to show

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Editor.AssetTagSystem.TagDefinition
+
+Properties
+AutoTag
+	
+
+Description
+	
+
+Filter
+	
+
+Icon
+	
+
+IconPixmap
+	
+
+Tag
+	
+
+Title

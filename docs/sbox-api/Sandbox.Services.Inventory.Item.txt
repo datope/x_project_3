@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Services.Inventory.Item
+
+Summary
+Describes a type of item that can be in the inventory
+Properties
+Definition
+	
+
+DefinitionId
+	
+
+ItemId

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.CursorSettings
+
+Inheritence
+ConfigData
+CursorSettings
+Constructors
+CursorSettings
+	
+Properties
+Cursors
+	
+
+Version

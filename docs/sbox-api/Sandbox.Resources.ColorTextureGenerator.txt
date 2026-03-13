@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Resources.ColorTextureGenerator
+
+Inheritence
+ResourceGenerator
+ResourceGenerator<T>
+TextureGenerator
+ColorTextureGenerator
+Summary
+Generate a texture which is just a single color
+Constructors
+ColorTextureGenerator
+	
+Properties
+Color
+	
+Methods
+CreateTexture

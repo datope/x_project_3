@@ -1,0 +1,16 @@
+# https://sbox.game/api/Editor.AdvancedDropdownWidget.CategoryEntry
+
+Inheritence
+QObject
+Widget
+CategoryEntry
+Summary
+A category entry widget with a forward arrow.
+Constructors
+CategoryEntry
+	
+Properties
+Category
+	
+Methods
+OnPaint

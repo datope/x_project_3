@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Localization.PhraseCollection
+
+Summary
+Holds a bunch of localized phrases
+Constructors
+PhraseCollection
+	
+Methods
+GetPhrase
+	
+
+Set
+	Add a phrase to the language

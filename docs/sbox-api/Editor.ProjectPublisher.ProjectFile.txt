@@ -1,0 +1,27 @@
+# https://sbox.game/api/Editor.ProjectPublisher.ProjectFile
+
+Summary
+A single file in the project revision manifest
+Constructors
+ProjectFile
+	
+Properties
+AbsolutePath
+	
+
+Contents
+	
+
+Hash
+	
+
+Name
+	
+
+Size
+	
+
+SizeUploaded
+	
+
+Skip

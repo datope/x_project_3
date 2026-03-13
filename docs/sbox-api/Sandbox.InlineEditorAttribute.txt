@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.InlineEditorAttribute
+
+Summary
+Tell the editor to try to display inline editing for this property, rather than hiding it behind a popup etc.
+Constructors
+InlineEditorAttribute
+	
+Properties
+Label

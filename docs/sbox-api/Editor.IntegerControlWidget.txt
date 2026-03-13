@@ -1,0 +1,17 @@
+# https://sbox.game/api/Editor.IntegerControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+StringControlWidget
+FloatControlWidget
+IntegerControlWidget
+Constructors
+IntegerControlWidget
+	
+Methods
+StringToValue
+	
+
+ValueToString

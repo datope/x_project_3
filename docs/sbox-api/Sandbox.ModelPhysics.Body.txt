@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.ModelPhysics.Body
+
+Summary
+Represents a Rigidbody attached to a specific bone with a local transform.
+Constructors
+Body
+	Represents a Sandbox.Rigidbody attached to a specific bone with a local transform.
+Properties
+Bone
+	
+
+Component
+	
+
+LocalTransform
+	
+Methods
+Deconstruct

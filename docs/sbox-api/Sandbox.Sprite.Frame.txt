@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Sprite.Frame
+
+Summary
+Describes a single animation frame
+Constructors
+Frame
+	
+Properties
+BroadcastMessages
+	
+
+Texture

@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Nodes.ModelMaterialGroupDrivenMorph
+
+Constructors
+ModelMaterialGroupDrivenMorph
+	
+Properties
+MaterialGroup
+	
+
+MorphChannel

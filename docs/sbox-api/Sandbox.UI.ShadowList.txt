@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.ShadowList
+
+Summary
+A list of shadows
+Constructors
+ShadowList
+	
+Fields
+IsNone
+	Whether there are no shadows at all.
+Methods
+AddFrom
+	Copy shadows from another list of shadows.
+
+SetFromLerp
+	Given 2 lists of shadows, perform linear interpolation on both lists and store the result in this list. Will work with mismatched shadow counts.

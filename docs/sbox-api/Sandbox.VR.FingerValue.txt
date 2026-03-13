@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.VR.FingerValue
+
+Summary
+Accessors for VR.VRController.GetFingerValue
+Static Fields
+IndexCurl
+	Represents the curling motion of the index finger.
+
+IndexMiddleSplay
+	Represents the splaying motion between the index and middle fingers.
+
+MiddleCurl
+	Represents the curling motion of the middle finger.
+
+MiddleRingSplay
+	Represents the splaying motion between the middle and ring fingers.
+
+PinkyCurl
+	Represents the curling motion of the pinky finger.
+
+RingCurl
+	Represents the curling motion of the ring finger.
+
+RingPinkySplay
+	Represents the splaying motion between the ring and pinky fingers.
+
+ThumbCurl
+	Represents the curling motion of the thumb.
+
+ThumbIndexSplay
+	Represents the splaying motion between the thumb and index finger.

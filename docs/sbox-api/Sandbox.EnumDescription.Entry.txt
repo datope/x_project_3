@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.EnumDescription.Entry
+
+Properties
+Browsable
+	
+
+Description
+	
+
+Group
+	
+
+Icon
+	
+
+IntegerValue
+	
+
+Name
+	
+
+ObjectValue
+	
+
+Title

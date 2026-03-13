@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.SoundStream
+
+Constructors
+SoundStream
+	
+Properties
+Channels
+	Number of audio channels, as set during its creation.
+
+LatencySamplesCount
+	
+
+MaxWriteSampleCount
+	
+
+QueuedSampleCount
+	
+
+SampleRate
+	Number of samples per second, as set during its creation.
+Methods
+Dispose
+	
+
+Play
+	Play sound of the stream.
+
+WriteData

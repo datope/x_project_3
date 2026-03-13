@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.PhysicsFilter
+
+Inheritence
+Component
+PhysicsFilter
+Constructors
+PhysicsFilter
+	
+Properties
+Body
+	The other body to ignore collisions with.

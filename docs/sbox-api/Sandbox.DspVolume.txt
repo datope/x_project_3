@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.DspVolume
+
+Inheritence
+Component
+VolumeComponent
+DspVolume
+Constructors
+DspVolume
+	
+Properties
+Dsp
+	
+
+Priority
+	
+
+TargetMixer

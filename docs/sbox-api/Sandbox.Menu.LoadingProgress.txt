@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Menu.LoadingProgress
+
+Properties
+Fraction
+	A value between 0 and 1, to show a progress bar
+
+Mbps
+	The current transfer rate in Megabits per second. 0 is none.
+
+Percent
+	Delta multipled by 100
+
+Title
+	
+
+TotalSize
+	The total size of what we're trying to download
+Methods
+CalculateETA

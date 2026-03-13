@@ -1,0 +1,43 @@
+# https://sbox.game/api/Editor.ProjectPublisher.PackageManifest
+
+Constructors
+PackageManifest
+	
+Fields
+Errors
+	
+Properties
+Assets
+	
+
+CodePackageReferences
+	List of packages that the code references
+
+Description
+	
+
+IncludeSourceFiles
+	
+
+Summary
+	
+Methods
+AddTextFile
+	
+
+BuildFromAssets
+	
+
+BuildFromSource
+	
+
+FindAsset
+	
+
+ToJson
+	
+Static Fields
+DissallowedExtensions
+	This really exists only to dissallow dangerous extensions like .exe etc. So feel free to add anything non dangerous to this list.
+Static Methods
+LooseFileAllowed

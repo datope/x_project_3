@@ -1,0 +1,14 @@
+# https://sbox.game/api/Editor.EditorUtility.VoiceRecording
+
+Static Methods
+Flush
+	Flush any recorded data so we don't have it kept in memory
+
+Save
+	Grab any recorded voice data and save it as a WAV file
+
+Start
+	Start recording data from microphone
+
+Stop
+	Stop recording data from microphone

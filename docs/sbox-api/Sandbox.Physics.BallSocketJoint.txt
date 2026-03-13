@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.Physics.BallSocketJoint
+
+Inheritence
+PhysicsJoint
+BallSocketJoint
+Summary
+A ballsocket constraint.
+Properties
+Friction
+	Constraint friction.
+
+SwingLimit
+	Maximum angle it should be allowed to swing to
+
+SwingLimitEnabled
+	
+
+TwistLimit
+	
+
+TwistLimitEnabled

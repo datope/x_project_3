@@ -1,0 +1,62 @@
+# https://sbox.game/api/Editor.Button
+
+Inheritence
+QObject
+Widget
+Button
+Clear
+Danger
+Primary
+Summary
+A simple button widget.
+Constructors
+Button
+	
+Fields
+Clicked
+	
+
+Pressed
+	
+
+Released
+	
+
+Toggled
+	
+Properties
+Icon
+	Sets an icon for the button via a filepath.
+
+IsChecked
+	Whether this button is checked. See Editor.Button.IsToggle.
+
+IsToggle
+	Whether this button can be toggled on or off. See Editor.Button.IsChecked.
+
+Text
+	Text on the button.
+
+Tint
+	The tint of the button color
+Methods
+GetIcon
+	
+
+OnClicked
+	
+
+OnPaint
+	
+
+OnPressed
+	
+
+OnReleased
+	
+
+OnToggled
+	
+
+SetIcon
+	Sets an icon for the button via a raw image.

@@ -1,0 +1,38 @@
+# https://sbox.game/api/Sandbox.Services.Stats.GlobalStat
+
+Properties
+Avg
+	The average value
+
+Description
+	The description of this stat, as defined on the backend
+
+Max
+	The maximum value
+
+Min
+	The minimum value
+
+Name
+	The programatic name for this stat. This should probably be called Ident
+
+Players
+	The amount of players that have this stat
+
+Sum
+	The sum of all values
+
+Title
+	The title of this stat, as defined on the backend
+
+Unit
+	The unit of this stat as defined on the backend
+
+Value
+	The current stat value
+
+ValueString
+	The current value formatted using Unit
+
+Velocity
+	The change in this stat in units per hour

@@ -1,0 +1,10 @@
+# https://sbox.game/api/Editor.MapEditor.CanDropAttribute
+
+Constructors
+CanDropAttribute
+	Can drop a package or asset extension of this type.
+Properties
+PackageTypeOrExtension
+	
+
+TargetType

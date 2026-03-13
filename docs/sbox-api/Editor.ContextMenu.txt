@@ -1,0 +1,23 @@
+# https://sbox.game/api/Editor.ContextMenu
+
+Inheritence
+QObject
+Widget
+Menu
+ContextMenu
+Summary
+Identical to Menu except DeleteOnClose defaults to true. Can optionally be made searchable by setting Editor.ContextMenu.Searchable to true before opening.
+Examples
+
+            var menu = new ContextMenu { Searchable = true };
+            menu.AddOption( "Option 1", action: () => {} );
+            menu.OpenAtCursor();
+            
+Constructors
+ContextMenu
+	
+Properties
+Searchable
+	Adds a search bar in the context menu. Useful for big menus
+Methods
+OnAboutToShow

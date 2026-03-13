@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.CloneConfig
+
+Summary
+The low level input of a GameObject.Clone
+Constructors
+CloneConfig
+	
+Fields
+Name
+	
+
+Parent
+	
+
+PrefabVariables
+obsolete
+	
+
+StartEnabled
+	
+
+Transform

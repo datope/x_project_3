@@ -1,0 +1,14 @@
+# https://sbox.game/api/Editor.TraceResult
+
+Fields
+Hit
+	Whether the trace hit something or not
+
+HitPosition
+	The hit position of the trace
+
+MapNode
+	The map node that was hit, if any
+
+Normal
+	The hit surface normal (direction vector)

@@ -1,0 +1,40 @@
+# https://sbox.game/api/Sandbox.SelectionSystem
+
+Summary
+An ordered collection of unique objects with add/remove callbacks. Maintains insertion order and provides change notifications.
+Constructors
+SelectionSystem
+	
+Properties
+Count
+	Gets the number of selected objects.
+
+OnItemAdded
+	Invoked when an item is added to the selection.
+
+OnItemRemoved
+	Invoked when an item is removed from the selection.
+Methods
+Add
+	Adds an object to the selection.
+
+Any
+	Checks if the selection contains any objects.
+
+Clear
+	Removes all objects from the selection, invoking OnItemRemoved for each.
+
+Contains
+	Checks if an object is in the selection.
+
+GetEnumerator
+	Returns an enumerator that iterates through the selected objects in order.
+
+Remove
+	Removes an object from the selection.
+
+Set
+	Clears the selection and sets it to a single object.
+Static Methods
+ConstructTitle
+	Create a feasible title from the current selection

@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.SphereControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+SphereControlWidget
+Constructors
+SphereControlWidget

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Tonemapping.TonemappingMode
+
+Summary
+Options to select a tonemapping algorithm to use for color grading.
+Static Fields
+ACES
+	The most realistic tonemapper at handling bright light, desaturating light as it becomes brighter. This is slightly more expensive than other options.
+
+AgX
+	Similar to ACES - very realistic, but handles lower and higher brightness ranges better. Uses the Punchy AgX look.
+
+HableFilmic
+	John Hable's filmic tonemapping algorithm. Matches the default curve Source 2 uses based on Uncharted 2.
+
+Linear
+	Linear tonemapper, only applies autoexposure.
+
+ReinhardJodie
+	Reinhard's tonemapper, which is a simple and fast tonemapper.

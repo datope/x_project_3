@@ -1,0 +1,12 @@
+# https://sbox.game/api/Editor.MapEditor.HammerMainWindow
+
+Inheritence
+QObject
+Widget
+Window
+DockWindow
+HammerMainWindow
+Summary
+This is our CQHammerMainWnd
+Methods
+RestoreDefaultDockLayout

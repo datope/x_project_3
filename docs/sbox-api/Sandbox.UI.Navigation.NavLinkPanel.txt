@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.UI.Navigation.NavLinkPanel
+
+Inheritence
+Panel
+NavLinkPanel
+Summary
+A panel that will navigate to an href but also have .active class if href is active
+Constructors
+NavLinkPanel
+	
+Properties
+HRef
+	
+
+Match
+	
+Methods
+OnClick
+	
+
+OnParentChanged
+	
+
+Tick

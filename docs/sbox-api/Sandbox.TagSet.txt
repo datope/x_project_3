@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.TagSet
+
+Inheritence
+ITagSet
+TagSet
+Constructors
+TagSet
+	
+Properties
+IsEmpty
+	
+Methods
+Add
+	
+
+GetTokens
+	Returns a list of ints, representing the tags. These are used internally by the engine.
+
+Has
+	
+
+Remove
+	
+
+RemoveAll
+	
+
+TryGetAll

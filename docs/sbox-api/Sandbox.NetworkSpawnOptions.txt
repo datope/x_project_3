@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.NetworkSpawnOptions
+
+Summary
+Configurable options when spawning a networked object.
+Constructors
+NetworkSpawnOptions
+	Configurable options when spawning a networked object.
+Properties
+AlwaysTransmit
+	<inheritdoc cref="P:Sandbox.GameObject.NetworkAccessor.AlwaysTransmit" />
+
+Flags
+	<inheritdoc cref="P:Sandbox.GameObject.NetworkAccessor.Flags" />
+
+OrphanedMode
+	<inheritdoc cref="P:Sandbox.GameObject.NetworkAccessor.NetworkOrphaned" />
+
+Owner
+	Who should be the owner of this networked object?
+
+OwnerTransfer
+	<inheritdoc cref="P:Sandbox.GameObject.NetworkAccessor.OwnerTransfer" />
+
+StartEnabled
+	Should this networked object start enabled?
+Static Fields
+Default
+	The default network spawn options.

@@ -1,0 +1,54 @@
+# https://sbox.game/api/Sandbox.HingeJoint
+
+Inheritence
+Component
+Joint
+HingeJoint
+Summary
+Create a hinged connection between two physics objects. Like a door hinge or a wheel.
+Constructors
+HingeJoint
+	
+Properties
+Angle
+	
+
+Axis
+	
+
+ComponentVersion
+	
+
+DampingRatio
+	Damping of motor
+
+Fequency
+obsolete
+	
+
+Frequency
+	Frequency of motor
+
+Friction
+	Hinge friction
+
+MaxAngle
+	Maximum angle it should be allowed to go
+
+MaxTorque
+	Max torque of motor
+
+MinAngle
+	Minimum angle it should be allowed to go
+
+Motor
+	Motor mode
+
+Speed
+	
+
+TargetAngle
+	Target angle of motor
+
+TargetVelocity
+	Target velocity of motor

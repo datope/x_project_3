@@ -1,0 +1,21 @@
+# https://sbox.game/api/Editor.StackRow
+
+Inheritence
+QObject
+Widget
+Frame
+StackRow
+Constructors
+StackRow
+	
+Fields
+Index
+	
+
+IsFromAction
+	
+
+IsFromEngine
+	
+Methods
+OnPaint

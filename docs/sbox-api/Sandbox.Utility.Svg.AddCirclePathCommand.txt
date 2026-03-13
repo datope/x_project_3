@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.AddCirclePathCommand
+
+Inheritence
+PathCommand
+AddCirclePathCommand
+Summary
+See .
+Constructors
+AddCirclePathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Element/circle" />.
+Properties
+EqualityContract
+	
+
+Radius
+	
+
+X
+	
+
+Y
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Editor.Trace
+
+Summary
+Trace for tools, not to be confused with SceneTrace
+Methods
+MeshesOnly
+	Only trace against hammer mesh geometry ( CMapMesh nodes )
+
+Run
+	Runs a trace against given world.
+
+SkipToolsMaterials
+	Don't hit tools materials (materials with the <c>tools.toolsmaterial</c> attribute)
+Static Methods
+Ray
+	Create a trace ray.

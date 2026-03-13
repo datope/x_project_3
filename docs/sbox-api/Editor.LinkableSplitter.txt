@@ -1,0 +1,15 @@
+# https://sbox.game/api/Editor.LinkableSplitter
+
+Inheritence
+QObject
+Widget
+Frame
+Splitter
+LinkableSplitter
+Summary
+Splitter that can be linked to move alongside others
+Constructors
+LinkableSplitter
+	
+Methods
+LinkWith

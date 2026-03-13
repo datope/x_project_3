@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Internal.BaseModelDocAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+AxisAttribute
+BoxAttribute
+CapsuleAttribute
+CylinderAttribute
+HingeJointAttribute
+SphereAttribute
+HandPoseAttribute
+LineAttribute
+Constructors
+BaseModelDocAttribute
+	
+Methods
+AddHelpers
+	
+
+AddKeys
+	
+
+AddTransform
+	Internal, used to add multi level key-values.

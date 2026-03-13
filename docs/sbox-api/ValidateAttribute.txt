@@ -1,0 +1,22 @@
+# https://sbox.game/api/ValidateAttribute
+
+Summary
+Validates a property using a method.
+Constructors
+ValidateAttribute
+	Specifies a method in the same class to use for validation.
+Fields
+_message
+	
+
+_methodName
+	
+
+_methodOwnerType
+	
+
+_status
+	
+Methods
+Validate
+	Validates a property value using the specified method.

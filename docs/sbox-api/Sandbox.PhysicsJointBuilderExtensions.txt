@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.PhysicsJointBuilderExtensions
+
+Static Methods
+WithAngularStrength
+	
+
+WithBody1
+	
+
+WithBody2
+	
+
+WithCollision
+	
+
+WithFrame1
+	
+
+WithFrame2
+	
+
+WithLinearStrength

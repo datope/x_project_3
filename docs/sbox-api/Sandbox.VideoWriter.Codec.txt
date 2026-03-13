@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.VideoWriter.Codec
+
+Static Fields
+H264
+	H.264 codec (does not support transparency)
+
+H265
+	H.265 codec (does not support transparency) Only supported on modern GPUS, will fallback to H.264 if not supported.
+
+VP8
+	VP8 codec (does not support transparency)
+
+VP9
+	VP9 codec (supports transparency)
+
+WebP
+	WebP codec (supports transparency)

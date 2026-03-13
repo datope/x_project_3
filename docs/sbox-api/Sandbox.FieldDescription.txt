@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.FieldDescription
+
+Inheritence
+MemberDescription
+FieldDescription
+Summary
+Describes a field. We use this class to wrap and return P:Sandbox.FieldDescription.FieldInfo's that are safe to interact with. Returned by Internal.TypeLibrary and TypeDescription.
+Properties
+FieldType
+	Property type.
+
+IsField
+	
+
+IsInitOnly
+	
+Methods
+GetValue
+	Get the value of this property on given object.
+
+SetValue
+	Set the value of this property on given object.

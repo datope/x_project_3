@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Utility.Parallel
+
+Summary
+Wrappers of the parallel class.
+Static Methods
+For
+	
+
+ForAsync
+	
+
+ForEach

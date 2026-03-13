@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.TextDecorationStyle
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Dashed
+	Draw a dashed line.
+
+Dotted
+	Draw a dotted line.
+
+Double
+	Draw two solid lines.
+
+Solid
+	Draw a single solid line.
+
+Wavy
+	Draw a wavy/squiggly line.

@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.FileWatch
+
+Summary
+Watch folders, dispatch events on changed files
+Fields
+watchFiles
+	
+Properties
+Changes
+	
+
+Enabled
+	
+Methods
+Dispose
+	
+Static Methods
+Tick

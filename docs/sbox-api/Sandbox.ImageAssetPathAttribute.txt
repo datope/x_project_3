@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.ImageAssetPathAttribute
+
+Inheritence
+AssetPathAttribute
+ImageAssetPathAttribute
+Summary
+When added to a string property, will become an image string selector
+Constructors
+ImageAssetPathAttribute
+	
+Properties
+AssetTypeExtension

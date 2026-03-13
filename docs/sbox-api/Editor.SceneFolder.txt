@@ -1,0 +1,8 @@
+# https://sbox.game/api/Editor.SceneFolder
+
+Constructors
+SceneFolder
+	
+Methods
+WriteFile
+	Write a file to the path relative to the scene folder, return the path relative to the root.

@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Dresser.ClothingSource
+
+Static Fields
+LocalUser
+	Dress according to the local user's avatar
+
+Manual
+	Manually select the clothing to wear
+
+OwnerConnection
+	Dress according to the avatar of the network owner of this GameObject

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.SkinnedModelRenderer.MorphAccessor
+
+Properties
+Names
+	
+Methods
+Clear
+	Clear this value, don't override it
+
+ContainsOverride
+	Returns true if we have this value overridden (set). False means its value is likely being driven by animation etc.
+
+Get
+	Get this value
+
+Set
+	Set this value

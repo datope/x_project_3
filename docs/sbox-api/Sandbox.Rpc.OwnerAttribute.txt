@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Rpc.OwnerAttribute
+
+Inheritence
+RpcAttribute
+OwnerAttribute
+Summary
+Marks a method as being an RPC. It will only be called on owner of this object.
+Constructors
+OwnerAttribute

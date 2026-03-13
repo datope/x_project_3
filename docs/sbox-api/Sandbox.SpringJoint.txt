@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.SpringJoint
+
+Inheritence
+Component
+Joint
+SpringJoint
+Summary
+Try to keep an object a set distance away from another object. Like a spring connecting two objects.
+Constructors
+SpringJoint
+	
+Properties
+Damping
+	The damping ratio of the spring, usually between 0 and 1
+
+ForceMode
+	Determines which way the spring applies force. Pull = only when stretched, Push = only when compressed, Both = acts in both directions.
+
+Frequency
+	The stiffness of the spring
+
+MaxLength
+	Maximum length it should be allowed to go
+
+MinLength
+	Minimum length it should be allowed to go
+
+RestLength
+	Length of the spring at rest.

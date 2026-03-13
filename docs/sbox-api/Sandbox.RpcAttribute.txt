@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.RpcAttribute
+
+Inheritence
+RpcAttribute
+AuthorityAttribute
+BroadcastAttribute
+BroadcastAttribute
+HostAttribute
+OwnerAttribute
+Summary
+Marks a method as being an RPC. This means that it can be called over the network.
+Properties
+Flags

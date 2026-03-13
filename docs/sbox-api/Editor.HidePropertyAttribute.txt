@@ -1,0 +1,6 @@
+# https://sbox.game/api/Editor.HidePropertyAttribute
+
+Summary
+A way to hide properties from parent classes in tools.
+Constructors
+HidePropertyAttribute

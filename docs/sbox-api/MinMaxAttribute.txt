@@ -1,0 +1,13 @@
+# https://sbox.game/api/MinMaxAttribute
+
+Summary
+Mark property as having a minimum and maximum value.
+Constructors
+MinMaxAttribute
+	
+Properties
+MaxValue
+	The maximum value for this property.
+
+MinValue
+	The minimum value for this property.

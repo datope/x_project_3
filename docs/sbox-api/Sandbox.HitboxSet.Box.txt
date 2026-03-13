@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.HitboxSet.Box
+
+Summary
+A single hitbox on the model. This can be a box, sphere or capsule.
+Properties
+Bone
+	
+
+Name
+	
+
+RandomPointInside
+	Get a random point inside this hitbox
+
+RandomPointOnEdge
+	Get a random point on the edge this hitbox
+
+Shape
+	Either a Sphere, Capsule or BBox
+
+SurfaceName
+	
+
+Tags

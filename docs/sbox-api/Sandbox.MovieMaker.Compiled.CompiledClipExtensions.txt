@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Compiled.CompiledClipExtensions
+
+Summary
+Helper methods for working with MovieMaker.Compiled.MovieClip, MovieMaker.Compiled.ICompiledTrack, or MovieMaker.Compiled.ICompiledBlock.
+Static Methods
+Child
+	<para> Helper for creating a compiled child track with the given <paramref name="name" /> and value <paramref name="type" />. </para><para> Some special cases if the parent track is a Sandbox.GameObject reference track: <list type="bullet"><item><term><paramref name="type" /> is Sandbox.GameObject</term><description>Returns a game object reference track</description></item><item><term><paramref name="type" /> extends Sandbox.Component</term><description>Returns a component reference track</description></item></list> By default, returns a property track. </para>
+
+Component
+	
+
+GameObject
+	
+
+Item
+	
+
+Property
+	
+
+Sample
+	
+
+WithConstant
+	
+
+WithSamples

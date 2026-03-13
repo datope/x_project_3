@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.VR.VRTrackedObject.PoseSources
+
+Summary
+Represents tracked devices to use when updating
+Static Fields
+Head
+	Retrieve data from the head-mounted display
+
+LeftHand
+	Retrieve data from the left controller
+
+RightHand
+	Retrieve data from the right controller

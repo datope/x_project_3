@@ -1,0 +1,44 @@
+# https://sbox.game/api/Editor.BaseScrollWidget
+
+Inheritence
+QObject
+Widget
+Frame
+BaseScrollWidget
+BaseItemWidget
+ListView
+Constructors
+BaseScrollWidget
+	
+Properties
+HorizontalScrollbar
+	The horizontal scroll bar.
+
+HorizontalScrollbarMode
+	Editor.BaseScrollWidget.HorizontalScrollbar mode.
+
+SmoothScrolling
+	
+
+SmoothScrollTarget
+	The smooth scrolling wants to move by this amount
+
+VerticalScrollbar
+	The vertical scroll bar.
+
+VerticalScrollbarMode
+	Editor.BaseScrollWidget.VerticalScrollbar mode.
+Methods
+OnKeyPress
+	
+
+OnScrollChanged
+	Called when the scroll position has changed.
+
+OnWheel
+	
+
+ScrollingFrame
+	
+
+Update

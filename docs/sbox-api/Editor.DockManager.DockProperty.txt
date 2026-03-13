@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.DockManager.DockProperty
+
+Static Fields
+AlwaysDisplayFullTabs
+	When displaying this tool window in tabs, always display the tabs even if there's only one
+
+DisableDraggableTab
+	Disable the user being able to drag this tab in the tab bar, to rearrange
+
+DisallowFloatWindow
+	Don't allow this tool window to be floated
+
+DisallowUserDocking
+	Disables all drag/docking ability by the user
+
+HideCloseButton
+	Hides the close button on the tab for this tool window
+
+HideOnClose
+	When the tool window is closed, hide it instead of removing it

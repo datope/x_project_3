@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Utility.DataProgress
+
+Summary
+Provides progress information for operations that process blocks of data, such as file uploads, downloads, or large data transfers.
+Properties
+DeltaBytes
+	The number of bytes processed since the last progress update.
+
+ProgressBytes
+	The number of bytes processed so far.
+
+ProgressDelta
+	Progress as a fraction from 0.0 to 1.0.
+
+TotalBytes
+	The total number of bytes to process.

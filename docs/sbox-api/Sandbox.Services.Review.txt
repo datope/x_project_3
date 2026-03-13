@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Services.Review
+
+Summary
+Package Reviews
+Constructors
+Review
+	
+Properties
+Content
+	The actual content (text only right now)
+
+Player
+	The player who made the review
+
+PlayTime
+	How many seconds this user played
+
+Score
+	The score of the review
+
+Updated
+	Date this review was updated
+Static Methods
+Fetch
+	
+
+Get

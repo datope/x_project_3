@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.UI.VirtualGrid
+
+Inheritence
+Panel
+BaseVirtualPanel
+VirtualGrid
+Summary
+A virtualized, scrollable grid panel that only creates item panels when visible.
+Constructors
+VirtualGrid
+	
+Properties
+ItemSize
+	Fixed width of each item. If < 0, layout may stretch to fill width.

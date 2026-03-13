@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.Clutter.ClutterDefinition.TileSizeOption
+
+Summary
+Tile size options for streaming mode.
+Static Fields
+Size1024
+	
+
+Size2048
+	
+
+Size256
+	
+
+Size4096
+	
+
+Size512

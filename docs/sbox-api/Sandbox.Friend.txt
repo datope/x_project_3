@@ -1,0 +1,44 @@
+# https://sbox.game/api/Sandbox.Friend
+
+Constructors
+Friend
+	
+Properties
+Id
+	The friend's Steam Id
+
+IsAway
+	Returns true if your friend is away
+
+IsBusy
+	Returns true if this friend is marked as busy
+
+IsFriend
+	Returns true if this user is your friend
+
+IsMe
+	Returns true if this friend is the local user
+
+IsOnline
+	Returns true if your friend is online
+
+IsPlayingAGame
+	Returns true if they're playing any game
+
+IsPlayingThisGame
+	Returns true if they're playing this game
+
+IsSnoozing
+	Returns true if this friend is marked as snoozing
+
+Name
+	The friend's name
+Methods
+GetRichPresence
+	Returns a string that was possibly set by rich presence
+
+OpenAddFriendOverlay
+	Opens the Steam overlay with a popup that allows the local Steam user to confirm whether to add this user to their Steam friends list.
+
+OpenInOverlay
+	Opens the Steam overlay web browser to their user profile.

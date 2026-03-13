@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Model.MaterialOverrideAttribute
+
+Summary
+Used to mark a property as a material material override dictionary, for the editor
+Constructors
+MaterialOverrideAttribute
+	
+Properties
+ModelParameter

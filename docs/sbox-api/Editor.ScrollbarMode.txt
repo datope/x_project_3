@@ -1,0 +1,11 @@
+# https://sbox.game/api/Editor.ScrollbarMode
+
+Static Fields
+Auto
+	Only show the scrollbar when necessary.
+
+Off
+	Never show the scrollbar.
+
+On
+	Always show the scrollbar.

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.KeyFrames
+
+Summary
+Represents a CSS ['c'] rule.
+Constructors
+KeyFrames
+	
+Fields
+Blocks
+	List of keyframes with in the <c>@keyframes</c> rule.
+Properties
+Name
+	Name of the <c>@keyframes</c> rule.

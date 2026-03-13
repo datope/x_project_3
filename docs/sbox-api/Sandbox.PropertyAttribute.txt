@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.PropertyAttribute
+
+Constructors
+PropertyAttribute
+	
+Properties
+Name
+	The internal name of this property. This should be lowercase with no spaces. If unset the lowercased C# variable name is used.
+
+Title
+	The user friendly name of this property. If unset, it will be auto generated from C# variable name.

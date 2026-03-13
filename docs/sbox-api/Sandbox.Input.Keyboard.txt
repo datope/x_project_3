@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Input.Keyboard
+
+Summary
+Keyboard related glyph methods.
+Static Methods
+Down
+	Keyboard key is held down
+
+GetGlyph
+	Get a glyph texture from a specific key name.
+
+Pressed
+	Keyboard key wasn't pressed but now it is
+
+Released
+	Keyboard key was pressed but now it isn't

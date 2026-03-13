@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.SteamId.AccountTypes
+
+Summary
+The different types of Steam accounts.
+Static Fields
+AnonGameServer
+	Anonymous game server account
+
+AnonUser
+	Anonymous user
+
+Clan
+	Steam group/clan
+
+ConsoleUser
+	Console user (PSN/Xbox Live)
+
+ContentServer
+	Content server account
+
+GameServer
+	Game server account
+
+Individual
+	Single user account
+
+Invalid
+	Invalid or uninitialized account
+
+Lobby
+	Game lobby
+
+Multiseat
+	Multiseat account (e.g. cybercafe)
+
+Pending
+	Pending account

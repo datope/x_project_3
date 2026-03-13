@@ -1,0 +1,15 @@
+# https://sbox.game/api/ValueRangeAttribute
+
+Summary
+For use with Curves, allows you to define a custom range for the value
+Constructors
+ValueRangeAttribute
+	
+Properties
+CanModify
+	
+
+Max
+	
+
+Min

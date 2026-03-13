@@ -1,0 +1,38 @@
+# https://sbox.game/api/Sandbox.Sphere
+
+Summary
+Represents a sphere.
+Constructors
+Sphere
+	
+Fields
+Center
+	Center of the sphere.
+
+Radius
+	Radius of the sphere.
+Properties
+RandomPointInside
+	Returns a random point within this sphere.
+
+RandomPointOnEdge
+	Returns a random point on the edge of this sphere.
+
+Volume
+	Volume of this sphere
+Methods
+Contains
+	Returns true if sphere contains point. False if the point falls outside the sphere.
+
+GetEdgeDistance
+	Calculates the shortest distance from the specified local position to the nearest edge of the object.
+
+GetVolume
+obsolete
+	Get the volume of this sphere
+
+Trace
+	Performs an intersection test between this sphere and given ray.
+Static Properties
+Unit
+	A sphere centered at the origin, with radius 1.

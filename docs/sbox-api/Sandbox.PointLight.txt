@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.PointLight
+
+Inheritence
+Component
+Light
+PointLight
+Summary
+Emits light in all directions from a point in space.
+Constructors
+PointLight
+	
+Properties
+Attenuation
+	
+
+Radius
+	
+Methods
+CreateSceneObject
+	
+
+DrawGizmos
+	
+
+OnAwake
+	
+
+UpdateSceneObject

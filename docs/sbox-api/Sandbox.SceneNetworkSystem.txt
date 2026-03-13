@@ -1,0 +1,51 @@
+# https://sbox.game/api/Sandbox.SceneNetworkSystem
+
+Inheritence
+GameNetworkSystem
+SceneNetworkSystem
+Summary
+This is created and referenced by the network system, as a way to route.
+Methods
+AcceptConnection
+	Called on the host to decide whether to accept a Sandbox.Connection. If any Sandbox.Component that implements this returns false, the connection will be denied.
+
+Dispose
+	
+
+GetMountedVPKs
+	A client has joined and wants to know what VPKs to preload.
+
+GetSnapshot
+	A client has joined and wants a snapshot of the world.
+
+MountVPKs
+	Asynchronously load and mount any VPKs from the provided server response.
+
+OnBecameHost
+	
+
+OnConnected
+	
+
+OnHostChanged
+	
+
+OnInitialize
+	
+
+OnJoined
+	
+
+OnLeave
+	
+
+Push
+	
+
+SetSnapshotAsync
+	We have received a snapshot of the world.
+
+Tick
+	
+
+WorkoutMapName

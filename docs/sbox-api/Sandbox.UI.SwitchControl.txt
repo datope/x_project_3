@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.UI.SwitchControl
+
+Inheritence
+Panel
+BaseControl
+SwitchControl
+Constructors
+SwitchControl
+	
+Properties
+Label
+	
+
+OnValueChanged
+	
+
+SupportsMultiEdit
+	
+
+Value
+	
+Methods
+BuildRenderTree
+	
+
+OnMouseDown

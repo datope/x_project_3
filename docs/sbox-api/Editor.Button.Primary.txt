@@ -1,0 +1,11 @@
+# https://sbox.game/api/Editor.Button.Primary
+
+Inheritence
+QObject
+Widget
+Button
+Primary
+Summary
+A visually distinct button.
+Constructors
+Primary

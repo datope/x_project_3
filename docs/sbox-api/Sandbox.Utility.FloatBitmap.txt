@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Utility.FloatBitmap
+
+Properties
+Depth
+	
+
+Height
+	
+
+Width
+	
+Methods
+Dispose
+	
+
+EncodeTo
+	
+
+Finalize
+	
+
+Resize

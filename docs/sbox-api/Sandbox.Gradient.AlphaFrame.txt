@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Gradient.AlphaFrame
+
+Summary
+Keyframes times and values should range between 0 and 1
+Constructors
+AlphaFrame
+	
+Properties
+Time
+	
+
+Value

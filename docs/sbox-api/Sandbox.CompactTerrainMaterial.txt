@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.CompactTerrainMaterial
+
+Summary
+Compact terrain material encoding with base/overlay texture blending. Packed format (32-bit uint)
+Constructors
+CompactTerrainMaterial
+	
+Properties
+BaseTextureId
+	Base texture ID (0-31)
+
+BlendFactor
+	Blend factor between base and overlay (0-255).
+
+IsHole
+	Whether this pixel is marked as a hole
+
+OverlayTextureId
+	Overlay texture ID (0-31)
+
+Packed
+	Raw packed value

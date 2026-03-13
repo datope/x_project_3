@@ -1,0 +1,36 @@
+# https://sbox.game/api/Sandbox.Services.ServerList.Entry
+
+Summary
+This is a cleaned up version of gameserveritem_t.
+Properties
+Game
+	
+
+GameVersion
+	
+
+IPAddressAndPort
+	
+
+Map
+	
+
+MaxPlayers
+	
+
+Name
+	
+
+Ping
+	
+
+Players
+	
+
+SteamId
+	
+
+Tags
+	
+
+Tick

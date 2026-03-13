@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.GpuBuffer.IndirectDrawArguments
+
+Fields
+FirstInstance
+	Instance ID of the first instance.
+
+FirstVertex
+	Index of the first vertex to draw.
+
+InstanceCount
+	Number of instances to draw.
+
+VertexCount
+	Number of vertices to draw per instance.

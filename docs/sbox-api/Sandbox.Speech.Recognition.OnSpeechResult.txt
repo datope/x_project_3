@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Speech.Recognition.OnSpeechResult
+
+Summary
+Called when we have a result from speech recognition.
+Constructors
+OnSpeechResult
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

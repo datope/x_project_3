@@ -1,0 +1,33 @@
+# https://sbox.game/api/Editor.ToolRender
+
+Summary
+Renders basic stuff for tool views
+Static Properties
+IsActiveView
+	
+Static Methods
+Draw2DCircle
+	
+
+Draw2DCross
+	
+
+Draw2DRectangleFilled
+	
+
+Draw2DRectangleOutlined
+	
+
+Draw2DRectangleTextured
+	
+
+DrawBox
+	
+
+DrawLine
+	
+
+DrawScreenText
+	
+
+DrawWorldSpaceText

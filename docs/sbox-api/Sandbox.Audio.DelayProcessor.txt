@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Audio.DelayProcessor
+
+Inheritence
+AudioProcessor
+AudioProcessor<T>
+DelayProcessor
+Constructors
+DelayProcessor
+	
+Properties
+Delay
+	
+
+Volume

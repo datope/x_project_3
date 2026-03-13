@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.AddOvalPathCommand
+
+Inheritence
+PathCommand
+AddOvalPathCommand
+Summary
+See .
+Constructors
+AddOvalPathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Element/ellipse" />.
+Properties
+EqualityContract
+	
+
+Rect
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

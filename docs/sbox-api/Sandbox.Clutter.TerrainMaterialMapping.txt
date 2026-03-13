@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Clutter.TerrainMaterialMapping
+
+Summary
+Maps a terrain material to a list of clutter entries that can spawn on it.
+Constructors
+TerrainMaterialMapping
+	
+Properties
+EntryIndices
+	Indices of clutter entries that can spawn on this material.
+
+Material
+	The terrain material to match.

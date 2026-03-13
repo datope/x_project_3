@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.Utility.Steam
+
+Static Properties
+PersonaName
+	The current user's persona name (Steam name)
+
+SteamId
+	The current user's SteamId
+Static Methods
+CategorizeSteamId
+	Return what type os SteamId this is
+
+FilterChat
+	
+
+FilterName
+	
+
+FilterText
+	
+
+IsFriend
+	Return true if this is a friend
+
+IsOnline
+	Return true if this person is online

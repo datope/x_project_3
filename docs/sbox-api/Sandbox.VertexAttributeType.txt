@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.VertexAttributeType
+
+Static Fields
+BlendIndices
+	
+
+BlendWeights
+	
+
+Color
+	
+
+Normal
+	
+
+Position
+	
+
+Tangent
+	
+
+TexCoord

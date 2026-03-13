@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.StyleSheetCollection
+
+Summary
+A collection of UI.StyleSheet objects applied directly to a panel. See UI.Panel.StyleSheet.
+Methods
+Add
+	Add a stylesheet directly
+
+CollectVariables
+	Returns all CSS variables from the owning panel and its ancestors.
+
+Load
+	Load the stylesheet from a file.
+
+Parse
+	Load the stylesheet from a string.
+
+Remove
+	Remove a specific Sandbox.UI.StyleSheet from the collection.

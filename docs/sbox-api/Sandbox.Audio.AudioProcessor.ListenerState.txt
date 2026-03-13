@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Audio.AudioProcessor.ListenerState
+
+Inheritence
+ListenerState
+State
+State
+State
+State
+State
+Summary
+One of these is created for every listener that uses an audio processor.
+Constructors
+ListenerState
+	
+Methods
+OnDestroy
+	Called when audio processor or the listener is removed.

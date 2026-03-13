@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.SimpleVertex
+
+Constructors
+SimpleVertex
+	
+Fields
+normal
+	
+
+position
+	
+
+tangent
+	
+
+texcoord
+	
+Static Fields
+Layout

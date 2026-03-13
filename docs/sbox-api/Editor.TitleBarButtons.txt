@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.TitleBarButtons
+
+Inheritence
+QObject
+Widget
+TitleBarButtons
+Summary
+A list of title bar buttons, at the top right of a window.
+Constructors
+TitleBarButtons
+	
+Methods
+Add
+	Adds a custom widget to the title bar.
+
+AddButton
+	Adds a button to the title bar.
+
+AddToggleButton

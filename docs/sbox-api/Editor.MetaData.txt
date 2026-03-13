@@ -1,0 +1,28 @@
+# https://sbox.game/api/Editor.MetaData
+
+Summary
+A class to CRUD json files. This should probably be a generic class since it seems like we might want to do this with stuff other than meta files. But there's no need for that right now, so lets leave it simple.
+Properties
+FilePath
+	File path to the metadata file.
+Methods
+Get
+	
+
+GetBool
+	
+
+GetElement
+	
+
+GetFloat
+	
+
+GetInt
+	
+
+GetString
+	
+
+Set
+	Set a value in the metadata file. If the value is null, the key will be removed.

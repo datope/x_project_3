@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.Debug.Networking
+
+Static Methods
+AddEmptyConnection
+	Add an empty connection for debugging purposes. This connection cannot receive or send data and it won't be visible to other clients.

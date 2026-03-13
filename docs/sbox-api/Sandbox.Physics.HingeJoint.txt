@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.Physics.HingeJoint
+
+Inheritence
+PhysicsJoint
+HingeJoint
+Summary
+A hinge-like constraint.
+Properties
+Angle
+	
+
+Axis
+	
+
+Friction
+	Hinge friction.
+
+MaxAngle
+	Maximum angle it should be allowed to go
+
+MinAngle
+	Minimum angle it should be allowed to go
+
+Speed

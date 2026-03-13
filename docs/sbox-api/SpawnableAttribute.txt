@@ -1,0 +1,9 @@
+# https://sbox.game/api/SpawnableAttribute
+
+Inheritence
+TagAttribute
+SpawnableAttribute
+Summary
+This entity is expected to be spawnable in-game, like from Sandbox's spawnmenu.
+Constructors
+SpawnableAttribute

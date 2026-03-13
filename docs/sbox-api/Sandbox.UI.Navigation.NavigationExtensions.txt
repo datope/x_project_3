@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.UI.Navigation.NavigationExtensions
+
+Static Methods
+GetNavigator
+	Find the closest NavigationHost ancestor (or self)
+
+Navigate
+	Find the closest navigatorPanel ancestor and navigate to the given url

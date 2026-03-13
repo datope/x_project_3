@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.CodeGeneratorFlags
+
+Summary
+Used to specify what type of code generation to perform.
+Static Fields
+Instance
+	Apply this to an instance property or method.
+
+Static
+	Apply this to a static property or method.
+
+WrapMethod
+	Wrap a method call.
+
+WrapPropertyGet
+	Wrap the get accessor of a property.
+
+WrapPropertySet
+	Wrap the set accessor of a property.

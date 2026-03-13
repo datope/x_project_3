@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.SpaceAttribute
+
+Summary
+Add a space above this property
+Constructors
+SpaceAttribute
+	
+Properties
+Height

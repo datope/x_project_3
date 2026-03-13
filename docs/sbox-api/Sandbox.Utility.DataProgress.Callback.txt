@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Utility.DataProgress.Callback
+
+Summary
+Callback delegate for receiving progress updates.
+Constructors
+Callback
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

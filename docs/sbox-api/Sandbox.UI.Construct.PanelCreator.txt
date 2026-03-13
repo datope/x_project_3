@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.Construct.PanelCreator
+
+Summary
+Used for UI.Panel.Add for quick panel creation with certain settings. Other panels types are added via extension methods.
+Fields
+panel
+	The panel to add children to.
+Methods
+Panel
+	Add a new blank panel as a child.
+Static Methods
+Icon
+	Create and return an icon (panel) with given icon and optionally given CSS classes.
+
+Image
+	Create an image with given texture and CSS classname.
+
+Label
+	Create a simple text label with given text and CSS classname.
+
+ScenePanel
+obsolete

@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.FilmGrain
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+FilmGrain
+Summary
+Applies a film grain effect to the camera
+Constructors
+FilmGrain
+	
+Properties
+Intensity
+	
+
+Response
+	
+Methods
+Render

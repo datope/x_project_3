@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.ComputeBufferType
+
+Static Fields
+Append
+	Append Structured Buffer (HLSL AppendStructuredBuffer)
+
+ByteAddress
+	Byte Address Buffer (HLSL RWByteAddressBuffer)
+
+IndirectDrawArguments
+	Indirect argument buffer for indirect draws <seealso cref="T:Sandbox.GpuBuffer.IndirectDrawArguments" />
+
+Structured
+	Structured Buffer (HLSL RWStructuredBuffer)

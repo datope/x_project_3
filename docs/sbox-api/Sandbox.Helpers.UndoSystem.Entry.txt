@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Helpers.UndoSystem.Entry
+
+Constructors
+Entry
+	
+Properties
+Image
+	
+
+Locked
+	
+
+Name
+	
+
+Redo
+	
+
+Timestamp
+	
+
+Undo

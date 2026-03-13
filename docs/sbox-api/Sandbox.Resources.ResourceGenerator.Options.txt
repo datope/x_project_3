@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Resources.ResourceGenerator.Options
+
+Properties
+Compiler
+	Will be set to the compiler that is currently compiling this resource. Or null, if we're generating in another method.
+
+ForDisk
+	True if we're compiling this resource to write to disk
+Static Properties
+Default

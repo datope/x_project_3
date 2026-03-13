@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.TextAlign
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Auto
+	Unused.
+
+Center
+	Align the text to the horizontal center.
+
+Left
+	Align the text to the left.
+
+Right
+	Align the text to the right.

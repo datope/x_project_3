@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.Audio.MixerHandle
+
+Summary
+A handle to a Mixer
+Properties
+Id
+	
+
+Name
+	
+Methods
+Get
+	
+
+GetOrDefault
+	
+Static Methods
+GetDropdownSelection
+	
+
+JsonRead
+	
+
+JsonWrite

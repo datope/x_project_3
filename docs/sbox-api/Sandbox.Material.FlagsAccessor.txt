@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.Material.FlagsAccessor
+
+Constructors
+FlagsAccessor
+	
+Properties
+IsAlphaTest
+	
+
+IsDecal
+obsolete
+	
+
+IsSky
+	
+
+IsTranslucent
+	
+Methods
+GetFloat
+	
+
+GetInt

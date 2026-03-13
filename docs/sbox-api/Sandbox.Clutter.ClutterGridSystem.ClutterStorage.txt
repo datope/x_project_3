@@ -1,0 +1,46 @@
+# https://sbox.game/api/Sandbox.Clutter.ClutterGridSystem.ClutterStorage
+
+Inheritence
+BlobData
+ClutterStorage
+Summary
+Manages storage and serialization of painted clutter instances. Uses binary serialization via BlobData for efficient storage.
+Constructors
+ClutterStorage
+	
+Properties
+ModelPaths
+	Gets all model paths that have instances.
+
+TotalCount
+	Gets the total number of instances across all models.
+
+Version
+	
+Methods
+AddInstance
+	Adds a single instance for a model.
+
+AddInstances
+	
+
+ClearAll
+	Clears all instances.
+
+ClearModel
+	Clears all instances for a specific model.
+
+Deserialize
+	Deserialize from binary format.
+
+Erase
+	Erases all instances within a radius of a position.
+
+GetAllInstances
+	Gets all instances grouped by model path.
+
+GetInstances
+	Gets instances for a specific model path.
+
+Serialize
+	Serialize to binary format.

@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.CameraComponent.Axis
+
+Static Fields
+Horizontal
+	Fits the view within the x-axis.
+
+Vertical
+	Fits the view within the y-axis.

@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Storage.QueryResult
+
+Summary
+The results of a Steam Workshop query
+Constructors
+QueryResult
+	
+Properties
+Items
+	
+
+NextCursor
+	
+
+ResultCount
+	
+
+TotalCount
+	
+Methods
+GetNextResults
+	Get the next set of results from the query. Returns null if none.
+
+HasMoreResults
+	Returns true if there are more results to be fetched

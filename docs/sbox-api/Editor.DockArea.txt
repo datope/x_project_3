@@ -1,0 +1,37 @@
+# https://sbox.game/api/Editor.DockArea
+
+Static Fields
+Bottom
+	
+
+BottomOuter
+	
+
+Floating
+	
+
+Hidden
+	
+
+Inside
+	
+
+LastUsed
+	
+
+Left
+	
+
+LeftOuter
+	
+
+Right
+	
+
+RightOuter
+	
+
+Top
+	
+
+TopOuter

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Pixelate
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Pixelate
+Summary
+Applies a pixelate effect to the camera
+Constructors
+Pixelate
+	
+Properties
+Scale
+	
+Methods
+Render

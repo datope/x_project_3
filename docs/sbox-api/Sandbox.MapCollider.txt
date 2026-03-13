@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.MapCollider
+
+Inheritence
+Component
+Collider
+MapCollider
+Constructors
+MapCollider
+	
+Methods
+CreatePhysicsShapes

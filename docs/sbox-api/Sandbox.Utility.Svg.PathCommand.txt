@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.PathCommand
+
+Inheritence
+PathCommand
+AddCirclePathCommand
+AddOvalPathCommand
+AddPolyPathCommand
+AddRectPathCommand
+AddRoundRectPathCommand
+ArcToPathCommand
+ClosePathCommand
+CubicToPathCommand
+LineToPathCommand
+MoveToPathCommand
+QuadToPathCommand
+Summary
+Base class for SVG path commands.
+Constructors
+PathCommand
+	
+Properties
+EqualityContract
+	
+Methods
+<Clone>$
+	
+
+PrintMembers

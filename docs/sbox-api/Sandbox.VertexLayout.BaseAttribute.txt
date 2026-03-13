@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.VertexLayout.BaseAttribute
+
+Inheritence
+BaseAttribute
+BlendIndices
+BlendWeight
+Color
+Normal
+Position
+Tangent
+TexCoord
+Constructors
+BaseAttribute

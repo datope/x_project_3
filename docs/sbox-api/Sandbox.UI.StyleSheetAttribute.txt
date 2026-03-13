@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.StyleSheetAttribute
+
+Summary
+Will automatically apply the named stylesheet to the Panel.
+Constructors
+StyleSheetAttribute
+	
+Fields
+Name
+	File name of the style sheet file.

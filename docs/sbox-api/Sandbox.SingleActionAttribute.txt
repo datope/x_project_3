@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.SingleActionAttribute
+
+Summary
+Force a delegate-type property to only have a single attached Action Graph.
+Constructors
+SingleActionAttribute

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Rendering.CommandList.Flag
+
+Summary
+Command buffer flags allow us to skip command buffers if the camera doesn't want a particular thing. Like post processing.
+Static Fields
+Hud
+	
+
+None
+	
+
+PostProcess

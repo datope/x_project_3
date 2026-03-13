@@ -1,0 +1,23 @@
+# https://sbox.game/api/Editor.StatusBar
+
+Inheritence
+QObject
+Widget
+StatusBar
+Constructors
+StatusBar
+	
+Properties
+SizeGrip
+	
+Methods
+AddWidgetLeft
+	
+
+AddWidgetRight
+	
+
+RemoveWidget
+	
+
+ShowMessage

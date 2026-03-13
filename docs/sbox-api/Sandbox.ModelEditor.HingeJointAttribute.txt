@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.ModelEditor.HingeJointAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+HingeJointAttribute
+Summary
+A helper that draws axis of rotation and angle limit of a hinge joint.
+Constructors
+HingeJointAttribute
+	
+Properties
+EnableLimit
+	Key name that dictates whether the hinge limit is enabled or not.
+
+MaxAngle
+	Key name that stores the maximum angle value for the revolute joint.
+
+MinAngle
+	Key name that stores the minimum angle value for the revolute joint.
+Methods
+AddKeys

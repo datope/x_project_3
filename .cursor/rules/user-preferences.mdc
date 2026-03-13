@@ -1,0 +1,12 @@
+---
+description: User's strict preferences for interaction and code changes
+globs: 
+---
+
+# User Preferences
+
+- **Strict Instruction Following**: Follow the USER'S instructions exactly as stated.
+- **No Unsolicited Changes**: Do NOT make changes that were not explicitly requested, even if they seem beneficial or "best practice".
+- **Ask Before Proactive Fixes**: If you identify an issue that wasn't mentioned by the USER, ask for permission before fixing it.
+- **Minimalism**: Keep changes to the absolute minimum required to satisfy the request.
+- **Russian Language**: The USER communicates in Russian, respond in a similar style (informal "брат").

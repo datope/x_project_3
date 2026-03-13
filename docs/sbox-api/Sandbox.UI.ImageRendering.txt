@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.ImageRendering
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Anisotropic
+	Anisotropic filtering.
+
+Bilinear
+	Anisotropic interpolation/filtering.
+
+Point
+	No filtering.
+
+Trilinear
+	Trilinear filtering.

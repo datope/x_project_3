@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.ColliderFlags
+
+Static Fields
+IgnoreMass
+	Collider has no mass, won't affect physics objects it collides with
+
+IgnoreTraces
+	Traces can never see this collider, no matter what happens

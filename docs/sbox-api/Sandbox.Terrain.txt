@@ -1,0 +1,71 @@
+# https://sbox.game/api/Sandbox.Terrain
+
+Inheritence
+Component
+Collider
+Terrain
+Summary
+Terrain renders heightmap based terrain.
+Constructors
+Terrain
+	
+Properties
+ClipMapLodExtentTexels
+	
+
+ClipMapLodLevels
+	
+
+ComponentVersion
+	
+
+ControlMap
+	
+
+EnableCollision
+	
+
+HeightMap
+	
+
+IsConcave
+	
+
+MaterialOverride
+	
+
+RenderType
+	
+
+Storage
+	
+
+SubdivisionFactor
+	
+
+SubdivisionLodCount
+	
+
+TerrainHeight
+	World size of the maximum height of the terrain.
+
+TerrainSize
+	Uniform world size of the width and length of the terrain.
+Methods
+Create
+	Call on enable or storage change
+
+GetMaterialAtWorldPosition
+	Gets terrain material information at a world position. Returns null if the position is outside terrain bounds.
+
+RayIntersects
+	Given a world ray, finds out the LOCAL position it intersects with this terrain.
+
+SyncCPUTexture
+	Downloads dirty regions from the GPU texture maps onto the CPU, updating collider data and making changes saveable. This is used from the editor after modifying.
+
+SyncGPUTexture
+	Updates the GPU texture maps with the CPU data
+
+UpdateMaterialsBuffer
+	Upload the Materials buffer, this should be called when materials are added, removed or modified.

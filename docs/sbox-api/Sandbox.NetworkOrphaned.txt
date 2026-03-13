@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.NetworkOrphaned
+
+Summary
+Specifies what happens when the owner of a networked object disconnects.
+Static Fields
+ClearOwner
+	Clear the owner of the networked object.
+
+Destroy
+	Destroy the networked object.
+
+Host
+	Assign the host as the owner.
+
+Random
+	Randomly assign another connection as the owner.

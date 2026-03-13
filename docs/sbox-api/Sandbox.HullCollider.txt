@@ -1,0 +1,35 @@
+# https://sbox.game/api/Sandbox.HullCollider
+
+Inheritence
+Component
+Collider
+HullCollider
+Summary
+Defines a box, cone, or cylinder hull collider.
+Constructors
+HullCollider
+	
+Properties
+BoxSize
+	The size of the box, from corner to corner.
+
+Center
+	The center of the primitive relative to this GameObject.
+
+Height
+	
+
+Points
+	
+
+Radius
+	
+
+Radius2
+	
+
+Slices
+	
+
+Type
+	The type of primitive.

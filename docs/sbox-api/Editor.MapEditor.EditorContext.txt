@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.MapEditor.EditorContext
+
+Constructors
+EditorContext
+	
+Properties
+IsSelected
+	If the current entity we're drawing selected
+
+Selection
+	All selected entities
+
+Target
+	The current entity we're rendering gizmos for
+Methods
+FindTarget
+	Given a string name return the first found target
+
+FindTargets
+	Given a string name return all found targets

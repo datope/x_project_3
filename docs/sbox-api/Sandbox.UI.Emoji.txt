@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.UI.Emoji
+
+Summary
+Helper class for working with Unicode emoji.
+Static Methods
+FindEmoji
+	Find a Unicode emoji from a <c>:emoji_name:</c> format.

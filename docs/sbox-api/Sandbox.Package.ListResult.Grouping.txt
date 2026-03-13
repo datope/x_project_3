@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.Package.ListResult.Grouping
+
+Constructors
+Grouping
+	
+Properties
+Icon
+	The icon of this group
+
+Packages
+	The packages in this group
+
+QueryString
+	Link to get a full list of this category
+
+Style
+	The style of this group
+
+Title
+	The title of this group

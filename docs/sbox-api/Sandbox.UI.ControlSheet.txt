@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.UI.ControlSheet
+
+Inheritence
+Panel
+ControlSheet
+Summary
+A controlsheet is a panel that you can populate with a SerializedObject's properties.
+Constructors
+ControlSheet
+	
+Properties
+PropertyFilter
+	Filter any properties that are added to this
+
+Target
+	The object we're trying to display properties for.
+Methods
+Rebuild
+	Rebuild these controls. This will delete the current body panel and recreate it, then add all properties from the target object.
+
+Tick

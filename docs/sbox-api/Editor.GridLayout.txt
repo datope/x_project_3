@@ -1,0 +1,37 @@
+# https://sbox.game/api/Editor.GridLayout
+
+Inheritence
+QObject
+Layout
+GridLayout
+Summary
+A widget layout. You can think of it as an invisible box of rows or columns, each one containing a widget, useful for automatic positioning and scaling.
+Constructors
+GridLayout
+	
+Properties
+HorizontalSpacing
+	
+
+VerticalSpacing
+	
+Methods
+Add
+	
+
+AddCell
+	
+
+GetCellRect
+	
+
+SetColumnStretch
+	
+
+SetMinimumColumnWidth
+	
+
+SetMinimumRowHeight
+	
+
+SetRowStretch

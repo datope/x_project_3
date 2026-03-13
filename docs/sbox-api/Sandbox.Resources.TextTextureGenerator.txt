@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Resources.TextTextureGenerator
+
+Inheritence
+ResourceGenerator
+ResourceGenerator<T>
+TextureGenerator
+TextTextureGenerator
+Constructors
+TextTextureGenerator
+	
+Properties
+CacheToDisk
+	
+
+Margin
+	
+
+Size
+	
+
+TextFlags
+	
+
+TextScope
+	
+Methods
+CreateTexture

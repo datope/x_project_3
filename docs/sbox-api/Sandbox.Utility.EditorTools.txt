@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.Utility.EditorTools
+
+Summary
+Functions to interact with the tools system. Does nothing if tools aren't enabled.
+Static Properties
+InspectorObject
+	Set the object to be inspected by the inspector in the editor

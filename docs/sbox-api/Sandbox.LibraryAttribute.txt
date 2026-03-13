@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.LibraryAttribute
+
+Inheritence
+LibraryAttribute
+GameDataAttribute
+Constructors
+LibraryAttribute
+	
+Properties
+Description
+	We use this to provide a nice description in the editor
+
+Editable
+	We use this to filter entities to show in the entity list in the editor
+
+FullName
+	The full class name
+
+Group
+	We use this to organize groups of entities in the editor
+
+Name
+	This is the name that will be used to create this class. If you don't set it via the attribute constructor it will be set to the name of the class it's attached to
+
+Title
+	A nice presentable name to show

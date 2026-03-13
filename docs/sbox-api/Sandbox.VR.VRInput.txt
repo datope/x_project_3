@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.VR.VRInput
+
+Properties
+Anchor
+	Gets or sets where the center of the VR play area is in world space.
+
+ControllersAreDrawing
+obsolete
+	Returns true if SteamVR is drawing the controllers
+
+Head
+	Position and rotation of the Head Mounted Display in local space coordinates.
+
+IsLeftHandDominant
+obsolete
+	Returns true if the left hand is dominant
+
+LeftHand
+	Information about the left hand input.
+
+RightHand
+	Information about the right hand input.
+
+Scale
+	Get or set the player's scale in the world. If you set it to 2 the player will be twice as big.
+
+TrackedObjects
+	A list of available trackers.
+Static Properties
+Current
+	The current relevant Sandbox.VR.VRInput instance.

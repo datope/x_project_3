@@ -1,0 +1,42 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.ArcToPathCommand
+
+Inheritence
+PathCommand
+ArcToPathCommand
+Summary
+See .
+Constructors
+ArcToPathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorial/Paths#arcs" />.
+Properties
+EqualityContract
+	
+
+LargeArc
+	
+
+Rx
+	
+
+Ry
+	
+
+Sweep
+	
+
+X
+	
+
+XAxisRotate
+	
+
+Y
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

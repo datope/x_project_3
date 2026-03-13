@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.BroadcastAttribute
+
+Inheritence
+RpcAttribute
+BroadcastAttribute
+Summary
+Marks a method as being an RPC that when invoked will be called for all connected clients including the host. The state of the object the RPC is called on will be up-to-date including its GameTransform and any properties with the SyncAttribute or HostSyncAttribute attributes by the time the method is called on remote clients. The only except is any synchronized properties marked with SyncAttribute.Query which will generally only be received every network tick.
+Constructors
+BroadcastAttribute
+	
+Properties
+Permission

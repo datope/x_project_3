@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.ModelEditor.BoxAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+BoxAttribute
+Summary
+Draws a box, which can be manipulated via gizmos. You can have multiple of these.
+Constructors
+BoxAttribute
+	Store the box's dimensions in a single key, acting as (maxs-mins) which assumes the box's center is at the models origin. The box's center can be set up to be movable via "Origin" property and rotatable via "Angles" property.
+Properties
+HideSurface
+	If set, the semi-transparent box "walls" will not be drawn.
+
+ShowGizmos
+	If set, gizmos will be shown in transform mode to quickly move/scale the box. For "dimensions" box Origin/Angles must be set.
+Methods
+AddKeys

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.SelectionEvent
+
+Inheritence
+PanelEvent
+SelectionEvent
+Constructors
+SelectionEvent
+	
+Fields
+EndPoint
+	
+
+SelectionRect
+	
+
+StartPoint

@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Vertex
+
+Constructors
+Vertex
+	
+Fields
+Color
+	
+
+Normal
+	
+
+Position
+	
+
+Tangent
+	
+
+TexCoord0
+	
+
+TexCoord1
+	
+Static Fields
+Layout

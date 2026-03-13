@@ -1,0 +1,34 @@
+# https://sbox.game/api/Editor.Menu.PathElement
+
+Constructors
+PathElement
+	
+Properties
+Description
+	
+
+Icon
+	
+
+IsHeading
+	
+
+Name
+	
+
+Order
+	
+Methods
+CompareTo
+	
+
+Deconstruct
+	
+
+Matches
+	
+
+Merge
+	
+Static Methods
+Compare

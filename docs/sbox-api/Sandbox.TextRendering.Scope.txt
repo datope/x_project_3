@@ -1,0 +1,57 @@
+# https://sbox.game/api/Sandbox.TextRendering.Scope
+
+Summary
+Defines a scope of text, all using the same style.
+Constructors
+Scope
+	
+Fields
+FilterMode
+	
+
+FontItalic
+	
+
+FontName
+	
+
+FontSize
+	
+
+FontSmooth
+	
+
+FontWeight
+	
+
+LetterSpacing
+	
+
+LineHeight
+	
+
+Outline
+	
+
+OutlineUnder
+	
+
+Shadow
+	
+
+ShadowUnder
+	
+
+Text
+	
+
+TextColor
+	
+
+WordSpacing
+	
+Methods
+Measure
+	Measures the rendered size of the text in this Sandbox.TextRendering.Scope using its current style settings. This is non trivial but the underlying style is cached, so if you end up drawing it, it'll re-use the cached data anyway.
+Static Properties
+Default

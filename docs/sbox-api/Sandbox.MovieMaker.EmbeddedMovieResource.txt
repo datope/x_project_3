@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.MovieMaker.EmbeddedMovieResource
+
+Summary
+An MovieMaker.IMovieClip embedded in a property.
+Constructors
+EmbeddedMovieResource
+	
+Properties
+Compiled
+	
+
+EditorData
+	
+Methods
+StateHasChanged

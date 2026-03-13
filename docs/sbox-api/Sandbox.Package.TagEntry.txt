@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Package.TagEntry
+
+Summary
+Represents a tag along with the count of items it contains
+Constructors
+TagEntry
+	Represents a tag along with the count of items it contains
+Properties
+Count
+	
+
+Name
+	
+Methods
+Deconstruct

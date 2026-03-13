@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.Connection.Filter
+
+Constructors
+Filter
+	
+Methods
+IsRecipient
+	Is the specified Sandbox.Connection a valid recipient?

@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.PathDirection
+
+Summary
+Controls arc direction in Utility.Svg.ArcToPathCommand.
+Static Fields
+Clockwise
+	
+
+CounterClockwise

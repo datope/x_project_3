@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.ModelMorphs
+
+Summary
+Allows fast lookups of morph variables
+Properties
+Count
+	
+
+Model
+	
+
+Names
+	
+Methods
+GetIndex
+	Get the index of a morph by its name
+
+GetName
+	Get the name of a morph by its index.

@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.HasImplementationAttribute
+
+Summary
+In ActionGraph, this type parameter can only be satisfied by a type ['c'], such that there exists at least one non-abstract type that extends / implements both ['c'] and HasImplementationAttribute.BaseType.
+Constructors
+HasImplementationAttribute
+	
+Properties
+BaseType
+	Base class or interface for which there must exist an extending / implementing type.

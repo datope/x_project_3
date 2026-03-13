@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Graphics.PrimitiveType
+
+Static Fields
+Lines
+	
+
+LineStrip
+	
+
+LineStripWithAdjacency
+	
+
+LinesWithAdjacency
+	
+
+Points
+	
+
+Triangles
+	
+
+TriangleStrip
+	
+
+TriangleStripWithAdjacency
+	
+
+TrianglesWithAdjacency

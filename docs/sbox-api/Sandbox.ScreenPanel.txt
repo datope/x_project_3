@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.ScreenPanel
+
+Inheritence
+Component
+ScreenPanel
+Summary
+Renders any attached PanelComponents to the screen. Acts as the root for all your UI components.
+Constructors
+ScreenPanel
+	
+Properties
+AutoScreenScale
+	
+
+Opacity
+	
+
+Scale
+	
+
+ScaleStrategy
+	
+
+TargetCamera
+	
+
+ZIndex
+	
+Methods
+GetPanel

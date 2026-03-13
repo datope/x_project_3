@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.Asset.PublishSettings
+
+Summary
+This is data that is saved in an asset's meta file under "publish" to configure its project for uploading.
+Constructors
+PublishSettings
+	
+Properties
+Enabled
+	Whether the asset should be published or not.
+
+ProjectConfig
+	Project configuration information
+Methods
+CreateTemporaryProject
+	Create a Project usually with the intention of editing and publishing a single asset. The project isn't stored or listed anywhere, so is considered a transient that you can load up, edit, save and then throw away.
+
+Save

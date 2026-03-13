@@ -1,0 +1,38 @@
+# https://sbox.game/api/Sandbox.ParticleController
+
+Inheritence
+Component
+ParticleController
+ParticleAttractor
+ParticleLightRenderer
+ParticleModelRenderer
+ParticleTrailRenderer
+Summary
+Particles can have extra controllers that can modify the particles every frame.
+Constructors
+ParticleController
+	
+Properties
+ParticleEffect
+	The particle we're controlling
+Methods
+OnAfterStep
+	Called after the particle step
+
+OnBeforeStep
+	Called before the particle step
+
+OnDisabled
+	
+
+OnEnabled
+	
+
+OnParticleCreated
+	
+
+OnParticleDestroyed
+	
+
+OnParticleStep
+	Called for each particle during the particle step. This is super threaded so you better watch out.

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Audio.MixerSettings
+
+Inheritence
+ConfigData
+MixerSettings
+Constructors
+MixerSettings
+	
+Properties
+Mixers
+	
+
+Version

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.ModelAttachments
+
+Constructors
+ModelAttachments
+	
+Properties
+All
+	
+
+Count
+	
+
+Model
+	
+Methods
+Get
+	
+
+GetTransform

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Navigation.NavMeshPath
+
+Summary
+Contains the result of a pathfinding operation.
+Properties
+IsValid
+	True if a path was found.
+
+Points
+	Points along the path.
+
+Status
+	The outcome of the path calculation.

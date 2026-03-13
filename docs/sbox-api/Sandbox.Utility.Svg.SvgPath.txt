@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.SvgPath
+
+Summary
+A shape in a Utility.Svg.SvgDocument, described as a vector path.
+Properties
+Bounds
+	Enclosing bounding box for this path.
+
+Commands
+	Description of how the path is constructed out of basic elements.
+
+FillColor
+	Optional fill color for this path.
+
+FillType
+	How to determine which sections of the path are filled.
+
+IsEmpty
+	If true, this path has no commands.
+
+StrokeColor
+	Optional outline color for this path.

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Mounting.MountInfo
+
+Summary
+Information about a single mount
+Constructors
+MountInfo
+	
+Properties
+Available
+	Is this source available, is this game installed? Can we mount it?
+
+Ident
+	A short, lowercase string that will be used to uniquely identify this asset source
+
+Mounted
+	Is this active and mounted?
+
+Title
+	The display name of this

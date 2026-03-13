@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.TriggerHurt
+
+Inheritence
+Component
+TriggerHurt
+Summary
+Deals damage to objects inside
+Constructors
+TriggerHurt
+	
+Properties
+Damage
+	How much damage to apply
+
+DamageTags
+	If not empty, the target must have one of these tags
+
+Exclude
+	If not empty, the target must not have one of these tags
+
+Include
+	If not empty, the target must have one of these tags
+
+Rate
+	The delay between applying the damage

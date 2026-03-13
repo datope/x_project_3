@@ -1,0 +1,47 @@
+# https://sbox.game/api/Sandbox.Gizmo.SceneSettings
+
+Constructors
+SceneSettings
+	
+Properties
+AngleSpacing
+	Grid spacing
+
+DebugActionGraphs
+	Should we show lines representing GameObject references in action graphs?
+
+EditMode
+	How do we want to edit this? Usually something like "position", "rotation", "scale" etc
+
+GizmoScale
+	How big to show the gizmos
+
+GizmosEnabled
+	Are gizmos enabled?
+
+GlobalSpace
+	Editing in local space
+
+GridSpacing
+	Grid spacing
+
+Selection
+	Do we want to let the user select things in the current mode?
+
+SnapToAngles
+	Snap angles
+
+SnapToGrid
+	Snap positions to the grid
+
+ViewMode
+	What is the current view mode? 3d, 2d, ui?
+Methods
+ClearEnabledGizmos
+	Clear all enabled gizmos
+
+IsGizmoEnabled
+	Check if a gizmo type is enabled
+
+SetGizmoEnabled
+	Set the enabled state of a gizmo type

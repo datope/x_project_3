@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.Engine.Resources.NavMeshAreaDefinition
+
+Inheritence
+Resource
+GameResource
+NavMeshAreaDefinition
+Summary
+Defines a navigation area resource for use in navigation meshes.
+Constructors
+NavMeshAreaDefinition
+	
+Properties
+Color
+	Debug color for this Area.
+
+CostMultiplier
+	How much costlier it is to cross this Area. Will be clamped.
+
+Priority
+	Gets or sets the priority level for the area definition. Higher values take precedence if multiple areas overlap.

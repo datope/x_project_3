@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.UI.VirtualList
+
+Inheritence
+Panel
+BaseVirtualPanel
+VirtualList
+Summary
+A virtualized, scrollable list panel that only creates item panels when visible.
+Constructors
+VirtualList
+	
+Properties
+ItemHeight
+	Fixed height of each item.

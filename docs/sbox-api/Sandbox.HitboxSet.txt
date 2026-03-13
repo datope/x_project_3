@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.HitboxSet
+
+Summary
+A set of hitboxes on a model. Hitboxes can be boxes, spheres or capsules.
+Properties
+All
+	All hitboxes in this set

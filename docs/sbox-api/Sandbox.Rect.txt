@@ -1,0 +1,91 @@
+# https://sbox.game/api/Sandbox.Rect
+
+Summary
+Represents a rectangle.
+Constructors
+Rect
+	Initialize a Rect at given position and with given size.
+Properties
+Bottom
+	Position of rect's bottom edge relative to its parent.
+
+BottomLeft
+	Position of the bottom left edge of this rect.
+
+BottomRight
+	Position of the bottom right edge of this rect.
+
+Center
+	Center of this rect.
+
+Height
+	Height of the rect.
+
+Left
+	Position of rect's left edge relative to its parent, can also be interpreted as its position on the X axis.
+
+Position
+	Position of this rect.
+
+Right
+	Position of rect's right edge relative to its parent.
+
+Size
+	Size of this rect.
+
+Top
+	Position of rect's top edge relative to its parent, can also be interpreted as its position on the Y axis.
+
+TopLeft
+	Position of the top left edge of this rect.
+
+TopRight
+	Position of the top right edge of this rect.
+
+Width
+	Width of the rect.
+
+WithoutPosition
+	Returns this rect with position set to 0 on both axes.
+Methods
+Add
+	Expand this Rect to contain the other rect
+
+AddPoint
+	Returns this rect expanded to include this point
+
+Align
+	Align the smaller rect inside this rect. Default alignment on each axis is Top, Left.
+
+Ceiling
+	Returns a Rect with position and size rounded up.
+
+ClosestPoint
+	Returns the closest point on this rect to another point
+
+Contain
+	Contain a given rectangle (image) within this rectangle (frame), preserving aspect ratio.
+
+Floor
+	Returns a Rect with position and size rounded down.
+
+Grow
+	Returns a Rect grown in every direction by given amounts.
+
+IsInside
+	Return true if the passed rect is partially or fully inside this rect.
+
+Round
+	Returns a Rect with position and size rounded to closest integer values.
+
+Shrink
+	Returns a Rect shrunk in every direction by given values.
+
+SnapToGrid
+	Align to a grid
+
+ToVector4
+	Returns this rect as a Vector4, where X/Y/Z/W are Left/Top/Right/Bottom respectively.
+Static Methods
+FromPoints
+	Create a rect between two points. The order of the points doesn't matter.

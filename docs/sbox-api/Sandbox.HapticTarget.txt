@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.HapticTarget
+
+Summary
+Places you can trigger haptics on
+Static Fields
+Controller
+	Controller
+
+LeftTrigger
+	Left impulse trigger (Xbox)
+
+RightTrigger
+	Right impulse trigger (Xbox)

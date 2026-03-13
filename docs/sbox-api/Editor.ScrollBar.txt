@@ -1,0 +1,26 @@
+# https://sbox.game/api/Editor.ScrollBar
+
+Inheritence
+QObject
+Widget
+ScrollBar
+Constructors
+ScrollBar
+	
+Properties
+Maximum
+	
+
+Minimum
+	
+
+PageStep
+	
+
+SingleStep
+	
+
+SliderPosition
+	
+
+Value

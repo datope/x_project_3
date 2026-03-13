@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.BoxCollider
+
+Inheritence
+Component
+Collider
+BoxCollider
+Summary
+Defines a box collider.
+Constructors
+BoxCollider
+	
+Properties
+Center
+	The center of the box relative to this GameObject
+
+Scale
+	The size of the box, from corner to corner.

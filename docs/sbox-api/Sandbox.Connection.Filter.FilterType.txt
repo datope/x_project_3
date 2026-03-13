@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.Connection.Filter.FilterType
+
+Static Fields
+Exclude
+	Exclude the connections in the filter when sending a message.
+
+Include
+	Only include the connections in the filter when sending a message.

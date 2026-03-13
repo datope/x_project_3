@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.UI.Align
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Auto
+	
+
+Baseline
+	
+
+Center
+	
+
+FlexEnd
+	
+
+FlexStart
+	
+
+SpaceAround
+	
+
+SpaceBetween
+	
+
+SpaceEvenly
+	
+
+Stretch

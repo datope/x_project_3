@@ -1,0 +1,31 @@
+# https://sbox.game/api/Editor.ToolButton
+
+Inheritence
+QObject
+Widget
+ToolButton
+Summary
+A button that shows as an icon and tries to keep itself square.
+Constructors
+ToolButton
+	
+Properties
+Checked
+	Whether the tool button is currently checked or not.
+
+Icon
+	Icon for the tool button.
+
+IconChecked
+	Icon to display when the Editor.ToolButton.Checked is <see langword="true" />.
+
+IsToggle
+	Whether the button is toggle-able or not.
+Methods
+DoLayout
+	
+
+OnMousePress
+	
+
+OnPaint

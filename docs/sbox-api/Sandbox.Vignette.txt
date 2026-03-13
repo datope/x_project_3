@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.Vignette
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Vignette
+Summary
+Applies a vignette to the camera
+Constructors
+Vignette
+	
+Properties
+Center
+	The center of the vignette in relation to UV space. This means a value of {0.5, 0.5} is the center of the screen
+
+Color
+	The color of the vignette or the "border"
+
+Intensity
+	How strong the vignette is. This is a value between 0 -> 1
+
+Roundness
+	How circular or round the vignette is
+
+Smoothness
+	How much fall off or how blurry the vignette is
+Methods
+Render

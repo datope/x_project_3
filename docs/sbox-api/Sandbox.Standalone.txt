@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Standalone
+
+Static Properties
+BuildDate
+	The date and time at which the current standalone game was built
+
+IsDevelopmentBuild
+obsolete
+	Is the current standalone game running in development mode?
+
+Version
+obsolete
+	Represents the current standalone game's version, specified by the developer
+
+VersionDate
+obsolete
+	The date and time at which the current standalone game was built

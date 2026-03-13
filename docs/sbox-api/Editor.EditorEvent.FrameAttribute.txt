@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.EditorEvent.FrameAttribute
+
+Inheritence
+EventAttribute
+FrameAttribute
+Summary
+Called every frame for tools
+Constructors
+FrameAttribute

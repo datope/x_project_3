@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.UI.ColorHueControl
+
+Inheritence
+Panel
+BaseControl
+ColorHueControl
+Summary
+A control for editing Color properties. Displays a text entry that can be edited, and a color swatch which pops up a mixer.
+Constructors
+ColorHueControl
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+OnMouseDown
+	
+
+OnMouseMove
+	
+
+Rebuild
+	
+
+Tick

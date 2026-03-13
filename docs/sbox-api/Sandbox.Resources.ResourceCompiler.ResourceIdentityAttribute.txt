@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Resources.ResourceCompiler.ResourceIdentityAttribute
+
+Summary
+Mark a ResourceCompiler. This is used to identify the compiler for a specific file extension, or compiler.
+Constructors
+ResourceIdentityAttribute
+	
+Properties
+Name

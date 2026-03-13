@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.HideAttribute
+
+Inheritence
+TagAttribute
+HideAttribute
+Summary
+Hide this in tools/editors.
+Constructors
+HideAttribute

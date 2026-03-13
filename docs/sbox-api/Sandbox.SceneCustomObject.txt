@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.SceneCustomObject
+
+Inheritence
+SceneObject
+SceneCustomObject
+SceneLineObject
+TextSceneObject
+Summary
+A scene object that allows custom rendering within a scene world.
+Constructors
+SceneCustomObject
+	
+Fields
+RenderOverride
+	Called by default version of Sandbox.SceneCustomObject.RenderSceneObject.
+Methods
+RenderSceneObject
+	Called when this scene object needs to be rendered. Invokes Sandbox.SceneCustomObject.RenderOverride by default. See the Sandbox.Graphics library for a starting point.

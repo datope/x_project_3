@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Sprite.LoopMode
+
+Summary
+The different loop modes for sprite animation.
+Static Fields
+Loop
+	The animation will play from start to finish and then loop back to the start.
+
+None
+	The animation will play from start to finish and then stop.
+
+PingPong
+	The animation will play from start to finish and then backwards from finish to start before looping.

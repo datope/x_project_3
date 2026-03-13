@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.CollisionSource
+
+Fields
+Body
+	
+
+Collider
+	
+
+GameObject
+	
+
+Shape
+	
+
+Surface
+	
+Properties
+IsTrigger

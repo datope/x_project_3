@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.MapLoader
+
+Inheritence
+MapLoader
+SceneMapLoader
+Constructors
+MapLoader
+	
+Fields
+SceneObjects
+	
+Properties
+PhysicsWorld
+	
+
+World
+	
+
+WorldOrigin
+	
+Methods
+CreateObject
+	Create an object from a serialized object entry

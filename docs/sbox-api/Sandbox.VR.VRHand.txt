@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.VR.VRHand
+
+Inheritence
+Component
+VRHand
+Summary
+Updates the parameters on an SkinnedModelRenderer on this GameObject based on the skeletal data from SteamVR. Useful for quick hand posing based on controller input.
+Constructors
+VRHand
+	
+Properties
+HandSource
+	Which hand should we use to update the parameters?
+
+MotionRange
+	What motion range should we use to update the parameters?
+
+SkinnedModelComponent
+	Which Sandbox.SkinnedModelRenderer to use when updating this component
+Methods
+OnPreRender
+	
+
+OnUpdate

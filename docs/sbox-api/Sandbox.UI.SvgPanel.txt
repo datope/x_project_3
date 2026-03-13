@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.UI.SvgPanel
+
+Inheritence
+Panel
+SvgPanel
+Summary
+A generic panel that draws an SVG scaled to size
+Constructors
+SvgPanel
+	
+Properties
+Color
+	Optional color to draw the SVG with
+
+HasContent
+	
+
+Src
+	Content path to the SVG file
+Methods
+FinalLayout

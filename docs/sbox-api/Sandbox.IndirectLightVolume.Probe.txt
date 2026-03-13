@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.IndirectLightVolume.Probe
+
+Summary
+Per-probe data including position offset and active state.
+Constructors
+Probe
+	
+Properties
+Active
+	
+
+Offset

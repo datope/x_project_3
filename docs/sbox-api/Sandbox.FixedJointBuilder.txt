@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.FixedJointBuilder
+
+Inheritence
+PhysicsJointBuilder
+FixedJointBuilder
+Summary
+Provides ability to generate a fixed joint for a Model at runtime.
+Properties
+AngularDamping
+	The damping ratio for the joint's angular spring. Higher values reduce oscillation in rotation.
+
+AngularFrequency
+	The frequency of the joint's angular spring in hertz. Higher values make the joint stiffer in rotation.
+
+LinearDamping
+	The damping ratio for the joint's linear spring. Higher values reduce oscillation in translation.
+
+LinearFrequency
+	The frequency of the joint's linear spring in hertz. Higher values make the joint stiffer in translation.
+Methods
+WithAngularDamping
+	
+
+WithAngularFrequency
+	
+
+WithLinearDamping
+	
+
+WithLinearFrequency

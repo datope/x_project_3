@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.MeshEditor.PrimitiveBuilder.PolygonMesh.Face
+
+Summary
+A list of indices indexing into the Editor.MeshEditor.PrimitiveBuilder.PolygonMesh.Vertices list.
+Properties
+Indices
+	
+
+Material

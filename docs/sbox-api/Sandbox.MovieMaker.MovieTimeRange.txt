@@ -1,0 +1,51 @@
+# https://sbox.game/api/Sandbox.MovieMaker.MovieTimeRange
+
+Summary
+Represents a segment of time, given by MovieMaker.MovieTimeRange.Start and MovieMaker.MovieTimeRange.End times.
+Constructors
+MovieTimeRange
+	Represents a segment of time, given by Sandbox.MovieMaker.MovieTimeRange.Start and Sandbox.MovieMaker.MovieTimeRange.End times.
+Properties
+Center
+	
+
+Duration
+	
+
+End
+	Maximum time in the range.
+
+IsEmpty
+	
+
+Start
+	Minimum time in the range.
+Methods
+Clamp
+	
+
+ClampEnd
+	
+
+ClampStart
+	
+
+Contains
+	
+
+Deconstruct
+	
+
+GetFraction
+	
+
+GetSampleTimes
+	
+
+Grow
+	
+
+Intersect
+	
+
+Union

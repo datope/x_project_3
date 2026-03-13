@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SceneModel.GenericEvent
+
+Constructors
+GenericEvent
+	
+Properties
+Float
+	
+
+Int
+	
+
+String
+	
+
+Type
+	
+
+Vector
+	
+Methods
+Deconstruct

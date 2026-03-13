@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.LoadingContext
+
+Constructors
+LoadingContext
+	
+Properties
+IsCompleted
+	True if the task has completed
+
+Title
+	The title of this loading task

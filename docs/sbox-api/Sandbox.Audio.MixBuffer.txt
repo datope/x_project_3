@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.Audio.MixBuffer
+
+Summary
+Contains 512 samples of audio data, this is used when mixing a single channel
+Constructors
+MixBuffer
+	
+Properties
+LevelAvg
+	
+
+LevelMax
+	
+Methods
+CopyFrom
+	Set this buffer to this value
+
+Dispose
+	
+
+MixFrom
+	Mix this buffer with another
+
+RandomFill
+	
+
+Scale
+	Scale the buffer by volume
+
+Silence
+	Silence this buffer

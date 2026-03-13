@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.MapDoc.MapGroup
+
+Inheritence
+MapNode
+MapGroup
+Summary
+A map node which has the sole purpose of grouping other map nodes together.
+Constructors
+MapGroup

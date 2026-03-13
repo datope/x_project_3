@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.ParticleRenderer
+
+Inheritence
+Component
+Renderer
+ParticleRenderer
+ParticleSpriteRenderer
+ParticleTextRenderer
+Summary
+Renders a set of particles. Should be attached to a ParticleRenderer.ParticleEffect.
+Constructors
+ParticleRenderer
+	
+Properties
+ParticleEffect
+	
+Methods
+GetLocalBounds
+	Return the bounds of this renderer in local space.
+
+OnDisabled
+	
+
+OnEnabled
+	
+
+OnParticleCreated

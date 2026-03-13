@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.TextDecoration
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+LineThrough
+	Strike through, a line in the middle of the text.
+
+None
+	No decoration, default.
+
+Overline
+	A line above the text.
+
+Underline
+	Underline the text.

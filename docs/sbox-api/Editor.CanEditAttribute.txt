@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.CanEditAttribute
+
+Constructors
+CanEditAttribute
+	
+Properties
+TargetType
+	
+
+Type
+	
+
+TypeName
+	
+Static Methods
+CreateEditorFor
+	
+
+CreateEditorForObject

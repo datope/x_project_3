@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.Network.ConnectionStats
+
+Properties
+ConnectionQuality
+	From 0 to 1 how good is our connection to this?
+
+InBytesPerSecond
+	How many bytes per second we're receiving from this connection.
+
+InPacketsPerSecond
+	How many packets per second we're receiving from this connection.
+
+OutBytesPerSecond
+	How many bytes per second we're sending to this connection.
+
+OutPacketsPerSecond
+	How many packets per second we're sending to this connection.
+
+Ping
+	Current ping for this connection.
+
+SendRateBytesPerSecond
+	Estimate rate that we believe we can send data to this connection.

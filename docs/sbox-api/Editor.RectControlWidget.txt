@@ -1,0 +1,12 @@
+# https://sbox.game/api/Editor.RectControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+RectControlWidget
+Constructors
+RectControlWidget
+	
+Methods
+OnPaint

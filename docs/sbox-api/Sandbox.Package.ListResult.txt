@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Package.ListResult
+
+Summary
+Represents the actual response from the api
+Constructors
+ListResult
+	
+Properties
+Groupings
+	The groups of packages
+
+Title
+	The name of this group

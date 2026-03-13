@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.TerrainStorage
+
+Inheritence
+Resource
+GameResource
+TerrainStorage
+Summary
+Stores heightmaps, control maps and materials.
+Constructors
+TerrainStorage
+	
+Properties
+ControlMap
+	
+
+HeightMap
+	
+
+Materials
+	
+
+MaterialSettings
+	
+
+Resolution
+	
+
+ResourceVersion
+	
+
+TerrainHeight
+	World size of the maximum height of the terrain.
+
+TerrainSize
+	Uniform world size of the width and length of the terrain.
+Methods
+SetResolution

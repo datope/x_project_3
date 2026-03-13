@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Physics.CollisionRules.Result
+
+Summary
+Result of a collision between Physics.CollisionRules.Pair.
+Static Fields
+Collide
+	Collide.
+
+Ignore
+	Do not collide.
+
+Trigger
+	Do not collide, but trigger touch callbacks.
+
+Unset
+	Fallback to default behavior.

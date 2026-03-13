@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Modals.FriendsListModalOptions
+
+Constructors
+FriendsListModalOptions
+	
+Properties
+ShowOfflineMembers
+	Show offline members
+
+ShowOnlineMembers
+	Show online (but not in-game) members

@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Audio.HighPassProcessor
+
+Inheritence
+AudioProcessor
+AudioProcessor<T>
+HighPassProcessor
+Summary
+Just a test - don't count on this sticking around
+Constructors
+HighPassProcessor
+	
+Properties
+Cutoff
+	Cutoff frequency of the high-pass filter (0 to 1, where 1 is Nyquist frequency).

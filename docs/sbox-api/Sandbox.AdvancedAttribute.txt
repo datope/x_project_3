@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.AdvancedAttribute
+
+Summary
+Some properties are not meant for the average user, hide them unless they really want to see them.
+Constructors
+AdvancedAttribute

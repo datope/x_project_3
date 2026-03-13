@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.NetworkFlags
+
+Summary
+Describes the behavior of network objects.
+Static Fields
+NoInterpolation
+	Disable network transform interpolation for this networked object.
+
+None
+	
+
+NoPositionSync
+	Disable position synchronization for the transform of this networked object.
+
+NoRotationSync
+	Disable rotation synchronization for the transform of this networked object.
+
+NoScaleSync
+	Disable scale synchronization for the transform of this networked object.
+
+NoTransformSync
+	Disable synchronization for the entire transform of this networked object.

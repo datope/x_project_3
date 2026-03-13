@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.TextRendering
+
+Static Methods
+GetOrCreateTexture
+	Create a texture from the scope. The texture will either be a cached version or will be rendered immediately

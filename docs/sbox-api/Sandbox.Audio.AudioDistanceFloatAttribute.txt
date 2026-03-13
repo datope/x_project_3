@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.Audio.AudioDistanceFloatAttribute
+
+Inheritence
+EditorAttribute
+AudioDistanceFloatAttribute
+Constructors
+AudioDistanceFloatAttribute

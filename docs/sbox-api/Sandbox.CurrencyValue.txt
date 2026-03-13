@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.CurrencyValue
+
+Summary
+Describes money, in a certain currency
+Constructors
+CurrencyValue
+	
+Fields
+Currency
+	The name of the currency
+
+Value
+	The value without decimals. This is in the smallest denomination of the currency.
+Methods
+Format

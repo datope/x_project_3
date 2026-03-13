@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Compression.LZ4
+
+Summary
+Encode and decode LZ4 compressed data.
+Static Methods
+CompressBlock
+	
+
+CompressFrame
+	
+
+DecompressBlock
+	
+
+DecompressFrame

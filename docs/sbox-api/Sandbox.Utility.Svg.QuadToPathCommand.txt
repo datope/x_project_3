@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.QuadToPathCommand
+
+Inheritence
+PathCommand
+QuadToPathCommand
+Summary
+See .
+Constructors
+QuadToPathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorial/Paths#b%C3%A9zier_curves" />.
+Properties
+EqualityContract
+	
+
+X0
+	
+
+X1
+	
+
+Y0
+	
+
+Y1
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

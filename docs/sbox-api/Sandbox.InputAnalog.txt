@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.InputAnalog
+
+Summary
+An analog input, when fetched, is between -1 and 1 (0 being default)
+Static Fields
+LeftStickX
+	
+
+LeftStickY
+	
+
+LeftTrigger
+	
+
+RightStickX
+	
+
+RightStickY
+	
+
+RightTrigger

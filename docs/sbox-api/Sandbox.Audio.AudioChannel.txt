@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Audio.AudioChannel
+
+Summary
+Represents an audio channel, between 0 and 7. This is used to index into buffers. This is used rather than an int to avoid unfortuate bugs.
+Constructors
+AudioChannel
+	
+Methods
+Get
+	
+Static Properties
+Left
+	
+
+Right

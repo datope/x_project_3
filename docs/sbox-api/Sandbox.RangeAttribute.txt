@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.RangeAttribute
+
+Summary
+Mark this property as a ranged float/int. In inspector we'll be able to create a slider instead of a text entry.
+Constructors
+RangeAttribute
+	
+Properties
+Clamped
+	Whether or not the value should be clamped to the range. If false, the user can manually enter values outside the range if they wish.
+
+Max
+	The maximum value of the range.
+
+Min
+	The minimum value of the range.
+
+Slider
+	Whether or not a slider should be shown for this range.
+
+Step
+obsolete

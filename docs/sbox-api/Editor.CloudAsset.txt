@@ -1,0 +1,14 @@
+# https://sbox.game/api/Editor.CloudAsset
+
+Constructors
+CloudAsset
+	
+Static Methods
+GetAssetReferences
+	Gets all cloud packages referenced from assets
+
+Install
+	
+
+InstallSingle
+	Install a cloud asset by ident

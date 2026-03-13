@@ -1,0 +1,13 @@
+# https://sbox.game/api/Editor.EditorUtility.AssemblyMetadata.Attribute
+
+Constructors
+Attribute
+	
+Properties
+Arguments
+	
+
+AttributeFullName
+	
+
+AttributeType

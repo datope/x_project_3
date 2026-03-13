@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Preferences
+
+Summary
+Holds information about the current user's preferences.
+Static Properties
+ControllerLookPitchSpeed
+	
+
+ControllerLookYawSpeed
+	
+
+FieldOfView
+	The user's preference for their field of view
+
+InvertMousePitch
+	
+
+InvertMouseYaw
+	
+
+MusicVolume
+	The user's preferred Music volume, as set in the options, clamped between 0 and 1
+
+Sensitivity
+	The mouse sensitivity
+
+VoipVolume
+	The user's preferred VOIP volume, as set in the options, clamped between 0 and 1

@@ -1,0 +1,28 @@
+# https://sbox.game/api/Editor.BaseItemWidget.ItemDragEvent
+
+Fields
+DropEdge
+	
+
+IsDrop
+	If true, this is a drop - not just a hover
+
+Item
+	
+
+LocalPosition
+	
+Properties
+Data
+	
+
+HasAlt
+	
+
+HasCtrl
+	
+
+HasShift
+	
+
+KeyboardModifiers

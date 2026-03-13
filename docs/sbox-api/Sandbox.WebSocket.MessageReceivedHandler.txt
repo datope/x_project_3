@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.WebSocket.MessageReceivedHandler
+
+Summary
+Event handler which processes text messages from the WebSocket service.
+Constructors
+MessageReceivedHandler
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

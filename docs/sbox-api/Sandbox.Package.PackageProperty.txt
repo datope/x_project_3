@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Package.PackageProperty
+
+Summary
+A binary category used to divide into two categories. For example, Work In Progress.
+Constructors
+PackageProperty
+	A binary category used to divide into two categories. For example, Work In Progress.
+Properties
+Count
+	
+
+Description
+	
+
+Icon
+	
+
+IsExclusive
+	
+
+Name
+	
+
+Title
+	
+Methods
+Deconstruct

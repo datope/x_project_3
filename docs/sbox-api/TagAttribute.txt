@@ -1,0 +1,18 @@
+# https://sbox.game/api/TagAttribute
+
+Inheritence
+TagAttribute
+HideAttribute
+HideInEditorAttribute
+SpawnableAttribute
+Summary
+Adds a single or multiple tags for this type or member. Tags can then be retrieved via DisplayInfo library.
+Constructors
+TagAttribute
+	
+Properties
+Value
+	The tags to add for this type or member.
+Methods
+EnumerateValues
+	Returns all the tags as an enumerable.

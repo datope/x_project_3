@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.WorldPanel
+
+Inheritence
+Component
+Renderer
+WorldPanel
+Summary
+Renders any attached PanelComponents to the world in 3D space.
+Constructors
+WorldPanel
+	
+Properties
+HorizontalAlign
+	
+
+InteractionRange
+	How far can we interact with this world panel?
+
+LookAtCamera
+	
+
+PanelSize
+	
+
+RenderScale
+	
+
+VerticalAlign
+	
+Methods
+GetPanel

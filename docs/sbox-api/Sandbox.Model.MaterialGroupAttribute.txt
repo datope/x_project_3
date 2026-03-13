@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Model.MaterialGroupAttribute
+
+Summary
+Used to mark a property as a material group, for the editor
+Constructors
+MaterialGroupAttribute
+	
+Properties
+ModelParameter

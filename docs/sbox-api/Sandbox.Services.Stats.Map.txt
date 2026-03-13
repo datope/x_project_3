@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.Services.Stats.Map
+
+Summary
+Stats for the current map
+Static Properties
+Global
+	Get the global stats
+
+Local
+	Get the stats for the local player
+Static Methods
+GetGlobal
+	Get a stat for the local player
+
+GetLocal
+	Get a stat for the local player
+
+SetValue

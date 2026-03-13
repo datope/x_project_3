@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.Services.Leaderboards.Entry
+
+Fields
+DisplayName
+	The player's display name
+
+FormattedValue
+	The value, but formatted according to Unit
+
+Me
+	True if this entry is for the current player.
+
+Rank
+	The rank in the board
+
+SteamId
+	The steamid of the entry
+
+Value
+	The value in the board

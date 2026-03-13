@@ -1,0 +1,49 @@
+# https://sbox.game/api/Sandbox.Services.Players.Overview
+
+Summary
+An overview of a player. Only available if their profile isn't set to private.
+Constructors
+Overview
+	
+Properties
+Achievements
+	
+
+AvatarJson
+	A json string representing how their avatar is dressed
+
+GamesPlayed
+	
+
+LatestPlayed
+	
+
+MostPlayed
+	
+
+NegativeReviews
+	
+
+Player
+	
+
+PositiveReviews
+	
+
+SecondsPlayed
+	
+
+TotalComments
+obsolete
+	
+
+TotalFavourites
+	
+
+TotalReviews
+	
+
+TotalSessions
+	
+Static Methods
+Get

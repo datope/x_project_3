@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Soundscape
+
+Inheritence
+Resource
+GameResource
+Soundscape
+Summary
+A soundscape is used for environmental ambiance of a map by playing a set of random sounds at given intervals.
+Constructors
+Soundscape
+	
+Properties
+LoopedSounds
+	Sounds that are played constantly on a loop.
+
+MasterVolume
+	All sound volumes in this soundscape will be scaled by this value.
+
+StingSounds
+	Sounds that are played at intervals.
+Methods
+CreateAssetTypeIcon

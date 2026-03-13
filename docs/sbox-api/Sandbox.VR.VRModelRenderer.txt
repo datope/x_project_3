@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.VR.VRModelRenderer
+
+Inheritence
+Component
+VRModelRenderer
+Summary
+Renders a device-specific model for a VR device
+Constructors
+VRModelRenderer
+	
+Properties
+ModelRenderer
+	Which model renderer should we use as the target?
+
+ModelSource
+	Which device should we use to fetch the model?
+Methods
+OnStart

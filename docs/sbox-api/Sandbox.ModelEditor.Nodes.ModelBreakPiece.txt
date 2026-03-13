@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Nodes.ModelBreakPiece
+
+Summary
+Defines a single breakable prop gib.
+Properties
+CollisionTags
+	
+
+FadeTime
+	
+
+IsClientOnly
+	
+
+IsEssential
+	
+
+Model
+	
+
+Offset
+	
+
+PieceName
+	
+
+PlacementAttachment
+	
+
+PlacementBone
+	
+
+RandomSpawnChance

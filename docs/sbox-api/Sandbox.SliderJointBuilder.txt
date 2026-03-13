@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.SliderJointBuilder
+
+Inheritence
+PhysicsJointBuilder
+SliderJointBuilder
+Summary
+Provides ability to generate a slider joint for a Model at runtime.
+Properties
+EnableLimit
+	Whether the joint enforces a translation limit along its axis.
+
+Limit
+	The minimum and maximum allowed translation along the joint axis.
+Methods
+WithLimit

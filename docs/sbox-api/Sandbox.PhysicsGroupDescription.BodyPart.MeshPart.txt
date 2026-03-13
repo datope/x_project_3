@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.PhysicsGroupDescription.BodyPart.MeshPart
+
+Inheritence
+Part
+MeshPart
+Properties
+Bounds
+	
+
+Surfaces
+	
+Methods
+GetTriangles
+	For debug rendering

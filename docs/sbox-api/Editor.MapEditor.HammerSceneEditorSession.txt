@@ -1,0 +1,38 @@
+# https://sbox.game/api/Editor.MapEditor.HammerSceneEditorSession
+
+Constructors
+HammerSceneEditorSession
+	
+Properties
+HasUnsavedChanges
+	
+
+MapWorld
+	
+
+Scene
+	
+
+Selection
+	
+
+SourceLocation
+	
+Methods
+Destroy
+	
+
+Focus
+	
+
+GetSelection
+	
+
+UndoScope
+	
+Static Properties
+All
+	
+Static Methods
+Resolve
+	Resolve a map path name to an editor session.

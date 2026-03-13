@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Package.Facet
+
+Summary
+Describes a facet of a group of items, with a limited number of each facet with their total item counts
+Constructors
+Facet
+	Describes a facet of a group of items, with a limited number of each facet with their total item counts
+Properties
+Entries
+	
+
+EqualityContract
+	
+
+Name
+	
+
+Title
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

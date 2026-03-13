@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Json.ObjectIdentifier
+
+Summary
+Uniquely identifies a tracked object by its type and identifier value.
+Fields
+IdValue
+	
+
+Type

@@ -1,0 +1,35 @@
+# https://sbox.game/api/Sandbox.ConVarFlags
+
+Static Fields
+Admin
+	Only an admin of the server can run this command
+
+ChangeNotice
+	Tell clients when the value changes
+
+Cheat
+	This is a cheat command, don't run it unless cheats are enabled
+
+GameSetting
+	A game setting that is exposed to the platform for UI editing
+
+Hidden
+	Hide in find and autocomplete
+
+None
+	
+
+Protected
+	Can't be accessed via game code (can be changed manually via console, or tools)
+
+Replicated
+	The value of this is synced on a server. Only the server or server admins may change the value.
+
+Saved
+	Saved and restored between sessions
+
+Server
+	This command will be run on the server in a multiplayer game
+
+UserInfo
+	Adds to userinfo - making it accessible via the connection class on other clients

@@ -1,0 +1,29 @@
+# https://sbox.game/api/Editor.ScrollArea
+
+Inheritence
+QObject
+Widget
+Frame
+ScrollArea
+Summary
+A widget that can scroll its Editor.ScrollArea.Canvas.
+Constructors
+ScrollArea
+	
+Properties
+Canvas
+	The content widget to scroll.
+
+HorizontalScrollbar
+	
+
+HorizontalScrollbarMode
+	
+
+VerticalScrollbar
+	
+
+VerticalScrollbarMode
+	
+Methods
+MakeVisible

@@ -1,0 +1,21 @@
+# https://sbox.game/api/Sandbox.ParticleSnapshot.Vertex
+
+Summary
+A vertex to update a particle snapshot with.
+Fields
+Color
+	
+
+CreationTime
+	
+
+ForceScale
+	
+
+Normal
+	
+
+Position
+	
+
+Radius

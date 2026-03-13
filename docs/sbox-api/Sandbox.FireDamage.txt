@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.FireDamage
+
+Inheritence
+Component
+FireDamage
+Summary
+Applies fire damage to any IDamageable in our Root object. Damage is tagged "fire" and "burn"
+Constructors
+FireDamage
+	
+Fields
+DamagePerSecond
+	How much damage to apply per second

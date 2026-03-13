@@ -1,0 +1,44 @@
+# https://sbox.game/api/Sandbox.Streamer
+
+Static Properties
+Delay
+	Set the delay of your stream
+
+Game
+	Set the game you're playing by game id
+
+IsActive
+	Are we connected to a service
+
+Language
+	Set the language of your stream
+
+Service
+	The service type (ie "Twitch")
+
+Title
+	Set the title of your stream
+
+UserId
+	Your own user id
+
+Username
+	Your own username
+
+ViewerCount
+	Amount of concurrent viewer your stream has.
+Static Methods
+BanUser
+	Ban user from your chat by username, the user will no longer be able to chat. Optionally specify the duration, a duration of zero means perm ban (Note: You have to be in your chat for this to work)
+
+ClearChat
+	Clear your own chat
+
+GetUser
+	Get user information. If no username is specified, the user returned is ourself
+
+SendMessage
+	Send a message to chat, optionally specify channel you want to send the message, otherwise it is sent to your own chat
+
+UnbanUser
+	Unban user from your chat by username (Note: You have to be in your chat for this to work)

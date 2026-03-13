@@ -1,0 +1,10 @@
+# https://sbox.game/api/Editor.MapDoc.MapGameObject
+
+Inheritence
+MapNode
+MapGameObject
+Constructors
+MapGameObject
+	
+Properties
+GameObject

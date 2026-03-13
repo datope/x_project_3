@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.ButtonAttribute
+
+Summary
+When added to a method - the inspector will show a button for it.
+Constructors
+ButtonAttribute
+	
+Properties
+Icon
+	
+
+Title

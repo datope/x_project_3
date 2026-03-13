@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.WebSurface.TextureChangedDelegate
+
+Constructors
+TextureChangedDelegate
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

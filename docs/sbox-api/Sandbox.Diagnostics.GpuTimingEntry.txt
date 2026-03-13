@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Diagnostics.GpuTimingEntry
+
+Summary
+GPU timing data for a single render pass/group
+Properties
+DurationMs
+	
+
+Name

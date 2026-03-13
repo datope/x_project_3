@@ -1,0 +1,42 @@
+# https://sbox.game/api/Sandbox.Services.News
+
+Summary
+News Posts
+Constructors
+News
+	
+Properties
+Author
+	
+
+Created
+	
+
+Id
+	
+
+Media
+	
+
+Package
+	
+
+Summary
+	
+
+Title
+	
+
+Url
+	
+Static Methods
+GetNews
+	
+
+GetOrganizationNews
+	
+
+GetPackageNews
+	
+
+GetPlatformNews

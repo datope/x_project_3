@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.Mouse
+
+Summary
+Gives access to mouse position etc
+Static Properties
+Active
+	Whether the local clients' cursor is active or not, meaning it can interact with UI elements, etc.
+
+CursorType
+	Sets the cursor type until another panel stomps this value. Doesn't affect main menu.
+
+Delta
+	Change in local clients' cursor position since last frame.
+
+Position
+	Access to local clients' cursor position, relative to game windows' top left corner.
+
+Velocity
+	
+
+Visibility
+	The visibility state of the mouse cursor. Auto will only show the mouse when clickable UI elements are visible.
+
+Visible
+obsolete
+	DEPRECATED. Use Mouse.Visibility instead.

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Engine.Shaders.ShaderCompile.Results.Program
+
+Summary
+The results of an individual shader program compile (PS, VS etc)
+Constructors
+Program
+	
+Properties
+ComboCount
+	How many combos had to be compiled for this program. This is Static * Dynamic.
+
+Name
+	The identifier for this program
+
+Output
+	Shader compile output, warnings and errors
+
+Source
+	The full pre-processed source for this shader
+
+Success
+	True if this was compiled successfully

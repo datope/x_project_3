@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Json.PropertyOverride
+
+Summary
+Represents a property change to apply during patching.
+Fields
+Property
+	The name of the property to modify
+
+Target
+	The object whose property should be modified
+
+Value
+	The new value to assign to the property

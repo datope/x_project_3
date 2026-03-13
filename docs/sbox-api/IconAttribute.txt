@@ -1,0 +1,15 @@
+# https://sbox.game/api/IconAttribute
+
+Summary
+Sets the icon of a type or a type member. Colors are expected in HTML formats, like "rgb(255,255,255)" or "#FFFFFF". This info can then be retrieved via DisplayInfo library.
+Constructors
+IconAttribute
+	
+Properties
+BackgroundColor
+	The preferred background color for the icon.
+
+ForegroundColor
+	The preferred color of the icon itself.
+
+Value

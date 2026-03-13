@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Storage.Visibility
+
+Summary
+This matches ERemoteStoragePublishedFileVisibility in native
+Static Fields
+FriendsOnly
+	
+
+Private
+	
+
+Public
+	
+
+Unlisted

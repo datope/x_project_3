@@ -1,0 +1,13 @@
+# https://sbox.game/api/Editor.CheckState
+
+Summary
+Check state of a Editor.Checkbox.
+Static Fields
+Off
+	The checkbox is not checked.
+
+On
+	The checkbox is checked.
+
+Partial
+	Partial. This is useful in cases when representing multiple objects, with a boolean value where some are set to true, and others to false.

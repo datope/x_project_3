@@ -1,0 +1,9 @@
+# https://sbox.game/api/ClassNameAttribute
+
+Summary
+Set the class name for this type or member. This info can then be retrieved via DisplayInfo library.
+Constructors
+ClassNameAttribute
+	
+Properties
+Value

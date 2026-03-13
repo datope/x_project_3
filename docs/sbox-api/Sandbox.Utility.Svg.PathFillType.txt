@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.PathFillType
+
+Summary
+How to determine which sections of the path are filled.
+Static Fields
+EvenOdd
+	Regions that are enclosed by an odd number of paths are filled, other regions are empty.
+
+Winding
+	Clockwise paths are filled, counter-clockwise are empty.

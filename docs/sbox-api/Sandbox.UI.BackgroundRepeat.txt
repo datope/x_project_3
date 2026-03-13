@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.BackgroundRepeat
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Clamp
+	Stretch the edges of the image to fill empty space.
+
+NoRepeat
+	Do not repeat the background image.
+
+Repeat
+	Repeat the background image on X and Y axises.
+
+RepeatX
+	Repeat the background image on X axis.
+
+RepeatY
+	Repeat the background image on Y axis.

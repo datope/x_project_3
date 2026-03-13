@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.Sharpen
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Sharpen
+Summary
+Applies a sharpen effect to the camera
+Constructors
+Sharpen
+	
+Properties
+Scale
+	
+
+TexelSize
+	
+Methods
+Render

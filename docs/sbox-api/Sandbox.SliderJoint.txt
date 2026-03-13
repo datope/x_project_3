@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.SliderJoint
+
+Inheritence
+Component
+Joint
+SliderJoint
+Summary
+Restrict an object to one axis, relative to another object. Like a drawer opening.
+Constructors
+SliderJoint
+	
+Properties
+Friction
+	Slider friction
+
+MaxLength
+	Maximum length it should be allowed to go
+
+MinLength
+	Minimum length it should be allowed to go

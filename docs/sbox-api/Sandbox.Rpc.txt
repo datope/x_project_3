@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.Rpc
+
+Static Properties
+Caller
+	The Sandbox.Connection that is calling this method.
+
+CallerId
+	The id of the Sandbox.Connection that is calling this method.
+
+Calling
+	Whether we're currently being called from a remote Sandbox.Connection.
+Static Methods
+FilterExclude
+	
+
+FilterInclude
+	
+
+OnCallInstanceRpc
+	Called when an instance RPC is called for a Sandbox.Scene and Sandbox.GameObjectSystem.
+
+OnCallRpc
+	Called when a static RPC is called with a single argument of an array type.
+
+PreCall
+	Called right before calling an RPC function.

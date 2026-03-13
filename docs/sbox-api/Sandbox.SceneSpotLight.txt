@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.SceneSpotLight
+
+Inheritence
+SceneObject
+SceneLight
+SceneSpotLight
+Summary
+A simple spot light scene object for use in a SceneWorld.
+Constructors
+SceneSpotLight
+	
+Properties
+ConeInner
+	The inner cone of the spotlight, in half angle degrees.
+
+ConeOuter
+	The outer cone of the spotlight, in half angle degrees
+
+FallOff

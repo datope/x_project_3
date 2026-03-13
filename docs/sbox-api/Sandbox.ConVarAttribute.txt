@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.ConVarAttribute
+
+Inheritence
+ConVarAttribute
+ConCmdAttribute
+Summary
+Console variable
+Constructors
+ConVarAttribute
+	
+Properties
+Flags
+	Describes the kind of convar this is
+
+Help
+	Describes why this command exists
+
+Max
+	Maximum value for this command
+
+Min
+	Minimum value for this command
+
+Name
+	If unset the name will be set to the name of the method/property
+
+Saved
+	If true this variable is saved

@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.SoundBoxComponent
+
+Inheritence
+Component
+BaseSoundComponent
+SoundBoxComponent
+Summary
+Plays a sound within a box.
+Constructors
+SoundBoxComponent
+	
+Properties
+Inner
+	
+
+Scale
+	
+
+SndPos
+	
+Methods
+StartSound
+	
+
+StopSound

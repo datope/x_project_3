@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.MaskScope
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Default
+	Standard mask.
+
+Filter
+	Mask used for filters.

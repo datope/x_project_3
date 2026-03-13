@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.GradientFog
+
+Inheritence
+Component
+GradientFog
+Summary
+Adds a gradient fog to the world
+Constructors
+GradientFog
+	
+Properties
+Color
+	
+
+EndDistance
+	
+
+FalloffExponent
+	
+
+Height
+	
+
+StartDistance
+	
+
+VerticalFalloffExponent
+	
+Methods
+OnPreRender

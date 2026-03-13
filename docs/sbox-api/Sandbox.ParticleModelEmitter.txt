@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.ParticleModelEmitter
+
+Inheritence
+Component
+ParticleEmitter
+ParticleModelEmitter
+Summary
+Emits particles in a model
+Constructors
+ParticleModelEmitter
+	
+Properties
+OnEdge
+	
+
+Target
+	
+Methods
+Emit

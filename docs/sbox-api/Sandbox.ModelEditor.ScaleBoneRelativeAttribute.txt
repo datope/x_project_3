@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.ModelEditor.ScaleBoneRelativeAttribute
+
+Inheritence
+FieldMetaDataAttribute
+ScaleBoneRelativeAttribute
+Summary
+Scales the vector with the "ScaleAndMirror" node, relative to associated bone.
+Constructors
+ScaleBoneRelativeAttribute
+	
+Methods
+AddMetaData

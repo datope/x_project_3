@@ -1,0 +1,39 @@
+# https://sbox.game/api/Sandbox.UI.ButtonGroup
+
+Inheritence
+Panel
+ButtonGroup
+Summary
+A group of side-by-side buttons one of which can be selected.
+Constructors
+ButtonGroup
+	
+Properties
+ButtonClass
+	CSS Class(es) to add to child buttons.
+
+Options
+	Options to show in this button group.
+
+SelectedButton
+	The selected button panel.
+
+Value
+	The selected option value.
+
+ValueChanged
+	Called when the value has been changed.
+Methods
+AddButton
+	Adds a button to this group.
+
+AddButtonActive
+	
+
+OnChildAdded
+	
+
+OnParametersSet
+	
+
+Tick

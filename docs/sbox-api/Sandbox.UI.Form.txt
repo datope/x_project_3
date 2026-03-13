@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.Form
+
+Inheritence
+Panel
+Form
+Constructors
+Form
+	
+Fields
+currentGroup
+	
+Methods
+AddHeader
+	
+
+AddRow
+	
+
+Clear
+	
+
+OnEvent

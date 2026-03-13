@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.ResourceSystem
+
+Constructors
+ResourceSystem
+	
+Methods
+Get
+obsolete
+	Get a cached resource by its hash.
+
+GetAll
+	Get all cached resources of given type.
+
+TryGet
+	Try to get a cached resource by its file path.

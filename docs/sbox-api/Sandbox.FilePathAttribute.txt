@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.FilePathAttribute
+
+Summary
+When added to a string property, will become a file picker for the given extension (or all by default)
+Constructors
+FilePathAttribute
+	
+Properties
+Extension
+	The extension to filter by. If empty, all files are shown. Can be a comma separated list of extensions, or a single extension.

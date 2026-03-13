@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.Engine.SystemInfo
+
+Static Properties
+Gpu
+	Human-readable product name of the graphics card in this system.
+
+GpuMemory
+	Total VRAM on this system's graphics card.
+
+GpuVersion
+	The version number of the graphics card driver.
+
+ProcessorCount
+	The number of logical processors in this system.
+
+ProcessorFrequency
+	The frequency of this system's processor in GHz.
+
+ProcessorName
+	Human-readable product name of this system's processor.
+
+StorageSizeAvailable
+	Indicates the amount of available free space on game drive in bytes
+
+StorageSizeTotal
+	Gets the total size of storage space on game drive in bytes
+
+TotalMemory
+	Total physical memory available on this machine, in bytes.

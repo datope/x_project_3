@@ -1,0 +1,13 @@
+# https://sbox.game/api/EditorAttribute
+
+Inheritence
+EditorAttribute
+AudioDistanceFloatAttribute
+Summary
+Tell the tools or gameui property editor which editor we should be using for this property or type.
+Constructors
+EditorAttribute
+	
+Properties
+Value
+	The editor to use.

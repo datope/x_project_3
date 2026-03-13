@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.FontSmooth
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Always
+	Always anti-alias
+
+Auto
+	Let us decide (we'll anti-alias where available)
+
+Never
+	Turn font smoothing off

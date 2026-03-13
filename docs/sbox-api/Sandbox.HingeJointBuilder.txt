@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.HingeJointBuilder
+
+Inheritence
+PhysicsJointBuilder
+HingeJointBuilder
+Summary
+Provides ability to generate a hinge joint for a Model at runtime.
+Properties
+EnableMotor
+	Whether the hinge's angular motor is enabled.
+
+EnableTwistLimit
+	Whether the hinge enforces a twist angle limit.
+
+MaxTorque
+	Maximum torque the motor may apply.
+
+TargetVelocity
+	Target angular velocity for the motor.
+
+TwistLimit
+	The minimum and maximum allowed twist angles (degrees).
+Methods
+WithMaxTorque
+	
+
+WithTargetVelocity
+	
+
+WithTwistLimit

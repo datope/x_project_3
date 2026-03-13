@@ -1,0 +1,148 @@
+# Source: https://sbox.game/dev/doc/scene
+
+s&
+family_star
+about
+newspaper
+blog
+published_with_changes
+changes
+games
+games
+business_center
+workshop
+sprint
+Dashboard
+sprint
+Game Charts
+delivery_truck_speed
+Map Charts
+forum
+forum
+docs
+docs
+docs
+Documentation
+dashboard
+Api Reference
+input
+Log in with Steam
+chevron_left
+Change Language
+简体中文
+English
+Русский
+Español
+Português-Brasil
+Deutsch
+日本語
+Français
+Polski
+Türkçe
+한국어
+Pirate
+Italiano
+ไทย
+繁體中文
+Українська
+Čeština
+Nederlands
+Magyar
+Dansk
+Suomi
+Svenska
+Norsk
+Ελληνικά
+Română
+Български
+Tiếng Việt
+Bahasa Indonesia
+Español-Latinoamérica
+العربية
+😘
+About
+💼
+Code
+🏭
+Systems
+🪑
+Scene
+🌍
+Scenes
+🎯
+Tracing
+📋
+Scene Metadata
+📦
+GameObject
+🧩
+Components
+⚙️
+GameObjectSystem
+📦
+Prefabs
+🔩
+Editor
+🎎
+Assets
+ Docs
+🪑 Scene
+🌍 Scenes
+Scenes
+
+A scene is a collection of [GameObjects].
+
+Getting the Current Scene
+
+To get the current scene you can use the Scene accessor on any GameObject, Component, or Panel. You can also access it via the static Game.ActiveScene.
+
+Loading a New Scene
+
+To load a new Scene, you can do any of the following:
+
+// Replaces the current scene with the specified scene
+Scene.Load( myNewScene );
+Scene.LoadFromFile( "scenes/minimal.scene" );
+
+// Additively loads the specified scene on top of the current scene
+var load = new SceneLoadOptions();
+load.SetScene( myNewScene );
+load.IsAdditive = true;
+Scene.Load( load );
+
+Directory
+
+All scenes have a GameObject Directory. This holds all the GameObjects in the scene indexed by guid, and enforces that every object's guid is unique.
+
+This also allows fast object lookups if you know the guid of the object.
+
+var obj = Scene.Directory.FindByGuid( guid );
+
+GetAll / Get
+
+The scene also holds a fast lookup index of every component. This allows you to quickly get every component of a certain type without having to keep your own lists, or iterate the entire scene.
+
+// Tint all models a random colour
+foreach ( var model in Scene.GetAll<ModelRenderer>() )
+{
+	model.Tint = Color.Random;
+}
+
+// Grab your singleton
+var game = Scene.Get<GameManager>();
+
+
+
+
+
+
+Created 26 Oct 2023
+Updated 15 Jun 2025
+News
+About
+Docs
+Metrics
+FAQ
+Forum
+Discord
+Twitter

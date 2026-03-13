@@ -1,0 +1,33 @@
+# https://sbox.game/api/Editor.MenuBar
+
+Inheritence
+QObject
+Widget
+MenuBar
+Constructors
+MenuBar
+	
+Methods
+AddMenu
+	
+
+AddOption
+	
+
+AddSeparator
+	
+
+Clear
+	
+
+FindOrCreateMenu
+	
+
+GetPathTo
+	
+
+RemovePath
+	
+Static Methods
+RegisterNamed
+	Register a named menubar target. This allows [Menu] to target a specific menubar.

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Cloud.AssetAttribute
+
+Summary
+Automatically addeded to a type as a result of using Cloud.Model etc inside.
+Constructors
+AssetAttribute
+	
+Properties
+AssetPath
+	
+
+PackageIdent

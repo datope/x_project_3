@@ -1,0 +1,47 @@
+# https://sbox.game/api/Sandbox.Plane
+
+Summary
+Represents a plane.
+Constructors
+Plane
+	
+Fields
+Distance
+	Distance of the plane from world origin in the direction given by Sandbox.Plane.Normal.
+
+Normal
+	The direction of the plane.
+Properties
+Origin
+obsolete
+	Origin position of the plane, basically a vector Sandbox.Plane.Distance away from world origin in the direction given by Sandbox.Plane.Normal.
+
+Position
+	Origin position of the plane, basically a vector Sandbox.Plane.Distance away from world origin in the direction given by Sandbox.Plane.Normal.
+Methods
+GetDistance
+	Returns the distance from this plane to given point.
+
+IntersectLine
+	Gets the intersecting point of a line segment.
+
+IsInFront
+	Returns true if given point is on the side of the plane where its normal is pointing.
+
+ReflectDirection
+	Reflects a direction across the plane.
+
+ReflectPoint
+	Reflects a point across the plane.
+
+SnapToPlane
+	Returns closest point on the plane to given point.
+
+Trace
+	Trace a Ray against this plane
+
+TryTrace
+	Trace a Ray against this plane
+Static Methods
+GetIntersection
+	Gets the intersecting point of the three planes if it exists. If the planes don't all intersect will return null.

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Editor.TextureResidencyInfo
+
+Summary
+Provides information about currently resident textures on the GPU
+Fields
+Dimension
+	
+
+Disk
+	
+
+Format
+	
+
+Loaded
+	
+
+Name
+	
+Static Methods
+GetAll
+	Get info about all resident textures

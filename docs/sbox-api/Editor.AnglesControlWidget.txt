@@ -1,0 +1,15 @@
+# https://sbox.game/api/Editor.AnglesControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+AnglesControlWidget
+Constructors
+AnglesControlWidget
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+OnPaint

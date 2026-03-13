@@ -1,0 +1,4 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Properties.Unknown
+
+Summary
+Dummy type for MovieMaker.Properties.ITrackPropertyFactory<TParent> to return if it matches a track, but doesn't know what target type it maps to.

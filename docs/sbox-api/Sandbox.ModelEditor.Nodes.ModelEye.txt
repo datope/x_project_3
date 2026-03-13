@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Nodes.ModelEye
+
+Summary
+Defines an eye on a character model.
+Constructors
+ModelEye
+	
+Properties
+BoneName
+	
+
+Radius
+	
+
+Yaw

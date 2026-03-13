@@ -1,0 +1,9 @@
+# https://sbox.game/api/CategoryAttribute
+
+Summary
+Sets the category or the group of a type or a type member. This info can then be retrieved via DisplayInfo library.
+Constructors
+CategoryAttribute
+	
+Properties
+Value

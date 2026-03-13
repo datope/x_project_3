@@ -1,0 +1,482 @@
+# https://sbox.game/api/Sandbox.UI.BaseStyles
+
+Inheritence
+BaseStyles
+Styles
+PanelStyle
+Summary
+Auto generated container class for majority of CSS properties available.
+Constructors
+BaseStyles
+	
+Properties
+AlignContent
+	Represents the <c>align-content</c> CSS property.
+
+AlignItems
+	Represents the <c>align-items</c> CSS property.
+
+AlignSelf
+	Represents the <c>align-self</c> CSS property.
+
+AnimationDelay
+	Represents the <c>animation-delay</c> CSS property.
+
+AnimationDirection
+	Represents the <c>animation-direction</c> CSS property.
+
+AnimationDuration
+	Represents the <c>animation-duration</c> CSS property.
+
+AnimationFillMode
+	Represents the <c>animation-fill-mode</c> CSS property.
+
+AnimationIterationCount
+	Represents the <c>animation-iteration-count</c> CSS property.
+
+AnimationName
+	Represents the <c>animation-name</c> CSS property.
+
+AnimationPlayState
+	Represents the <c>animation-play-state</c> CSS property.
+
+AnimationTimingFunction
+	Represents the <c>animation-timing-function</c> CSS property.
+
+AspectRatio
+	Represents the <c>aspect-ratio</c> CSS property.
+
+BackdropFilterBlur
+	Represents the <c>backdrop-filter-blur</c> CSS property.
+
+BackdropFilterBrightness
+	Represents the <c>backdrop-filter-brightness</c> CSS property.
+
+BackdropFilterContrast
+	Represents the <c>backdrop-filter-contrast</c> CSS property.
+
+BackdropFilterHueRotate
+	Represents the <c>backdrop-filter-hue-rotate</c> CSS property.
+
+BackdropFilterInvert
+	Represents the <c>backdrop-filter-invert</c> CSS property.
+
+BackdropFilterSaturate
+	Represents the <c>backdrop-filter-saturate</c> CSS property.
+
+BackdropFilterSepia
+	Represents the <c>backdrop-filter-sepia</c> CSS property.
+
+BackgroundAngle
+	Represents the <c>background-angle</c> CSS property.
+
+BackgroundBlendMode
+	Represents the <c>background-blend-mode</c> CSS property.
+
+BackgroundColor
+	Represents the <c>background-color</c> CSS property.
+
+BackgroundImage
+	
+
+BackgroundPositionX
+	Represents the <c>background-position-x</c> CSS property.
+
+BackgroundPositionY
+	Represents the <c>background-position-y</c> CSS property.
+
+BackgroundRepeat
+	Represents the <c>background-repeat</c> CSS property.
+
+BackgroundSizeX
+	Represents the <c>background-size-x</c> CSS property.
+
+BackgroundSizeY
+	Represents the <c>background-size-y</c> CSS property.
+
+BackgroundTint
+	Represents the <c>background-tint</c> CSS property.
+
+BorderBottomColor
+	Represents the <c>border-bottom-color</c> CSS property.
+
+BorderBottomLeftRadius
+	Represents the <c>border-bottom-left-radius</c> CSS property.
+
+BorderBottomRightRadius
+	Represents the <c>border-bottom-right-radius</c> CSS property.
+
+BorderBottomWidth
+	Represents the <c>border-bottom-width</c> CSS property.
+
+BorderImageFill
+	Represents the <c>border-image-fill</c> CSS property.
+
+BorderImageRepeat
+	Represents the <c>border-image-repeat</c> CSS property.
+
+BorderImageSource
+	
+
+BorderImageTint
+	Represents the <c>border-image-tint</c> CSS property.
+
+BorderImageWidthBottom
+	Represents the <c>border-image-width-bottom</c> CSS property.
+
+BorderImageWidthLeft
+	Represents the <c>border-image-width-left</c> CSS property.
+
+BorderImageWidthRight
+	Represents the <c>border-image-width-right</c> CSS property.
+
+BorderImageWidthTop
+	Represents the <c>border-image-width-top</c> CSS property.
+
+BorderLeftColor
+	Represents the <c>border-left-color</c> CSS property.
+
+BorderLeftWidth
+	Represents the <c>border-left-width</c> CSS property.
+
+BorderRightColor
+	Represents the <c>border-right-color</c> CSS property.
+
+BorderRightWidth
+	Represents the <c>border-right-width</c> CSS property.
+
+BorderTopColor
+	Represents the <c>border-top-color</c> CSS property.
+
+BorderTopLeftRadius
+	Represents the <c>border-top-left-radius</c> CSS property.
+
+BorderTopRightRadius
+	Represents the <c>border-top-right-radius</c> CSS property.
+
+BorderTopWidth
+	Represents the <c>border-top-width</c> CSS property.
+
+Bottom
+	Represents the <c>bottom</c> CSS property.
+
+CaretColor
+	Represents the <c>caret-color</c> CSS property.
+
+ColumnGap
+	Represents the <c>column-gap</c> CSS property.
+
+Content
+	Represents the <c>content</c> CSS property.
+
+Cursor
+	Represents the <c>cursor</c> CSS property.
+
+Display
+	Represents the <c>display</c> CSS property.
+
+FilterBlur
+	Represents the <c>filter-blur</c> CSS property.
+
+FilterBorderColor
+	Represents the <c>filter-border-color</c> CSS property.
+
+FilterBorderWidth
+	Represents the <c>filter-border-width</c> CSS property.
+
+FilterBrightness
+	Represents the <c>filter-brightness</c> CSS property.
+
+FilterContrast
+	Represents the <c>filter-contrast</c> CSS property.
+
+FilterHueRotate
+	Represents the <c>filter-hue-rotate</c> CSS property.
+
+FilterInvert
+	Represents the <c>filter-invert</c> CSS property.
+
+FilterSaturate
+	Represents the <c>filter-saturate</c> CSS property.
+
+FilterSepia
+	Represents the <c>filter-sepia</c> CSS property.
+
+FilterTint
+	Represents the <c>filter-tint</c> CSS property.
+
+FlexBasis
+	Represents the <c>flex-basis</c> CSS property.
+
+FlexDirection
+	Represents the <c>flex-direction</c> CSS property.
+
+FlexGrow
+	Represents the <c>flex-grow</c> CSS property.
+
+FlexShrink
+	Represents the <c>flex-shrink</c> CSS property.
+
+FlexWrap
+	Represents the <c>flex-wrap</c> CSS property.
+
+FontColor
+	Represents the <c>font-color</c> CSS property.
+
+FontFamily
+	Represents the <c>font-family</c> CSS property.
+
+FontSize
+	Represents the <c>font-size</c> CSS property.
+
+FontSmooth
+	Represents the <c>font-smooth</c> CSS property.
+
+FontStyle
+	Represents the <c>font-style</c> CSS property.
+
+FontWeight
+	Represents the <c>font-weight</c> CSS property.
+
+HasAnimation
+	Whether there is an active CSS animation.
+
+Height
+	Represents the <c>height</c> CSS property.
+
+ImageRendering
+	Represents the <c>image-rendering</c> CSS property.
+
+JustifyContent
+	Represents the <c>justify-content</c> CSS property.
+
+Left
+	Represents the <c>left</c> CSS property.
+
+LetterSpacing
+	Represents the <c>letter-spacing</c> CSS property.
+
+LineHeight
+	Represents the <c>line-height</c> CSS property.
+
+MarginBottom
+	Represents the <c>margin-bottom</c> CSS property.
+
+MarginLeft
+	Represents the <c>margin-left</c> CSS property.
+
+MarginRight
+	Represents the <c>margin-right</c> CSS property.
+
+MarginTop
+	Represents the <c>margin-top</c> CSS property.
+
+MaskAngle
+	Represents the <c>mask-angle</c> CSS property.
+
+MaskImage
+	
+
+MaskMode
+	Represents the <c>mask-mode</c> CSS property.
+
+MaskPositionX
+	Represents the <c>mask-position-x</c> CSS property.
+
+MaskPositionY
+	Represents the <c>mask-position-y</c> CSS property.
+
+MaskRepeat
+	Represents the <c>mask-repeat</c> CSS property.
+
+MaskScope
+	Represents the <c>mask-scope</c> CSS property.
+
+MaskSizeX
+	Represents the <c>mask-size-x</c> CSS property.
+
+MaskSizeY
+	Represents the <c>mask-size-y</c> CSS property.
+
+MaxHeight
+	Represents the <c>max-height</c> CSS property.
+
+MaxWidth
+	Represents the <c>max-width</c> CSS property.
+
+MinHeight
+	Represents the <c>min-height</c> CSS property.
+
+MinWidth
+	Represents the <c>min-width</c> CSS property.
+
+MixBlendMode
+	Represents the <c>mix-blend-mode</c> CSS property.
+
+ObjectFit
+	Represents the <c>object-fit</c> CSS property.
+
+Opacity
+	Represents the <c>opacity</c> CSS property.
+
+Order
+	Represents the <c>order</c> CSS property.
+
+OutlineColor
+	Represents the <c>outline-color</c> CSS property.
+
+OutlineOffset
+	Represents the <c>outline-offset</c> CSS property.
+
+OutlineWidth
+	Represents the <c>outline-width</c> CSS property.
+
+Overflow
+	Represents the <c>overflow</c> CSS property.
+
+OverflowX
+	Represents the <c>overflow-x</c> CSS property.
+
+OverflowY
+	Represents the <c>overflow-y</c> CSS property.
+
+PaddingBottom
+	Represents the <c>padding-bottom</c> CSS property.
+
+PaddingLeft
+	Represents the <c>padding-left</c> CSS property.
+
+PaddingRight
+	Represents the <c>padding-right</c> CSS property.
+
+PaddingTop
+	Represents the <c>padding-top</c> CSS property.
+
+PerspectiveOriginX
+	Represents the <c>perspective-origin-x</c> CSS property.
+
+PerspectiveOriginY
+	Represents the <c>perspective-origin-y</c> CSS property.
+
+PointerEvents
+	Represents the <c>pointer-events</c> CSS property.
+
+Position
+	Represents the <c>position</c> CSS property.
+
+Right
+	Represents the <c>right</c> CSS property.
+
+RowGap
+	Represents the <c>row-gap</c> CSS property.
+
+SoundIn
+	Represents the <c>sound-in</c> CSS property.
+
+SoundOut
+	Represents the <c>sound-out</c> CSS property.
+
+TextAlign
+	Represents the <c>text-align</c> CSS property.
+
+TextBackgroundAngle
+	Represents the <c>text-background-angle</c> CSS property.
+
+TextDecorationColor
+	Represents the <c>text-decoration-color</c> CSS property.
+
+TextDecorationLine
+	Represents the <c>text-decoration-line</c> CSS property.
+
+TextDecorationSkipInk
+	Represents the <c>text-decoration-skip-ink</c> CSS property.
+
+TextDecorationStyle
+	Represents the <c>text-decoration-style</c> CSS property.
+
+TextDecorationThickness
+	Represents the <c>text-decoration-thickness</c> CSS property.
+
+TextFilter
+	Represents the <c>text-filter</c> CSS property.
+
+TextLineThroughOffset
+	Represents the <c>text-line-through-offset</c> CSS property.
+
+TextOverflow
+	Represents the <c>text-overflow</c> CSS property.
+
+TextOverlineOffset
+	Represents the <c>text-overline-offset</c> CSS property.
+
+TextStrokeColor
+	Represents the <c>text-stroke-color</c> CSS property.
+
+TextStrokeWidth
+	Represents the <c>text-stroke-width</c> CSS property.
+
+TextTransform
+	Represents the <c>text-transform</c> CSS property.
+
+TextUnderlineOffset
+	Represents the <c>text-underline-offset</c> CSS property.
+
+Top
+	Represents the <c>top</c> CSS property.
+
+Transform
+	Represents the <c>transform</c> CSS property.
+
+TransformOriginX
+	Represents the <c>transform-origin-x</c> CSS property.
+
+TransformOriginY
+	Represents the <c>transform-origin-y</c> CSS property.
+
+WhiteSpace
+	Represents the <c>white-space</c> CSS property.
+
+Width
+	Represents the <c>width</c> CSS property.
+
+WordBreak
+	Represents the <c>word-break</c> CSS property.
+
+WordSpacing
+	Represents the <c>word-spacing</c> CSS property.
+
+ZIndex
+	Represents the <c>z-index</c> CSS property.
+Methods
+Add
+	Copy over only the styles that are set.
+
+ApplyCascading
+	
+
+Clone
+	Perform a deep copy of this stylesheet
+
+Dirty
+	Called when any CSS properties are changed.
+
+FillDefaults
+	
+
+From
+	Copy all styles from given style set.
+
+FromLerp
+	Lerp every property in this stylesheet
+
+Lerp
+	
+
+LerpProperty
+	Lerp a specific property by name
+
+Set
+	Copy all styles from given style set.
+
+SetRect
+	Set Left, Right, Width and Height based on this rect. Scale can be used to scale the rect (maybe you want to use Panel.ScaleFromScreen etc)

@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.PhysicsIntersectionEnd
+
+Constructors
+PhysicsIntersectionEnd
+	
+Properties
+Other
+	
+
+Self
+	
+Methods
+Deconstruct

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.CustomEditorAttribute
+
+Constructors
+CustomEditorAttribute
+	
+Properties
+ForInterface
+	
+
+ForMethod
+	
+
+NamedEditor
+	
+
+TargetType
+	
+
+WithAllAttributes
+	
+Methods
+GetEditorScore

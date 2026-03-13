@@ -1,0 +1,27 @@
+# https://sbox.game/api/Editor.BaseWindow
+
+Inheritence
+QObject
+Widget
+BaseWindow
+AboutWidget
+Constructors
+BaseWindow
+	
+Properties
+OnWindowClosed
+	
+
+StartCentered
+	Position the window at the centre of the screen (or main editor window if one is present) by default.
+Methods
+OnClosed
+	
+
+OnPaint
+	
+
+SetWindowIcon
+	
+
+Show

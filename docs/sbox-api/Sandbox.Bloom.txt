@@ -1,0 +1,35 @@
+# https://sbox.game/api/Sandbox.Bloom
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Bloom
+Summary
+Applies a bloom effect to the camera
+Constructors
+Bloom
+	
+Properties
+ComponentVersion
+	
+
+Filter
+	
+
+Gamma
+	
+
+Mode
+	
+
+Strength
+	
+
+Threshold
+	
+
+Tint
+	
+Methods
+Render

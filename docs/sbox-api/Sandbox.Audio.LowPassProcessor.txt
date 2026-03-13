@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.Audio.LowPassProcessor
+
+Inheritence
+AudioProcessor
+AudioProcessor<T>
+LowPassProcessor
+Summary
+Just a test - don't count on this sticking around
+Constructors
+LowPassProcessor
+	
+Properties
+Cutoff
+	Cutoff frequency for the low-pass filter (normalized 0 to 1).

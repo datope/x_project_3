@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Compiled.CompiledActionBlock
+
+Summary
+Unused, will describe starting / stopping an action in the scene.
+Constructors
+CompiledActionBlock
+	Unused, will describe starting / stopping an action in the scene.
+Properties
+TimeRange
+	Start and end time of this block.
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+Shift

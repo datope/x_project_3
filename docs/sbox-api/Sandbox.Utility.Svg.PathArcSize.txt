@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.PathArcSize
+
+Summary
+Controls arc size in Utility.Svg.ArcToPathCommand.
+Static Fields
+Large
+	
+
+Small

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.EnumControl
+
+Inheritence
+Panel
+BaseControl
+EnumControl
+Summary
+A control for editing enum properties. Can either display a dropdown or a button group depending on the number of options.
+Constructors
+EnumControl
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+Rebuild

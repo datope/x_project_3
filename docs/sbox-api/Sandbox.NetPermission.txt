@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.NetPermission
+
+Summary
+Specifies who can invoke an action over the network.
+Static Fields
+Anyone
+	Anyone can invoke this.
+
+HostOnly
+	Only the host can invoke this.
+
+OwnerOnly
+	Only the owner can invoke this. If the action is static, this works the same way as Sandbox.NetPermission.HostOnly.

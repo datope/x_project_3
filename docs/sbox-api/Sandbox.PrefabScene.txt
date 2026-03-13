@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.PrefabScene
+
+Inheritence
+GameObject
+Scene
+PrefabScene
+Properties
+Variables
+obsolete
+	A list of variables and their targets for this prefab scene
+Methods
+Deserialize
+	
+
+Load
+	
+
+Serialize
+	
+
+ToPrefabFile
+	
+Static Methods
+JsonWrite

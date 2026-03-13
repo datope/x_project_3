@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.StepAttribute
+
+Summary
+Mark this property as a stepped value, where the value can only be set to multiples of the step value.
+Constructors
+StepAttribute
+	
+Properties
+Step

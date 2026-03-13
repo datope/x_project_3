@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.RealTime
+
+Summary
+Access to time.
+Static Properties
+Delta
+	The time delta (in seconds) between the last frame and the current (for all intents and purposes)
+
+GlobalNow
+	The number of a seconds since a set point in time. This value should match between servers and clients. If they have their timezone set correctly.
+
+Now
+	The time since the game startup, in seconds.
+
+NowDouble
+	The time since the game startup as a double, in seconds.
+
+SmoothDelta
+	Like Delta but smoothed to avoid large disparities between deltas

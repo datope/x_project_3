@@ -1,0 +1,5 @@
+# https://sbox.game/api/Editor.SceneEditor
+
+Static Methods
+HasComponentInClipboard
+	Is there a Sandbox.Component type in the clipboard?

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Nodes.ModelEyeOcclusion
+
+Constructors
+ModelEyeOcclusion
+	
+Properties
+Angles
+	
+
+BoneName
+	
+
+Dimensions
+	
+
+OriginOffset

@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.PrefabVariable.PrefabVariableTarget
+
+Summary
+Targets a property in a component or gameobject.
+Constructors
+PrefabVariableTarget
+	Targets a property in a component or gameobject.
+Properties
+Id
+	The Id of the gameobject or component.
+
+Property
+	The name of the parameter on the target.
+Methods
+Deconstruct

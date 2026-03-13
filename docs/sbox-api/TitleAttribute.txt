@@ -1,0 +1,9 @@
+# https://sbox.game/api/TitleAttribute
+
+Summary
+Sets the title or a "nice name" of a type or a type member. This info can then be retrieved via DisplayInfo library.
+Constructors
+TitleAttribute
+	
+Properties
+Value

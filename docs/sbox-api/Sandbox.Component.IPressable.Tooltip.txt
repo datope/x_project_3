@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.Component.IPressable.Tooltip
+
+Summary
+A tooltip to show when looking at this pressable
+Constructors
+Tooltip
+	A tooltip to show when looking at this pressable
+Properties
+Description
+	
+
+Enabled
+	
+
+Icon
+	
+
+Pressable
+	
+
+Title
+	
+Methods
+Deconstruct

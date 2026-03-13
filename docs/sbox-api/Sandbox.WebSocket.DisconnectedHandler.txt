@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.WebSocket.DisconnectedHandler
+
+Summary
+Event handler which fires when the WebSocket disconnects from the server.
+Constructors
+DisconnectedHandler
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

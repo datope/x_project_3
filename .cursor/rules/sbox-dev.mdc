@@ -1,0 +1,221 @@
+---
+description: s&box game development - API patterns, component system, lifecycle, networking
+globs: **/*.cs
+alwaysApply: true
+---
+
+# s&box Development Guide
+
+s&box uses C# with a **component-based scene system** (similar to Unity). Code runs in a sandboxed .NET environment.
+
+## Local Reference Files
+- `E:\Steam\steamapps\common\sbox\addons\base\code\` — base library source (best API reference)
+- `E:\Steam\steamapps\common\sbox\samples\` — official sample projects
+- `C:\Users\User\Documents\s&box projects\x_project_3\docs\sbox\` — **106 locally cached doc pages** (scraped from sbox.game/dev/doc)
+ - Key files: `systems-networking-multiplayer-*.txt`, `scene-components-*.txt`, `systems-ui-*.txt`, `systems-input-*.txt`
+- `C:\Users\User\Documents\s&box projects\x_project_3\docs\sbox-api\` — **1278 API reference pages** (scraped from sbox.game/api)
+ - Every class/struct/enum in `Sandbox.*` and `Editor.*` namespaces
+ - Examples: `Sandbox.GameObject.txt`, `Sandbox.Component.txt`, `Sandbox.Scene.txt`, `Sandbox.Vector3.txt`
+- Online docs: https://sbox.game/dev/doc
+- Online API: https://sbox.game/api
+
+> **RULE: In ANY unclear situation — unknown API, unfamiliar class, uncertain behavior, missing context — ALWAYS read the relevant local doc files FIRST before answering or writing code. Check `docs/sbox-api/` for API/class questions and `docs/sbox/` for general concepts and systems. Do not guess or rely solely on training data.**
+
+---
+
+## Component System
+
+All gameplay logic lives in `Component` subclasses attached to `GameObject`s.
+
+```csharp
+// Basic component skeleton
+[Title( "My Component" )]
+[Category( "Gameplay" )]
+[Icon( "sports_esports" )]
+public sealed class MyComponent : Component
+{
+    [Property] public float Speed { get; set; } = 200f;
+    [Property] public GameObject Target { get; set; }
+
+    protected override void OnStart() { }
+    protected override void OnUpdate() { }          // every frame, client+host
+    protected override void OnFixedUpdate() { }     // physics tick
+    protected override void OnDestroy() { }
+    protected override async Task OnLoad() { }      // async scene load
+}
+```
+
+### Key Lifecycle Methods
+| Method | When |
+|--------|------|
+| `OnStart()` | First frame after spawn |
+| `OnUpdate()` | Every frame |
+| `OnFixedUpdate()` | Physics tick (~60Hz) |
+| `OnPreRender()` | Before rendering (client only) |
+| `OnDestroy()` | When component/object is destroyed |
+| `OnLoad()` | Async, during scene load |
+
+---
+
+## GameObject API
+
+```csharp
+// Hierarchy
+GameObject parent = GameObject.Parent;
+var children = GameObject.Children;          // IEnumerable<GameObject>
+
+// Position / Rotation
+WorldPosition = new Vector3( 0, 0, 100 );
+WorldRotation = Rotation.FromYaw( 90 );
+LocalPosition = new Vector3( 0, 0, 0 );
+
+// Finding objects
+var obj = Scene.GetAllObjects( true ).FirstOrDefault( x => x.Name == "Player" );
+var comp = Scene.GetAllComponents<MyComponent>().First();
+
+// Validity check — ALWAYS check before using
+if ( someObject.IsValid() ) { ... }
+
+// Clone a prefab
+var spawned = prefabRef.Clone( worldTransform );
+spawned.NetworkSpawn( connection );    // for networked objects
+```
+
+---
+
+## Input
+
+```csharp
+protected override void OnUpdate()
+{
+    var moveDir = Input.AnalogMove;           // WASD/stick as Vector3
+    var lookDir = Input.AnalogLook;           // mouse/stick as Angles
+    bool jumped  = Input.Pressed( "Jump" );   // single-frame press
+    bool firing  = Input.Down( "attack1" );   // held down
+}
+```
+
+---
+
+## Networking
+
+```csharp
+// Mark component as networked
+[Group( "Network" )]
+public sealed class MyComponent : Component, Component.INetworkListener
+{
+    // Synced property — changes on host propagate to clients
+    [Sync] public Vector3 NetworkedPosition { get; set; }
+    [Sync] public bool IsAlive { get; set; } = true;
+
+    // Called on host when a client fully connects
+    public void OnActive( Connection channel )
+    {
+        var player = PlayerPrefab.Clone( spawnTransform );
+        player.NetworkSpawn( channel );
+    }
+}
+
+// RPCs
+[Authority]          // only the owner can call
+[Broadcast]          // call on host, runs on all clients
+public void DoSomething() { ... }
+```
+
+### Networking.CreateLobby
+```csharp
+protected override async Task OnLoad()
+{
+    if ( Scene.IsEditor ) return;
+    if ( !Networking.IsActive )
+    {
+        await Task.DelayRealtimeSeconds( 0.1f );
+        Networking.CreateLobby( new() );
+    }
+}
+```
+
+---
+
+## Physics & CharacterController
+
+```csharp
+// CharacterController component usage
+var cc = Components.Get<CharacterController>();
+cc.Velocity = cc.Velocity.WithZ( jumpForce );
+cc.Accelerate( wishVelocity );
+cc.ApplyFriction( 4f );
+cc.Move();                        // actually moves the character
+
+bool onGround = cc.IsOnGround;
+```
+
+---
+
+## CitizenAnimationHelper
+
+```csharp
+var anim = Components.Get<CitizenAnimationHelper>();
+anim.WithVelocity( cc.Velocity );
+anim.WithWishVelocity( wishVelocity );
+anim.IsGrounded = cc.IsOnGround;
+anim.DuckLevel  = isCrouching ? 1f : 0f;
+anim.HoldType   = CitizenAnimationHelper.HoldTypes.Rifle;
+anim.TriggerJump();
+```
+
+---
+
+## SkinnedModelRenderer
+
+```csharp
+var renderer = Components.Get<SkinnedModelRenderer>();
+renderer.Set( "move_speed", velocity.Length );   // set anim parameter
+renderer.Set( "b_grounded", true );
+renderer.SetIk( "hand_left", transform );
+renderer.ClearIk( "hand_left" );
+```
+
+---
+
+## Scene Queries / Raycasts
+
+```csharp
+var tr = Scene.Trace
+    .Ray( WorldPosition, WorldPosition + forward * 1000f )
+    .WithoutTags( "player" )
+    .Run();
+
+if ( tr.Hit )
+{
+    Log.Info( $"Hit {tr.GameObject.Name} at {tr.HitPosition}" );
+    tr.GameObject.Destroy();
+}
+```
+
+---
+
+## Common Attributes
+
+| Attribute | Effect |
+|-----------|--------|
+| `[Property]` | Expose field in editor |
+| `[Sync]` | Sync property over network |
+| `[Authority]` | RPC callable only by owner |
+| `[Broadcast]` | RPC that runs on all clients |
+| `[Range(min,max)]` | Slider in editor |
+| `[Group("name")]` | Group in inspector |
+| `[Title("name")]` | Display name in editor |
+| `[Category("name")]` | Component picker category |
+| `[RequireComponent]` | Auto-add dependency |
+
+---
+
+## Tips & Gotchas
+
+- Always call `IsValid()` before using a `GameObject` or `Component` reference — they can be destroyed.
+- `Time.Delta` for frame-independent movement in `OnUpdate()`.
+- `OnFixedUpdate()` for physics — do NOT use `Time.Delta` here (fixed timestep).
+- `Scene.IsEditor` — skip game logic in editor preview.
+- Prefabs are `GameObject` assets; clone them with `.Clone(transform)`.
+- Use `Log.Info()`, `Log.Warning()`, `Log.Error()` (not `Console.WriteLine`).

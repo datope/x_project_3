@@ -1,0 +1,28 @@
+# https://sbox.game/api/Editor.DockWindow
+
+Inheritence
+QObject
+Widget
+Window
+DockWindow
+EditorMainWindow
+HammerMainWindow
+Summary
+A window that is built from docking windows
+Constructors
+DockWindow
+	
+Properties
+DockManager
+	The dock manager for this window, that is automatically created.
+Methods
+CreateDynamicViewMenu
+	Create a viewmenu dynamically, with common options
+
+RestoreDefaultDockLayout
+	Override to apply a default layout to your window. This is called automatically from RestoreFromStateCookie if there is no cookie set.
+
+RestoreFromStateCookie
+	
+
+SaveToStateCookie

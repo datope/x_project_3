@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.WordBreak
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+BreakAll
+	Break overflowing lines at the closest character.
+
+Normal
+	Break overflowing lines at the closest word.

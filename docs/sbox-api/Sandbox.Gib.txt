@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Gib
+
+Inheritence
+Component
+Prop
+Gib
+Summary
+A gib is a prop that is treated slightly different. It will fade out after a certain amount of time.
+Constructors
+Gib
+	
+Properties
+FadeTime
+	
+Methods
+OnEnabled

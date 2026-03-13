@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.Joint.AttachmentMode
+
+Static Fields
+Auto
+	Local frames are calculated automatically using this component transform and connected body transform.
+
+LocalFrames
+	Local frames are set manually. See Sandbox.Joint.LocalFrame1, Sandbox.Joint.LocalFrame2

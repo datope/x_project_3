@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.Transitions
+
+Summary
+Handles the storage, progression and application of CSS transitions for a single UI.Panel.
+Fields
+Entries
+	Active CSS transitions.
+Properties
+HasAny
+	Whether there are any active CSS transitions.

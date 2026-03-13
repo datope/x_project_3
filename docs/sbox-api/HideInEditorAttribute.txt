@@ -1,0 +1,9 @@
+# https://sbox.game/api/HideInEditorAttribute
+
+Inheritence
+TagAttribute
+HideInEditorAttribute
+Summary
+Hide this in tools/editors.
+Constructors
+HideInEditorAttribute

@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.PhysicsJointBuilder
+
+Inheritence
+PhysicsJointBuilder
+BallJointBuilder
+FixedJointBuilder
+HingeJointBuilder
+SliderJointBuilder
+Summary
+Provides ability to generate a physics joint for a Model at runtime.
+Constructors
+PhysicsJointBuilder
+	
+Properties
+AngularStrength
+	The maximum angular force/torque the joint can withstand before breaking.
+
+Body1
+	The index of the first body connected by the joint.
+
+Body2
+	The index of the second body connected by the joint.
+
+EnableCollision
+	Whether the connected bodies can collide with each other.
+
+Frame1
+	The joint frame in the local space of Sandbox.PhysicsJointBuilder.Body1.
+
+Frame2
+	The joint frame in the local space of Sandbox.PhysicsJointBuilder.Body2.
+
+LinearStrength
+	The maximum linear force the joint can withstand before breaking.

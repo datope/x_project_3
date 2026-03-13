@@ -1,0 +1,10 @@
+# https://sbox.game/api/Editor.Asset.ThumbnailRendererAttribute
+
+Summary
+Should target a static method like `public static Pixmap RenderThumbnail( Asset thumbnail )` where the method returns a thumbnail for that asset type. This kind of sucks I don't like it.
+Constructors
+ThumbnailRendererAttribute
+	
+Properties
+Priority
+	The priority of this callback. Higher gets called first.

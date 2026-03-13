@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.EnumButtonGroupAttribute
+
+Summary
+Forces an enum property to be shown as a group of buttons.
+Constructors
+EnumButtonGroupAttribute

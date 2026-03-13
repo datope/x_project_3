@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.StereoTargetEye
+
+Static Fields
+Both
+	Render both eyes in stereo
+
+LeftEye
+	Only render the left eye
+
+None
+	Don't render in stereo
+
+RightEye
+	Only render the right eye

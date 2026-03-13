@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Clutter.SimpleScatterer
+
+Inheritence
+Scatterer
+SimpleScatterer
+Constructors
+SimpleScatterer
+	
+Properties
+AlignToNormal
+	
+
+Density
+	Points per square meter. 0.05 = sparse trees, 0.5 = dense grass.
+
+HeightOffset
+	
+
+PlaceOnGround
+	
+
+Scale
+	Scale range for spawned objects.
+Methods
+Generate

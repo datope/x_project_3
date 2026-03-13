@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Rendering.RenderTargetHandle
+
+Summary
+A render target handle used with CommandLists
+Properties
+ColorIndex
+	Reference to the index of the color texture of this target
+
+ColorTexture
+	Reference to the color texture of this target
+
+DepthTexture
+	Reference to the depth texture of this target
+
+Name
+	
+
+Size
+	Reference to the size of the texture

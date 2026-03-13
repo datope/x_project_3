@@ -1,0 +1,52 @@
+# https://sbox.game/api/Sandbox.HapticEffect
+
+Summary
+Contains a haptic effect, which consists of patterns for the controller and triggers.
+Constructors
+HapticEffect
+	
+Fields
+ControllerPattern
+	
+
+LeftTriggerPattern
+	
+
+RightTriggerPattern
+	
+Properties
+AmplitudeScale
+	
+
+EqualityContract
+	
+
+FrequencyScale
+	
+
+LengthScale
+	
+Methods
+<Clone>$
+	
+
+PrintMembers
+	
+Static Properties
+HardImpact
+	A haptic pattern that represents a hard, sudden impact.
+
+Heartbeat
+	A haptic effect that feels like a heartbeat.
+
+Rumble
+	Applies a simple rumble to the controller.
+
+RumbleLeftTrigger
+	Applies a simple rumble to the left trigger.
+
+RumbleRightTrigger
+	Applies a simple rumble to the right trigger.
+
+SoftImpact
+	A haptic pattern that represents a light, soft impact.

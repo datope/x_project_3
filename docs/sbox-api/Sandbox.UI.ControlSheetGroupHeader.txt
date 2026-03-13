@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.ControlSheetGroupHeader
+
+Inheritence
+Panel
+ControlSheetGroupHeader
+Constructors
+ControlSheetGroupHeader
+	
+Properties
+Icon
+	
+
+Title
+	
+
+ToggleProperty
+	
+Methods
+OnMouseDown
+	
+
+Tick

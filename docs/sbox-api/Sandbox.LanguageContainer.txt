@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.LanguageContainer
+
+Summary
+A container for the current language, allowing access to translated phrases and language information.
+Properties
+Current
+	Information about the current selected language. Will default to English if the current language isn't found.
+
+SelectedCode
+	The abbreviation for the language the user wants. This is set by the user in the options menu.
+Methods
+GetPhrase

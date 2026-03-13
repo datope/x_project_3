@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.MouseButtons
+
+Summary
+State of mouse buttons being pressed or not.
+Static Fields
+Back
+	The "back" mouse button (mouse4) being pressed in.
+
+Forward
+	The "forward" mouse button (mouse5) being pressed in.
+
+Left
+	Left mouse button is being pressed.
+
+Middle
+	Middle mouse button (mouse wheel) is being pressed in.
+
+None
+	No buttons are being pressed.
+
+Right
+	Right mouse button is being pressed.

@@ -1,0 +1,10 @@
+# https://sbox.game/api/RangedFloat.RangeType
+
+Summary
+Range type of RangedFloat.
+Static Fields
+Between
+	Random value between given minimum and maximum.
+
+Fixed
+	Single value, both minimum and maximum value.

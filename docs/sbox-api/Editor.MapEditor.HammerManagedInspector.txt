@@ -1,0 +1,11 @@
+# https://sbox.game/api/Editor.MapEditor.HammerManagedInspector
+
+Inheritence
+QObject
+Widget
+HammerManagedInspector
+Constructors
+HammerManagedInspector
+	
+Methods
+Inspect

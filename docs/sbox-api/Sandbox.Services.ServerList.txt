@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Services.ServerList
+
+Constructors
+ServerList
+	
+Properties
+IsQuerying
+	
+Methods
+AddFilter
+	
+
+Dispose
+	
+
+Finalize
+	
+
+Query

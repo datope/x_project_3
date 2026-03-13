@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.Frame
+
+Inheritence
+QObject
+Widget
+Frame
+BaseScrollWidget
+BaseItemWidget
+ListView
+SceneRenderingWidget
+ScrollArea
+Splitter
+LinkableSplitter
+StackRow
+Summary
+Like a widget - but is drawn
+Constructors
+Frame

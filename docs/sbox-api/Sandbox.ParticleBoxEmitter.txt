@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.ParticleBoxEmitter
+
+Inheritence
+Component
+ParticleEmitter
+ParticleBoxEmitter
+Summary
+Emits particles within a box shape.
+Constructors
+ParticleBoxEmitter
+	
+Properties
+OnEdge
+	
+
+Size
+	
+Methods
+Emit

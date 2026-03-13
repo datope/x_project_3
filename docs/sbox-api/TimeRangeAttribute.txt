@@ -1,0 +1,15 @@
+# https://sbox.game/api/TimeRangeAttribute
+
+Summary
+For use with Curves, allows you to define a custom range for the time
+Constructors
+TimeRangeAttribute
+	
+Properties
+CanModify
+	
+
+Max
+	
+
+Min

@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.VR.VRTrackedObject
+
+Inheritence
+Component
+VRTrackedObject
+Summary
+Updates this GameObject's transform based on a given tracked object (e.g. left controller, HMD).
+Constructors
+VRTrackedObject
+	
+Properties
+PoseSource
+	Which tracked object should we use to update the transform?
+
+PoseType
+	Which pose type to use (only applies to hand controllers, not the head). Grip is centered on the palm, Aim points forward for aiming/pointing.
+
+TrackingType
+	Which parts of the transform should be updated? (eg. rotation, position)
+
+UseRelativeTransform
+	If this is checked, then the transform used will be relative to the VR anchor (rather than an absolute world position).
+Methods
+OnPreRender
+	
+
+OnUpdate

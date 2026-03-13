@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Mounting.Directory
+
+Static Methods
+Get
+	Get a specific mount by name
+
+GetAll
+	Get information about all the current mounts
+
+Mount
+	Mount this game if we can. Returns null if it can't be mounted, or the mount object if it can. If we're already mounted, will just return the mount straight away.

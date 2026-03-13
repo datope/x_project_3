@@ -1,0 +1,35 @@
+# https://sbox.game/api/Sandbox.Audio.AudioProcessor
+
+Inheritence
+AudioProcessor
+AudioProcessor<T>
+DelayProcessor
+DspProcessor
+HighPassProcessor
+LowPassProcessor
+PitchProcessor
+Summary
+Takes a bunch of samples and processes them. It's common for these to be chained together. It's also common for the processor to store state between calls.
+Constructors
+AudioProcessor
+	
+Properties
+Enabled
+	Is this processor active?
+
+Listener
+	The listener's position in this frame.
+
+Mix
+	Should we fade the influence of this processor in?
+Methods
+Deserialize
+	
+
+OnDestroy
+	
+
+ProcessSingleChannel
+	
+
+Serialize

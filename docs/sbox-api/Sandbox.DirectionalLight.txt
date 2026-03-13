@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.DirectionalLight
+
+Inheritence
+Component
+Light
+DirectionalLight
+Summary
+A directional light that casts shadows, like the sun.
+Constructors
+DirectionalLight
+	
+Properties
+SkyColor
+	Color of the ambient sky color This is kept for long term support, the recommended way to do this is with an Ambient Light component.
+Methods
+CreateSceneObject
+	
+
+DrawGizmos
+	
+
+OnAwake
+	
+
+UpdateSceneObject

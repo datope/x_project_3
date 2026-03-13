@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Audio.DspProcessor
+
+Inheritence
+AudioProcessor
+AudioProcessor<T>
+DspProcessor
+Constructors
+DspProcessor
+	
+Properties
+Effect

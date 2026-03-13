@@ -1,0 +1,10 @@
+# https://sbox.game/api/OrderAttribute
+
+Summary
+Visual order of this member for UI purposes. This info can then be retrieved via DisplayInfo library.
+Constructors
+OrderAttribute
+	
+Properties
+Value
+	The visual order.

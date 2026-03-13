@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Services.Feed
+
+Summary
+Activity Feed
+Constructors
+Feed
+	
+Properties
+EntryType
+	
+
+Image
+	
+
+Package
+	
+
+Player
+	
+
+Text
+	
+
+Timestamp
+	
+
+Url

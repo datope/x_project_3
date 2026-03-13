@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.ClearFlags
+
+Summary
+Flags for clearing a RT before rendering a scene using a SceneCamera
+Static Fields
+All
+	
+
+Color
+	
+
+Depth
+	
+
+None
+	
+
+Stencil

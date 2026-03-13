@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.Resources.TextureGenerator
+
+Inheritence
+ResourceGenerator
+ResourceGenerator<T>
+TextureGenerator
+ColorTextureGenerator
+ImageFileGenerator
+LinearGradient
+RadialGradient
+RandomTextureGenerator
+RenderTextureAssetGenerator
+SvgSourceGenerator
+TextTextureGenerator
+Constructors
+TextureGenerator
+	
+Methods
+Create
+	Create a texture. Will replace a placeholder texture, which will turn into the generated texture later, if it's not immediately available.
+
+CreateAsync
+	Create a texture. Will wait until the texture is fully loaded and return when done.
+
+CreateEmbeddedResource
+	
+
+CreateTexture
+	Find an existing texture for this

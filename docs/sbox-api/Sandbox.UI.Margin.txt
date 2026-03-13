@@ -1,0 +1,43 @@
+# https://sbox.game/api/Sandbox.UI.Margin
+
+Summary
+Represents a Rect where each side is the thickness of an edge/padding/margin/border, rather than positions.
+Constructors
+Margin
+	
+Properties
+Bottom
+	Thickness of the bottom margin.
+
+EdgeSize
+	When the Rect describes edges, this returns the total size of the edges in each direction
+
+Height
+	Height of the inner square contained within the margin.
+
+Left
+	Thickness of the left side margin.
+
+Position
+	Position of the inner top left corder of the margin/border.
+
+Right
+	Thickness of the right side margin.
+
+Size
+	Size of the inner square contained within the margin.
+
+Top
+	Thickness of the top margin.
+
+Width
+	Width of the inner square contained within the margin.
+Methods
+EdgeAdd
+	Where padding is an edge type rect, will return this rect expanded with those edges.
+
+EdgeSubtract
+	Where padding is an edge type rect, will return this rect expanded with those edges.
+
+IsNearlyZero
+	Returns true if margin is practically zero

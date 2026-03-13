@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.ParticleControlPoint
+
+Properties
+ColorValue
+	
+
+FloatValue
+	
+
+GameObjectValue
+	
+
+StringCP
+	
+
+Value
+	
+
+VectorValue
+	
+Methods
+OutputValue

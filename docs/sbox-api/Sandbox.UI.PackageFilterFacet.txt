@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.PackageFilterFacet
+
+Inheritence
+Panel
+PackageFilterFacet
+Constructors
+PackageFilterFacet
+	
+Properties
+Facet
+	
+
+OnChange
+	
+
+Value
+	
+Methods
+BuildRenderTree

@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Resources.RenderTextureAssetGenerator
+
+Inheritence
+ResourceGenerator
+ResourceGenerator<T>
+TextureGenerator
+RenderTextureAssetGenerator
+Summary
+Provides a texture generator entry that returns the texture owned by a RenderTexture asset.
+Constructors
+RenderTextureAssetGenerator
+	
+Properties
+Asset
+	The render texture asset to reference.

@@ -1,0 +1,28 @@
+# https://sbox.game/api/Editor.GameScenePicker
+
+Inheritence
+QObject
+Widget
+GameScenePicker
+Summary
+Opens an invisible popup above the game screen which allows you to left click once on the scene. This is great for things like selecting something from the game scene.
+Constructors
+GameScenePicker
+	
+Properties
+Destroyed
+	
+Methods
+DoLayout
+	
+
+OnDestroyed
+	
+
+OnMouseMove
+	
+
+OnMouseReleased
+	
+
+OnPaint

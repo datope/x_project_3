@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Audio.PitchProcessor
+
+Inheritence
+AudioProcessor
+AudioProcessor<T>
+PitchProcessor
+Constructors
+PitchProcessor
+	
+Properties
+Pitch

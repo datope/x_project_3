@@ -1,0 +1,36 @@
+# https://sbox.game/api/Sandbox.ParticleSystem
+
+Inheritence
+Resource
+ParticleSystem
+Summary
+A particle effect system that allows for complex visual effects, such as explosions, muzzle flashes, impact effects, etc.
+Constructors
+ParticleSystem
+	
+Properties
+Bounds
+	Static bounding box of the resource.
+
+ChildCount
+	How many child particle systems do we have
+
+IsError
+	Whether the particle system is invalid, or has not yet loaded.
+
+IsValid
+	
+
+Name
+	Particle system file name.
+Methods
+GetChild
+	Returns child particle at given index.
+Static Methods
+Load
+obsolete
+	Loads a particle system from given file.
+
+LoadAsync
+obsolete
+	Load a particle system by file path.

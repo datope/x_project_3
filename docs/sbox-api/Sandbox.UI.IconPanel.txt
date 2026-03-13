@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.IconPanel
+
+Inheritence
+Panel
+Label
+IconPanel
+Summary
+A panel containing an icon, typically a ['a'].
+Constructors
+IconPanel
+	
+Properties
+Text

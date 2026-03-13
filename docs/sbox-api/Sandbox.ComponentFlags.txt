@@ -1,0 +1,36 @@
+# https://sbox.game/api/Sandbox.ComponentFlags
+
+Static Fields
+Deserializing
+	Is in the process of deserializing
+
+Error
+	There's something wrong with this
+
+Hidden
+	Hide this component in component inspector
+
+Loading
+	Loading something
+
+None
+	
+
+NotCloned
+	Don't serialize this component when cloning
+
+NotEditable
+	Cannot be edited in the component inspector
+
+NotNetworked
+	Keep local - don't network this component as part of the scene snapshot
+
+NotSaved
+	Don't save this component to disk
+
+Refreshing
+obsolete
+	In the process of refreshing from the network
+
+ShowAdvancedProperties
+	Can edit advanced properties in the component inspector

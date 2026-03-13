@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.ModelEditor.SphereAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+SphereAttribute
+Summary
+Draws a sphere, which can be manipulated via gizmos. You can have multiple of these.
+Constructors
+SphereAttribute
+	
+Properties
+HideSurface
+	If set, the semi-transparent sphere "wall"/surface will not be drawn.
+Methods
+AddKeys

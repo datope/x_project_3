@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.FeatureAttribute
+
+Inheritence
+FeatureAttribute
+FeatureEnabledAttribute
+Summary
+Sets the category or the group of a type or a type member. This info can then be retrieved via DisplayInfo library.
+Constructors
+FeatureAttribute
+	
+Properties
+Description
+	The description of the feature
+
+Icon
+	Icon to show next to the feature
+
+Identifier
+	How we will group features together
+
+Tint
+	The color of the feature button. Helps group things, helps things to stand out. Defaults to white.
+
+Title
+	Title of the feature. Keep it short please!

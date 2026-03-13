@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.DataModel.GameSetting
+
+Summary
+A ConVarAttribute that has been marked with ConVarFlags.GameSetting This is stored as project metadata so we can set up a game without loading it.
+Constructors
+GameSetting
+	A Sandbox.ConVarAttribute that has been marked with Sandbox.ConVarFlags.GameSetting This is stored as project metadata so we can set up a game without loading it.
+Properties
+Default
+	
+
+Group
+	
+
+Max
+	
+
+Min
+	
+
+Name
+	
+
+Options
+	
+
+Step
+	
+
+Title
+	
+Methods
+Deconstruct

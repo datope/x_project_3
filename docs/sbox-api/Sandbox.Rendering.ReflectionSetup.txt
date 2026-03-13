@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Rendering.ReflectionSetup
+
+Summary
+Allows special setup for reflections, such as offsetting the reflection plane
+Fields
+ClipOffset
+	Offset the reflection plane's clip plane by this much
+
+RenderBehind
+	If true we'll render the reflection even if we're behind the plane
+
+ViewSetup
+	Allows overriding everything you normally can
+Properties
+FallbackColor
+	If we can't render the reflection and this is set, we'll clear the render target to this color

@@ -1,0 +1,11 @@
+# https://sbox.game/api/Editor.LibraryProject
+
+Properties
+Project
+	
+
+Version
+	
+Methods
+RemoveAndDelete
+	Remove and delete this library, and folder

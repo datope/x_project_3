@@ -1,0 +1,31 @@
+# https://sbox.game/api/Sandbox.SceneMap
+
+Summary
+Map geometry that can be rendered within a SceneWorld.
+Constructors
+SceneMap
+	Create a scene map within a scene world.
+Properties
+Bounds
+	Bounds of the map.
+
+IsValid
+	Is the map valid.
+
+MapFolder
+	maps/davej/cs_assault
+
+MapName
+	cs_assault
+
+World
+	The scene world this map belongs to.
+
+WorldOrigin
+	
+Methods
+Delete
+	Delete this scene map. You shouldn't access it anymore.
+Static Methods
+CreateAsync
+	Create scene map asynchronously for when large maps take time to load.

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Shader
+
+Inheritence
+Resource
+Shader
+Summary
+A ['a'] is a specialized and complex computer program that use world geometry, materials and textures to render graphics.
+Properties
+IsValid
+	
+
+Schema
+	Returns a schema representing the variables and combos in this shader. This is used by the material editor to show UI for editing shader parameters.
+Static Methods
+Load
+	Load a shader by file path.

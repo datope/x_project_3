@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.SerializedObject.PropertyStartEditDelegate
+
+Constructors
+PropertyStartEditDelegate
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

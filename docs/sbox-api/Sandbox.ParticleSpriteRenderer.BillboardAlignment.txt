@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.ParticleSpriteRenderer.BillboardAlignment
+
+Static Fields
+LookAtCamera
+	Look directly at the camera, apply roll
+
+Object
+	Align to game object rotation, apply pitch yaw and roll
+
+Particle
+	Use rotation provided by the particle, pitch yaw and roll
+
+RotateToCamera
+	Look at the camera but don't pitch up and down, up is always up, can roll

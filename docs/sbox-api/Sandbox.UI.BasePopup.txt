@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.BasePopup
+
+Inheritence
+Panel
+BasePopup
+Popup
+Summary
+A panel that gets deleted automatically when clicked away from
+Constructors
+BasePopup
+	
+Properties
+StayOpen
+	Stay open, even when CloseAll popups is called
+Methods
+OnDeleted
+	
+Static Methods
+CloseAll

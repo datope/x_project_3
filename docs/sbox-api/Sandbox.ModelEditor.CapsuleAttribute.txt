@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.ModelEditor.CapsuleAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+CapsuleAttribute
+CylinderAttribute
+Summary
+Draws a capsule, which can be manipulated via gizmos. You can have multiple of these.
+Constructors
+CapsuleAttribute
+	This variation has 1 radius for both points.
+Methods
+AddKeys

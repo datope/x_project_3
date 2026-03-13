@@ -1,0 +1,39 @@
+# https://sbox.game/api/Sandbox.UI.PanelEvent
+
+Inheritence
+PanelEvent
+CopyEvent
+CutEvent
+DragEvent
+EscapeEvent
+MousePanelEvent
+PasteEvent
+SelectionEvent
+Summary
+Base UI.Panel event.['br'] See UI.Panel.CreateEvent.
+Constructors
+PanelEvent
+	
+Properties
+Button
+	
+
+Name
+	
+
+Target
+	
+
+This
+	The panel on which the event is being called. For example, if you have a button with a label.. when the button gets clicked the actual click event might come from the label. When the event is called on the label, This will be the label. When the event propagates up to the button This will be the button - but Target will be the label. This is mainly of use with Razor callbacks, where you want to get the actual panel that created the event.
+
+Time
+	
+
+Value
+	
+Methods
+Is
+	
+
+StopPropagation

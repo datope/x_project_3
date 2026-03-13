@@ -1,0 +1,13 @@
+# https://sbox.game/api/Editor.GameData
+
+Summary
+Lets all native and managed tools know about any engine / game entities.
+Static Properties
+EntityClasses
+	A list of all entity classes exposed to tools.
+
+LoadedPackages
+	All loaded sbox.game packages for this session to load entities for tools from.
+Static Methods
+LoadEntitiesFromPackage
+	Loads the entity classes from a remote sbox.game game or addon into Hammer.

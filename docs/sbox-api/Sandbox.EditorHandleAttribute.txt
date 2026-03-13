@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.EditorHandleAttribute
+
+Summary
+When applied to a component, the editor will draw a selectable handle sprite for the gameobject in scene
+Constructors
+EditorHandleAttribute
+	
+Properties
+Color
+	
+
+Icon
+	
+
+Texture

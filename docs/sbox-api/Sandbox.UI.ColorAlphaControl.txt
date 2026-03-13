@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.UI.ColorAlphaControl
+
+Inheritence
+Panel
+BaseControl
+ColorAlphaControl
+Summary
+A control for editing Color properties. Displays a text entry that can be edited, and a color swatch which pops up a mixer.
+Constructors
+ColorAlphaControl
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+OnMouseDown
+	
+
+OnMouseMove
+	
+
+Rebuild
+	
+
+Tick

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.PackageFilterOrder
+
+Inheritence
+Panel
+PackageFilterOrder
+Constructors
+PackageFilterOrder
+	
+Properties
+OnChange
+	
+
+Orders
+	
+
+Value
+	
+Methods
+BuildRenderTree

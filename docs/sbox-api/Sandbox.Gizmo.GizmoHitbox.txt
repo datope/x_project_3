@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.Gizmo.GizmoHitbox
+
+Summary
+Contains functions to add objects to the immediate mode Scene. This is an instantiable class so it's possible to add extensions.
+Properties
+CanInteract
+	Whether or not drawn gizmos can be interacted with. Only affects gizmos in the current scope.
+
+Debug
+	
+
+DepthBias
+	
+Methods
+AddPotentialLine
+	If we're in a hitbox linescope we'll distance this test vs the current ray. If not, we'll return immediately. This is automatically called when rendering lines
+
+BBox
+	A bounding box hitbox
+
+Circle
+	A 2d circle hitbox, on a plane
+
+LineScope
+	Start a line scope. Any drawn lines should become a hitbox during this scope.
+
+Model
+	A model hitbox
+
+Sphere
+	A sphere hitbox
+
+Sprite
+	A 2d sprite hitbox
+
+TrySetHovered
+	If this distance is closer than our previous best, this path will become the hovered path

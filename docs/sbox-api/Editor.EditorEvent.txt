@@ -1,0 +1,14 @@
+# https://sbox.game/api/Editor.EditorEvent
+
+Static Methods
+Register
+	Register an object, start receiving events
+
+Run
+	Run an event.
+
+RunInterface
+	
+
+Unregister
+	Unregister an object, stop receiving events

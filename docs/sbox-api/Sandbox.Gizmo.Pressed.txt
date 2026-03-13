@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.Gizmo.Pressed
+
+Summary
+Access to the currently pressed path information
+Static Properties
+Any
+	True if any object is currently pressed
+
+CursorDelta
+	The distance the cursor has travelled since press started
+
+CursorPosition
+	The cursor position at the start of the press
+
+IsActive
+	True if press is active. This generally means that the left mouse button is down
+
+Ray
+	The ray representing the cursor direction
+
+This
+	True if the current gizmo scope is pressed
+Static Methods
+ClearPath

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Editor.EnableColorAlphaAttribute
+
+Inheritence
+FieldMetaDataAttribute
+EnableColorAlphaAttribute
+Summary
+If used on a Color or Color32 property, enables alpha modification in editors.
+Constructors
+EnableColorAlphaAttribute
+	
+Methods
+AddMetaData

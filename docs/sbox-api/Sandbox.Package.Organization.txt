@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Package.Organization
+
+Summary
+Represents an organization on Asset Party. Organization owns packages.
+Constructors
+Organization
+	
+Properties
+Created
+	When the organization was created.
+
+Description
+	Description of this organization.
+
+Ident
+	Unique string that identifies this organization.
+
+SocialTwitter
+	Link to Twitter of this organization, if set.
+
+SocialWeb
+	Link to the website of this organization, if set.
+
+Thumb
+	Link to the thumbnail image of this organization.
+
+Title
+	Full or "nice" name of this organization.

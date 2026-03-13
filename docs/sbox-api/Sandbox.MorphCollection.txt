@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.MorphCollection
+
+Summary
+Used to access and manipulate morphs.
+Constructors
+MorphCollection
+	
+Properties
+Count
+	Amount of morphs.
+Methods
+Get
+	Get indexed morph value (Note: Currently, this only gets the override morph value)
+
+GetName
+	Retrieve name of a morph at given index.
+
+Reset
+	Reset morph number i to its default value.
+
+ResetAll
+	Reset all morphs to their default values.
+
+Set
+	Set indexed morph to this value.

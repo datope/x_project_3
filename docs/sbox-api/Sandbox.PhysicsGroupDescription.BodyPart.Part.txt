@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.PhysicsGroupDescription.BodyPart.Part
+
+Inheritence
+Part
+CapsulePart
+HullPart
+MeshPart
+SpherePart
+Constructors
+Part
+	
+Properties
+Surface

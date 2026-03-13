@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.MultisampleAmount
+
+Static Fields
+Multisample16x
+	
+
+Multisample2x
+	
+
+Multisample4x
+	
+
+Multisample6x
+	
+
+Multisample8x
+	
+
+MultisampleNone
+	
+
+MultisampleScreen

@@ -1,0 +1,96 @@
+# https://sbox.game/api/Sandbox.MemberDescription
+
+Inheritence
+MemberDescription
+FieldDescription
+MethodDescription
+PropertyDescription
+Summary
+Wraps F:Sandbox.MemberDescription.MemberInfo but with caching and sandboxing. Returned by Internal.TypeLibrary and TypeDescription.
+Properties
+Aliases
+	Aliases allow this to be found by alternative names.
+
+Attributes
+	Attributes on this member
+
+DeclaringType
+	The type that actually defined this member. This may be different from Sandbox.MemberDescription.TypeDescription if this member is inherited from a base class.
+
+Description
+	Description of this type member. This usually provided from the summary XML comment above the definition.
+
+Group
+	The group - usually provided via the [Group] attribute
+
+Icon
+	The icon for this, if provided via the [Icon] attribute
+
+Identity
+	An integer that represents this member. Based off its type and name.
+
+IsFamily
+	
+
+IsField
+	True if we're a field
+
+IsMethod
+	True if we're a method
+
+IsProperty
+	True if we're a property
+
+IsPublic
+	True if publicly accessible
+
+IsStatic
+	True if static
+
+Name
+	Name of this type member.
+
+Order
+	The display order - usually provided via the [Order] attribute
+
+ReadOnly
+	If this is marked as [ReadOnly]
+
+SourceFile
+	The file containing this member
+
+SourceLine
+	The line number of this member
+
+Tags
+	Tags are usually provided via the [Tags] attribute
+
+Title
+	Display name or title of this type member.
+
+TypeDescription
+	The type that we're a member of
+Methods
+CaptureAttributes
+	
+
+GetCustomAttribute
+	Returns the first of Attributes of the passed in type. Or null.
+
+GetDisplayInfo
+	Access the full DisplayInfo for this type. This is faster than creating the DisplayInfo every time we need it.
+
+GetIdentityHash
+	Generate a unique hash to identity this member.
+
+HasAttribute
+	Whether or not this has at least one of the specified attribute.
+
+HasTag
+	Returns true if Tags contains this tag
+
+Init
+	
+
+IsNamed
+	Utility function to check whether this string matches this type. Will search name and classname.

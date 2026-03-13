@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.UI.OverflowMode
+
+Summary
+Possible values for the "overflow" CSS rule, dictating what to do with content that is outside of a panels bounds.
+Static Fields
+Hidden
+	Overflowing contents are hidden at all times.
+
+Scroll
+	Overflowing contents are hidden, but can be scrolled to.
+
+Visible
+	Overflowing content is visible at all times.

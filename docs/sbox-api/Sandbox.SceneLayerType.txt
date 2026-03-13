@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SceneLayerType
+
+Static Fields
+DepthPrepass
+	Depth prepass to reduce overdraw
+
+EffectsOpaque
+	Opaque effects on the 1/4 texture
+
+EffectsTranslucent
+	Translucent effects on the 1/4 texture
+
+Opaque
+	
+
+Shadow
+	Rendering dynamic shadows
+
+Translucent
+	Translucent pass. We're rendering translucent objects in depth sorted order, from back to front.
+
+Unknown

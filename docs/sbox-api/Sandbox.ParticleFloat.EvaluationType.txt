@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.ParticleFloat.EvaluationType
+
+Static Fields
+Frame
+	Evaluates the value based on the current frame, introducing randomness for dynamic effects.
+
+Life
+	Evaluates the value based on the lifetime using its normalized age.
+
+Particle
+obsolete
+	
+
+Seed
+	Evaluates the value based on a random seed. This means that in most situations, it's random per context. Like if this is on a particle, the value will be random per particle.

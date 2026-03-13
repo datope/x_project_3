@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.NormalAttribute
+
+Summary
+When applied to a Vector property, provides normal selection tools.
+Constructors
+NormalAttribute

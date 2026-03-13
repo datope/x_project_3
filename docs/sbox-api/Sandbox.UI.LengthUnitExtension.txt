@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.UI.LengthUnitExtension
+
+Static Methods
+IsDynamic
+	Determine whether this unit type is dynamic (ie. should be updated regularly) or whether it's constant

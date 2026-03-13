@@ -1,0 +1,55 @@
+# https://sbox.game/api/Sandbox.HapticPattern
+
+Summary
+Contains a haptic pattern, which consists of frequency and amplitude values that can change over time.
+Constructors
+HapticPattern
+	Contains a haptic pattern, which consists of frequency and amplitude values that can change over time.
+Fields
+AmplitudeScale
+	
+
+FrequencyScale
+	
+
+LengthScale
+	
+Properties
+AmplitudeCurve
+	
+
+EqualityContract
+	
+
+FrequencyCurve
+	
+
+Length
+	
+
+Position
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+GetValue
+	
+
+PrintMembers
+	
+Static Properties
+HardImpact
+	A haptic pattern that represents a hard, sudden impact.
+
+Heartbeat
+	A haptic pattern that feels like a heartbeat.
+
+Rumble
+	A haptic pattern that represents a constant low-frequency rumble.
+
+SoftImpact
+	A haptic pattern that represents a light, soft impact.

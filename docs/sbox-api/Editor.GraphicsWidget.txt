@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.GraphicsWidget
+
+Inheritence
+GraphicsItem
+GraphicsWidget
+Constructors
+GraphicsWidget
+	
+Properties
+NoSystemBackground
+	
+
+Size
+	
+
+TranslucentBackground
+	
+
+Widget

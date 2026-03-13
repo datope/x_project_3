@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.Drag
+
+Inheritence
+QObject
+Drag
+Constructors
+Drag
+	
+Properties
+Data
+	
+Methods
+Execute
+	
+
+ExecuteBlocking
+	
+
+SetImage

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Diagnostics.GpuProfilerStats
+
+Summary
+GPU profiler stats collected from the scene system timestamp manager
+Static Properties
+Enabled
+	Whether GPU profiling is enabled
+
+Entries
+	Get the current GPU timing entries
+
+TotalGpuTimeMs
+	Total GPU time for all tracked passes
+Static Methods
+GetMaxDuration
+	Get a decayed max duration for a given name (for display purposes)
+
+GetSmoothedDuration
+	Get a smoothed duration for a given name (for display purposes)

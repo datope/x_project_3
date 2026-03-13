@@ -1,0 +1,45 @@
+# https://sbox.game/api/Sandbox.GameTask
+
+Summary
+A generic TaskSource.
+Static Properties
+CompletedTask
+	
+Static Methods
+Delay
+	
+
+DelayRealtime
+	
+
+DelayRealtimeSeconds
+	
+
+DelaySeconds
+	
+
+FromResult
+	
+
+MainThread
+	
+
+RunInThreadAsync
+	
+
+WaitAll
+	
+
+WaitAny
+	
+
+WhenAll
+	
+
+WhenAny
+	
+
+WorkerThread
+	
+
+Yield

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Editor.Separator
+
+Inheritence
+QObject
+Widget
+Separator
+Constructors
+Separator
+	
+Properties
+Color
+	
+Methods
+OnPaint
+	
+
+SizeHint

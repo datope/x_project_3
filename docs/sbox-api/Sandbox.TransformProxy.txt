@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.TransformProxy
+
+Constructors
+TransformProxy
+	
+Methods
+GetLocalTransform
+	
+
+GetWorldTransform
+	
+
+SetLocalTransform
+	
+
+SetWorldTransform

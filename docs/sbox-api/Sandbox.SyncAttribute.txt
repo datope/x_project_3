@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.SyncAttribute
+
+Inheritence
+SyncAttribute
+HostSyncAttribute
+Summary
+Automatically synchronize a property of a networked object from the owner to other clients.
+Constructors
+SyncAttribute
+	
+Properties
+Flags
+	Flags that describe how this property is synchronized.
+
+Query
+obsolete
+	Query this value for changes rather than counting on set being called. This is appropriate if the value returned by its getter can change without calling its setter. Obsoleted: 13/12/2024

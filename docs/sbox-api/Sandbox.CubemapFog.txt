@@ -1,0 +1,36 @@
+# https://sbox.game/api/Sandbox.CubemapFog
+
+Inheritence
+Component
+CubemapFog
+Summary
+Applies a cubemap fog effect to the camera
+Constructors
+CubemapFog
+	
+Properties
+Blur
+	
+
+EndDistance
+	
+
+FalloffExponent
+	
+
+HeightExponent
+	
+
+HeightStart
+	
+
+HeightWidth
+	
+
+Sky
+	
+
+StartDistance
+	
+
+Tint

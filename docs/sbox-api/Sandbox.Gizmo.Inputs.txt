@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Gizmo.Inputs
+
+Summary
+The input state, allows interaction with Gizmos
+Properties
+Camera
+	
+
+CursorPosition
+	
+
+CursorRay
+	
+
+DoubleClick
+	
+
+IsHovered
+	True if the scene is being hovered by the mouse. False if the cursor is being used somewhere else
+
+LeftMouse
+	
+
+Modifiers
+	
+
+RightMouse

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.Physics.PulleyJoint
+
+Inheritence
+PhysicsJoint
+PulleyJoint
+Summary
+A pulley constraint. Consists of 2 ropes which share same length, and the ratio changes via physics interactions. Typical setup looks like this:
+
+   @-----------------@
+   |                 |
+   |                 |
+Object A          Object B

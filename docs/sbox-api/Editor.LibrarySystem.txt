@@ -1,0 +1,11 @@
+# https://sbox.game/api/Editor.LibrarySystem
+
+Static Properties
+All
+	Get all active libraries
+Static Methods
+Add
+	Add a library from this folder
+
+Install
+	Install a library from a package. This will download the package and install it in the project's Library folder.

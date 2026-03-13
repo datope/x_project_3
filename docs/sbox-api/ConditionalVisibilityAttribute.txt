@@ -1,0 +1,15 @@
+# https://sbox.game/api/ConditionalVisibilityAttribute
+
+Inheritence
+InspectorVisibilityAttribute
+ConditionalVisibilityAttribute
+HideIfAttribute
+ShowIfAttribute
+Summary
+Hide a property if a condition matches.
+Constructors
+ConditionalVisibilityAttribute
+	
+Methods
+TestCondition
+	The test condition.

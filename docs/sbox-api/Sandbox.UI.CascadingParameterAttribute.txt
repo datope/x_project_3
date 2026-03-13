@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.UI.CascadingParameterAttribute
+
+Summary
+A panel's property will be inherited from its parent.
+Constructors
+CascadingParameterAttribute

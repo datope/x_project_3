@@ -1,0 +1,27 @@
+# https://sbox.game/api/Editor.AssetSystem.AssetPickerParameters
+
+Summary
+Passed parameters for the AssetPicker going from engine to addon code
+Properties
+AssetSelectedCallback
+	
+
+FilterAssetTypes
+	
+
+InitialSearchText
+	
+
+InitialSelectedAsset
+	
+
+ParentWidget
+	
+
+ShowCloudAssets
+	
+
+Title
+	
+
+ViewMode

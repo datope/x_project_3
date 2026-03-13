@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.SceneModel.FootstepEvent
+
+Constructors
+FootstepEvent
+	
+Properties
+AttachmentName
+	
+
+FootId
+	
+
+Transform
+	
+
+Volume
+	
+Methods
+Deconstruct

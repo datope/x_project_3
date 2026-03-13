@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.BallJointBuilder
+
+Inheritence
+PhysicsJointBuilder
+BallJointBuilder
+Summary
+Provides ability to generate a ball joint for a Model at runtime.
+Properties
+EnableSwingLimit
+	Whether the joint enforces a swing angle limit.
+
+EnableTwistLimit
+	Whether the joint enforces a twist angle limit.
+
+SwingLimit
+	Maximum allowed swing angle in degrees.
+
+TwistLimit
+	Minimum and maximum allowed twist angles in degrees.
+Methods
+WithSwingLimit
+	
+
+WithTwistLimit

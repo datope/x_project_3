@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.InputAction
+
+Summary
+An input action defined by a game project.
+Constructors
+InputAction
+	
+Properties
+GamepadCode
+	What gamepad button should this action map to?
+
+GroupName
+	A group name for this input when showing in a binding system
+
+KeyboardCode
+	The key or key combo we'll be watching for.
+
+Name
+	The name of the input action. Used by Input.Down|Pressed|Released.
+
+Title
+	A friendly name for this input action when showing in a binding system

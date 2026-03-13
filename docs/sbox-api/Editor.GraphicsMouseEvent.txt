@@ -1,0 +1,42 @@
+# https://sbox.game/api/Editor.GraphicsMouseEvent
+
+Summary
+Information about a Editor.GraphicsItems mouse click event.
+Properties
+Accepted
+	
+
+Button
+	
+
+Buttons
+	
+
+HasAlt
+	
+
+HasCtrl
+	
+
+HasShift
+	
+
+KeyboardModifiers
+	
+
+LeftMouseButton
+	
+
+LocalPosition
+	
+
+MiddleMouseButton
+	
+
+RightMouseButton
+	
+
+ScenePosition
+	Position of the mouse cursor within the Editor.GraphicsScene.
+
+ScreenPosition

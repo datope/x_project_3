@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.AssetTypeFlags
+
+Summary
+Flags for AssetTypeAttribute
+Static Fields
+IncludeThumbnails
+	Include thumbnails when publishing as part of another package
+
+NoEmbedding
+	If set then this resource cannot be embedded. This means that in the editor it can only really exist as an asset file on disk, not inside another asset.
+
+None

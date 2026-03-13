@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.VR.VRTrackedObject.PoseTypes
+
+Summary
+The type of pose to track from the controller
+Static Fields
+Aim
+	The aim pose - pointing forward from the controller. Best for aiming, pointing, or ray casting.
+
+Grip
+	The grip pose - centered on the palm/grip of the controller. Best for representing where the hand is holding the controller.

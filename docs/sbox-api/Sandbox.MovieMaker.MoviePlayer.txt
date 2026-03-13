@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.MovieMaker.MoviePlayer
+
+Inheritence
+Component
+MoviePlayer
+Summary
+Plays a MovieMaker.IMovieClip in a Scene to animate properties over time.
+Constructors
+MoviePlayer
+	
+Properties
+Binder
+	Maps Sandbox.MovieMaker.ITracks to game objects, components, and property Sandbox.MovieMaker.ITrackTargets in the scene.
+
+Clip
+	
+
+IsLooping
+	
+
+IsPlaying
+	
+
+Position
+	
+
+PositionSeconds
+	
+
+Resource
+	Contains a Sandbox.MovieMaker.IMovieClip to play. Can be a Sandbox.MovieMaker.MovieResource or Sandbox.MovieMaker.EmbeddedMovieResource.
+
+TimeScale
+	
+Methods
+Play
+	Play the current movie from the start.

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.Screen
+
+Summary
+Access screen dimension etc.
+Static Properties
+Aspect
+	The aspect ratio of the screen. Equal to Width/Height
+
+DesktopScale
+	The desktop's dpi scale on the current monitor.
+
+Height
+	The height of the game screen. Equal to Screen.y
+
+Size
+	The total size of the game screen
+
+Width
+	The width of the game screen. Equal to Screen.x
+Static Methods
+CreateVerticalFieldOfView
+	Converts a vertical field of view to a horizontal field of view based on the screen aspect ratio.

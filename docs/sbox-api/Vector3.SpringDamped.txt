@@ -1,0 +1,28 @@
+# https://sbox.game/api/Vector3.SpringDamped
+
+Summary
+Everything you need to create a springy Vector3
+Constructors
+SpringDamped
+	
+Fields
+Current
+	
+
+Damping
+	
+
+Frequency
+	
+
+SmoothTime
+obsolete
+	
+
+Target
+	
+
+Velocity
+	
+Methods
+Update

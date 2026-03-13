@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Network.LobbyPrivacy
+
+Static Fields
+FriendsOnly
+	Only friends can join this lobby.
+
+Private
+	Nobody can join this lobby unless they are invited.
+
+Public
+	This lobby is open to everyone.

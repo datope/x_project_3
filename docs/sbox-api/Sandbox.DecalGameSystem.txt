@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.DecalGameSystem
+
+Inheritence
+GameObjectSystem
+GameObjectSystem<T>
+DecalGameSystem
+Constructors
+DecalGameSystem
+	
+Methods
+ClearDecals
+	
+Static Properties
+MaxDecals

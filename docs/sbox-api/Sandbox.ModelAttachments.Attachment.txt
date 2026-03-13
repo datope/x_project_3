@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.ModelAttachments.Attachment
+
+Properties
+Bone
+	
+
+Index
+	
+
+LocalTransform
+	
+
+Model
+	
+
+Name
+	
+
+WorldTransform
+	Bone transformed LocalTransform
+Methods
+IsNamed

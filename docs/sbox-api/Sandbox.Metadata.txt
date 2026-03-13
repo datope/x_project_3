@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Metadata
+
+Summary
+A simple class for storing and retrieving metadata values.
+Constructors
+Metadata
+	
+Methods
+GetValueOrDefault
+	Get the a value. If it's missing or the wrong type then use the default value.
+
+SetValue
+	Set a value with the specified key.
+
+TryGetValue
+	Try to get a value of the specified type.

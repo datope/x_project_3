@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.EditorUtility.Projects
+
+Static Methods
+Compile
+	
+
+GenerateSolution
+	Regenerates the project's solution
+
+GetAll
+	
+
+ResolveCompiler
+	Resolve a compiler from an assembly, using the assembly name
+
+Updated
+	
+
+WaitForCompiles
+	Wait for the local compiles to be finished

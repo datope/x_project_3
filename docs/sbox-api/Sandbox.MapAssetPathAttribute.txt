@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.MapAssetPathAttribute
+
+Inheritence
+AssetPathAttribute
+MapAssetPathAttribute
+Summary
+When added to a string property, will become a map string selector
+Constructors
+MapAssetPathAttribute
+	
+Properties
+AssetTypeExtension

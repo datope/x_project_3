@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.VertexAttributeFormat
+
+Static Fields
+Float16
+	
+
+Float32
+	
+
+SInt16
+	
+
+SInt32
+	
+
+SInt8
+	
+
+UInt16
+	
+
+UInt32
+	
+
+UInt8

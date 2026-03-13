@@ -1,0 +1,40 @@
+# https://sbox.game/api/Sandbox.ParticleConeEmitter
+
+Inheritence
+Component
+ParticleEmitter
+ParticleConeEmitter
+Summary
+Emits particles within/along a cone shape.
+Constructors
+ParticleConeEmitter
+	
+Properties
+CenterBias
+	When distributing should we bias the center of the cone
+
+CenterBiasVelocity
+	Should particles near the center have more velocity
+
+ConeAngle
+	
+
+ConeFar
+	
+
+ConeNear
+	
+
+InVolume
+	
+
+OnEdge
+	
+
+VelocityMultiplier
+	Multiply velocity by this
+
+VelocityRandom
+	Randomize the direction of the initial velocity. 0 = no randomization, 1 = full randomization.
+Methods
+Emit

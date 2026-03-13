@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.SerializedObject.PropertyPreChangeDelegate
+
+Constructors
+PropertyPreChangeDelegate
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

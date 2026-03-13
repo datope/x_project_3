@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Diagnostics.PerformanceStats.PeriodMetric
+
+Constructors
+PeriodMetric
+	
+Properties
+Avg
+	
+
+Calls
+	
+
+Max
+	
+
+Min
+	
+Methods
+Deconstruct

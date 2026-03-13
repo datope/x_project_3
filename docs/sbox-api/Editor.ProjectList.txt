@@ -1,0 +1,20 @@
+# https://sbox.game/api/Editor.ProjectList
+
+Constructors
+ProjectList
+	
+Methods
+GetAll
+	
+
+Refresh
+	
+
+Remove
+	Remove an item from the list. This doesn't save the changes.
+
+SaveList
+	
+
+TryAddFromFile
+	Tries to add a project from a file. Returns true if it was added, or already existed. Project list is saved if it was added.

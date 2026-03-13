@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.TextAreaAttribute
+
+Summary
+When applied to a string property, show a multi-line text box instead of a single line.
+Constructors
+TextAreaAttribute

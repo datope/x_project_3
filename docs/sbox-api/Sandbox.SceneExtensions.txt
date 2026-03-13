@@ -1,0 +1,38 @@
+# https://sbox.game/api/Sandbox.SceneExtensions
+
+Static Methods
+CopyToClipboard
+	Copy the target Sandbox.Component to the clipboard.
+
+CreateContextMenu
+	We should make this globally reachanle at some point. Should be able to draw icons using bitmaps etc too.
+
+DisableEditorRigidBodies
+	
+
+EnableEditorPhysics
+	
+
+EnableEditorRigidBody
+	
+
+GetAll
+	
+
+IsDeletable
+	
+
+PaintComponentIcon
+	
+
+PasteComponent
+	Paste a Sandbox.Component as a new component on the target Sandbox.GameObject.
+
+PasteValues
+	Paste component values from clipboard to the target Sandbox.Component.
+
+SetTargetTransform
+	
+
+ShouldShowInHierarchy
+	Return true if this object should be shown in the GameObject list

@@ -1,0 +1,36 @@
+# https://sbox.game/api/Editor.KeyEvent
+
+Summary
+Information about a Editor.Widgets keyboard event.
+Properties
+Accepted
+	
+
+HasAlt
+	
+
+HasCtrl
+	
+
+HasShift
+	
+
+Key
+	The key that triggered this event.
+
+KeyboardModifiers
+	
+
+Name
+	The name of the key that triggered this event.
+
+NativeKeyCode
+	OS specific key code that triggered this event.
+
+NativeScanCode
+	The native scan code.
+
+Text
+	Text the Editor.KeyEvent.Key would type in a text field.
+Methods
+GetButtonCodeName

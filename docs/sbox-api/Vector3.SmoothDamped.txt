@@ -1,0 +1,24 @@
+# https://sbox.game/api/Vector3.SmoothDamped
+
+Summary
+Everything you need to smooth damp a Vector3. Just call Update every frame.
+Constructors
+SmoothDamped
+	Everything you need to smooth damp a Vector3. Just call Update every frame.
+Fields
+Velocity
+	
+Properties
+Current
+	
+
+SmoothTime
+	
+
+Target
+	
+Methods
+Deconstruct
+	
+
+Update

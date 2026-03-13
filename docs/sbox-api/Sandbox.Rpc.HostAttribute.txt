@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Rpc.HostAttribute
+
+Inheritence
+RpcAttribute
+HostAttribute
+Summary
+Marks a method as being an RPC. It will only be called on the host.
+Constructors
+HostAttribute

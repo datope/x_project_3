@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.ParticleFloat.ValueType
+
+Static Fields
+Constant
+	A value that doesn't change over time.
+
+Curve
+	A curve that defines how the value changes over time or based on an evaluation factor.
+
+CurveRange
+	Two curves where the value is interpolated between them.
+
+Range
+	The value is interpolated between two fixed floats.

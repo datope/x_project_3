@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Navigation.NavMeshPathStatus
+
+Static Fields
+Complete
+	Path found from start to target.
+
+Partial
+	Path found, but does not reach the target. The returned path will be to the closest location that can be reached.
+
+PathNotFound
+	No path could be found.
+
+StartNotFound
+	Start location was not found on the navmesh.
+
+TargetNotFound
+	Target location was not found on the navmesh.

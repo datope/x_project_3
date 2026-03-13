@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.UI.PanelInputType
+
+Static Fields
+Game
+	Redirect to the game's Input system
+
+UI
+	Regular expected behaviour.

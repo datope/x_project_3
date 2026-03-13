@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.ManifestSchema
+
+Summary
+An addon's manifest, describing what files are available
+Constructors
+ManifestSchema
+	
+Properties
+Files
+	A list of files that should be mounted to use this asset
+
+Schema
+	For internal use

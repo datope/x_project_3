@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.InputActionAttribute
+
+Summary
+When applied to a string property, use an input action selector.
+Constructors
+InputActionAttribute

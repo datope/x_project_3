@@ -1,0 +1,115 @@
+# https://sbox.game/api/Editor.SceneEditorSession
+
+Inheritence
+SceneEditorSession
+GameEditorSession
+Summary
+A SceneEditorSession holds a Scene that is open in the editor. It creates a widget, has a selection and undo system.
+Constructors
+SceneEditorSession
+	
+Properties
+GameSession
+	The game session of this editor session, if playing.
+
+HasUnsavedChanges
+	
+
+IsPlaying
+	
+
+IsPrefabSession
+	Returns true if this session is editing a prefab
+
+OnFrameTo
+	
+
+Scene
+	
+
+Selection
+	
+
+ShouldUpdate
+	Should we call Sandbox.Scene.EditorTick(System.Single,System.Single) while this session is visible?
+
+UndoSystem
+	
+Methods
+AddUndo
+	
+
+BringToFront
+	Bring this scene tab to the front
+
+DeserializeSelection
+	Take a json string created by SerializeSelection and turn it into a selection
+
+Destroy
+	
+
+FrameTo
+	
+
+FullUndoSnapshot
+obsolete
+	Take a full scene snapshot for the undo system. This is usually a last resort, if you can't do anything more incremental.
+
+GetSceneFolder
+	
+
+GetSelection
+	
+
+MakeActive
+	Makes this scene active and brings it to the front
+
+OnEdited
+	
+
+PushUndoSelection
+obsolete
+	Push the current selection into the undo system
+
+RecordChange
+obsolete
+	
+
+Reload
+	
+
+Save
+	
+
+SerializeSelection
+	Serlialize the current selection to a json string. The aim here is to make something we can transfer back to objects.
+
+SetPlaying
+	
+
+StopPlaying
+	
+
+Tick
+	
+
+UndoScope
+	
+Static Properties
+Active
+	The editor session that is currently active
+
+All
+	All open editor sessions
+Static Methods
+CreateDefault
+	Make a new SceneEditorSession with a default scene
+
+CreateFromPath
+	Opens an editor session from an existing scene or prefab
+
+Resolve
+	Resolve a scene to an editor session. If it's a game scene, resolves the parent editor session.
+
+Scope
+	Pushes the active scene to the current scope

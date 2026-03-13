@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.FloatSpan
+
+Summary
+Provides vectorized operations over a span of floats.
+Constructors
+FloatSpan
+	
+Methods
+Add
+	
+
+AddScaled
+	
+
+Average
+	
+
+CopyScaled
+	
+
+Max
+	
+
+Min
+	
+
+Scale
+	
+
+Set
+	
+
+Sum

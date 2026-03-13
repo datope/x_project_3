@@ -1,0 +1,8 @@
+# https://sbox.game/api/Sandbox.Mounting.MountUtility
+
+Static Methods
+FindLoader
+	Find a ResourceLoader by its mount path.
+
+GetPreviewTexture
+	Create a preview texture for the given resource loader.

@@ -1,0 +1,64 @@
+# https://sbox.game/api/Sandbox.Spline
+
+Summary
+Collection of curves in 3D space. Shape and behavior of the curves are controled through points Spline.Point, each with customizable handles, roll, scale, and up vectors. Two consecutive points define a segment/curve of the spline. ['br']['br'] By adjusting the handles both smooth and sharp corners can be created. The spline can also be turned into a loop, combined with linear tangents this can be used to create polygons. Splines can also be used used for animations, camera movements, marking areas, or procedural geometry generation.
+Constructors
+Spline
+	
+Fields
+SplineChanged
+	Invoked everytime the spline shape or the properties of the spline change.
+Properties
+Bounds
+	Total bounds of the spline.
+
+IsLoop
+	Whether the spline forms a loop.
+
+Length
+	Total length of the spline.
+
+PointCount
+	Number of points in the spline.
+
+SegmentCount
+	Number of segments in the spline, a spline contains one less segment than points.
+Methods
+AddPoint
+	Adds a point to the end of the spline.
+
+AddPointAtDistance
+	Adds a point at a specific distance along the spline. Returns the index of the added spline point. Tangents of the new point and adjacent points will be calculated so the spline shape remains the same. Unless inferTangentModes is set to true, in which case the tangent modes will be inferred from the adjacent points.
+
+Clear
+	Removes all points from the spline.
+
+ConvertToPolyline
+	
+
+GetDistanceAtPoint
+	Fetches how far along the spline a point is.
+
+GetPoint
+	Access the information about a spline point.
+
+GetSegmentBounds
+	Bounds of an individual spline segment.
+
+GetSegmentLength
+	Fetches the length of an individual spline segment.
+
+InsertPoint
+	Adds a point at an index
+
+RemovePoint
+	Removes the point at the specified index.
+
+SampleAtClosestPosition
+	Calculates a bunch of information about the spline at the position closest to the specified position.
+
+SampleAtDistance
+	Calculates a bunch of information about the spline at a specific distance.
+
+UpdatePoint
+	Update the information stored at a spline point.

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Utility.Crc64
+
+Summary
+Generate 64-bit ['a'] (CRC64) checksums.
+Static Methods
+FromBytes
+	Generates a CRC64 checksum from a byte array.
+
+FromStream
+	Generates a CRC64 checksum from a stream.
+
+FromStreamAsync
+	Generates a CRC64 checksum from a stream asynchronously.
+
+FromString
+	Generates a CRC64 checksum from a string.

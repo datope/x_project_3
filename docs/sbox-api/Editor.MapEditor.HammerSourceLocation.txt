@@ -1,0 +1,24 @@
+# https://sbox.game/api/Editor.MapEditor.HammerSourceLocation
+
+Summary
+Source location for graphs created in a Hammer editor session.
+Constructors
+HammerSourceLocation
+	Source location for graphs created in a Hammer editor session.
+Properties
+EditorSession
+	
+
+EqualityContract
+	
+
+SerializationOptions
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.Rpc.BroadcastAttribute
+
+Inheritence
+RpcAttribute
+BroadcastAttribute
+Summary
+Marks a method as being an RPC. It will be called for everyone.
+Constructors
+BroadcastAttribute

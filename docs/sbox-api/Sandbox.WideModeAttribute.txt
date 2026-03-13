@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.WideModeAttribute
+
+Summary
+Expand the value editor to fill the next line in the inspector, leaving the title above it
+Constructors
+WideModeAttribute
+	
+Properties
+HasLabel

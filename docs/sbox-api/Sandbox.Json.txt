@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.Json
+
+Summary
+A convenience JSON helper that handles Resource types for you.
+Static Methods
+ApplyPatch
+	
+
+CalculateDifferences
+	
+
+Deserialize
+	Try to deserialize given source to given type.
+
+FromNode
+	Deserialize a single object to a type
+
+ParseToJsonObject
+	Parse some Json to a JsonObject
+
+Serialize
+	Serialize an object.
+
+ToNode
+	Serialize a single object to a JsonNode
+
+TryDeserialize
+	Try to deserialize given source to given type. Return true if it was a success
+
+WalkJsonTree

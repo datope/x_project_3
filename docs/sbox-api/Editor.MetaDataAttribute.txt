@@ -1,0 +1,28 @@
+# https://sbox.game/api/Editor.MetaDataAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+AxisAttribute
+BoxAttribute
+CapsuleAttribute
+CylinderAttribute
+HingeJointAttribute
+SphereAttribute
+HandPoseAttribute
+LineAttribute
+EditorWidgetAttribute
+Summary
+Base attribute which allows adding FGD metadata to classes.
+Constructors
+MetaDataAttribute
+	
+Methods
+AddHelpers
+	
+
+AddMetaData
+	
+
+AddTags

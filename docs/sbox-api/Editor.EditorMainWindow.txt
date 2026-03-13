@@ -1,0 +1,46 @@
+# https://sbox.game/api/Editor.EditorMainWindow
+
+Inheritence
+QObject
+Widget
+Window
+DockWindow
+EditorMainWindow
+Properties
+AppsMenu
+	
+
+GameMenu
+	
+
+ViewsMenu
+	
+Methods
+IsFullscreen
+	Is a widget currently the fullscreen widget
+
+OnAssetSelected
+	
+
+OnClose
+	
+
+OnDestroyed
+	
+
+OnPaint
+	
+
+RestoreDefaultDockLayout
+	
+
+SetFullscreen
+	Sets a widget as the fullscreen widget
+
+SetVisible
+	
+
+ShowCloseDialog
+	
+
+UpdateEditorTitle

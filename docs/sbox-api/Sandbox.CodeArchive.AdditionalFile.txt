@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.CodeArchive.AdditionalFile
+
+Summary
+Represents a file to send to the compiler along with all the code. This is usually something that the generator turns into code, such as a Razor file.
+Constructors
+AdditionalFile
+	Represents a file to send to the compiler along with all the code. This is usually something that the generator turns into code, such as a Razor file.
+Properties
+EqualityContract
+	
+
+LocalPath
+	
+
+Text
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

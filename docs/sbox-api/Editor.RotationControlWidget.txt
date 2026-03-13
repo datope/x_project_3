@@ -1,0 +1,18 @@
+# https://sbox.game/api/Editor.RotationControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+RotationControlWidget
+Constructors
+RotationControlWidget
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+OnPaint
+	
+
+Think

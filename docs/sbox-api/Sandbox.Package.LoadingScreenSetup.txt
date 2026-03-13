@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.Package.LoadingScreenSetup
+
+Properties
+MediaUrl
+	The URL to an image or video to use as a loading screen. The extension should reveal its type.

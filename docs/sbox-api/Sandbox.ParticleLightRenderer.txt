@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.ParticleLightRenderer
+
+Inheritence
+Component
+ParticleController
+ParticleLightRenderer
+Summary
+Adds lighting to particles in your effect.
+Constructors
+ParticleLightRenderer
+	
+Properties
+Attenuation
+	
+
+Brightness
+	
+
+CastShadows
+	
+
+LightColor
+	
+
+MaximumLights
+	
+
+Ratio
+	If 1, then every particle will get a light. If 0, no particles will get a light. If 0.5, half will get a particle.
+
+Scale
+	
+
+UseParticleColor

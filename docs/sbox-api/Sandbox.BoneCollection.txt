@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.BoneCollection
+
+Summary
+A collection of bones. This could be from a model, or an entity
+Constructors
+BoneCollection
+	
+Properties
+AllBones
+	List of all bones of our object.
+
+Root
+	Root bone of the model.
+Methods
+GetBone
+	Retrieve a bone by name.
+
+HasBone
+	Whether the model or entity has a given bone by name.

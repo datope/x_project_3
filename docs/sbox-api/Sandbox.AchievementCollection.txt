@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.AchievementCollection
+
+Summary
+Holds achievements for a package
+Constructors
+AchievementCollection
+	
+Properties
+All
+	
+Methods
+Get
+	Get achievement by name, or null of it doesn't exist
+
+RecountProgression
+	Use the current stats to recount the progression on stats with progression. This is purely for UI, you can't force an achivement to unlock early by calling this.

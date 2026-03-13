@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Volumes.VolumeSystem
+
+Inheritence
+GameObjectSystem
+GameObjectSystem<T>
+VolumeSystem
+Summary
+A base GameObjectSystem for handling of IVolume components. You can use this to find volume components by position.
+Constructors
+VolumeSystem
+	
+Methods
+FindAll
+	Find all volumes of this type, at this point
+
+FindSingle
+	Find a volume of this type, at this point. Will return null if none.

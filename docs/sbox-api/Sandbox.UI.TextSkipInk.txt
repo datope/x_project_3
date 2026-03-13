@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.TextSkipInk
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+All
+	Don't overlap any glyphs.
+
+None
+	Overlap all glyphs.

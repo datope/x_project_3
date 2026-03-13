@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Localization.Phrase
+
+Summary
+A translated string. ie "Hello World". It might also have variables, ie "Hello {PlayerName}". Todo support for conditionals and plurals
+Constructors
+Phrase
+	Create a SmartString from a phrase.
+Methods
+Render
+	Render with no data - basically just returns Value

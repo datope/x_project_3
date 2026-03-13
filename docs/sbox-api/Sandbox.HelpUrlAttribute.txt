@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.HelpUrlAttribute
+
+Summary
+Add a link to some documentation for this component, or
+Constructors
+HelpUrlAttribute
+	
+Properties
+Url

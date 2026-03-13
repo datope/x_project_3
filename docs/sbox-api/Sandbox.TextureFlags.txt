@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.TextureFlags
+
+Summary
+Flags providing hints about a texture
+Static Fields
+None
+	
+
+PremultipliedAlpha
+	Hint that this texture has pre-multiplied alpha

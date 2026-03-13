@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.WorkshopItemMetaData
+
+Summary
+Some metadata we'll pack into a workshop submission when publishing.
+Properties
+PackageIdent
+	
+
+Title
+	
+
+WorkshopId

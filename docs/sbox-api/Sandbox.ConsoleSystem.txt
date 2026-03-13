@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.ConsoleSystem
+
+Summary
+A library to interact with the Console System.
+Static Methods
+GetValue
+	Get a console variable's value as a string.
+
+OnChangePropertySet
+	
+
+OnWrappedGet
+	
+
+OnWrappedSet
+	
+
+Run
+	Run this command. This should be a single command.
+
+SetValue
+	Try to set a console variable. You will only be able to set variables that you have permission to set.

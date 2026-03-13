@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.ComponentEditorWidget
+
+Inheritence
+QObject
+Widget
+ComponentEditorWidget
+Summary
+A control widget is used to edit the value of a single SerializedProperty.
+Constructors
+ComponentEditorWidget
+	
+Properties
+SerializedObject
+	
+Methods
+OnHeaderContextMenu
+	
+Static Methods
+Create

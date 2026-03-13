@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.VR.VRHand.HandSources
+
+Summary
+Represents a controller to use when fetching skeletal data (finger curl/splay values)
+Static Fields
+Left
+	The left controller
+
+Right
+	The right controller

@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.UI.DragEvent
+
+Inheritence
+PanelEvent
+DragEvent
+Fields
+LocalGrabPosition
+	The position on the Target panel where the drag started
+
+LocalPosition
+	The current mouse position relative to target
+
+MouseDelta
+	For ondrag event - the delta of the mouse movement
+
+ScreenGrabPosition
+	The position relative to the screen where the drag started
+
+ScreenPosition
+	The current position relative to the screen

@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.ModelEditor.Internal.BaseTransformAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+AxisAttribute
+BoxAttribute
+CapsuleAttribute
+CylinderAttribute
+HingeJointAttribute
+SphereAttribute
+Constructors
+BaseTransformAttribute
+	
+Properties
+Angles
+	Internal name of the key to store angles in, allows the helper to be rotated.
+
+Attachment
+	Internal name of the key that dictates which attachment to use as parent for position/angles.
+
+Bone
+	Internal name of the key that dictates which bone to use as parent for position/angles.
+
+Origin
+	Internal name of the key to store position in, if set, allows the helper to be moved.
+Methods
+AddTransform

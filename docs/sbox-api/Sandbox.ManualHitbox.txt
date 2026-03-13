@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.ManualHitbox
+
+Inheritence
+Component
+ManualHitbox
+Summary
+A hitbox that can be placed manually on a GameObject, instead of coming from a model
+Constructors
+ManualHitbox
+	
+Properties
+CenterA
+	
+
+CenterB
+	
+
+HitboxTags
+	
+
+Radius
+	
+
+Shape
+	
+
+Target
+	The target GameObject to report in trace hits. If this is unset we'll default to the gameobject on which this component is.
+Methods
+Rebuild
+	
+
+UpdatePositions

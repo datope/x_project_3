@@ -1,0 +1,20 @@
+# https://sbox.game/api/Sandbox.FGDTypeAttribute
+
+Inheritence
+AssetPathAttribute
+FGDTypeAttribute
+BitFlagsAttribute
+ResourceTypeAttribute
+Summary
+Overrides the auto generated FGD type.
+Constructors
+FGDTypeAttribute
+	
+Fields
+Editor
+	
+
+Type
+	
+Properties
+AssetTypeExtension

@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.Navigation.NavMeshPathPoint
+
+Summary
+Represents a point in a navmesh path, including its position in 3D space. May be extended in the future to hold more information about the point.
+Fields
+Position

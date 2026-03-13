@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.FeatureEnabledAttribute
+
+Inheritence
+FeatureAttribute
+FeatureEnabledAttribute
+Summary
+Mark a boolean property as a feature toggle
+Constructors
+FeatureEnabledAttribute

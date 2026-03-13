@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.UI.Construct.LabelConstructor
+
+Static Methods
+Label
+	Create a simple text label with given text and CSS classname.

@@ -1,0 +1,5 @@
+# https://sbox.game/api/Sandbox.GameObject.DeserializeOptions
+
+Properties
+TransformOverride
+	Allows overriding the transform when deserializing. Will apply only to the root object.

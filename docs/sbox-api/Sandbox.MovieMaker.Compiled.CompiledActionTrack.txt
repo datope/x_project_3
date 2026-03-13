@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Compiled.CompiledActionTrack
+
+Constructors
+CompiledActionTrack
+	
+Properties
+Blocks
+	
+
+Name
+	
+
+Parent
+	
+
+TargetType
+	
+Methods
+<Clone>$
+	
+
+Deconstruct

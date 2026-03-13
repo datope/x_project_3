@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Services.Inventory
+
+Summary
+Allows access to the Steam Inventory system
+Static Properties
+Definitions
+	All item definitions
+
+Items
+	All of the items the user has in their inventory
+Static Methods
+FindDefinition
+	Find a definition by id
+
+HasItem
+	Returns true if we have this item

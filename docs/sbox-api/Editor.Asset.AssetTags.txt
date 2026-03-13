@@ -1,0 +1,25 @@
+# https://sbox.game/api/Editor.Asset.AssetTags
+
+Summary
+Represents a collection of tags for an asset. This is only necessary so we can save tags as soon as they are added.
+Methods
+Add
+	Add a single tag.
+
+Contains
+	Returns whether this asset has given tag.
+
+GetAll
+	Returns all tags of this asset.
+
+GetEnumerator
+	
+
+Remove
+	Remove given tag from the asset.
+
+Set
+	Set or remove the tag based on second argument.
+
+Toggle
+	Remove the tag if present, add if not.

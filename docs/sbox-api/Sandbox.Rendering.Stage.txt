@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Rendering.Stage
+
+Static Fields
+AfterDepthPrepass
+	
+
+AfterOpaque
+	
+
+AfterPostProcess
+	
+
+AfterSkybox
+	
+
+AfterTransparent
+	
+
+AfterUI
+	
+
+AfterViewmodel
+	
+
+BeforePostProcess
+	
+
+Tonemapping

@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.UI.Shadow
+
+Summary
+Shadow style settings
+Fields
+Blur
+	Amount of blurring for the shadow.
+
+Color
+	Color of the shadow.
+
+Inset
+	Whether or not this shadow is inset. Box shadows only.
+
+OffsetX
+	Shadow offset on the X axis.
+
+OffsetY
+	Shadow offset on the Y axis.
+
+Spread
+	Increases the box size by this much before starting shadow blur. Box shadows only.
+Methods
+LerpTo
+	Perform linear interpolation between 2 shadows.
+
+Scale
+	Scale all variables by given scalar.

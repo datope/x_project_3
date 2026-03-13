@@ -1,0 +1,13 @@
+# Source: https://sbox.game/dev/doc/systems/movie-maker/
+
+Movie Maker is a timeline-based editor to animate properties in a scene. It's ideal for in-game cutscenes, editing trailers, coordinating timed events, and making little animations without leaving the S&box editor.
+
+🌱 Getting Started
+🗺️ Editor Map
+🔑 Keyframe Editing
+🖌️ Motion Editing
+🦴 Skeletal Animation
+🎥 Recording
+🎞️ Sequences
+📼 Exporting Video
+🤓 API

@@ -1,0 +1,30 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.AddRoundRectPathCommand
+
+Inheritence
+PathCommand
+AddRoundRectPathCommand
+Summary
+See .
+Constructors
+AddRoundRectPathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Element/rect" />.
+Properties
+EqualityContract
+	
+
+Rect
+	
+
+Rx
+	
+
+Ry
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

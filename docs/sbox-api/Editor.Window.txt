@@ -1,0 +1,83 @@
+# https://sbox.game/api/Editor.Window
+
+Inheritence
+QObject
+Widget
+Window
+DockWindow
+EditorMainWindow
+HammerMainWindow
+Constructors
+Window
+	
+Properties
+Canvas
+	
+
+CloseButtonVisible
+	
+
+IsDialog
+	
+
+MenuBar
+	
+
+MenuWidget
+	
+
+StartCentered
+	Initialises the window at the centre of the screen (or main editor window if one is present) by default.
+
+StateCookie
+	A unique identifier for this window, to store the window state across sessions using the <see cref="P:Sandbox.Internal.GlobalGameNamespace.Cookie">Cookie</see> library.
+
+StatusBar
+	
+
+Title
+	
+Methods
+AddToolBar
+	
+
+Center
+	Position the window at the centre of the screen, or main editor window if one is present.
+
+Clear
+	TODO this was a test, get rid of it
+
+Close
+	
+
+OnBlur
+	
+
+OnClosed
+	
+
+OnResize
+	
+
+RemoveToolBar
+	
+
+RestoreFromStateCookie
+	Called whenever the window should restore its state via the <see cref="P:Sandbox.Internal.GlobalToolsNamespace.EditorCookie">EditorCookie</see> library, that was previously saved in Editor.Window.SaveToStateCookie.<br /> You should use Editor.Window.StateCookie in the cookie name.
+
+RestoreState
+	
+
+SaveState
+	
+
+SaveToStateCookie
+	Called whenever the window should save its state via the <see cref="P:Sandbox.Internal.GlobalToolsNamespace.EditorCookie">EditorCookie</see> library, to be later restored in Editor.Window.RestoreFromStateCookie. This is useful to carry data across game sessions.<br /> You should use Editor.Window.StateCookie in the cookie name.
+
+SetWindowIcon
+	
+
+Show
+	
+Static Fields
+All

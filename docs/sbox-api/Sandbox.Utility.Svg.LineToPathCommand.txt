@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.LineToPathCommand
+
+Inheritence
+PathCommand
+LineToPathCommand
+Summary
+See .
+Constructors
+LineToPathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorial/Paths#line_commands" />.
+Properties
+EqualityContract
+	
+
+X
+	
+
+Y
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

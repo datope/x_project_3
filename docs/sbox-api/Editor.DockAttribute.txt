@@ -1,0 +1,16 @@
+# https://sbox.game/api/Editor.DockAttribute
+
+Constructors
+DockAttribute
+	
+Properties
+Icon
+	
+
+Name
+	
+
+Target
+	
+Static Methods
+RegisterWindow

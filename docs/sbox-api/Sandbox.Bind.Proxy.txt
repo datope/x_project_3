@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.Bind.Proxy
+
+Summary
+Gets and Sets a value from somewhere.
+Constructors
+Proxy
+	
+Properties
+CanRead
+	True if we can get the value.
+
+CanWrite
+	True if we can set the value
+
+IsValid
+	Should return <see langword="false" /> if the proxy is now invalid, like if the source object was destroyed.
+
+Name
+	Debug name for this property
+
+Target
+	The object to read data from and write data to.
+
+Value
+	Get or set the value.

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.InputOutputBase
+
+Inheritence
+InputOutputBase
+Input
+Output
+Summary
+Represents a variable
+Constructors
+InputOutputBase
+	
+Properties
+Description
+	
+
+Name
+	
+
+Type

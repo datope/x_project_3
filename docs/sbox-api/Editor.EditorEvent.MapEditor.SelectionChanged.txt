@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.EditorEvent.MapEditor.SelectionChanged
+
+Inheritence
+EventAttribute
+SelectionChanged
+Summary
+Called when the user selects / deselects any object in the map and Editor.MapEditor.Selection.All is changed.
+Constructors
+SelectionChanged

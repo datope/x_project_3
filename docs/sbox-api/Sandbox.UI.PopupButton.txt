@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.UI.PopupButton
+
+Inheritence
+Panel
+Button
+PopupButton
+DropDown
+Summary
+A button that opens a UI.PopupButton.Popup panel. Useless on its own - you need to implement Open
+Constructors
+PopupButton
+	
+Fields
+Popup
+	The opened Sandbox.UI.Popup.
+Methods
+OnClick
+	
+
+Open
+	Open a popup. You should set Sandbox.UI.PopupButton.Popup here.
+
+Tick

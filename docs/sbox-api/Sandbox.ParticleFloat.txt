@@ -1,0 +1,50 @@
+# https://sbox.game/api/Sandbox.ParticleFloat
+
+Summary
+Represents a floating-point value that can change over time with support for various evaluation modes.
+Constructors
+ParticleFloat
+	
+Fields
+Constants
+	
+Properties
+ConstantA
+	
+
+ConstantB
+	
+
+ConstantValue
+	
+
+CurveA
+	
+
+CurveB
+	
+
+CurveRange
+	
+
+Evaluation
+	
+
+Type
+	
+Methods
+Evaluate
+	Evaluates the value based on the given delta and random seed, optimized for performance.
+
+GetValue
+obsolete
+	This is only here to remain "compatible" with RangedFloat
+
+IsNearlyZero
+	Checks if the value is nearly zero.
+Static Methods
+JsonRead
+	Reads a ParticleFloat instance from JSON, refactored for modularity.
+
+JsonWrite
+	Writes a ParticleFloat instance to JSON, refactored for modularity.

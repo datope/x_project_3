@@ -1,0 +1,27 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.AddPolyPathCommand
+
+Inheritence
+PathCommand
+AddPolyPathCommand
+Summary
+See , .
+Constructors
+AddPolyPathCommand
+	
+Properties
+Close
+	
+
+EqualityContract
+	
+
+Points
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

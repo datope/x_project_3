@@ -1,0 +1,11 @@
+# https://sbox.game/api/Sandbox.Soundscape.LoopedSound
+
+Constructors
+LoopedSound
+	
+Properties
+SoundFile
+	The sound to play. It should have the looped flag set.
+
+Volume
+	Sound volume.

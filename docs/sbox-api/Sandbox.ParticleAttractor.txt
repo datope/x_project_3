@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.ParticleAttractor
+
+Inheritence
+Component
+ParticleController
+ParticleAttractor
+Summary
+Attract particles to a GameObject in the scene
+Constructors
+ParticleAttractor
+	
+Properties
+Force
+	
+
+MaxForce
+	
+
+Radius
+	
+
+Randomness
+	
+
+Target
+	
+Methods
+DrawGizmos
+	
+
+OnBeforeStep
+	
+
+OnParticleStep

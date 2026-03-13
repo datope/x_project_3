@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Mesh.IndexBufferLockHandler
+
+Constructors
+IndexBufferLockHandler
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

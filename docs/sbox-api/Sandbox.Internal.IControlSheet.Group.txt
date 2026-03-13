@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Internal.IControlSheet.Group
+
+Summary
+A group is a collection of properties that are related to each other, and can be displayed together in the inspector, usually with a title.
+Constructors
+Group
+	
+Properties
+Name
+	The name of the group, usually displayed as a title in the inspector.
+
+Properties
+	The properties that are part of this group, usually displayed together in the inspector.

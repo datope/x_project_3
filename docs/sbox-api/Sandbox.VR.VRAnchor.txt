@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.VR.VRAnchor
+
+Inheritence
+Component
+VRAnchor
+Summary
+Updates the the VR anchor based on a GameObject's transform.
+Constructors
+VRAnchor
+	
+Methods
+OnPreRender
+	
+
+OnUpdate

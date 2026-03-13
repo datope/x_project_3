@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.RenderOptions
+
+Properties
+AfterUI
+	Rendered after the UI is rendered
+
+Bloom
+	Rendererd during bloom
+
+Game
+	Regular game rendering layers
+
+Overlay
+	Rendered above everything else
+Methods
+Apply
+	Apply these options to a SceneObject

@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.ProjectSettings
+
+Constructors
+ProjectSettings
+	
+Static Properties
+Collision
+	Get the Sandbox.Physics.CollisionRules from the active project settings.
+
+Input
+	Get the Sandbox.ProjectSettings.Input from the active project settings.
+
+Networking
+	Get the Sandbox.NetworkingSettings from the active project settings.
+
+Physics
+	Get the Sandbox.Physics.PhysicsSettings from the active project settings.
+
+Systems
+	Get the Sandbox.SystemsConfig from the active project settings.
+Static Methods
+Get
+	Gets or creates a default version of this config data. You can safely call this multiple times and it will return the same object. The cache is cleared automatically when the project changes, or when it's hotloaded.

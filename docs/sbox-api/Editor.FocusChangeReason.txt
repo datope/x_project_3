@@ -1,0 +1,30 @@
+# https://sbox.game/api/Editor.FocusChangeReason
+
+Summary
+Describes why a Editor.Widgets' keyboard focus has changed via Editor.Widget.OnFocus and Editor.Widget.OnBlur callbacks.
+Static Fields
+ActiveWindow
+	
+
+Backtab
+	
+
+MenuBar
+	
+
+Mouse
+	
+
+None
+	
+
+Other
+	
+
+Popup
+	
+
+Shortcut
+	
+
+Tab

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Editor.FocusMode
+
+Static Fields
+Click
+	Accept focus by being clicked on.
+
+None
+	Do not accept focus.
+
+Tab
+	Accept focus by tabbing.
+
+TabOrClick
+	Accept focus by clicking or tabbing.
+
+TabOrClickOrWheel
+	Accept focus when using the mouse wheel too.

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.EventAttribute
+
+Inheritence
+EventAttribute
+FrameAttribute
+HotloadAttribute
+MapViewContextMenu
+SelectionChanged
+Summary
+A generic event listener. You are probably looking for Sandbox.Event.* attributes.
+Constructors
+EventAttribute
+	
+Properties
+EventName
+	The internal event identifier.
+
+Priority
+	Events with lower numbers are run first. This defaults to 0, so setting it to -1 will mean your event will run before all other events that don't define it. Setting it to 1 would mean it'll run after all events that don't.

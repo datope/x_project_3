@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.Json.RemovedObject
+
+Summary
+Represents an object that should be removed during patching.
+Fields
+Id
+	The identifier of the object to remove

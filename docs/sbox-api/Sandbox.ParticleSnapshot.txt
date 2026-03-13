@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.ParticleSnapshot
+
+Inheritence
+Resource
+ParticleSnapshot
+Summary
+A particle snapshot that can be created procedurally. Contains a set of vertices that particle effects can address.
+Constructors
+ParticleSnapshot
+	Create new empty procedural particle snapshot.
+Properties
+IsValid
+	
+Methods
+Update

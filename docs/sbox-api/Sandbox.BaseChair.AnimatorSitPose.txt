@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.BaseChair.AnimatorSitPose
+
+Static Fields
+Chair
+	
+
+ChairCrossed
+	
+
+ChairForward
+	
+
+Ground
+	
+
+GroundCrossed
+	
+
+Kneeling
+	
+
+KneelingOpen
+	
+
+Standing

@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.Blur
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+Blur
+Summary
+Applies a blur effect to the camera.
+Constructors
+Blur
+	
+Properties
+Size
+	
+Methods
+Render

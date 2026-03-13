@@ -1,0 +1,37 @@
+# https://sbox.game/api/Sandbox.SpotLight
+
+Inheritence
+Component
+Light
+SpotLight
+Summary
+Emits light in a specific direction in a cone shape.
+Constructors
+SpotLight
+	
+Properties
+Attenuation
+	
+
+ConeInner
+	
+
+ConeOuter
+	
+
+Cookie
+	
+
+Radius
+	
+Methods
+CreateSceneObject
+	
+
+DrawGizmos
+	
+
+OnAwake
+	
+
+UpdateSceneObject

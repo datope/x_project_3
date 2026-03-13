@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.StreamChannel
+
+Properties
+Delay
+	
+
+DisplayName
+	
+
+GameId
+	
+
+GameName
+	
+
+Language
+	
+
+Title
+	
+
+UserId
+	
+
+Username

@@ -1,0 +1,49 @@
+# https://sbox.game/api/Editor.AdvancedDropdownWidget.AdvancedDropdownPanel
+
+Inheritence
+QObject
+Widget
+AdvancedDropdownPanel
+Summary
+A single sliding panel with header, scroll area, and item list.
+Constructors
+AdvancedDropdownPanel
+	
+Properties
+CategoryHeader
+	
+
+CurrentItem
+	
+
+IsManual
+	
+
+ItemList
+	
+
+SourceItem
+	The item whose children this panel displays. Null for root panel.
+
+Title
+	
+Methods
+AddEntry
+	Add an entry widget to this panel.
+
+AddStretchCell
+	
+
+ClearEntries
+	
+
+Enter
+	
+
+OnKeyRelease
+	
+
+OnPaint
+	
+
+SelectMoveRow

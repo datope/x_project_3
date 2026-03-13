@@ -1,0 +1,12 @@
+# https://sbox.game/api/Editor.MarginControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+MarginControlWidget
+Constructors
+MarginControlWidget
+	
+Methods
+OnPaint

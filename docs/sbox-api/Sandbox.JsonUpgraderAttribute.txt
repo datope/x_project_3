@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.JsonUpgraderAttribute
+
+Summary
+An attribute that describes a version update for a JSON object.
+Constructors
+JsonUpgraderAttribute
+	
+Properties
+Type
+	The type we're targeting for this upgrade.
+
+Version
+	The version of this upgrade.

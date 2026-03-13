@@ -1,0 +1,33 @@
+# https://sbox.game/api/Editor.WheelEvent
+
+Summary
+Information about a mouse wheel scroll event of a Editor.Widget.
+Properties
+Accepted
+	
+
+Delta
+	
+
+GlobalPosition
+	
+
+HasAlt
+	
+
+HasCtrl
+	
+
+HasShift
+	
+
+KeyboardModifiers
+	
+
+Position
+	
+Methods
+Accept
+	
+
+Ignore

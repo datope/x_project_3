@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.TargetTypeAttribute
+
+Summary
+When applied to a Type property, allows you to specify a Type that the property's value must derive from.
+Constructors
+TargetTypeAttribute
+	
+Properties
+Type
+	The type that the property's value must derive from.

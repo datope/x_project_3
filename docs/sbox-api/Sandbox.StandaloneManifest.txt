@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.StandaloneManifest
+
+Constructors
+StandaloneManifest
+	
+Properties
+AppId
+	The Steam App ID of the game
+
+BuildDate
+	Game's build date, automatically set when the game was exported.
+
+ExecutableName
+	Game's executable name (e.g. game.exe)
+
+Ident
+	What ident are we running under?
+
+IsVRProject
+	Should we automatically launch this project in VR?
+
+Name
+	What is the game's name?

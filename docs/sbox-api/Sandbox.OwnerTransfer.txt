@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.OwnerTransfer
+
+Summary
+Specifies who can control ownership of a networked object.
+Static Fields
+Fixed
+	Only the host can change the ownership.
+
+Request
+	Anyone can request ownership changes from the host.
+
+Takeover
+	Anyone can control ownership.

@@ -1,0 +1,26 @@
+# https://sbox.game/api/Sandbox.BlitOverlay
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+BlitOverlay
+Summary
+Draw a material over the screen
+Constructors
+BlitOverlay
+	
+Properties
+Blend
+	
+
+BlendMode
+	
+
+Material
+	
+
+Order
+	
+Methods
+Render

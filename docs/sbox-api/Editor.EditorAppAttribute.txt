@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.EditorAppAttribute
+
+Constructors
+EditorAppAttribute
+	
+Properties
+Description
+	
+
+Icon
+	
+
+TargetType
+	
+
+Title
+	
+Methods
+Open

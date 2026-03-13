@@ -1,0 +1,37 @@
+# https://sbox.game/api/Editor.AdvancedDropdownItem
+
+Summary
+A tree node for use with Editor.AdvancedDropdownWidget. Items with children are categories; items without children are selectable leaves.
+Constructors
+AdvancedDropdownItem
+	
+Properties
+Children
+	
+
+Description
+	
+
+HasChildren
+	
+
+Icon
+	
+
+PaintIcon
+	Optional custom icon painting. Receives the icon rect and current opacity.
+
+Title
+	
+
+Tooltip
+	
+
+Value
+	
+Methods
+Add
+	Add a child item and return it.
+
+Clear
+	Remove all children.

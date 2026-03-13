@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.ModelEditor.CylinderAttribute
+
+Inheritence
+MetaDataAttribute
+BaseModelDocAttribute
+BaseTransformAttribute
+CapsuleAttribute
+CylinderAttribute
+Summary
+Draws a cylinder, which can be manipulated via gizmos. You can have multiple of these.
+Constructors
+CylinderAttribute
+	This variation has 1 radius for both points.

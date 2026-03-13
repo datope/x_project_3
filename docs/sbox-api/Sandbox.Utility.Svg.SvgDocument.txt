@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.SvgDocument
+
+Summary
+Helper class for reading Scalable Vector Graphics files.
+Properties
+Paths
+	List of all shapes in the document.
+Static Methods
+FromString
+	Reads an SVG document from the given string, returning a list of path elements describing the shapes in the image.

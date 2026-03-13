@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.Services.Notification
+
+Summary
+Player notification
+Constructors
+Notification
+	
+Properties
+Count
+	
+
+Created
+	
+
+Data
+	
+
+Icon
+	
+
+NoticeType
+	
+
+Read
+	
+
+Text
+	
+
+Updated
+	
+
+Url

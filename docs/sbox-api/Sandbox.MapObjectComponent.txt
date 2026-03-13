@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.MapObjectComponent
+
+Inheritence
+Component
+MapObjectComponent
+Constructors
+MapObjectComponent
+	
+Fields
+RecreateMapObjects
+	
+Methods
+OnDisabled
+	
+
+OnEnabled

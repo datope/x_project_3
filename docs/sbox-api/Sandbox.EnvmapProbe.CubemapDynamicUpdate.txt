@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.EnvmapProbe.CubemapDynamicUpdate
+
+Static Fields
+EveryFrame
+	Update every frame (slow, not recommended)
+
+FrameInterval
+	Update every x frames
+
+OnEnabled
+	Update once, when the cubemap is enabled
+
+TimeInterval
+	Update on a time based interval

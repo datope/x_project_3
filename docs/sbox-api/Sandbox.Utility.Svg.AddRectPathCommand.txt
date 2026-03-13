@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.Utility.Svg.AddRectPathCommand
+
+Inheritence
+PathCommand
+AddRectPathCommand
+Summary
+See .
+Constructors
+AddRectPathCommand
+	See <see href="https://developer.mozilla.org/en-US/docs/Web/SVG/Element/rect" />.
+Properties
+EqualityContract
+	
+
+Rect
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

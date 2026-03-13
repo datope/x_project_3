@@ -1,0 +1,24 @@
+# https://sbox.game/api/Sandbox.GameResourceAttribute
+
+Inheritence
+AssetTypeAttribute
+GameResourceAttribute
+Constructors
+GameResourceAttribute
+	
+Properties
+CanEmbed
+	Can this GameResource be an embedded resource? Allows the ability to edit a resource inline instead of saving it to a specific file.
+
+Description
+obsolete
+	Description of this game resource. This is obsolete, we'll use the xml summary description.
+
+Icon
+	Icon to be used for this asset Can be an absolute path of a PNG Or a material icon for this game resource's thumbnail.
+
+IconBgColor
+	Background color for this resource's thumbnail.
+
+IconFgColor
+	Foreground color (icon color) for this resource's thumbnail.

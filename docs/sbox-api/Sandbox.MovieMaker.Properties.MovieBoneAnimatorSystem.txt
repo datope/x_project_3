@@ -1,0 +1,23 @@
+# https://sbox.game/api/Sandbox.MovieMaker.Properties.MovieBoneAnimatorSystem
+
+Inheritence
+GameObjectSystem
+GameObjectSystem<T>
+MovieBoneAnimatorSystem
+Summary
+Coordinates playing bone animations from MovieMaker.MoviePlayers. Holds a MovieMaker.Properties.BoneAccessor for SkinnedModelRenderers in the scene, which store any movie-controlled bone transforms.
+Constructors
+MovieBoneAnimatorSystem
+	
+Methods
+ClearBones
+	Clears all movie-driven bone transformations for the given <paramref name="renderer" />.
+
+GetParentSpaceBone
+	Gets the current movie-driven parent-space transform for the given bone. If this bone isn't currently being controlled by a movie, returns its current transform.
+
+SetParentSpaceBone
+	Sets the current movie-driven parent-space transform for the given bone.
+
+UpdateBones
+	Applies any active movie-driven bone transformations.

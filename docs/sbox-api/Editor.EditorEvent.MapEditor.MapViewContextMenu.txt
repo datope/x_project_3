@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.EditorEvent.MapEditor.MapViewContextMenu
+
+Inheritence
+EventAttribute
+MapViewContextMenu
+Summary
+Called when the map view is right clicked, Editor.Menu is passed.
+Constructors
+MapViewContextMenu

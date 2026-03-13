@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.IconNameAttribute
+
+Summary
+When applied to a string property, uses a Material Icon selector.
+Constructors
+IconNameAttribute

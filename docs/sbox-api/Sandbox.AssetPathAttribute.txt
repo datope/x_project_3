@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.AssetPathAttribute
+
+Inheritence
+AssetPathAttribute
+FGDTypeAttribute
+BitFlagsAttribute
+ResourceTypeAttribute
+ImageAssetPathAttribute
+MapAssetPathAttribute
+Summary
+When added to a string property, will becomes a selector for AssetTypeExtension
+Constructors
+AssetPathAttribute
+	
+Properties
+AssetTypeExtension

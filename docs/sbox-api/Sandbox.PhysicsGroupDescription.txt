@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.PhysicsGroupDescription
+
+Properties
+BoneCount
+	
+
+Joints
+	
+
+Parts
+	
+
+Surfaces
+	Enumerate every Sandbox.Surface in this Sandbox.Model

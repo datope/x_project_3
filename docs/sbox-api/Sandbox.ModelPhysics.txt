@@ -1,0 +1,53 @@
+# https://sbox.game/api/Sandbox.ModelPhysics
+
+Inheritence
+Component
+ModelPhysics
+Summary
+Physics for a model. This is primarily used for ragdolls and other physics driven models, otherwise you should be using a Rigidbody.
+Constructors
+ModelPhysics
+	
+Properties
+Bodies
+	Networked list of bodies.
+
+IgnoreRoot
+	If true, the root physics body will not drive this component's transform.
+
+Joints
+	Networked list of joints.
+
+Locking
+	Rigidbody locking applied to all bodies.
+
+Mass
+	Returns the total mass of every Sandbox.Rigidbody
+
+MassCenter
+	Returns the center of mass of every Sandbox.Rigidbody in world-space
+
+Model
+	The model used to generate physics bodies, collision shapes, and joints.
+
+MotionEnabled
+	Enable to drive renderer from physics, disable to drive physics from renderer.
+
+PhysicsGroup
+obsolete
+	
+
+PhysicsWereCreated
+	
+
+Renderer
+	The renderer that receives transform updates from physics bodies.
+
+RigidbodyFlags
+	Rigidbody flags applied to all bodies.
+
+StartAsleep
+	All bodies will be put to sleep on start.
+Methods
+CopyBonesFrom
+	Copy the bone positions and velocities from a different SkinnedModelRenderer

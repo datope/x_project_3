@@ -1,0 +1,39 @@
+# https://sbox.game/api/Editor.Label
+
+Inheritence
+QObject
+Widget
+Label
+Body
+Header
+Small
+Subtitle
+Title
+Summary
+A simple text label.
+Constructors
+Label
+	
+Properties
+Alignment
+	
+
+Color
+	
+
+Indent
+	
+
+Margin
+	
+
+OpenExternalLinks
+	If true, clicking a html link on this label will open the website. This is true by default.
+
+Text
+	The text of this label.
+
+TextSelectable
+	
+
+WordWrap

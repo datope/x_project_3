@@ -1,0 +1,23 @@
+# https://sbox.game/api/Editor.InspectorWidget
+
+Inheritence
+QObject
+Widget
+InspectorWidget
+Summary
+When using Editor.InspectorAttribute with a type that inherits from InspectorWidget, when you inspect an object of that class, it will create an instance of the widget and display it in the inspector.
+Constructors
+InspectorWidget
+	
+Properties
+SerializedObject
+	
+Methods
+CloseInspector
+	Closes the inspector
+
+OnInspectorClose
+	Called when the inspector is about to be closed. Can return false to prevent closing.
+Static Methods
+Create
+	Creates an inspector widget for the given serialized object.

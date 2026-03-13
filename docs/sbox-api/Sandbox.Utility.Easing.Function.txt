@@ -1,0 +1,15 @@
+# https://sbox.game/api/Sandbox.Utility.Easing.Function
+
+Summary
+An easing function that transforms the linear input into non linear output.
+Constructors
+Function
+	
+Methods
+BeginInvoke
+	
+
+EndInvoke
+	
+
+Invoke

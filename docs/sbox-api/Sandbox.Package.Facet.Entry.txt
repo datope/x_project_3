@@ -1,0 +1,33 @@
+# https://sbox.game/api/Sandbox.Package.Facet.Entry
+
+Summary
+A facet entry consists of a name, display information and the number of items inside
+Constructors
+Entry
+	
+Properties
+Children
+	
+
+Count
+	
+
+EqualityContract
+	
+
+Icon
+	
+
+Name
+	
+
+Title
+	
+Methods
+<Clone>$
+	
+
+Deconstruct
+	
+
+PrintMembers

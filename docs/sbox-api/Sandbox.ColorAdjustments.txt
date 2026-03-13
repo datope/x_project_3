@@ -1,0 +1,29 @@
+# https://sbox.game/api/Sandbox.ColorAdjustments
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+ColorAdjustments
+Summary
+Applies color adjustments to the camera.
+Constructors
+ColorAdjustments
+	
+Properties
+Blend
+	
+
+Brightness
+	
+
+Contrast
+	
+
+HueRotate
+	
+
+Saturation
+	
+Methods
+Render

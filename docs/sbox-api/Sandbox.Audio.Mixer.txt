@@ -1,0 +1,105 @@
+# https://sbox.game/api/Sandbox.Audio.Mixer
+
+Summary
+Takes a bunch of sound, changes its volumes, mixes it together, outputs it
+Properties
+AirAbsorption
+	How much the air absorbs energy from the sound
+
+ChildCount
+	
+
+DistanceAttenuation
+	Sounds get quieter as they go further away
+
+Id
+	Unique identifier for this object, for lookup, deserialization etc
+
+IsMaster
+	The default mixer gets all sounds that don't have a mixer specifically assigned
+
+MaxVoices
+	The maximum amount of voices to play at one time on this mixer
+
+Meter
+	Allows monitoring of the output of the mixer
+
+Mute
+	Is this mixer muted?
+
+Name
+	The display name for this mixer
+
+Occlusion
+	How much these sounds can get occluded
+
+OcclusionTags
+	The tags which occlude our physics
+
+OverrideOcclusion
+	If true then this mixer will use custom occlusion tags. If false we'll use what our parent uses.
+
+ProcessorCount
+	The amount of processors
+
+Solo
+	Should this be the only mixer that is heard?
+
+Spacializing
+	When 0 the sound will come out of all speakers, when 1 it will be fully spacialized
+
+Volume
+	Scale the volume of our output by this amount
+Methods
+AddChild
+	
+
+AddProcessor
+	Add a processor to the list
+
+ClearProcessors
+	Add a processor to the list
+
+Deserialize
+	
+
+Destroy
+	
+
+GetChildren
+	
+
+GetOcclusionTags
+	Get an array of occlusion tags our sounds want to hit. May return null if there are none defined!
+
+GetProcessor
+	Get the first processor of a specific type, or null if not found
+
+GetProcessors
+	Get the current processor list
+
+RemoveProcessor
+	Add a processor to the list
+
+Serialize
+	
+
+SetMasterOcclusionDefaults
+	
+
+StopAll
+	Stop all sound handles using this mixer
+Static Properties
+Default
+	
+
+Master
+	
+Static Methods
+FindMixerByGuid
+	
+
+FindMixerByName
+	
+
+ResetToDefault

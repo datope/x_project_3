@@ -1,0 +1,25 @@
+# https://sbox.game/api/Sandbox.UI.MenuPanel
+
+Inheritence
+Panel
+MenuPanel
+Constructors
+MenuPanel
+	
+Methods
+AddOption
+	
+
+AddSpacer
+	
+
+BuildRenderTree
+	
+
+Close
+	
+
+OnLayout
+	
+Static Methods
+Open

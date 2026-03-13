@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.UI.IStyleBlock.StyleProperty
+
+Properties
+IsValid
+	If parsing this property was successful or failed
+
+Line
+	The line in the file containing this value
+
+Name
+	Name of the property, ie "color" or "width"
+
+OriginalValue
+	The value that was loaded from the .scss file
+
+Value
+	Current value of the property (which is being rendered)

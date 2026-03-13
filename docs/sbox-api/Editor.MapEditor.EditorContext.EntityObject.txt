@@ -1,0 +1,19 @@
+# https://sbox.game/api/Editor.MapEditor.EditorContext.EntityObject
+
+Inheritence
+SerializedObject
+EntityObject
+Constructors
+EntityObject
+	
+Properties
+Angles
+	
+
+Position
+	
+
+Scale
+	
+
+Transform

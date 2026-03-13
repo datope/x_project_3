@@ -1,0 +1,17 @@
+# https://sbox.game/api/Sandbox.MotionBlur
+
+Inheritence
+Component
+BasePostProcess
+BasePostProcess<T>
+MotionBlur
+Summary
+Applies a motion blur effect to the camera
+Constructors
+MotionBlur
+	
+Properties
+Scale
+	
+Methods
+Render

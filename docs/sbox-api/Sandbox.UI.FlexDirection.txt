@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.UI.FlexDirection
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Column
+	A column, align items from top to bottom.
+
+ColumnReverse
+	A reverse column, align items from bottom to top.
+
+Row
+	A row, align items from left to right.
+
+RowReverse
+	A reverse row, align items from right to left.

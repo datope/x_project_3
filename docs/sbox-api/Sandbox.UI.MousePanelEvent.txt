@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.MousePanelEvent
+
+Inheritence
+PanelEvent
+MousePanelEvent
+Summary
+Mouse related UI.PanelEvent.
+Constructors
+MousePanelEvent
+	
+Fields
+Button
+	Which button triggered the event, in string form.
+
+LocalPosition
+	Position of the cursor relative to the panel's top left corner at the time the event was triggered.
+Properties
+MouseButton
+	Which button triggered the event, as a Sandbox.MouseButtons enum.

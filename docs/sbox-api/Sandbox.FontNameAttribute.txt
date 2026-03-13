@@ -1,0 +1,6 @@
+# https://sbox.game/api/Sandbox.FontNameAttribute
+
+Summary
+When applied to a string property, uses a font name selector.
+Constructors
+FontNameAttribute

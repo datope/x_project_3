@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.BlobData.Reader
+
+Summary
+Context for reading binary blob data. Wraps ByteStream for allocation-free deserialization.
+Fields
+DataVersion
+	The version of the data being read.
+
+Stream
+	The underlying byte stream.

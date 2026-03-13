@@ -1,0 +1,28 @@
+# https://sbox.game/api/Sandbox.Citizen.CitizenAnimationHelper.HoldTypes
+
+Static Fields
+HoldItem
+	
+
+None
+	
+
+Physgun
+	
+
+Pistol
+	
+
+Punch
+	
+
+Rifle
+	
+
+RPG
+	
+
+Shotgun
+	
+
+Swing

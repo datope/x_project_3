@@ -1,0 +1,7 @@
+# https://sbox.game/api/Sandbox.Rendering.TextureStreaming
+
+Summary
+Gives global access to the texture streaming system.
+Static Methods
+ExecuteWithDisabled
+	Run a block of code with texture streaming disabled

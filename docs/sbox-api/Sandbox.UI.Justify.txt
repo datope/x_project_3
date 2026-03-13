@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.Justify
+
+Summary
+Possible values for ['c'] CSS property.
+Static Fields
+Center
+	[ OOOO ]
+
+FlexEnd
+	[ OOOO]
+
+FlexStart
+	[OOOO ]
+
+SpaceAround
+	[ O O O O ]
+
+SpaceBetween
+	[O O O O]
+
+SpaceEvenly
+	[ O O O O ]

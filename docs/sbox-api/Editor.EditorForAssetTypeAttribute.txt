@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.EditorForAssetTypeAttribute
+
+Summary
+Used in conjunction with IAssetEditor to declare a window that can edit an asset type
+Constructors
+EditorForAssetTypeAttribute
+	
+Properties
+Extension

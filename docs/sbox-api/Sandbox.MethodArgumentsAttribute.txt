@@ -1,0 +1,9 @@
+# https://sbox.game/api/Sandbox.MethodArgumentsAttribute
+
+Summary
+Specify the types of arguments a method should have. Typically used with event attributes to throw an exception if an event attribute is added to a method with incorrect arguments.
+Constructors
+MethodArgumentsAttribute
+	
+Properties
+ArgumentTypes

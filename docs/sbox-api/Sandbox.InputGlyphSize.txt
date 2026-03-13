@@ -1,0 +1,14 @@
+# https://sbox.game/api/Sandbox.InputGlyphSize
+
+Static Fields
+Large
+	Large 256x256 ( Keyboard glyphs can be wider for long key names )
+
+Medium
+	Medium 128x128 ( Keyboard glyphs can be wider for long key names )
+
+Small
+	Small 32x32 ( Keyboard glyphs can be wider for long key names )
+Static Methods
+ToPixels
+	Translates this enum to pixel size.

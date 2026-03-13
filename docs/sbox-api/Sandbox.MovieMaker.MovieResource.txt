@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.MovieMaker.MovieResource
+
+Inheritence
+Resource
+GameResource
+MovieResource
+Summary
+A movie clip created with the MoviePlayer component.
+Constructors
+MovieResource
+	
+Properties
+Compiled
+	
+
+EditorData
+	
+Methods
+StateHasChanged

@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.LoaderFullScreen
+
+Inheritence
+Panel
+LoaderFullScreen
+Constructors
+LoaderFullScreen
+	
+Fields
+timeSinceShown
+	
+Methods
+BuildHash
+	
+
+BuildRenderTree
+	
+
+Tick

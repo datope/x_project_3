@@ -1,0 +1,9 @@
+# https://sbox.game/api/Editor.BBoxControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+BBoxControlWidget
+Constructors
+BBoxControlWidget

@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.SceneLoadOptions
+
+Constructors
+SceneLoadOptions
+	
+Properties
+DeleteEverything
+	If true, on load we'll even delete objects that are marked as DontDelete
+
+IsAdditive
+	
+
+Offset
+	
+
+ShowLoadingScreen
+	
+Methods
+GetSceneFile
+	
+
+SetScene

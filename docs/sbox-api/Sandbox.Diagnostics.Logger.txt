@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.Diagnostics.Logger
+
+Constructors
+Logger
+	
+Properties
+Name
+	Name of this logger.
+Methods
+Error
+	
+
+Info
+	
+
+Trace
+	
+
+Warning

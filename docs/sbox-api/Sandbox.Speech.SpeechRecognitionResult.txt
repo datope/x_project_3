@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Speech.SpeechRecognitionResult
+
+Summary
+A result from speech recognition.
+Properties
+Confidence
+	From 0-1 how confident are we that this is the correct result?
+
+Success
+	Did we successfully find a match?
+
+Text
+	The text result from speech recognition.

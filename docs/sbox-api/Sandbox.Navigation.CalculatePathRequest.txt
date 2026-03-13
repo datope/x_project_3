@@ -1,0 +1,13 @@
+# https://sbox.game/api/Sandbox.Navigation.CalculatePathRequest
+
+Summary
+Defines the input for a pathfinding request on the navmesh.
+Fields
+Agent
+	Optional agent whose configuration is used for path calculation.
+
+Start
+	Start position of the path, should be close to the navmesh.
+
+Target
+	Target/End position of the path, should be close to the navmesh.

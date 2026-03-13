@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.UI.BorderImageRepeat
+
+Summary
+Possible values for ['c'] (['c']) CSS property.
+Static Fields
+Round
+	The source image's edge regions are tiled (repeated) to fill the gap between each border. Tiles may be stretched to achieve the proper fit.
+
+Stretch
+	The source image's edge regions are stretched to fill the gap between each border.

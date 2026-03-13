@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.UI.ColorPickerControl
+
+Inheritence
+Panel
+BaseControl
+ColorPickerControl
+Summary
+A control for picking a color using sliders and whatever
+Constructors
+ColorPickerControl
+	
+Properties
+SupportsMultiEdit
+	
+Methods
+Rebuild
+	
+
+Tick

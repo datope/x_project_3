@@ -1,0 +1,22 @@
+# https://sbox.game/api/Sandbox.UI.PanelTransform.EntryType
+
+Static Fields
+Invalid
+	
+
+Matrix
+	
+
+Perspective
+	
+
+Rotation
+	
+
+Scale
+	
+
+Skew
+	
+
+Translate

@@ -1,0 +1,12 @@
+# https://sbox.game/api/Sandbox.ModelEditor.ScaleWorldAttribute
+
+Inheritence
+FieldMetaDataAttribute
+ScaleWorldAttribute
+Summary
+Scales the vector with the "ScaleAndMirror" node.
+Constructors
+ScaleWorldAttribute
+	
+Methods
+AddMetaData

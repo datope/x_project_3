@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.Speech.Synthesizer.InstalledVoice
+
+Constructors
+InstalledVoice
+	
+Properties
+Age
+	
+
+Gender
+	
+
+Name
+	
+Methods
+Deconstruct

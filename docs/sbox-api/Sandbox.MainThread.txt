@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.MainThread
+
+Summary
+Utility functions that revolve around the main thread
+Static Methods
+Queue
+	When running in another thread you can queue a method to run in the main thread. If you are on the main thread we will execute the method immediately and return.
+
+Wait
+	Wait to execute on the main thread

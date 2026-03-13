@@ -1,0 +1,19 @@
+# https://sbox.game/api/Sandbox.CameraComponent.AutoExposureSetup
+
+Constructors
+AutoExposureSetup
+	
+Properties
+Compensation
+	
+
+Enabled
+	
+
+MaximumExposure
+	
+
+MinimumExposure
+	
+
+Rate

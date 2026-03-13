@@ -1,0 +1,34 @@
+# https://sbox.game/api/Sandbox.Network.LobbyInformation
+
+Fields
+Data
+	
+
+Game
+	
+
+LobbyId
+	
+
+Map
+	
+
+MaxMembers
+	
+
+Members
+	
+
+Name
+	
+
+OwnerId
+	
+Properties
+IsFull
+	True if this lobby is full (Members >= MaxMembers).
+
+IsHidden
+	True if this lobby should be hidden from server lists.
+Methods
+Get

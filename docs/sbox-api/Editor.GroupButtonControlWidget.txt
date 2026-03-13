@@ -1,0 +1,21 @@
+# https://sbox.game/api/Editor.GroupButtonControlWidget
+
+Inheritence
+QObject
+Widget
+ControlWidget
+GroupButtonControlWidget
+Constructors
+GroupButtonControlWidget
+	
+Properties
+IsControlButton
+	
+
+IsFlagsMode
+	If true, then this control is operating in flags mode (FlagsAttribute)
+
+MenuWidthOverride
+	
+
+SupportsMultiEdit

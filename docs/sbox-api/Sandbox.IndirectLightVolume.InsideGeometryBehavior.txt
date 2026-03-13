@@ -1,0 +1,10 @@
+# https://sbox.game/api/Sandbox.IndirectLightVolume.InsideGeometryBehavior
+
+Summary
+Behavior when a probe is detected inside geometry. Relocation moves the probe out of geometry to reduce artifacts, while Deactivate simply disables the occluded probe, sealing leaks entirely.
+Static Fields
+Deactivate
+	Probe is deactivated and won't contribute to lighting.
+
+Relocate
+	Probe is relocated to escape the geometry.

@@ -1,0 +1,16 @@
+# https://sbox.game/api/Sandbox.CompileGroup.Results
+
+Properties
+Diagnostics
+	
+
+Failed
+	
+
+Output
+	
+
+Success
+	
+Methods
+BuildDiagnosticsString

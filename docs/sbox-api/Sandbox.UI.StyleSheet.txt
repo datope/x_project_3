@@ -1,0 +1,52 @@
+# https://sbox.game/api/Sandbox.UI.StyleSheet
+
+Constructors
+StyleSheet
+	
+Fields
+KeyFrames
+	
+
+Mixins
+	
+
+Variables
+	
+Properties
+FileName
+	
+
+IncludedFiles
+	
+
+Nodes
+	
+Methods
+AddKeyFrames
+	
+
+GetMixin
+	Get a mixin by name or null if not found.
+
+GetVariable
+	
+
+Release
+	Releases the filesystem watcher so we won't get file changed events.
+
+ReplaceVariables
+	
+
+SetMixin
+	Register a mixin definition.
+
+TryGetMixin
+	Try to get a mixin by name.
+Static Properties
+Loaded
+	
+Static Methods
+FromFile
+	
+
+FromString

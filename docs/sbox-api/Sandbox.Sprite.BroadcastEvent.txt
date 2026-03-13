@@ -1,0 +1,18 @@
+# https://sbox.game/api/Sandbox.Sprite.BroadcastEvent
+
+Summary
+A message that is broadcast when a frame is displayed.
+Constructors
+BroadcastEvent
+	
+Properties
+Message
+	
+
+Prefab
+	
+
+Sound
+	
+
+Type
