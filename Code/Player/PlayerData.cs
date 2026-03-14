@@ -14,6 +14,8 @@ public sealed partial class PlayerData : Component
 	[Sync] public int Deaths { get; set; }
 
 	[Sync] public bool IsGodMode { get; set; }
+	[Sync] public string Rank { get; set; } = "player";
+	[Sync] public bool IsMuted { get; set; }
 
 	public Connection Connection => Connection.Find( PlayerId );
 

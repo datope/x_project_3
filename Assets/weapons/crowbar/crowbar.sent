@@ -1,0 +1,8 @@
+{
+	"Prefab": "weapons/crowbar/item_crowbar.prefab",
+	"Title": "Crowbar",
+	"Description": "A tool for prying.",
+	"IncludeCode": false,
+	"__references": [],
+	"__version": 0
+}

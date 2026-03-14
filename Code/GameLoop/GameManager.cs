@@ -40,6 +40,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		data.PlayerId = channel.Id;
 		data.DisplayName = channel.DisplayName;
 
+		// Add UTimeTracker to persist across deaths
+		go.AddComponent<UTimeTracker>();
+
 		go.NetworkSpawn( null );
 		go.Network.SetOwnerTransfer( OwnerTransfer.Fixed );
 
@@ -61,7 +64,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		var startLocation = FindSpawnLocation().WithScale( 1 );
 
 		// Spawn this object and make the client the owner
-		var playerGo = GameObject.Clone( "/prefabs/engine/player.prefab", new CloneConfig { Name = playerData.DisplayName, StartEnabled = false, Transform = startLocation } );
+		var playerGo = GameObject.Clone( "prefabs/engine/player.prefab", new CloneConfig { Name = playerData.DisplayName, StartEnabled = false, Transform = startLocation } );
 
 		var player = playerGo.Components.Get<Player>( true );
 		player.PlayerData = playerData;
@@ -291,7 +294,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			if ( Placeholder is not null )
 				return;
 
-			const string placeholderPath = "/prefabs/engine/spawn-progress.prefab";
+			const string placeholderPath = "prefabs/engine/spawn-progress.prefab";
 
 			var go = GameObject.Clone( placeholderPath );
 			go.WorldTransform = Location.WithScale( 1 );
@@ -311,6 +314,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 	static async Task<Model> FindModelPath( SpawnConfig spawn )
 	{
+		if ( spawn.Path.EndsWith( ".sent" ) || spawn.Path.EndsWith( ".prefab" ) )
+			return null;
+
 		if ( spawn.Path.EndsWith( ".vmdl" ) )
 		{
 			var se = await ResourceLibrary.LoadAsync<Model>( spawn.Path );

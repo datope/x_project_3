@@ -1,0 +1,91 @@
+---
+description: Comprehensive rules for s&box Razor UI development (Razor, SCSS, Reactivity, Best Practices)
+globs: **/*.{razor,scss,css,cs}
+alwaysApply: false
+---
+
+# s&box UI Development Guide for AI
+
+Follow these rules to create high-quality, performant, and reactive UI in s&box using the Razor/SCSS system.
+
+## 1. Core Architecture
+- **PanelComponent**: The root of any UI. Attached to a `GameObject` with `ScreenPanel` or `WorldPanel`. Use it to bridge the Scene and UI.
+- **Panel**: The building block. `.razor` files inherit from `Panel` by default.
+- **Initialization**: Use `OnTreeFirstBuilt()` for one-time initialization in `PanelComponent`. For normal `Panel`, use `OnAfterTreeRender(bool firstTime)`.
+
+## 2. Razor Syntax & C# Integration
+- **Root Tag**: Use `<root>` to wrap your UI if you need a custom class or specific root attributes. If missing, all elements are children of the panel's root.
+- **Reactivity (BuildHash)**: **CRITICAL**. UI only rebuilds when `BuildHash()` changes. Combine all state variables that affect the layout.
+  ```csharp
+  protected override int BuildHash() => System.HashCode.Combine( Health, Ammo, IsActive );
+  ```
+- **References**: Use `@ref="MyRef"` to store a panel reference in C# code.
+- **Two-way Binding**: Use `:bind` for syncing values (e.g., `<SliderEntry Value:bind=@MyValue />`).
+- **Fragments**: Use `RenderFragment` and `RenderFragment<T>` for reusable sub-layouts.
+  ```razor
+  @code { public RenderFragment ChildContent { get; set; } }
+  // Usage: <MyComponent> <ChildContent> Hello! </ChildContent> </MyComponent>
+  ```
+
+## 3. Styling (SCSS)
+- **Flexbox by Default**: s&box UI uses Yoga (Flexbox). `display: flex;` is the default.
+- ❌ **NEVER** use `display: block;`. It is invalid. Use `display: none;` to hide.
+- **Units**: Always use units for `line-height` (e.g., `1.4em`). Raw floats are misinterpreted.
+- **Custom Properties**:
+  - `sound-in: "ui.button.hover";` / `sound-out: "ui.button.click";` for audio feedback.
+  - `aspect-ratio: 16/9;` for maintaining proportions.
+  - `background-image-tint: #ff0000;` to colorize images.
+- **Pseudo-Classes**:
+  - `:intro`: Style applied when element is created (transitions away).
+  - `:outro`: Style applied when `Delete()` is called (transitions before removal).
+  - `:hover`, `:active`, `:focus`, `:empty`.
+
+## 4. Performance & Optimization
+- **Virtualization**: Use `<VirtualGrid>` for large lists (thousands of items). It only renders visible items.
+  - Requires `ItemSize` (Vector2) and `Items` (IEnumerable).
+- **Direct Drawing**: Use `HudPainter` (`Scene.Camera.Hud`) for extremely simple overlays (rects, lines, text) where interaction isn't needed. It bypasses the layout system.
+- **Avoid Over-rebuilding**: Keep `BuildHash` as specific as possible. Don't include `Time.Now` unless you want frame-rate-killing rebuilds.
+
+## 5. Best Practices & UX
+- **Localization**: **ALWAYS** use tokens starting with `#` for user-facing text (e.g., `<label>#menu.play</label>`).
+- **Validity**: Always call `.IsValid()` on GameObjects/Components before using them in UI logic.
+- **Properties**: Use `[Property]` on `PanelComponent` variables to make them editable in the s&box Inspector.
+- **Images**: Prefer `background-image` with `background-size: cover/contain` over `<img>` tags for better scaling control.
+- **Input Glyphs**: Use `Input.GetGlyph()` to show device-specific buttons.
+  ```razor
+  <Image Texture="@Input.GetGlyph( "jump", InputGlyphSize.Medium, true )" />
+  ```
+- **Interactivity**: Set `pointer-events: all;` if you want a panel to catch clicks (it's `none` by default for many containers).
+
+## 6. Common Components
+- `Label`: For text. Use `IsRich=@true` for basic HTML support.
+- `Image`: For textures/sprites.
+- `TextEntry`: For text input.
+- `Button`: For clickable elements.
+- `SliderEntry`: For numeric ranges.
+
+```scss
+// Example of a "Good" UI component style
+.my-button {
+    transition: all 0.2s ease;
+    background-color: rgba(black, 0.5);
+    padding: 10px 20px;
+    border-radius: 8px;
+    sound-in: "ui.hover";
+    
+    &:hover {
+        background-color: rgba(white, 0.1);
+        transform: scale(1.05);
+    }
+
+    &:intro {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    &:outro {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+}
+```

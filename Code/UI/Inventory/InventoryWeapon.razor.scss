@@ -1,7 +1,7 @@
 InventoryWeapon
 {
     padding: 2px 4px;
-    font-size: 14px;
+    font-size: 21px;
     white-space: nowrap;
     color: transparent;
     flex-direction: column;
@@ -11,7 +11,7 @@ InventoryWeapon
     background-color: transparent;
     box-shadow: none;
     font-family: poppins;
-    font-weight: 300;
+    font-weight: 500;
     border-radius: 8px;
     overflow: hidden;
 
@@ -25,9 +25,9 @@ InventoryWeapon
 
 .active InventoryWeapon:not(.primary)
 {
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: rgba(0, 0, 0, 0.4);
     height: 40px;
-    color: rgba(255, 220, 0, 0.6);
+    color: rgba(7, 222, 32, 0.9);
     width: 100%;
 
     label
@@ -38,9 +38,9 @@ InventoryWeapon
 
 .active InventoryWeapon.active:not(.primary)
 {
-    background-color: rgba(0, 0, 0, 0.2);
-    color: #ffdc00;
-    text-shadow: 0px 0px 8px rgba(255, 200, 0, 0.6);
+    background-color: rgba(0, 0, 0, 0.4);
+    color: #07de20;
+    text-shadow: 0px 0px 8px rgba(7, 222, 32, 0.9);
     height: 90px;
 }
 
@@ -55,7 +55,7 @@ InventoryWeapon .icon
     background-repeat: no-repeat;
     width: 100%;
     height: 0;
-    background-tint: rgba(255, 220, 0, 0.3);
+    background-tint: rgba(7, 222, 32, 0.9);
     mix-blend-mode: lighten;
 }
 
@@ -69,7 +69,7 @@ InventoryWeapon .icon
 {
     opacity: 1;
     height: 100%;
-    background-tint: #ffdc00;
+    background-tint: #07de20;
 }
 
 InventoryWeapon.selected

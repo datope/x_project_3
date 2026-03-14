@@ -1,0 +1,8 @@
+{
+	"Prefab": "weapons/usp/item_usp.prefab",
+	"Title": "USP",
+	"Description": "9mm semi-automatic pistol.",
+	"IncludeCode": false,
+	"__references": [],
+	"__version": 0
+}

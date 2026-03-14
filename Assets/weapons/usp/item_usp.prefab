@@ -2,7 +2,7 @@
   "RootObject": {
     "__guid": "c76715d5-0102-49d9-b64e-bb0940ea25a7",
     "Flags": 0,
-    "Name": "item_glock",
+    "Name": "item_usp",
     "Enabled": true,
     "NetworkMode": 1,
     "NetworkOrphaned": 1,
@@ -34,7 +34,7 @@
         "Items": [
           {
             "_type": "gameobject",
-            "prefab": "weapons/glock/glock.prefab"
+            "prefab": "weapons/usp/usp.prefab"
           }
         ],
         "OnComponentDestroy": null,
@@ -58,7 +58,7 @@
       {
         "__guid": "8a35171b-c868-4298-a01a-a6326db7da77",
         "Flags": 0,
-        "Name": "glock_wm",
+        "Name": "usp_wm",
         "Position": "-3.688232,0.00009155273,1.450956",
         "Rotation": "0.7071068,0,0,0.7071068",
         "Enabled": true,
@@ -141,7 +141,7 @@
     }
   },
   "ShowInMenu": true,
-  "MenuPath": "Deathmatch/Items/Glock",
+  "MenuPath": "Deathmatch/Items/USP",
   "MenuIcon": null,
   "DontBreakAsTemplate": true,
   "ResourceVersion": 1,

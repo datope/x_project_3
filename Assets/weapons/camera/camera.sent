@@ -1,0 +1,8 @@
+{
+	"Prefab": "weapons/camera/item_camera.prefab",
+	"Title": "Camera",
+	"Description": "Capture the moment.",
+	"IncludeCode": false,
+	"__references": [],
+	"__version": 0
+}

@@ -1,0 +1,270 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="xadmin-container @(IsOpen ? "open" : "")">
+    <div class="xadmin-window">
+        <!-- Top Bar with Tabs -->
+        <div class="xadmin-top-bar">
+            <div class="tabs">
+                <div class="tab @(ActiveTab == "cmds" ? "active" : "")" onclick="@(() => ActiveTab = "cmds")">
+                    <span>🛠️ Cmds</span>
+                </div>
+                <div class="tab @(ActiveTab == "bans" ? "active" : "")" onclick="@(() => ActiveTab = "bans")">
+                    <span>🚫 Bans</span>
+                </div>
+                <div class="tab @(ActiveTab == "settings" ? "active" : "")" onclick="@(() => ActiveTab = "settings")">
+                    <span>⚙️ Settings</span>
+                </div>
+            </div>
+            <div class="close-button" onclick="@Close">×</div>
+        </div>
+
+        <div class="xadmin-body">
+            @if (ActiveTab == "cmds")
+            {
+                <div class="cmds-layout">
+                    <!-- Left Sidebar (Bulma Menu Style - Dark) -->
+                    <div class="sidebar">
+                        <div class="menu-list">
+                            @foreach (var category in Categories)
+                            {
+                                <div class="category-group">
+                                    <div class="category-header @(OpenCategories.Contains(category.Key) ? "open" : "")" onclick="@(() => ToggleCategory(category.Key))">
+                                        <span>@category.Key</span>
+                                        <span>@(OpenCategories.Contains(category.Key) ? "▼" : "▶")</span>
+                                    </div>
+                                    @if (OpenCategories.Contains(category.Key))
+                                    {
+                                        <div class="category-items">
+                                            @foreach (var cmd in category.Value)
+                                            {
+                                                <div class="cmd-item @(SelectedCommand == cmd ? "selected" : "")" onclick="@(() => SelectCommand(cmd))">
+                                                    @cmd
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Main Content Area -->
+                    <div class="command-content">
+                        @if (SelectedCommand != null)
+                        {
+                            <div class="command-header">
+                                <label>@SelectedCommand</label>
+                            </div>
+                            <div class="command-options">
+                                @if (SelectedCommand == "promote")
+                                {
+                                    <div class="option-group">
+                                        <label>Select Rank:</label>
+                                        <div class="dropdown @(RankDropdownOpen ? "is-active" : "")">
+                                            <div class="dropdown-trigger" onclick="@(() => RankDropdownOpen = !RankDropdownOpen)">
+                                                <button class="button">
+                                                    <span>@SelectedRank</span>
+                                                    <span class="icon">@(RankDropdownOpen ? "▼" : "◀")</span>
+                                                </button>
+                                            </div>
+                                            <div class="dropdown-menu" style="z-index: 10000;">
+                                                <div class="dropdown-content">
+                                                    @foreach (var rank in Enum.GetValues<RankOption>())
+                                                    {
+                                                        <div class="dropdown-item @(SelectedRank == rank ? "is-selected" : "")" onclick="@(() => { SelectedRank = rank; RankDropdownOpen = false; })">
+                                                            @rank
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                else if (SelectedCommand == "kick" || SelectedCommand == "ban")
+                                {
+                                    <div class="option-group">
+                                        <label>Reason:</label>
+                                        <TextEntry @onchange="@(e => Reason = e.ToString())" />
+                                    </div>
+                                }
+                                else if (SelectedCommand == "mute")
+                                {
+                                    <div class="option-group">
+                                        <label>Action:</label>
+                                        <div class="dropdown @(MuteDropdownOpen ? "is-active" : "")">
+                                            <div class="dropdown-trigger" onclick="@(() => MuteDropdownOpen = !MuteDropdownOpen)">
+                                                <button class="button">
+                                                    <span>@SelectedMuteAction</span>
+                                                    <span class="icon">@(MuteDropdownOpen ? "▼" : "◀")</span>
+                                                </button>
+                                            </div>
+                                            <div class="dropdown-menu" style="z-index: 10000;">
+                                                <div class="dropdown-content">
+                                                    @foreach (var action in Enum.GetValues<MuteOption>())
+                                                    {
+                                                        <div class="dropdown-item @(SelectedMuteAction == action ? "is-selected" : "")" onclick="@(() => { SelectedMuteAction = action; MuteDropdownOpen = false; })">
+                                                            @action
+                                                        </div>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                                else if (SelectedCommand == "thetime")
+                                {
+                                    <div class="option-group">
+                                        <label>Shows current time in your local timezone.</label>
+                                    </div>
+                                }
+
+                                <button class="execute-btn" onclick="@ExecuteCommand">Execute @SelectedCommand</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="placeholder">Select a command from the sidebar to begin</div>
+                        }
+                    </div>
+
+                    <!-- Right Player List Sidebar (Dark Style) -->
+                    <div class="player-sidebar">
+                        <div class="sidebar-header">
+                            <label>Target Players</label>
+                        </div>
+                        <div class="player-list">
+                            @foreach (var player in Connection.All)
+                            {
+                                <div class="player-item @(SelectedPlayerId == player.SteamId ? "selected" : "")" onclick="@(() => SelectedPlayerId = player.SteamId)">
+                                    <div class="avatar" style="background-image: url('avatar:@player.SteamId');"></div>
+                                    <div class="player-info">
+                                        <span class="name">@player.DisplayName</span>
+                                        <span class="rank">@GetPlayerRank(player)</span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+            else if (ActiveTab == "bans")
+            {
+                <div class="bans-layout">
+                    <div class="bans-list-container">
+                        <div class="bans-header">
+                            <label>Active Bans</label>
+                        </div>
+                        <div class="bans-list">
+                            @foreach (var ban in BannedUsers)
+                            {
+                                <div class="ban-item">
+                                    <div class="avatar" style="background-image: url('avatar:@ban.SteamId');"></div>
+                                    <div class="ban-info">
+                                        <span class="name">@ban.Name</span>
+                                        <span class="reason">Reason: @ban.Reason</span>
+                                    </div>
+                                    <button class="unban-btn" onclick="@(() => Unban(ban.SteamId))">Unban</button>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <!-- Footer -->
+        <div class="xadmin-footer">
+            <span class="version">X Admin menu</span>
+            <span class="time-label">@DateTime.Now.ToString("T")</span>
+        </div>
+    </div>
+</root>
+
+@code {
+    [Property] public bool IsOpen { get; set; } = false;
+    private string ActiveTab = "cmds";
+    private string SelectedCommand;
+    private long SelectedPlayerId;
+    
+    private string Reason = "No reason provided";
+    private bool RankDropdownOpen = false;
+    private bool MuteDropdownOpen = false;
+
+    public enum RankOption { Player, Admin, Superadmin }
+    public enum MuteOption { Mute, Unmute }
+
+    private RankOption SelectedRank { get; set; } = RankOption.Player;
+    private MuteOption SelectedMuteAction { get; set; } = MuteOption.Mute;
+
+    private Dictionary<string, List<string>> Categories = new()
+    {
+        { "Chat", new() { "mute" } },
+        { "User Management", new() { "kick", "ban", "promote" } },
+        { "Utility", new() { "thetime" } }
+    };
+
+    private HashSet<string> OpenCategories = new() { "User Management" };
+
+    public record BannedUser( ulong SteamId, string Name, string Reason );
+    private List<BannedUser> BannedUsers = new() 
+    { 
+        new BannedUser( 76561198000000001, "Cheater #1", "Aim-assist usage" ),
+        new BannedUser( 76561198000000002, "Toxic Boy", "Voice chat harassment" )
+    };
+
+    private string GetPlayerRank(Connection conn)
+    {
+        if ((long)conn.SteamId == XAdmin.SuperAdminSteamId) return "superadmin";
+        
+        var pd = PlayerData.For(conn);
+        return pd?.Rank ?? "player";
+    }
+
+    protected override void OnUpdate()
+    {
+        if (IsOpen && Input.Pressed("escape")) Close();
+    }
+
+    public void Open() { IsOpen = true; StateHasChanged(); }
+    public void Close() { IsOpen = false; StateHasChanged(); }
+
+    private void ToggleCategory(string cat)
+    {
+        if (OpenCategories.Contains(cat)) OpenCategories.Remove(cat);
+        else OpenCategories.Add(cat);
+    }
+
+    private void SelectCommand(string cmd) => SelectedCommand = cmd;
+
+    private void ExecuteCommand()
+    {
+        if (SelectedCommand == "thetime") { ShowTheTime(); return; }
+        if (SelectedPlayerId == 0) return;
+
+        switch (SelectedCommand)
+        {
+            case "kick": XAdminActions.Kick((ulong)SelectedPlayerId, Reason); break;
+            case "ban": XAdminActions.Ban((ulong)SelectedPlayerId, Reason); break;
+            case "mute": XAdminActions.Mute((ulong)SelectedPlayerId, SelectedMuteAction == MuteOption.Mute); break;
+            case "promote": XAdminActions.Promote((ulong)SelectedPlayerId, SelectedRank.ToString().ToLower()); break;
+        }
+    }
+
+    private void ShowTheTime()
+    {
+        var chat = Game.ActiveScene.GetAll<Chat>().FirstOrDefault();
+        chat?.AddLocalText($"[XAdmin] The current time is: {DateTime.Now.ToString("HH:mm:ss")} on {DateTime.Now.ToString("dd MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}");
+    }
+
+    private void Unban(ulong steamId)
+    {
+        var user = BannedUsers.FirstOrDefault( x => x.SteamId == steamId );
+        if (user != null) { BannedUsers.Remove(user); StateHasChanged(); }
+    }
+
+    protected override int BuildHash() => System.HashCode.Combine(IsOpen, ActiveTab, SelectedCommand, SelectedPlayerId, OpenCategories.Count, Connection.All.Count(), System.HashCode.Combine(BannedUsers.Count, SelectedRank, SelectedMuteAction, RankDropdownOpen, MuteDropdownOpen));
+}

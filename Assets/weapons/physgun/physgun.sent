@@ -1,0 +1,8 @@
+{
+	"Prefab": "weapons/physgun/item_physgun.prefab",
+	"Title": "Physgun",
+	"Description": "Manipulate objects with physics.",
+	"IncludeCode": false,
+	"__references": [],
+	"__version": 0
+}

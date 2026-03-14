@@ -1,6 +1,6 @@
 using Sandbox.Rendering;
 
-public class GlockWeapon : BaseBulletWeapon
+public class UspWeapon : BaseBulletWeapon
 {
 	[Property] public float Damage { get; set; } = 12.0f;
 	[Property] public float PrimaryFireRate { get; set; } = 0.15f;

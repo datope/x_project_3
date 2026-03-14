@@ -88,6 +88,13 @@
 	[Rpc.Broadcast]
     public void AddText( string message )
     {
+        var pd = PlayerData.For( Rpc.Caller );
+        if ( pd != null && pd.IsMuted )
+        {
+            Log.Info( $"Muted player {Rpc.Caller.DisplayName} tried to speak." );
+            return;
+        }
+
         message = message.Truncate( 300 );
 
         if (string.IsNullOrWhiteSpace(message))
@@ -104,6 +111,17 @@
 
 	[Rpc.Broadcast] // todo: only from host/owner
     public void AddSystemText(string message)
+    {
+        message = message.Truncate(300);
+
+        if (string.IsNullOrWhiteSpace(message))
+            return;
+
+        Entries.Add(new Entry(0, "ℹ️", message, 0.0f));
+        StateHasChanged();
+    }
+
+    public void AddLocalText(string message)
     {
         message = message.Truncate(300);
 

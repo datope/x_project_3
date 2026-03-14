@@ -5,7 +5,7 @@
 	"Decibels": 70,
 	"SelectionMode": "Random",
 	"Sounds": [
-		"weapons/glock/glock_shoot_01.vsnd"
+		"weapons/usp/usp_shoot_01.vsnd"
 	],
 	"Occlusion": true,
 	"AirAbsorption": true,

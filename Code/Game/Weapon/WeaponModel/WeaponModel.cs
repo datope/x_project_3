@@ -28,6 +28,7 @@ public abstract class WeaponModel : Component
 		if ( origin.HasValue ) tracerOrigin = tracerOrigin.WithPosition( origin.Value );
 
 		var effect = TracerEffect.Clone( new CloneConfig { Transform = tracerOrigin, StartEnabled = true } );
+		if ( !effect.IsValid() ) return;
 
 		if ( effect.GetComponentInChildren<Tracer>() is Tracer tracer )
 		{
@@ -41,13 +42,18 @@ public abstract class WeaponModel : Component
 		if ( !EjectTransform.IsValid() ) return;
 
 		var effect = EjectBrass.Clone( new CloneConfig { Transform = EjectTransform.WorldTransform.WithScale( 1 ), StartEnabled = true } );
+		if ( !effect.IsValid() ) return;
+
 		effect.WorldRotation = effect.WorldRotation * new Angles( 90, 0, 0 );
 
 		var ejectDirection = (EjectTransform.WorldRotation.Forward * 250 + (EjectTransform.WorldRotation.Right + Vector3.Random * -0.35f) * 250);
 
 		var rb = effect.GetComponentInChildren<Rigidbody>();
-		rb.Velocity = ejectDirection;
-		rb.AngularVelocity = EjectTransform.WorldRotation.Right * 50f;
+		if ( rb.IsValid() )
+		{
+			rb.Velocity = ejectDirection;
+			rb.AngularVelocity = EjectTransform.WorldRotation.Right * 50f;
+		}
 	}
 
 	public void DoMuzzleEffect()

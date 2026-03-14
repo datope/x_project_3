@@ -37,7 +37,7 @@
 				"DisplayName": "Tool",
 				"HoldType": "Pistol",
 				"InventoryOrder": 2,
-				"InventorySlot": 0,
+				"InventorySlot": 1,
 				"OnComponentDestroy": null,
 				"OnComponentDisabled": null,
 				"OnComponentEnabled": null,

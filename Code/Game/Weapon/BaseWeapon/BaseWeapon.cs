@@ -85,6 +85,19 @@ public partial class BaseWeapon : BaseCarryable
 		}
 	}
 
+	/// <summary>
+	/// Are we allowed to shoot this weapon? Can be overriden per-weapon
+	/// </summary>
+	/// <returns></returns>
+	public virtual bool CanShoot()
+	{
+		if ( !HasAmmo() ) return false;
+		if ( IsReloading() ) return false;
+		if ( TimeUntilNextShotAllowed > 0 ) return false;
+
+		return true;
+	}
+
 	public override void DrawHud( HudPainter painter, Vector2 crosshair )
 	{
 		DrawCrosshair( painter, crosshair );
@@ -216,5 +229,8 @@ public partial class BaseWeapon : BaseCarryable
 
 		hud.DrawAmmo( clipAmmo, reserveAmmo, bottomright, UsesClips );
 	}
+
+	protected Color CrosshairCanShoot => Color.Yellow;
+	protected Color CrosshairNoShoot => Color.Red;
 
 }

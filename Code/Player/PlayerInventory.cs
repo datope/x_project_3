@@ -11,10 +11,13 @@ public sealed class PlayerInventory : Component, IPlayerEvent
 		// Don't run any pickup notices when spawning in
 		using var _ = Player.NoNoticeScope();
 
+		Player.GiveAmmo( ResourceLibrary.Get<AmmoResource>( "ammotype/rpg.ammo" ), 5, false );
+
 		Pickup( "weapons/camera/camera.prefab" );
 		Pickup( "weapons/physgun/physgun.prefab" );
 		Pickup( "weapons/toolgun/toolgun.prefab" );
 		Pickup( "weapons/crowbar/crowbar.prefab" );
+		Pickup( "weapons/rpg/rpg.prefab" );
 
 		var toolgun = GetComponentInChildren<Toolgun>( true );
 		toolgun?.CreateToolComponents();

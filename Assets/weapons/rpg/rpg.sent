@@ -1,0 +1,8 @@
+{
+	"Prefab": "weapons/rpg/item_rpg.prefab",
+	"Title": "RPG",
+	"Description": "Rocket Propelled Grenade Launcher",
+	"IncludeCode": false,
+	"__references": [],
+	"__version": 0
+}

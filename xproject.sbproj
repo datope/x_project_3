@@ -1,7 +1,7 @@
 {
   "Title": "X project",
   "Type": "game",
-  "Org": "local",
+  "Org": "teamx",
   "Ident": "xproject",
   "Schema": 1,
   "IncludeSourceFiles": false,
@@ -20,7 +20,8 @@
     "GameNetworkType": "Multiplayer",
     "MapSelect": "Unrestricted",
     "MapList": [
-      "facepunch.flatgrass"
+      "facepunch.flatgrass",
+      "thieves.rpdowntown3t"
     ],
     "RankType": "None",
     "PerMapRanking": false,
@@ -35,7 +36,6 @@
     "LaunchMode": "Normal",
     "MapStartupScene": "scenes/sandbox.scene",
     "DedicatedServerStartupScene": "scenes/sandbox.scene",
-    "SystemScene": "scenes/system.scene",
-    "ParentPackage": "softsplit.sandbox"
+    "SystemScene": "scenes/system.scene"
   }
 }

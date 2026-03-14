@@ -1,0 +1,114 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+    <div class="utime-container">
+        <div class="labels">
+            <div class="label-row">
+                <label class="text">Session:</label>
+                <label class="time">@FormatTime( SessionTime )</label>
+            </div>
+            <div class="label-row">
+                <label class="text">Total:</label>
+                <label class="time">@FormatTime( TotalTime )</label>
+            </div>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" style="width: @(Progress)%"></div>
+        </div>
+    </div>
+
+    @* Панель теперь всегда в дереве, но её видимость и позиция зависят от animLevel *@
+    <div class="target-container" style="opacity: @animLevel; transform: translateY( @((1f - animLevel) * -100)% ); pointer-events: none;">
+        <label class="target-name">@TargetPlayer?.DisplayName</label>
+        <div class="labels">
+            <div class="label-row">
+                <label class="text">Session:</label>
+                <label class="time">@FormatTime( TargetTracker?.SessionTime ?? 0 )</label>
+            </div>
+            <div class="label-row">
+                <label class="text">Total:</label>
+                <label class="time">@FormatTime( TargetTracker?.TotalTime ?? 0 )</label>
+            </div>
+        </div>
+    </div>
+</root>
+
+@code {
+    private PlayerData MyData => PlayerData.All.FirstOrDefault( x => x.IsMe );
+    private UTimeTracker MyTracker => MyData?.Components.Get<UTimeTracker>();
+
+    private float SessionTime => MyTracker?.SessionTime ?? 0;
+    private float TotalTime => MyTracker?.TotalTime ?? 0;
+
+    private float Progress => Math.Clamp( (SessionTime / Math.Max( 1, TotalTime )) * 100f, 0, 100 );
+
+    private Player TargetPlayer;
+    private UTimeTracker TargetTracker;
+    private RealTimeSince timeSinceSeenTarget = 100;
+    
+    private static RealTimeSince debugTriggerTime = 100;
+
+    [ConCmd( "utime_debug" )]
+    public static void DebugShow()
+    {
+        debugTriggerTime = 0;
+    }
+    
+    // Наша переменная для анимации
+    private float animLevel = 0f;
+
+    protected override void OnUpdate()
+    {
+        var localPlayer = Player.FindLocalPlayer();
+        
+        // 1. Поиск цели
+        var tr = Scene.Trace.Ray( Scene.Camera.WorldPosition, Scene.Camera.WorldPosition + Scene.Camera.WorldRotation.Forward * 2000 )
+            .WithTag( "player" )
+            .IgnoreGameObjectHierarchy( localPlayer?.GameObject )
+            .Run();
+
+        if ( tr.Hit && tr.GameObject.IsValid() )
+        {
+            var p = tr.GameObject.Root.GetComponent<Player>();
+            if ( p.IsValid() && !p.IsLocalPlayer && p.PlayerData.IsValid() )
+            {
+                TargetPlayer = p;
+                TargetTracker = p.PlayerData.Components.Get<UTimeTracker>();
+                timeSinceSeenTarget = 0;
+            }
+        }
+
+        // 2. Логика анимации (двигаем animLevel к 1 или 0)
+        bool isDebugging = debugTriggerTime < 10.0f;
+        bool shouldShow = (TargetTracker.IsValid() && timeSinceSeenTarget < 1.0f) || isDebugging;
+        float targetLevel = shouldShow ? 1f : 0f;
+
+        // Если мы в дебаге и нет реальной цели, покажем себя для примера
+        if ( isDebugging && !TargetTracker.IsValid() )
+        {
+            TargetPlayer = localPlayer;
+            TargetTracker = MyTracker;
+        }
+        
+        // Плавное приближение (8.0f - скорость анимации)
+        animLevel = animLevel.Approach( targetLevel, Time.Delta * 8.0f );
+    }
+
+    private string FormatTime( float seconds )
+    {
+        var time = TimeSpan.FromSeconds( seconds );
+        int weeks = (int)(time.TotalDays / 7);
+        int days = time.Days % 7;
+        
+        if ( weeks > 0 ) return $"{weeks}w {days}d {time.Hours}h {time.Minutes}m";
+        if ( days > 0 ) return $"{days}d {time.Hours}h {time.Minutes}m";
+        if ( time.TotalHours >= 1 ) return $"{(int)time.TotalHours}h {time.Minutes}m {time.Seconds}s";
+        
+        return $"{time.Minutes}m {time.Seconds}s";
+    }
+
+    protected override int BuildHash() => System.HashCode.Combine( SessionTime.CeilToInt(), TotalTime.CeilToInt(), TargetTracker?.SessionTime.CeilToInt() ?? 0, animLevel );
+}

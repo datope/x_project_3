@@ -1,0 +1,87 @@
+{
+	"RootObject": {
+		"__guid": "b039b186-1a9e-4166-8c29-e87c9bf90265",
+		"__version": 1,
+		"Flags": 0,
+		"Name": "item_camera",
+		"Position": "0,0,0",
+		"Rotation": "0,0,0,1",
+		"Scale": "1,1,1",
+		"Tags": "",
+		"Enabled": true,
+		"NetworkMode": 1,
+		"Components": [
+			{
+				"__type": "Sandbox.BoxCollider",
+				"__guid": "c91d9757-b4fa-4f39-b388-ec6129287753",
+				"__enabled": true,
+				"Center": "0,0,16",
+				"IsTrigger": true,
+				"Scale": "20,20,32",
+				"Static": false,
+				"Surface": null,
+				"SurfaceVelocity": "0,0,0"
+			},
+			{
+				"__type": "InventoryPickup",
+				"__guid": "68f31dea-403a-4788-8c4b-7416c88f28f1",
+				"__enabled": true,
+				"Items": [
+					{
+						"_type": "gameobject",
+						"prefab": "weapons/camera/camera.prefab"
+					}
+				],
+				"PickupSound": "sounds/weapons/gun_pickup.sound",
+				"RespawnTimer": 30,
+				"ShouldRespawn": true
+			}
+		],
+		"Children": [
+			{
+				"__guid": "656da311-7f42-4dca-8ed1-bebd93d376ef",
+				"Flags": 0,
+				"Name": "Cube",
+				"Position": "0,0,16",
+				"Rotation": "0,0,0,1",
+				"Scale": "0.2,0.2,0.2",
+				"Enabled": true,
+				"NetworkMode": 2,
+				"Components": [
+					{
+						"__type": "Sandbox.ModelRenderer",
+						"__guid": "ec0099bd-8e1b-4468-a41a-c67148a83fd0",
+						"__enabled": true,
+						"Model": "models/dev/box.vmdl"
+					}
+				],
+				"Children": []
+			}
+		],
+		"__properties": {
+			"NetworkInterpolation": true,
+			"TimeScale": 1,
+			"WantsSystemScene": true,
+			"Metadata": {},
+			"NavMesh": {
+				"Enabled": false,
+				"IncludeStaticBodies": true,
+				"IncludeKeyframedBodies": true,
+				"EditorAutoUpdate": true,
+				"AgentHeight": 64,
+				"AgentRadius": 16,
+				"AgentStepSize": 18,
+				"AgentMaxSlope": 40,
+				"ExcludedBodies": "",
+				"IncludedBodies": ""
+			}
+		}
+	},
+	"ShowInMenu": true,
+	"MenuPath": "Deathmatch/Items/Camera",
+	"MenuIcon": null,
+	"DontBreakAsTemplate": true,
+	"ResourceVersion": 1,
+	"__references": [],
+	"__version": 1
+}

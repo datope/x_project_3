@@ -1,0 +1,16 @@
+RichText
+{
+    column-gap: 2px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    //> label
+    //{
+    //    margin-right: 4px;
+    //}
+
+    > *
+    {
+       flex-shrink: 0;
+       white-space: nowrap;
+    }
+}

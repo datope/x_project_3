@@ -1,0 +1,8 @@
+{
+	"Prefab": "weapons/toolgun/item_toolgun.prefab",
+	"Title": "Toolgun",
+	"Description": "A tool for various operations.",
+	"IncludeCode": false,
+	"__references": [],
+	"__version": 0
+}

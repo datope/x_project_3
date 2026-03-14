@@ -8,7 +8,7 @@ InventorySlot
 InventorySlot .index
 {
     position: relative;
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: rgba(0, 0, 0, 0.4);
     height: 100px;
     width: 100px;
     flex-direction: column;
@@ -17,7 +17,7 @@ InventorySlot .index
     font-weight: 700;
     font-family: Poppins;
     border-radius: 8px;
-    color: rgba(255, 220, 0, 0.8);
+    color: rgba(7, 222, 32, 0.9);
     font-size: 28px;
 
     .number
@@ -26,7 +26,7 @@ InventorySlot .index
         top: 6px;
         left: 10px;
         z-index: 10;
-        color: rgba(255, 220, 0, 0.8);
+        color: rgba(7, 222, 32, 0.9);
     }
 
     InventoryWeapon.primary
@@ -48,7 +48,7 @@ InventorySlot .index
         label
         {
             height: 20px;
-            color: rgba(255, 220, 0, 0.8);
+            color: rgba(7, 222, 32, 0.9);
             margin-right: 16px;
         }
     }
@@ -57,7 +57,7 @@ InventorySlot .index
     {
         label
         {
-            color: #ffdc00;
+            color: #07de20;
             margin-right: 0;
         }
 
@@ -67,7 +67,7 @@ InventorySlot .index
             height: 70px;
             width: auto;
             aspect-ratio: 2;
-            background-tint: #ffdc00;
+            background-tint: #07de20;
             margin-bottom: 8px;
         }
     }
@@ -79,15 +79,15 @@ InventorySlot.active
 
     > .index
     {
-        background-color: rgba(0, 0, 0, 0.2);
-        color: rgba(255, 220, 0, 0.8);
+        background-color: rgba(0, 0, 0, 0.4);
+        color: rgba(7, 222, 32, 0.9);
         width: 300px;
         height: auto;
         min-height: 40px;
 
         .number
         {
-            color: rgba(255, 220, 0, 0.8);
+            color: rgba(7, 222, 32, 0.9);
         }
 
         InventoryWeapon.primary
@@ -119,11 +119,11 @@ InventorySlot.active
 
     > .index.primary-active
     {
-        color: #ffdc00;
+        color: #07de20;
 
         .number
         {
-            color: #ffdc00;
+            color: #07de20;
         }
     }
 }
@@ -154,7 +154,7 @@ InventorySlot > .list InventoryWeapon
 InventorySlot.active > .list InventoryWeapon
 {
     height: 40px;
-    background-color: rgba(0, 0, 0, 0.2);
+    background-color: rgba(0, 0, 0, 0.4);
 
     .icon
     {
@@ -165,7 +165,7 @@ InventorySlot.active > .list InventoryWeapon
     label
     {
         display: flex;
-        color: rgba(255, 220, 0, 0.8);
+        color: rgba(7, 222, 32, 0.9);
     }
 }
 
@@ -181,6 +181,6 @@ InventorySlot.active > .list InventoryWeapon.active
         height: 110px;
         width: auto;
         aspect-ratio: 2;
-        background-tint: #ffdc00;
+        background-tint: #07de20;
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<doc>
+    <assembly>
+        <name>package.carsonk.richtextpanels</name>
+    </assembly>
+    <members>
+        <member name="M:RichText.ParseText(System.String)">
+            <summary>
+            Parses rich text and returns a list of components to create
+            </summary>
+            <param name="text">The text to parse</param>
+            <returns>List of (ComponentType, InnerText) pairs where ComponentType is either a Panel type or typeof(Label)</returns>
+        </member>
+    </members>
+</doc>
