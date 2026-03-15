@@ -89,7 +89,6 @@ namespace Sandbox.UI
 					_panel.Style.Height = Length.Percent( 100 );
 					_panel.Style.Position = PositionMode.Absolute;
 					_panel.Style.ZIndex = 1000;
-					_panel.Style.BackgroundColor = Color.Red.WithAlpha( 0.5f ); // Temp for debugging
 					
 					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
