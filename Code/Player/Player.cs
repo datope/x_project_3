@@ -218,6 +218,13 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	{
 		Scene.Get<Inventory>()?.HandleInputOpen();
 
+		if ( Input.Pressed( "F4Menu" ) )
+		{
+			var handler = Scene.Get<F4MenuHandler>();
+			if ( handler.IsValid() )
+				ConsoleSystem.Run( handler._isOpen ? "fmenu 0" : "fmenu 1" );
+		}
+
 		if ( Input.Pressed( "die" ) )
 		{
 			KillSelf();

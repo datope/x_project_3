@@ -10,8 +10,9 @@ namespace Sandbox.UI
 	public sealed class F4MenuHandler : Component
 	{
 		[Property] public string WebUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
-		
+
 		private WebPanel _panel;
+		private Panel _closeButton;
 		public bool _isOpen = false;
 
 		[ConCmd( "fmenu" )]
@@ -43,22 +44,19 @@ namespace Sandbox.UI
 
 		protected override void OnUpdate()
 		{
-			// Toggle via console command when F4 is pressed
-			if ( Input.Pressed( "F4Menu" ) )
-			{
-				ConsoleSystem.Run( _isOpen ? "fmenu 0" : "fmenu 1" );
-			}
-
-			// Close on Escape if open
 			if ( _isOpen && Input.EscapePressed )
 			{
-				ConsoleSystem.Run( "fmenu 0" );
+				ToggleMenu();
 			}
 		}
 
 		public void HandleInput()
 		{
-			// This is now handled in OnUpdate via ConsoleSystem.Run
+			if ( Input.Pressed( "F4Menu" ) )
+			{
+				Log.Info( "F4Menu: F4 pressed (HandleInput)" );
+				ToggleMenu();
+			}
 		}
 
 		public void ToggleMenu()
@@ -71,7 +69,6 @@ namespace Sandbox.UI
 				if ( _panel == null )
 				{
 					Log.Info( "F4Menu: Creating WebPanel..." );
-					// Find the ScreenPanel in the scene
 					var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
 					if ( screenPanel == null )
 					{
@@ -80,30 +77,50 @@ namespace Sandbox.UI
 						return;
 					}
 
-					Log.Info( $"F4Menu: Found ScreenPanel on {screenPanel.GameObject.Name}" );
+					var root = screenPanel.GetPanel();
 
+					// WebPanel — 80% x 80%, centered (10% margin on each side)
 					_panel = new WebPanel();
-					_panel.Parent = screenPanel.GetPanel();
+					_panel.Parent = root;
 					_panel.Url = WebUrl;
-					
-					// WebPanel itself remains full screen so it can handle the transparent backdrop
-					_panel.Style.Width = Length.Percent( 100 );
-					_panel.Style.Height = Length.Percent( 100 );
 					_panel.Style.Position = PositionMode.Absolute;
+					_panel.Style.Left = Length.Percent( 10 );
+					_panel.Style.Top = Length.Percent( 10 );
+					_panel.Style.Width = Length.Percent( 80 );
+					_panel.Style.Height = Length.Percent( 80 );
 					_panel.Style.ZIndex = 1000;
-					_panel.Style.PointerEvents = PointerEvents.All;
-					
-					// Listen for JS messages if needed
-					_panel.OnEngineMessage = ( msg ) => {
-						if ( msg == "close" ) ConsoleSystem.Run( "fmenu 0" );
-					};
-					
+
+					// Close button — pinned to top-right corner of the web panel
+					_closeButton = new Panel();
+					_closeButton.Parent = root;
+					_closeButton.Style.Position = PositionMode.Absolute;
+					_closeButton.Style.Top = Length.Percent( 10 );
+					_closeButton.Style.Right = Length.Percent( 10 );
+					_closeButton.Style.Width = Length.Pixels( 44 );
+					_closeButton.Style.Height = Length.Pixels( 44 );
+					_closeButton.Style.ZIndex = 1001;
+					_closeButton.Style.BackgroundColor = new Color( 0.12f, 0.12f, 0.14f, 0.95f );
+					_closeButton.Style.BorderRadius = 8;
+					_closeButton.Style.AlignItems = Align.Center;
+					_closeButton.Style.JustifyContent = Justify.Center;
+					_closeButton.Style.Cursor = "pointer";
+
+					var closeLabel = new Label();
+					closeLabel.Parent = _closeButton;
+					closeLabel.Text = "✕";
+					closeLabel.Style.FontSize = 22;
+					closeLabel.Style.FontColor = Color.White;
+
+					_closeButton.AddEventListener( "onclick", () => ToggleMenu() );
+
 					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
-				
+
 				_panel.Style.Display = DisplayMode.Flex;
+				_closeButton.Style.Display = DisplayMode.Flex;
 				_panel.Focus();
 				Mouse.Visibility = MouseVisibility.Visible;
+				Log.Info( "F4Menu: Menu set to visible" );
 			}
 			else
 			{
@@ -112,7 +129,12 @@ namespace Sandbox.UI
 					_panel.Style.Display = DisplayMode.None;
 					_panel.Blur();
 				}
+				if ( _closeButton != null )
+				{
+					_closeButton.Style.Display = DisplayMode.None;
+				}
 				Mouse.Visibility = MouseVisibility.Hidden;
+				Log.Info( "F4Menu: Menu set to hidden" );
 			}
 		}
 
@@ -120,6 +142,8 @@ namespace Sandbox.UI
 		{
 			_panel?.Delete();
 			_panel = null;
+			_closeButton?.Delete();
+			_closeButton = null;
 		}
 	}
 }
