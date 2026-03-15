@@ -1,5 +1,6 @@
 using Sandbox.CameraNoise;
 using Sandbox.Rendering;
+using Sandbox.UI;
 using Sandbox.UI.Inventory;
 
 /// <summary>

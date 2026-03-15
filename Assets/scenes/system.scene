@@ -366,6 +366,38 @@
             }
           ],
           "Children": []
+        },
+        {
+          "__guid": "f4f4f4f4-f4f4-f4f4-f4f4-f4f4f4f4f4f4",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "F4Menu",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.F4MenuHandler",
+              "__guid": "e5e5e5e5-e5e5-e5e5-e5e5-e5e5e5e5e5e5",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "WebUrl": "https://f4menu-web-production.up.railway.app"
+            }
+          ],
+          "Children": []
         }
       ]
     },
