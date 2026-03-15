@@ -10,7 +10,7 @@ namespace Sandbox.UI
 	public sealed class F4MenuHandler : Component
 	{
 		[Property] public string WebUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
-
+		
 		private WebPanel _panel;
 		public bool _isOpen = false;
 
@@ -43,17 +43,24 @@ namespace Sandbox.UI
 
 		protected override void OnUpdate()
 		{
-			if ( _isOpen && Input.EscapePressed )
+			if ( Input.Pressed( "F4Menu" ) )
 			{
-				ToggleMenu();
-				return;
+				ConsoleSystem.Run( _isOpen ? "fmenu 0" : "fmenu 1" );
 			}
 
-			// Detect X button click from inside the web page (hash change)
-			if ( _isOpen && _panel != null && (_panel.Url?.Contains( "#fmenu-close" ) == true) )
+			if ( _isOpen && Input.EscapePressed )
 			{
-				_panel.Url = WebUrl;
-				ToggleMenu();
+				ConsoleSystem.Run( "fmenu 0" );
+			}
+
+			// Detect close button click from the web page via URL hash
+			if ( _isOpen && _panel != null && _panel.Surface != null )
+			{
+				var url = _panel.Surface.Url ?? "";
+				if ( url.Contains( "#sbox-close" ) )
+				{
+					ConsoleSystem.Run( "fmenu 0" );
+				}
 			}
 		}
 
@@ -80,28 +87,30 @@ namespace Sandbox.UI
 					if ( screenPanel == null )
 					{
 						Log.Warning( "F4MenuHandler: No ScreenPanel found in the scene!" );
-						_isOpen = false;
 						return;
 					}
 
-					var root = screenPanel.GetPanel();
+					Log.Info( $"F4Menu: Found ScreenPanel on {screenPanel.GameObject.Name}" );
 
-					// WebPanel — 80% x 80%, centered (10% margin on each side)
 					_panel = new WebPanel();
-					_panel.Parent = root;
+					_panel.Parent = screenPanel.GetPanel();
 					_panel.Url = WebUrl;
+					
+					_panel.Style.Width = Length.Percent( 100 );
+					_panel.Style.Height = Length.Percent( 100 );
 					_panel.Style.Position = PositionMode.Absolute;
-					_panel.Style.Left = Length.Percent( 10 );
-					_panel.Style.Top = Length.Percent( 10 );
-					_panel.Style.Width = Length.Percent( 80 );
-					_panel.Style.Height = Length.Percent( 80 );
 					_panel.Style.ZIndex = 1000;
-
-						Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
+					
+					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
-
-			_panel.Style.Display = DisplayMode.Flex;
-			_panel.Focus();
+				else
+				{
+					// Reset URL in case it had the close hash from last time
+					_panel.Url = WebUrl;
+				}
+				
+				_panel.Style.Display = DisplayMode.Flex;
+				_panel.Focus();
 				Mouse.Visibility = MouseVisibility.Visible;
 				Log.Info( "F4Menu: Menu set to visible" );
 			}
@@ -111,9 +120,9 @@ namespace Sandbox.UI
 				{
 					_panel.Style.Display = DisplayMode.None;
 					_panel.Blur();
+					Log.Info( "F4Menu: Menu set to hidden" );
 				}
 				Mouse.Visibility = MouseVisibility.Hidden;
-				Log.Info( "F4Menu: Menu set to hidden" );
 			}
 		}
 
