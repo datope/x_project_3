@@ -43,26 +43,22 @@ namespace Sandbox.UI
 
 		protected override void OnUpdate()
 		{
-			// Pressing F4 (or F4Menu action) calls the console command
+			// Toggle via console command when F4 is pressed
 			if ( Input.Pressed( "F4Menu" ) )
 			{
-				ConsoleSystem.Run( "fmenu", _isOpen ? 0 : 1 );
+				ConsoleSystem.Run( _isOpen ? "fmenu 0" : "fmenu 1" );
 			}
 
 			// Close on Escape if open
 			if ( _isOpen && Input.EscapePressed )
 			{
-				ConsoleSystem.Run( "fmenu", 0 );
+				ConsoleSystem.Run( "fmenu 0" );
 			}
 		}
 
 		public void HandleInput()
 		{
-			// Redundant but keeping for compatibility if called elsewhere
-			if ( Input.Pressed( "F4Menu" ) )
-			{
-				ConsoleSystem.Run( "fmenu", _isOpen ? 0 : 1 );
-			}
+			// This is now handled in OnUpdate via ConsoleSystem.Run
 		}
 
 		public void ToggleMenu()
@@ -75,6 +71,7 @@ namespace Sandbox.UI
 				if ( _panel == null )
 				{
 					Log.Info( "F4Menu: Creating WebPanel..." );
+					// Find the ScreenPanel in the scene
 					var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
 					if ( screenPanel == null )
 					{
@@ -83,20 +80,25 @@ namespace Sandbox.UI
 						return;
 					}
 
+					Log.Info( $"F4Menu: Found ScreenPanel on {screenPanel.GameObject.Name}" );
+
 					_panel = new WebPanel();
 					_panel.Parent = screenPanel.GetPanel();
 					_panel.Url = WebUrl;
 					
-					// 80% width and height, centered
-					_panel.Style.Width = Length.Percent( 80 );
-					_panel.Style.Height = Length.Percent( 80 );
-					_panel.Style.Left = Length.Percent( 10 );
-					_panel.Style.Top = Length.Percent( 10 );
+					// WebPanel itself remains full screen so it can handle the transparent backdrop
+					_panel.Style.Width = Length.Percent( 100 );
+					_panel.Style.Height = Length.Percent( 100 );
 					_panel.Style.Position = PositionMode.Absolute;
 					_panel.Style.ZIndex = 1000;
-					_panel.Style.BackgroundColor = Color.Transparent;
+					_panel.Style.PointerEvents = PointerEvents.All;
 					
-					Log.Info( $"F4Menu: WebPanel created (80% centered), Url: {WebUrl}" );
+					// Listen for JS messages if needed
+					_panel.OnEngineMessage = ( msg ) => {
+						if ( msg == "close" ) ConsoleSystem.Run( "fmenu 0" );
+					};
+					
+					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
 				
 				_panel.Style.Display = DisplayMode.Flex;
