@@ -16,15 +16,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		channel.CanSpawnObjects = false;
 
-		try
-		{
-			var playerData = CreatePlayerInfo( channel );
-			SpawnPlayer( playerData );
-		}
-		catch ( System.Exception e )
-		{
-			Log.Error( $"[OnActive] Exception for {channel.DisplayName}: {e.GetType().Name}: {e.Message}\n{e.StackTrace}" );
-		}
+		var playerData = CreatePlayerInfo( channel );
+		SpawnPlayer( playerData );
 	}
 
 	/// <summary>
@@ -74,21 +67,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		var playerGo = GameObject.Clone( "prefabs/engine/player.prefab", new CloneConfig { Name = playerData.DisplayName, StartEnabled = false, Transform = startLocation } );
 
 		var player = playerGo.Components.Get<Player>( true );
-		if ( !player.IsValid() )
-		{
-			Log.Error( $"[SpawnPlayer] Player component not found in prefab for {playerData.DisplayName}!" );
-			playerGo.Destroy();
-			return;
-		}
-
 		player.PlayerData = playerData;
 
 		var owner = Connection.Find( playerData.PlayerId );
-		if ( owner == null )
-		{
-			Log.Warning( $"[SpawnPlayer] Connection not found for {playerData.DisplayName} ({playerData.PlayerId}), spawning without owner." );
-		}
-
 		playerGo.NetworkSpawn( owner );
 
 		IPlayerEvent.PostToGameObject( player.GameObject, x => x.OnSpawned() );

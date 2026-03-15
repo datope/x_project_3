@@ -17,7 +17,9 @@ namespace Sandbox.UI
 		[ConCmd( "fmenu" )]
 		public static void FMenuCommand( int state = 1 )
 		{
-			var handler = Game.ActiveScene?.GetAllComponents<F4MenuHandler>().FirstOrDefault();
+			var handler = Scene.All
+				.SelectMany( scene => scene.GetAllComponents<F4MenuHandler>() )
+				.FirstOrDefault();
 			if ( handler.IsValid() )
 			{
 				if ( (state == 1 && !handler._isOpen) || (state == 0 && handler._isOpen) )
@@ -27,7 +29,7 @@ namespace Sandbox.UI
 			}
 			else
 			{
-				Log.Error( "fmenu: F4MenuHandler not found in Game.ActiveScene!" );
+				Log.Error( "fmenu: F4MenuHandler not found in any active scene!" );
 			}
 		}
 
@@ -94,11 +96,15 @@ namespace Sandbox.UI
 
 					_panel = new WebPanel();
 					_panel.Parent = screenPanel.GetPanel();
+					_panel.AcceptsFocus = true;
 					_panel.Url = WebUrl;
 					
 					_panel.Style.Width = Length.Percent( 100 );
 					_panel.Style.Height = Length.Percent( 100 );
 					_panel.Style.Position = PositionMode.Absolute;
+					_panel.Style.Left = 0;
+					_panel.Style.Top = 0;
+					_panel.Style.PointerEvents = PointerEvents.All;
 					_panel.Style.ZIndex = 1000;
 					
 					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
@@ -110,6 +116,7 @@ namespace Sandbox.UI
 				}
 				
 				_panel.Style.Display = DisplayMode.Flex;
+				InputFocus.Set( _panel );
 				_panel.Focus();
 				Mouse.Visibility = MouseVisibility.Visible;
 				Log.Info( "F4Menu: Menu set to visible" );
@@ -122,7 +129,8 @@ namespace Sandbox.UI
 					_panel.Blur();
 					Log.Info( "F4Menu: Menu set to hidden" );
 				}
-				Mouse.Visibility = MouseVisibility.Hidden;
+				InputFocus.Clear();
+				Mouse.Visibility = MouseVisibility.Auto;
 			}
 		}
 
