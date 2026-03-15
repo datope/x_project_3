@@ -12,7 +12,6 @@ namespace Sandbox.UI
 		[Property] public string WebUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
 
 		private WebPanel _panel;
-		private Panel _closeButton;
 		public bool _isOpen = false;
 
 		[ConCmd( "fmenu" )]
@@ -46,6 +45,14 @@ namespace Sandbox.UI
 		{
 			if ( _isOpen && Input.EscapePressed )
 			{
+				ToggleMenu();
+				return;
+			}
+
+			// Detect X button click from inside the web page (hash change)
+			if ( _isOpen && _panel != null && (_panel.Url?.Contains( "#fmenu-close" ) == true) )
+			{
+				_panel.Url = WebUrl;
 				ToggleMenu();
 			}
 		}
@@ -90,30 +97,7 @@ namespace Sandbox.UI
 					_panel.Style.Height = Length.Percent( 80 );
 					_panel.Style.ZIndex = 1000;
 
-					// Close button — pinned to top-right corner of the web panel
-					_closeButton = new Panel();
-					_closeButton.Parent = root;
-					_closeButton.Style.Position = PositionMode.Absolute;
-					_closeButton.Style.Top = Length.Percent( 10 );
-					_closeButton.Style.Right = Length.Percent( 10 );
-					_closeButton.Style.Width = Length.Pixels( 44 );
-					_closeButton.Style.Height = Length.Pixels( 44 );
-					_closeButton.Style.ZIndex = 1001;
-					_closeButton.Style.BackgroundColor = new Color( 0.12f, 0.12f, 0.14f, 0.95f );
-					_closeButton.Style.BorderRadius = 8;
-					_closeButton.Style.AlignItems = Align.Center;
-					_closeButton.Style.JustifyContent = Justify.Center;
-					_closeButton.Style.Cursor = "pointer";
-
-					var closeLabel = new Label();
-					closeLabel.Parent = _closeButton;
-					closeLabel.Text = "✕";
-					closeLabel.Style.FontSize = 22;
-					closeLabel.Style.FontColor = Color.White;
-
-					_closeButton.AddEventListener( "onclick", () => ToggleMenu() );
-
-					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
+						Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
 
 				_panel.Style.Display = DisplayMode.Flex;
@@ -129,10 +113,6 @@ namespace Sandbox.UI
 					_panel.Style.Display = DisplayMode.None;
 					_panel.Blur();
 				}
-				if ( _closeButton != null )
-				{
-					_closeButton.Style.Display = DisplayMode.None;
-				}
 				Mouse.Visibility = MouseVisibility.Hidden;
 				Log.Info( "F4Menu: Menu set to hidden" );
 			}
@@ -142,8 +122,6 @@ namespace Sandbox.UI
 		{
 			_panel?.Delete();
 			_panel = null;
-			_closeButton?.Delete();
-			_closeButton = null;
 		}
 	}
 }
