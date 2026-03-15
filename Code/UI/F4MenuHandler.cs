@@ -100,9 +100,8 @@ namespace Sandbox.UI
 						Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
 
-				_panel.Style.Display = DisplayMode.Flex;
-				_closeButton.Style.Display = DisplayMode.Flex;
-				_panel.Focus();
+			_panel.Style.Display = DisplayMode.Flex;
+			_panel.Focus();
 				Mouse.Visibility = MouseVisibility.Visible;
 				Log.Info( "F4Menu: Menu set to visible" );
 			}
