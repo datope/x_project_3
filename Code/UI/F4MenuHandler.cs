@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace Sandbox.UI
 {
@@ -17,10 +19,12 @@ namespace Sandbox.UI
 		private WebPanel _panel;
 		public bool _isOpen = false;
 		private bool _closedByWebButton = false;
+		private readonly Dictionary<string, string> _avatarUrlCache = new();
 		private static readonly JsonSerializerOptions JsonOptions = new()
 		{
 			PropertyNamingPolicy = JsonNamingPolicy.CamelCase
 		};
+		private static readonly Regex AvatarFullRegex = new( "<avatarFull>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarFull>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 		[ConCmd( "fmenu" )]
 		public static void FMenuCommand( int state = 1 )
@@ -71,7 +75,7 @@ namespace Sandbox.UI
 			_isOpen = !_isOpen;
 
 			if ( _isOpen )
-				{
+			{
 				if ( _panel == null )
 				{
 					var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
@@ -92,9 +96,9 @@ namespace Sandbox.UI
 					_panel.Style.ZIndex = 1000;
 				}
 
-				_panel.Url = BuildMenuUrl();
 				_panel.Style.Display = DisplayMode.Flex;
 				Mouse.Visibility = MouseVisibility.Visible;
+				_ = RefreshMenuUrlAsync();
 			}
 			else
 			{
@@ -107,20 +111,25 @@ namespace Sandbox.UI
 			}
 		}
 
-		private string BuildMenuUrl()
+		private async Task RefreshMenuUrlAsync()
 		{
 			var payload = new MenuPayload
 			{
-				User = CreateUserSummary(),
-				Leaderboard = CreateLeaderboard()
+				User = await CreateUserSummaryAsync(),
+				Leaderboard = await CreateLeaderboardAsync()
 			};
 
 			var json = JsonSerializer.Serialize( payload, JsonOptions );
 			var separator = WebUrl.Contains( '?' ) ? '&' : '?';
-			return $"{WebUrl}{separator}data={Uri.EscapeDataString( json )}";
+			var menuUrl = $"{WebUrl}{separator}data={Uri.EscapeDataString( json )}";
+
+			if ( !_isOpen || _panel == null )
+				return;
+
+			_panel.Url = menuUrl;
 		}
 
-		private UserSummary CreateUserSummary()
+		private async Task<UserSummary> CreateUserSummaryAsync()
 		{
 			var localConnection = Connection.Local;
 			var playerData = PlayerData.For( localConnection );
@@ -130,30 +139,40 @@ namespace Sandbox.UI
 			{
 				Name = localConnection?.DisplayName ?? "Player",
 				SteamId = steamId.ToString(),
-				Rank = GetPlayerRank( steamId, playerData )
+				Rank = GetPlayerRank( steamId, playerData ),
+				AvatarUrl = await GetSteamAvatarUrlAsync( steamId )
 			};
 		}
 
-		private List<LeaderboardEntry> CreateLeaderboard()
+		private async Task<List<LeaderboardEntry>> CreateLeaderboardAsync()
 		{
-			return PlayerData.All
-				.Select( playerData =>
+			var topPlayers = PlayerData.All
+				.Select( playerData => new
 				{
-					var tracker = playerData.Components.Get<UTimeTracker>();
-					var totalTime = tracker?.TotalTime ?? 0f;
-
-					return new LeaderboardEntry
-					{
-						Name = string.IsNullOrWhiteSpace( playerData.DisplayName ) ? "Unknown Player" : playerData.DisplayName,
-						SteamId = playerData.SteamId > 0 ? playerData.SteamId.ToString() : "0",
-						Rank = GetPlayerRank( (ulong)Math.Max( playerData.SteamId, 0 ), playerData ),
-						Hours = FormatPlaytime( totalTime ),
-						TotalTime = totalTime
-					};
+					PlayerData = playerData,
+					TotalTime = playerData.Components.Get<UTimeTracker>()?.TotalTime ?? 0f
 				} )
 				.OrderByDescending( entry => entry.TotalTime )
 				.Take( 10 )
 				.ToList();
+
+			var leaderboardTasks = topPlayers.Select( async entry =>
+			{
+				var playerData = entry.PlayerData;
+				var steamId = playerData.SteamId > 0 ? (ulong)playerData.SteamId : 0;
+
+				return new LeaderboardEntry
+				{
+					Name = string.IsNullOrWhiteSpace( playerData.DisplayName ) ? "Unknown Player" : playerData.DisplayName,
+					SteamId = steamId.ToString(),
+					Rank = GetPlayerRank( steamId, playerData ),
+					Hours = FormatPlaytime( entry.TotalTime ),
+					AvatarUrl = await GetSteamAvatarUrlAsync( steamId ),
+					TotalTime = entry.TotalTime
+				};
+			} );
+
+			return (await Task.WhenAll( leaderboardTasks )).ToList();
 		}
 
 		private static string GetPlayerRank( ulong steamId, PlayerData playerData )
@@ -173,6 +192,31 @@ namespace Sandbox.UI
 			return hours >= 10f ? $"{MathF.Round( hours ):0}h" : $"{hours:0.0}h";
 		}
 
+		private async Task<string> GetSteamAvatarUrlAsync( ulong steamId )
+		{
+			if ( steamId == 0 )
+				return string.Empty;
+
+			var cacheKey = steamId.ToString();
+			if ( _avatarUrlCache.TryGetValue( cacheKey, out var cachedUrl ) )
+				return cachedUrl;
+
+			try
+			{
+				var profileXml = await Http.RequestStringAsync( $"https://steamcommunity.com/profiles/{steamId}/?xml=1" );
+				var match = AvatarFullRegex.Match( profileXml ?? string.Empty );
+				var avatarUrl = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
+				_avatarUrlCache[cacheKey] = avatarUrl;
+				return avatarUrl;
+			}
+			catch ( Exception exception )
+			{
+				Log.Warning( $"F4Menu: failed to load Steam avatar for {steamId}: {exception.Message}" );
+				_avatarUrlCache[cacheKey] = string.Empty;
+				return string.Empty;
+			}
+		}
+
 		protected override void OnDestroy()
 		{
 			_panel?.Delete();
@@ -190,6 +234,7 @@ namespace Sandbox.UI
 			public string Name { get; init; } = "Player";
 			public string SteamId { get; init; } = "0";
 			public string Rank { get; init; } = "player";
+			public string AvatarUrl { get; init; } = string.Empty;
 		}
 
 		private sealed class LeaderboardEntry
@@ -198,6 +243,7 @@ namespace Sandbox.UI
 			public string SteamId { get; init; } = "0";
 			public string Rank { get; init; } = "player";
 			public string Hours { get; init; } = "0h";
+			public string AvatarUrl { get; init; } = string.Empty;
 			public float TotalTime { get; init; }
 		}
 	}
