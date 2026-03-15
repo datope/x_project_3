@@ -1,6 +1,9 @@
 using Sandbox;
 using Sandbox.UI;
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 
 namespace Sandbox.UI
 {
@@ -10,9 +13,14 @@ namespace Sandbox.UI
 	public sealed class F4MenuHandler : Component
 	{
 		[Property] public string WebUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
-		
+
 		private WebPanel _panel;
 		public bool _isOpen = false;
+		private bool _closedByWebButton = false;
+		private static readonly JsonSerializerOptions JsonOptions = new()
+		{
+			PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+		};
 
 		[ConCmd( "fmenu" )]
 		public static void FMenuCommand( int state = 1 )
@@ -27,78 +35,54 @@ namespace Sandbox.UI
 					handler.ToggleMenu();
 				}
 			}
-			else
-			{
-				Log.Error( "fmenu: F4MenuHandler not found in any active scene!" );
-			}
-		}
-
-		protected override void OnAwake()
-		{
-			Log.Info( "F4MenuHandler: Awake" );
-		}
-
-		protected override void OnStart()
-		{
-			Log.Info( "F4MenuHandler: Started" );
 		}
 
 		protected override void OnUpdate()
 		{
-			if ( Input.Pressed( "F4Menu" ) )
-			{
-				ConsoleSystem.Run( _isOpen ? "fmenu 0" : "fmenu 1" );
-			}
+			if ( Input.Keyboard.Pressed( "p" ) )
+				ToggleMenu();
 
 			if ( _isOpen && Input.EscapePressed )
 			{
-				ConsoleSystem.Run( "fmenu 0" );
+				Input.EscapePressed = false;
+				ToggleMenu();
 			}
 
-			// Detect close button click from the web page via URL hash
-			if ( _isOpen && _panel != null && _panel.Surface != null )
+			if ( !_isOpen || _panel?.Surface == null )
+				return;
+
+			var url = _panel.Surface.Url ?? "";
+			if ( url.Contains( "#sbox-close" ) )
 			{
-				var url = _panel.Surface.Url ?? "";
-				if ( url.Contains( "#sbox-close" ) )
+				if ( !_closedByWebButton )
 				{
-					ConsoleSystem.Run( "fmenu 0" );
+					_closedByWebButton = true;
+					ToggleMenu();
 				}
 			}
-		}
-
-		public void HandleInput()
-		{
-			if ( Input.Pressed( "F4Menu" ) )
+			else
 			{
-				Log.Info( "F4Menu: F4 pressed (HandleInput)" );
-				ToggleMenu();
+				_closedByWebButton = false;
 			}
 		}
 
 		public void ToggleMenu()
 		{
 			_isOpen = !_isOpen;
-			Log.Info( $"F4Menu: ToggleMenu called, _isOpen = {_isOpen}" );
 
 			if ( _isOpen )
-			{
+				{
 				if ( _panel == null )
 				{
-					Log.Info( "F4Menu: Creating WebPanel..." );
 					var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
 					if ( screenPanel == null )
 					{
-						Log.Warning( "F4MenuHandler: No ScreenPanel found in the scene!" );
+						_isOpen = false;
 						return;
 					}
 
-					Log.Info( $"F4Menu: Found ScreenPanel on {screenPanel.GameObject.Name}" );
-
 					_panel = new WebPanel();
 					_panel.Parent = screenPanel.GetPanel();
-					_panel.AcceptsFocus = true;
-					_panel.Url = WebUrl;
-					
 					_panel.Style.Width = Length.Percent( 100 );
 					_panel.Style.Height = Length.Percent( 100 );
 					_panel.Style.Position = PositionMode.Absolute;
@@ -106,38 +90,111 @@ namespace Sandbox.UI
 					_panel.Style.Top = 0;
 					_panel.Style.PointerEvents = PointerEvents.All;
 					_panel.Style.ZIndex = 1000;
-					
-					Log.Info( $"F4Menu: WebPanel created, Url: {WebUrl}" );
 				}
-				else
-				{
-					// Reset URL in case it had the close hash from last time
-					_panel.Url = WebUrl;
-				}
-				
+
+				_panel.Url = BuildMenuUrl();
 				_panel.Style.Display = DisplayMode.Flex;
-				InputFocus.Set( _panel );
-				_panel.Focus();
 				Mouse.Visibility = MouseVisibility.Visible;
-				Log.Info( "F4Menu: Menu set to visible" );
 			}
 			else
 			{
 				if ( _panel != null )
 				{
 					_panel.Style.Display = DisplayMode.None;
-					_panel.Blur();
-					Log.Info( "F4Menu: Menu set to hidden" );
 				}
 				InputFocus.Clear();
 				Mouse.Visibility = MouseVisibility.Auto;
 			}
 		}
 
+		private string BuildMenuUrl()
+		{
+			var payload = new MenuPayload
+			{
+				User = CreateUserSummary(),
+				Leaderboard = CreateLeaderboard()
+			};
+
+			var json = JsonSerializer.Serialize( payload, JsonOptions );
+			var separator = WebUrl.Contains( '?' ) ? '&' : '?';
+			return $"{WebUrl}{separator}data={Uri.EscapeDataString( json )}";
+		}
+
+		private UserSummary CreateUserSummary()
+		{
+			var localConnection = Connection.Local;
+			var playerData = PlayerData.For( localConnection );
+
+			return new UserSummary
+			{
+				Name = localConnection?.DisplayName ?? "Player",
+				SteamId = localConnection?.SteamId.ToString() ?? "0",
+				Rank = GetPlayerRank( playerData )
+			};
+		}
+
+		private List<LeaderboardEntry> CreateLeaderboard()
+		{
+			return PlayerData.All
+				.Select( playerData =>
+				{
+					var tracker = playerData.Components.Get<UTimeTracker>();
+					var totalTime = tracker?.TotalTime ?? 0f;
+
+					return new LeaderboardEntry
+					{
+						Name = string.IsNullOrWhiteSpace( playerData.DisplayName ) ? "Unknown Player" : playerData.DisplayName,
+						SteamId = playerData.SteamId > 0 ? playerData.SteamId.ToString() : "0",
+						Rank = GetPlayerRank( playerData ),
+						Hours = FormatPlaytime( totalTime ),
+						TotalTime = totalTime
+					};
+				} )
+				.OrderByDescending( entry => entry.TotalTime )
+				.Take( 10 )
+				.ToList();
+		}
+
+		private static string GetPlayerRank( PlayerData playerData )
+		{
+			if ( playerData == null || string.IsNullOrWhiteSpace( playerData.Rank ) )
+				return "player";
+
+			return playerData.Rank.ToLowerInvariant();
+		}
+
+		private static string FormatPlaytime( float totalTime )
+		{
+			var hours = totalTime / 3600f;
+			return hours >= 10f ? $"{MathF.Round( hours ):0}h" : $"{hours:0.0}h";
+		}
+
 		protected override void OnDestroy()
 		{
 			_panel?.Delete();
 			_panel = null;
+		}
+
+		private sealed class MenuPayload
+		{
+			public UserSummary User { get; init; }
+			public List<LeaderboardEntry> Leaderboard { get; init; } = new();
+		}
+
+		private sealed class UserSummary
+		{
+			public string Name { get; init; } = "Player";
+			public string SteamId { get; init; } = "0";
+			public string Rank { get; init; } = "player";
+		}
+
+		private sealed class LeaderboardEntry
+		{
+			public string Name { get; init; } = "Unknown Player";
+			public string SteamId { get; init; } = "0";
+			public string Rank { get; init; } = "player";
+			public string Hours { get; init; } = "0h";
+			public float TotalTime { get; init; }
 		}
 	}
 }
