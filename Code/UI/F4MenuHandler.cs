@@ -124,12 +124,13 @@ namespace Sandbox.UI
 		{
 			var localConnection = Connection.Local;
 			var playerData = PlayerData.For( localConnection );
+			var steamId = localConnection?.SteamId ?? 0;
 
 			return new UserSummary
 			{
 				Name = localConnection?.DisplayName ?? "Player",
-				SteamId = localConnection?.SteamId.ToString() ?? "0",
-				Rank = GetPlayerRank( playerData )
+				SteamId = steamId.ToString(),
+				Rank = GetPlayerRank( steamId, playerData )
 			};
 		}
 
@@ -145,7 +146,7 @@ namespace Sandbox.UI
 					{
 						Name = string.IsNullOrWhiteSpace( playerData.DisplayName ) ? "Unknown Player" : playerData.DisplayName,
 						SteamId = playerData.SteamId > 0 ? playerData.SteamId.ToString() : "0",
-						Rank = GetPlayerRank( playerData ),
+						Rank = GetPlayerRank( (ulong)Math.Max( playerData.SteamId, 0 ), playerData ),
 						Hours = FormatPlaytime( totalTime ),
 						TotalTime = totalTime
 					};
@@ -155,8 +156,11 @@ namespace Sandbox.UI
 				.ToList();
 		}
 
-		private static string GetPlayerRank( PlayerData playerData )
+		private static string GetPlayerRank( ulong steamId, PlayerData playerData )
 		{
+			if ( (long)steamId == XAdmin.SuperAdminSteamId )
+				return "superadmin";
+
 			if ( playerData == null || string.IsNullOrWhiteSpace( playerData.Rank ) )
 				return "player";
 
