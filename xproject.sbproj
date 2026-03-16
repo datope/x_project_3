@@ -27,15 +27,15 @@
     "PerMapRanking": false,
     "LeaderboardType": "None",
     "CsProjName": "",
-    "StartupScene": "Assets/scenes/sandbox.scene",
+    "StartupScene": "scenes/sandbox.scene",
     "ControlModes": {
       "Keyboard": true,
       "VR": false,
       "Gamepad": true
     },
     "LaunchMode": "DedicatedServerOnly",
-    "MapStartupScene": "Assets/scenes/sandbox.scene",
-    "DedicatedServerStartupScene": "Assets/scenes/sandbox.scene",
-    "SystemScene": "Assets/scenes/system.scene"
+    "MapStartupScene": "scenes/sandbox.scene",
+    "DedicatedServerStartupScene": "scenes/sandbox.scene",
+    "SystemScene": "scenes/system.scene"
   }
 }

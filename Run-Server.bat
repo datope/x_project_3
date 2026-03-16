@@ -5,7 +5,6 @@ setlocal enabledelayedexpansion
 :: ПУТИ (ОБЯЗАТЕЛЬНО В КАВЫЧКАХ)
 set "SBOX_EXE=C:\sbox_server\sbox_bin\sbox-server.exe"
 set "PROJECT_PATH=C:\sbox_server\game_code\xproject.sbproj"
-set "MAP=thieves.rpdowntown3t"
 set "HOSTNAME=[RU/UA] X-PROJECT | DOWNTOWN RPG"
 
 :loop
@@ -20,7 +19,7 @@ git pull
 echo [%date% %time%] --- Starting Game Server ---
 :: Запускаем сервер и ЖДЕМ его завершения
 :: Используем ^ перед & чтобы батник не сошел с ума
-"%SBOX_EXE%" +game "%PROJECT_PATH%" %MAP% +hostname "%HOSTNAME%"
+"%SBOX_EXE%" +game "%PROJECT_PATH%" +hostname "%HOSTNAME%"
 
 echo.
 echo [%date% %time%] --- SERVER CRASHED OR CLOSED ---
