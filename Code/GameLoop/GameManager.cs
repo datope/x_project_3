@@ -8,7 +8,20 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		if ( !Networking.IsActive )
 		{
-			Networking.CreateLobby( new Sandbox.Network.LobbyConfig() { Privacy = Sandbox.Network.LobbyPrivacy.Public, MaxPlayers = 32, Name = "Sandbox", DestroyWhenHostLeaves = true } );
+			Log.Info( "--- Starting Dedicated Server Lobby ---" );
+
+			var config = new Sandbox.Network.LobbyConfig
+			{
+				Privacy = Sandbox.Network.LobbyPrivacy.Public,
+				MaxPlayers = 32,
+				Name = "X-PROJECT | DOWNTOWN RPG",
+				DestroyWhenHostLeaves = true,
+				Hidden = false
+			};
+
+			Networking.CreateLobby( config );
+			
+			Log.Info( $"Lobby created: {config.Name} (Max Players: {config.MaxPlayers})" );
 		}
 	}
 
