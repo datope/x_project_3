@@ -4,7 +4,7 @@ setlocal enabledelayedexpansion
 
 :: ПУТИ (ОБЯЗАТЕЛЬНО В КАВЫЧКАХ)
 set "SBOX_EXE=C:\sbox_server\sbox_bin\sbox-server.exe"
-set "GAME_ID=xteam.xproject"
+set "GAME_ID=teamx.xproject"
 set "MAP=thieves.rpdowntown3t"
 set "HOSTNAME=[RU/UA] X-PROJECT | DOWNTOWN RPG"
 
