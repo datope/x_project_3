@@ -13,6 +13,23 @@ public sealed partial class PlayerData : Component
 	[Sync] public int Kills { get; set; }
 	[Sync] public int Deaths { get; set; }
 
+	// SUI Ratings
+	[Sync] public int RatingFriendly { get; set; }
+	[Sync] public int RatingPro { get; set; }
+	[Sync] public int RatingCreative { get; set; }
+	[Sync] public int RatingHeart { get; set; }
+	[Sync] public int RatingSmile { get; set; }
+	[Sync] public int RatingMoon { get; set; }
+	[Sync] public int RatingCircle { get; set; }
+	[Sync] public int RatingUp { get; set; }
+	[Sync] public int RatingSquare { get; set; }
+	[Sync] public int RatingGmod9 { get; set; }
+	[Sync] public int RatingOrange { get; set; }
+	[Sync] public int RatingInfo { get; set; }
+	[Sync] public int RatingPerson { get; set; }
+	[Sync] public int RatingWarning { get; set; }
+	[Sync] public int RatingGmod9Pink { get; set; }
+
 	[Sync] public bool IsGodMode { get; set; }
 	[Sync] public string Rank { get; set; } = "player";
 	[Sync] public bool IsMuted { get; set; }
@@ -47,6 +64,31 @@ public sealed partial class PlayerData : Component
 	public static PlayerData For( Guid playerId )
 	{
 		return All.FirstOrDefault( x => x.PlayerId == playerId );
+	}
+
+	[Rpc.Broadcast]
+	public void GiveRating( string ratingType )
+	{
+		// In a real production scenario, we should track who gave the rating
+		// to prevent spam. For now, we'll just increment it.
+		switch ( ratingType )
+		{
+			case "friendly": RatingFriendly++; break;
+			case "pro": RatingPro++; break;
+			case "creative": RatingCreative++; break;
+			case "heart": RatingHeart++; break;
+			case "smile": RatingSmile++; break;
+			case "moon": RatingMoon++; break;
+			case "circle": RatingCircle++; break;
+			case "up": RatingUp++; break;
+			case "square": RatingSquare++; break;
+			case "gmod9": RatingGmod9++; break;
+			case "orange": RatingOrange++; break;
+			case "info": RatingInfo++; break;
+			case "person": RatingPerson++; break;
+			case "warning": RatingWarning++; break;
+			case "gmod9pink": RatingGmod9Pink++; break;
+		}
 	}
 
 	[Rpc.Broadcast]

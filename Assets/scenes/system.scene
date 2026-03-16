@@ -149,7 +149,7 @@
           "OwnerTransfer": 1,
           "Components": [
             {
-              "__type": "Sandbox.UI.Scoreboard",
+              "__type": "Sandbox.UI.ScoreboardHandler",
               "__guid": "32e5d35e-d6ea-492c-836f-f90910c7621a",
               "__enabled": true,
               "Flags": 0,
@@ -158,7 +158,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "WebUrl": "https://f4menu-web-production.up.railway.app?mode=scoreboard"
             }
           ],
           "Children": []

@@ -33,7 +33,7 @@
       "VR": false,
       "Gamepad": true
     },
-    "LaunchMode": "Normal",
+    "LaunchMode": "DedicatedServerOnly",
     "MapStartupScene": "scenes/sandbox.scene",
     "DedicatedServerStartupScene": "scenes/sandbox.scene",
     "SystemScene": "scenes/system.scene"
