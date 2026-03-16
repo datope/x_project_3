@@ -4,22 +4,22 @@ setlocal enabledelayedexpansion
 
 :: ПУТИ (ОБЯЗАТЕЛЬНО В КАВЫЧКАХ)
 set "SBOX_EXE=C:\sbox_server\sbox_bin\sbox-server.exe"
-set "PROJECT_PATH=C:\sbox_server\game_code\xproject.sbproj"
+set "GAME_ID=xteam.xproject"
+set "MAP=thieves.rpdowntown3t"
 set "HOSTNAME=[RU/UA] X-PROJECT | DOWNTOWN RPG"
 
 :loop
 cls
 echo ======================================================
-echo   X-PROJECT SERVER STARTER (s^&box 2026)
+echo   X-PROJECT CLOUD SERVER STARTER (s&box 2026)
 echo ======================================================
-echo [%date% %time%] --- Updating from Git ---
+echo [%date% %time%] --- Updating Launcher from Git ---
 cd /d "C:\sbox_server\game_code"
 git pull
 
-echo [%date% %time%] --- Starting Game Server ---
-:: Запускаем сервер и ЖДЕМ его завершения
-:: Используем ^ перед & чтобы батник не сошел с ума
-"%SBOX_EXE%" +game "%PROJECT_PATH%" +hostname "%HOSTNAME%"
+echo [%date% %time%] --- Starting Cloud Game Server ---
+:: Запуск по облачному ID: +game [PackageID] [MapID]
+"%SBOX_EXE%" +game %GAME_ID% %MAP% +hostname "%HOSTNAME%"
 
 echo.
 echo [%date% %time%] --- SERVER CRASHED OR CLOSED ---
