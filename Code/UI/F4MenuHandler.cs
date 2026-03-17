@@ -24,7 +24,7 @@ namespace Sandbox.UI
 		{
 			PropertyNamingPolicy = JsonNamingPolicy.CamelCase
 		};
-		private static readonly Regex AvatarFullRegex = new( "<avatarFull>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarFull>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
+		private static readonly Regex AvatarIconRegex = new( "<avatarIcon>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarIcon>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 		[ConCmd( "fmenu" )]
 		public static void FMenuCommand( int state = 1 )
@@ -70,30 +70,50 @@ namespace Sandbox.UI
 			}
 		}
 
+		// Добавляем OnStart для мгновенной инициализации
+		protected override void OnStart()
+		{
+			if ( Scene.IsEditor ) return;
+			
+			// Инициализируем панель сразу, но оставляем скрытой
+			EnsurePanelCreated();
+			if ( _panel != null )
+			{
+				_panel.Style.Display = DisplayMode.None;
+				_ = RefreshMenuUrlAsync();
+			}
+		}
+
+		// Выносим создание панели в отдельный метод, чтобы не дублировать код
+		private void EnsurePanelCreated()
+		{
+			if ( _panel != null ) return;
+
+			var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
+			if ( screenPanel == null ) return;
+
+			_panel = new WebPanel();
+			_panel.Parent = screenPanel.GetPanel();
+			_panel.Style.Width = Length.Percent( 100 );
+			_panel.Style.Height = Length.Percent( 100 );
+			_panel.Style.Position = PositionMode.Absolute;
+			_panel.Style.Left = 0;
+			_panel.Style.Top = 0;
+			_panel.Style.PointerEvents = PointerEvents.All;
+			_panel.Style.ZIndex = 1000;
+		}
+
 		public void ToggleMenu()
 		{
 			_isOpen = !_isOpen;
 
 			if ( _isOpen )
 			{
+				EnsurePanelCreated();
 				if ( _panel == null )
 				{
-					var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
-					if ( screenPanel == null )
-					{
-						_isOpen = false;
-						return;
-					}
-
-					_panel = new WebPanel();
-					_panel.Parent = screenPanel.GetPanel();
-					_panel.Style.Width = Length.Percent( 100 );
-					_panel.Style.Height = Length.Percent( 100 );
-					_panel.Style.Position = PositionMode.Absolute;
-					_panel.Style.Left = 0;
-					_panel.Style.Top = 0;
-					_panel.Style.PointerEvents = PointerEvents.All;
-					_panel.Style.ZIndex = 1000;
+					_isOpen = false;
+					return;
 				}
 
 				_panel.Style.Display = DisplayMode.Flex;
@@ -204,7 +224,7 @@ namespace Sandbox.UI
 			try
 			{
 				var profileXml = await Http.RequestStringAsync( $"https://steamcommunity.com/profiles/{steamId}/?xml=1" );
-				var match = AvatarFullRegex.Match( profileXml ?? string.Empty );
+				var match = AvatarIconRegex.Match( profileXml ?? string.Empty );
 				var avatarUrl = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
 				_avatarUrlCache[cacheKey] = avatarUrl;
 				return avatarUrl;

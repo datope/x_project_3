@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Sandbox.UI
@@ -21,6 +22,9 @@ namespace Sandbox.UI
 		{
 			PropertyNamingPolicy = JsonNamingPolicy.CamelCase
 		};
+
+		private readonly Dictionary<string, string> _avatarUrlCache = new();
+		private static readonly Regex AvatarIconRegex = new( "<avatarIcon>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarIcon>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 		private RealTimeSince _lastUpdate = 0;
 
@@ -46,28 +50,47 @@ namespace Sandbox.UI
 			}
 		}
 
+		// Enable mouse on right click when scoreboard is open
+		protected override void OnStart()
+		{
+			if ( Scene.IsEditor ) return;
+
+			// Инициализируем скорборд сразу
+			EnsurePanelCreated();
+			if ( _panel != null )
+			{
+				_panel.Style.Display = DisplayMode.None;
+				_ = RefreshScoreboardUrlAsync();
+			}
+		}
+
+		private void EnsurePanelCreated()
+		{
+			if ( _panel != null ) return;
+
+			var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
+			if ( screenPanel == null ) return;
+
+			_panel = new WebPanel();
+			_panel.Parent = screenPanel.GetPanel();
+			_panel.Style.Width = Length.Percent( 100 );
+			_panel.Style.Height = Length.Percent( 100 );
+			_panel.Style.Position = PositionMode.Absolute;
+			_panel.Style.Left = 0;
+			_panel.Style.Top = 0;
+			_panel.Style.PointerEvents = PointerEvents.None; // Default to none, will enable when mouse is visible
+			_panel.Style.ZIndex = 500; // Lower than F4 menu
+		}
+
 		private void ToggleScoreboard()
 		{
 			if ( _isOpen )
 			{
+				EnsurePanelCreated();
 				if ( _panel == null )
 				{
-					var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
-					if ( screenPanel == null )
-					{
-						_isOpen = false;
-						return;
-					}
-
-					_panel = new WebPanel();
-					_panel.Parent = screenPanel.GetPanel();
-					_panel.Style.Width = Length.Percent( 100 );
-					_panel.Style.Height = Length.Percent( 100 );
-					_panel.Style.Position = PositionMode.Absolute;
-					_panel.Style.Left = 0;
-					_panel.Style.Top = 0;
-					_panel.Style.PointerEvents = PointerEvents.None; // Default to none, will enable when mouse is visible
-					_panel.Style.ZIndex = 500; // Lower than F4 menu
+					_isOpen = false;
+					return;
 				}
 
 				_panel.Style.Display = DisplayMode.Flex;
@@ -87,12 +110,6 @@ namespace Sandbox.UI
 					_panel.Style.PointerEvents = PointerEvents.None;
 				}
 			}
-		}
-
-		// Enable mouse on right click when scoreboard is open
-		protected override void OnStart()
-		{
-			base.OnStart();
 		}
 
 		private void UpdateScoreboardData()
@@ -159,20 +176,17 @@ namespace Sandbox.UI
 
 		private async Task RefreshScoreboardUrlAsync()
 		{
-			var localPlayer = PlayerData.For( Connection.Local );
-			var payload = new ScoreboardPayload
+			var user = await CreateUserSummaryAsync();
+			
+			var playerTasks = PlayerData.All.Select( async p => 
 			{
-				ServerName = Networking.ServerName,
-				MaxPlayers = Networking.MaxPlayers,
-				LocalUser = new LocalUserInfo
-				{
-					IsAdmin = localPlayer?.Rank == "admin" || localPlayer?.Rank == "superadmin" || (long)Connection.Local.SteamId == XAdmin.SuperAdminSteamId
-				},
-				Players = PlayerData.All.Select( p => new PlayerEntry
+				var steamId = p.SteamId > 0 ? (ulong)p.SteamId : 0;
+				return new PlayerEntry
 				{
 					Name = p.DisplayName,
-					SteamId = p.SteamId.ToString(),
-					Rank = p.Rank,
+					SteamId = steamId.ToString(),
+					Rank = GetPlayerRank( steamId, p ),
+					AvatarUrl = await GetSteamAvatarUrlAsync( steamId ),
 					Kills = p.Kills,
 					Deaths = p.Deaths,
 					Ping = (int)p.Ping,
@@ -195,7 +209,25 @@ namespace Sandbox.UI
 						Warning = p.RatingWarning,
 						Gmod9Pink = p.RatingGmod9Pink
 					}
-				} ).ToList()
+				};
+			} );
+
+			var players = (await Task.WhenAll( playerTasks )).ToList();
+
+			var payload = new ScoreboardPayload
+			{
+				ServerName = Networking.ServerName,
+				MaxPlayers = Networking.MaxPlayers,
+				User = user,
+				LocalUser = new LocalUserInfo
+				{
+					Name = user.Name,
+					SteamId = user.SteamId,
+					Rank = user.Rank,
+					AvatarUrl = user.AvatarUrl,
+					IsAdmin = user.Rank == "admin" || user.Rank == "superadmin"
+				},
+				Players = players
 			};
 
 			var json = JsonSerializer.Serialize( payload, JsonOptions );
@@ -206,6 +238,57 @@ namespace Sandbox.UI
 				return;
 
 			_panel.Url = scoreboardUrl;
+		}
+
+		private async Task<UserSummary> CreateUserSummaryAsync()
+		{
+			var localConnection = Connection.Local;
+			var playerData = PlayerData.For( localConnection );
+			var steamId = localConnection?.SteamId ?? 0;
+
+			return new UserSummary
+			{
+				Name = localConnection?.DisplayName ?? "Player",
+				SteamId = steamId.ToString(),
+				Rank = GetPlayerRank( steamId, playerData ),
+				AvatarUrl = await GetSteamAvatarUrlAsync( steamId )
+			};
+		}
+
+		private static string GetPlayerRank( ulong steamId, PlayerData playerData )
+		{
+			if ( (long)steamId == XAdmin.SuperAdminSteamId )
+				return "superadmin";
+
+			if ( playerData == null || string.IsNullOrWhiteSpace( playerData.Rank ) )
+				return "player";
+
+			return playerData.Rank.ToLowerInvariant();
+		}
+
+		private async Task<string> GetSteamAvatarUrlAsync( ulong steamId )
+		{
+			if ( steamId == 0 )
+				return string.Empty;
+
+			var cacheKey = steamId.ToString();
+			if ( _avatarUrlCache.TryGetValue( cacheKey, out var cachedUrl ) )
+				return cachedUrl;
+
+			try
+			{
+				var profileXml = await Http.RequestStringAsync( $"https://steamcommunity.com/profiles/{steamId}/?xml=1" );
+				var match = AvatarIconRegex.Match( profileXml ?? string.Empty );
+				var avatarUrl = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
+				_avatarUrlCache[cacheKey] = avatarUrl;
+				return avatarUrl;
+			}
+			catch ( Exception exception )
+			{
+				Log.Warning( $"Scoreboard: failed to load Steam avatar for {steamId}: {exception.Message}" );
+				_avatarUrlCache[cacheKey] = string.Empty;
+				return string.Empty;
+			}
 		}
 
 		[Rpc.Broadcast]
@@ -229,12 +312,25 @@ namespace Sandbox.UI
 		{
 			public string ServerName { get; init; }
 			public int MaxPlayers { get; init; }
+			public UserSummary User { get; init; }
 			public LocalUserInfo LocalUser { get; init; }
 			public List<PlayerEntry> Players { get; init; } = new();
 		}
 
+		private sealed class UserSummary
+		{
+			public string Name { get; init; } = "Player";
+			public string SteamId { get; init; } = "0";
+			public string Rank { get; init; } = "player";
+			public string AvatarUrl { get; init; } = string.Empty;
+		}
+
 		private sealed class LocalUserInfo
 		{
+			public string Name { get; init; } = "Player";
+			public string SteamId { get; init; } = "0";
+			public string Rank { get; init; } = "player";
+			public string AvatarUrl { get; init; } = string.Empty;
 			public bool IsAdmin { get; init; }
 		}
 
@@ -243,6 +339,7 @@ namespace Sandbox.UI
 			public string Name { get; init; }
 			public string SteamId { get; init; }
 			public string Rank { get; init; }
+			public string AvatarUrl { get; init; }
 			public int Kills { get; init; }
 			public int Deaths { get; init; }
 			public int Ping { get; init; }
