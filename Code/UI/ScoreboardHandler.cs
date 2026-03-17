@@ -24,7 +24,7 @@ namespace Sandbox.UI
 		};
 
 		private readonly Dictionary<string, string> _avatarUrlCache = new();
-		private static readonly Regex AvatarIconRegex = new( "<avatarIcon>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarIcon>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
+		private static readonly Regex AvatarMediumRegex = new( "<avatarMedium>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarMedium>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 		private RealTimeSince _lastUpdate = 0;
 
@@ -285,7 +285,7 @@ namespace Sandbox.UI
 			try
 			{
 				var profileXml = await Http.RequestStringAsync( $"https://steamcommunity.com/profiles/{steamId}/?xml=1" );
-				var match = AvatarIconRegex.Match( profileXml ?? string.Empty );
+				var match = AvatarMediumRegex.Match( profileXml ?? string.Empty );
 				var avatarUrl = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
 				_avatarUrlCache[cacheKey] = avatarUrl;
 				return avatarUrl;
