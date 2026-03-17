@@ -219,3 +219,15 @@ if ( tr.Hit )
 - `Scene.IsEditor` — skip game logic in editor preview.
 - Prefabs are `GameObject` assets; clone them with `.Clone(transform)`.
 - Use `Log.Info()`, `Log.Warning()`, `Log.Error()` (not `Console.WriteLine`).
+
+---
+
+## Web UI & Git Deployment
+
+When working with Web UI (F4Menu_Web), follow these strict rules for Git operations to avoid repository bloat:
+
+- **NEVER** use `git add .` or `git add -A` in the Web directory. This often pulls in `node_modules` or `dist` folders.
+- **ALWAYS** check `git status` before committing to ensure no build artifacts or dependencies are staged.
+- **PREFER** staging only specific files: `git add src/App.tsx`.
+- If `node_modules` were accidentally added, use `git reset HEAD node_modules/` immediately before committing.
+- Ensure the `.gitignore` in the web directory contains `node_modules`, `dist`, and `.env`.
