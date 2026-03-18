@@ -1,0 +1,41 @@
+{
+  "Title": "X project",
+  "Type": "game",
+  "Org": "teamx",
+  "Ident": "xproject",
+  "Schema": 1,
+  "IncludeSourceFiles": false,
+  "Resources": "",
+  "PackageReferences": [],
+  "EditorReferences": null,
+  "Mounts": [
+    "quake",
+    "ns2"
+  ],
+  "IsStandaloneOnly": false,
+  "Metadata": {
+    "MaxPlayers": 32,
+    "MinPlayers": 1,
+    "TickRate": 50,
+    "GameNetworkType": "Multiplayer",
+    "MapSelect": "Unrestricted",
+    "MapList": [
+      "facepunch.flatgrass",
+      "thieves.rpdowntown3t"
+    ],
+    "RankType": "None",
+    "PerMapRanking": false,
+    "LeaderboardType": "None",
+    "CsProjName": "",
+    "StartupScene": "scenes/racing.scene",
+    "ControlModes": {
+      "Keyboard": true,
+      "VR": false,
+      "Gamepad": true
+    },
+    "LaunchMode": "DedicatedServerOnly",
+    "MapStartupScene": "scenes/racing.scene",
+    "DedicatedServerStartupScene": "scenes/racing.scene",
+    "SystemScene": "scenes/system.scene"
+  }
+}

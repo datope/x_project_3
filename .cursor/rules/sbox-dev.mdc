@@ -222,6 +222,18 @@ if ( tr.Hit )
 
 ---
 
+## UI Components Deployment
+
+When adding new global UI components (like HUD elements, hints, or permanent panels), **NEVER** ask the user to manually add them to the scene. 
+
+- **ALWAYS** check if `Assets/scenes/system.scene` exists.
+- **ALWAYS** add new global UI components to the `Hud` object (or appropriate parent) within `Assets/scenes/system.scene`.
+- Use a unique `__guid` (e.g., deterministic or following the pattern of existing ones).
+- Ensure the component's namespace and class name match the `__type` field.
+- If the component needs a specific namespace, add `@namespace Sandbox.UI` (or relevant) to the `.razor` file.
+
+---
+
 ## Web UI & Git Deployment
 
 When working with Web UI (F4Menu_Web), follow these strict rules for Git operations to avoid repository bloat:

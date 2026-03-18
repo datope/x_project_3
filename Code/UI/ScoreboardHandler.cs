@@ -27,6 +27,14 @@ namespace Sandbox.UI
 		private static readonly Regex AvatarMediumRegex = new( "<avatarMedium>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarMedium>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 		private RealTimeSince _lastUpdate = 0;
+		private static bool _sbDebug = false;
+
+		[ConCmd( "sbdebug" )]
+		public static void SetSbDebug( int value )
+		{
+			_sbDebug = value > 0;
+			Log.Info( $"Scoreboard Debug: {(_sbDebug ? "Enabled" : "Disabled")}" );
+		}
 
 		protected override void OnUpdate()
 		{
@@ -100,8 +108,9 @@ namespace Sandbox.UI
 			{
 				if ( _panel != null )
 				{
-					_panel.Style.Display = DisplayMode.None;
-				}
+				_panel.Style.Display = DisplayMode.None;
+				_panel.Url += "#clear-state";
+			}
 				
 				// Reset mouse if it was forced by right click on scoreboard
 				if ( Mouse.Visibility == MouseVisibility.Visible && !Scene.GetAllComponents<F4MenuHandler>().Any( x => x._isOpen ) )
@@ -145,6 +154,15 @@ namespace Sandbox.UI
 						HandleAdminAction( parts[0], parts[1] );
 					}
 				}
+				else if ( url.Contains( "#profile=" ) )
+				{
+					var steamIdStr = url.Split( "#profile=" )[1];
+					_panel.Surface.Url = url.Split( "#profile=" )[0];
+					if ( ulong.TryParse( steamIdStr, out var steamId ) )
+					{
+						Game.Overlay.ShowPlayer( steamId );
+					}
+				}
 			}
 		}
 
@@ -177,10 +195,16 @@ namespace Sandbox.UI
 		private async Task RefreshScoreboardUrlAsync()
 		{
 			var user = await CreateUserSummaryAsync();
+			var localSteamIdStr = user.SteamId;
 			
 			var playerTasks = PlayerData.All.Select( async p => 
 			{
 				var steamId = p.SteamId > 0 ? (ulong)p.SteamId : 0;
+				var myRatings = p.Voters
+					.Where( v => v.Contains( ':' ) && v.Split( ':' )[0] == localSteamIdStr )
+					.Select( v => v.Split( ':' )[1] )
+					.ToList();
+
 				return new PlayerEntry
 				{
 					Name = p.DisplayName,
@@ -192,28 +216,41 @@ namespace Sandbox.UI
 					Deaths = p.Deaths,
 					Ping = (int)p.Ping,
 					IsMe = p.IsMe,
+					MyRatings = myRatings,
 					Ratings = new PlayerRatings
 					{
-						Friendly = p.RatingFriendly,
-						Pro = p.RatingPro,
-						Creative = p.RatingCreative,
-						Heart = p.RatingHeart,
-						Smile = p.RatingSmile,
-						Moon = p.RatingMoon,
-						Circle = p.RatingCircle,
-						Up = p.RatingUp,
-						Square = p.RatingSquare,
-						Gmod9 = p.RatingGmod9,
-						Orange = p.RatingOrange,
-						Info = p.RatingInfo,
-						Person = p.RatingPerson,
-						Warning = p.RatingWarning,
-						Gmod9Pink = p.RatingGmod9Pink
+						Love = p.RatingLove,
+						Funny = p.RatingFunny,
+						Cool = p.RatingCool,
+						Shitty = p.RatingShitty,
+						Gay = p.RatingGay
 					}
 				};
 			} );
 
 			var players = (await Task.WhenAll( playerTasks )).ToList();
+
+			if ( _sbDebug )
+			{
+				players.Add( new PlayerEntry
+				{
+					Name = "Debug Player (Dummy)",
+					SteamId = "999999",
+					Rank = "player",
+					AvatarUrl = "https://avatars.cloudflare.steamstatic.com/fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb_medium.jpg",
+					Playtime = "1337h",
+					Kills = 42,
+					Deaths = 0,
+					Ping = 5,
+					IsMe = false, // Dummy is not ME anymore
+					Ratings = new PlayerRatings()
+				} );
+			}
+
+			// Sorting: Local user and Dummy (999999) always on top, then by kills
+			players = players.OrderByDescending( p => p.IsMe || p.SteamId == "999999" )
+							 .ThenByDescending( p => p.Kills )
+							 .ToList();
 
 			var payload = new ScoreboardPayload
 			{
@@ -352,26 +389,17 @@ namespace Sandbox.UI
 			public int Deaths { get; init; }
 			public int Ping { get; init; }
 			public bool IsMe { get; init; }
+			public List<string> MyRatings { get; init; } = new();
 			public PlayerRatings Ratings { get; init; }
 		}
 
 		private sealed class PlayerRatings
 		{
-			public int Friendly { get; init; }
-			public int Pro { get; init; }
-			public int Creative { get; init; }
-			public int Heart { get; init; }
-			public int Smile { get; init; }
-			public int Moon { get; init; }
-			public int Circle { get; init; }
-			public int Up { get; init; }
-			public int Square { get; init; }
-			public int Gmod9 { get; init; }
-			public int Orange { get; init; }
-			public int Info { get; init; }
-			public int Person { get; init; }
-			public int Warning { get; init; }
-			public int Gmod9Pink { get; init; }
+			public int Love { get; init; }
+			public int Funny { get; init; }
+			public int Cool { get; init; }
+			public int Shitty { get; init; }
+			public int Gay { get; init; }
 		}
 	}
 }

@@ -6,21 +6,33 @@
 <root>
 
     <div class="output">
-        @foreach (var entry in Entries)
+        @foreach (var entry in IsOpen ? Entries : Entries.Where(x => x.timeSinceAdded < 10.0f))
         {
             <div class="chat_entry">
+                <div class="timestamp">@entry.timestamp</div>
                 @if (entry.steamid > 0)
                 {
                     <div class="avatar" style="background-image: url( avatar:@entry.steamid )"></div>
                 }
                 <div class="author">@entry.author</div>
-                <div class="message">@entry.message</div>
+                <div class="message">
+                    @if (entry.isLocal)
+                    {
+                        <span class="local-prefix">[L]</span>
+                    }
+                    @entry.message
+                </div>
             </div>
         }
     </div>
 
-    <div class="input">
-        <TextEntry @ref="InputBox" onsubmit="@ChatFinished"></TextEntry>
+    <div class="input-area">
+        <div class="input">
+            <TextEntry @ref="InputBox" onsubmit="@ChatFinished" placeholder="Press Enter to send..."></TextEntry>
+        </div>
+        <div class="mode-toggle @(IsLocal ? "is-local" : "is-global")" onclick="@ToggleChatMode">
+            @(IsLocal ? "LOCAL" : "GLOBAL")
+        </div>
     </div>
 
 </root>
@@ -29,8 +41,18 @@
 {
     TextEntry InputBox = default;
 
-    public record Entry( ulong steamid, string author, string message, RealTimeSince timeSinceAdded );
+    public record Entry( ulong steamid, string author, string message, RealTimeSince timeSinceAdded, bool isLocal = false, string timestamp = "" );
     List<Entry> Entries = new();
+
+    bool IsLocal { get; set; } = true;
+
+    void ToggleChatMode()
+    {
+        IsLocal = !IsLocal;
+        StateHasChanged();
+    }
+
+    bool IsOpen = false;
 
     protected override void OnUpdate()
     {
@@ -41,15 +63,44 @@
 
         if ( Input.Pressed( "chat" ) )
         {
-            InputBox.Focus();
-        }
-
-        if ( Entries.RemoveAll( x => x.timeSinceAdded > 20.0f ) > 0 )
-        {
+            IsOpen = !IsOpen;
+            
+            if ( IsOpen )
+            {
+                InputBox.Focus();
+            }
+            else
+            {
+                InputBox.Blur();
+            }
+            
             StateHasChanged();
         }
 
-        SetClass( "open", InputBox.HasFocus );
+        // Auto-close if focus is lost (e.g. clicking outside) and we're not pressing chat
+        if ( IsOpen && !InputBox.HasFocus && !Input.Down("chat") )
+        {
+            IsOpen = false;
+            StateHasChanged();
+        }
+
+        // We don't remove entries here anymore so history is kept
+        // if ( Entries.RemoveAll( x => x.timeSinceAdded > 20.0f ) > 0 )
+        // {
+        //     StateHasChanged();
+        // }
+        
+        // Remove very old entries (e.g., older than 30 minutes) or keep a max count (e.g. 30)
+        if ( Entries.RemoveAll( x => x.timeSinceAdded > 1800.0f ) > 0 || Entries.Count > 30 )
+        {
+            if (Entries.Count > 30)
+            {
+                Entries.RemoveRange(0, Entries.Count - 30);
+            }
+            StateHasChanged();
+        }
+
+        SetClass( "open", IsOpen );
         SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
     }
 
@@ -57,6 +108,21 @@
     {
         var text = InputBox.Text;
         InputBox.Text = "";
+        
+        IsOpen = false;
+        InputBox.Blur();
+        StateHasChanged();
+
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+
+        bool sendAsLocal = IsLocal;
+
+        if ( text.StartsWith( "/l ", StringComparison.OrdinalIgnoreCase ) )
+        {
+            sendAsLocal = true;
+            text = text.Substring( 3 ).TrimStart();
+        }
 
         if (string.IsNullOrWhiteSpace(text))
             return;
@@ -66,27 +132,39 @@
             Sandbox.Services.Achievements.Unlock( "secret_phrase" );
         }
 
-        AddText( text );
+        AddText( text, sendAsLocal );
     }
 
     [ConCmd( "say" )]
     private static void Say( string msg )
     {
+       if ( Game.ActiveScene is null )
+           return;
+
        var chat = Game.ActiveScene.GetAll<Chat>()
                                 .FirstOrDefault();
 
-       if ( Application.IsDedicatedServer )
+       if ( chat is null )
+           return;
+
+       if ( Networking.IsHost && Application.IsDedicatedServer )
        {
            chat.AddSystemText( msg );
        }
        else
        {
-           chat.AddText( msg );
+           bool isLocal = false;
+           if ( msg.StartsWith( "/l ", StringComparison.OrdinalIgnoreCase ) )
+           {
+               isLocal = true;
+               msg = msg.Substring( 3 ).TrimStart();
+           }
+           chat.AddText( msg, isLocal );
        }
     }
 
 	[Rpc.Broadcast]
-    public void AddText( string message )
+    public void AddText( string message, bool isLocal = false )
     {
         var pd = PlayerData.For( Rpc.Caller );
         if ( pd != null && pd.IsMuted )
@@ -103,9 +181,25 @@
         var author = Rpc.Caller.DisplayName;
         var steamid = Rpc.Caller.SteamId;
 
-		Log.Info($"{author}: {message}");
+        if ( isLocal )
+        {
+            var senderPlayer = Game.ActiveScene.GetAllComponents<Player>().FirstOrDefault(x => x.PlayerId == Rpc.Caller.Id);
+            var localPlayer = Player.FindLocalPlayer();
 
-        Entries.Add(new Entry(steamid, author, message, 0.0f));
+            if ( senderPlayer.IsValid() && localPlayer.IsValid() && senderPlayer != localPlayer )
+            {
+                // 50 meters is ~1968.5 units (inches)
+                if ( senderPlayer.WorldPosition.Distance( localPlayer.WorldPosition ) > 1968.5f )
+                {
+                    return;
+                }
+            }
+        }
+
+		Log.Info($"{(isLocal ? "[L] " : "")}{author}: {message}");
+
+        string timestamp = System.DateTime.Now.ToString("HH:mm:ss");
+        Entries.Add(new Entry(steamid, author, message, 0.0f, isLocal, timestamp));
 		StateHasChanged();
 	}
 
@@ -117,7 +211,8 @@
         if (string.IsNullOrWhiteSpace(message))
             return;
 
-        Entries.Add(new Entry(0, "ℹ️", message, 0.0f));
+        string timestamp = System.DateTime.Now.ToString("HH:mm:ss");
+        Entries.Add(new Entry(0, "ℹ️", message, 0.0f, false, timestamp));
         StateHasChanged();
     }
 
@@ -128,7 +223,8 @@
         if (string.IsNullOrWhiteSpace(message))
             return;
 
-        Entries.Add(new Entry(0, "ℹ️", message, 0.0f));
+        string timestamp = System.DateTime.Now.ToString("HH:mm:ss");
+        Entries.Add(new Entry(0, "ℹ️", message, 0.0f, false, timestamp));
         StateHasChanged();
     }
 

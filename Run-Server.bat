@@ -5,8 +5,9 @@ setlocal enabledelayedexpansion
 :: ПУТИ (ОБЯЗАТЕЛЬНО В КАВЫЧКАХ)
 set "SBOX_EXE=C:\sbox_server\sbox_bin\sbox-server.exe"
 set "GAME_ID=teamx.xproject"
-set "MAP=thieves.rpdowntown3t"
-set "HOSTNAME=[RU/UA] X-PROJECT | DOWNTOWN RPG"
+set "MAP=meteorlab.driftworld"
+set "HOSTNAME=x racing test"
+set "SCENE=scenes/racing.scene"
 
 :loop
 cls
@@ -19,7 +20,7 @@ git pull
 
 echo [%date% %time%] --- Starting Cloud Game Server ---
 :: Запуск по облачному ID: +game [PackageID] [MapID]
-"%SBOX_EXE%" +game %GAME_ID% %MAP% +hostname "%HOSTNAME%"
+"%SBOX_EXE%" +game %GAME_ID% %MAP% +scene %SCENE% +hostname "%HOSTNAME%"
 
 echo.
 echo [%date% %time%] --- SERVER CRASHED OR CLOSED ---

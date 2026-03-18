@@ -1,3 +1,11 @@
+using Sandbox;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+
 /// <summary>
 /// Holds persistent player information like deaths, kills
 /// </summary>
@@ -29,6 +37,16 @@ public sealed partial class PlayerData : Component
 	[Sync] public int RatingPerson { get; set; }
 	[Sync] public int RatingWarning { get; set; }
 	[Sync] public int RatingGmod9Pink { get; set; }
+
+	[Sync] public int RatingLove { get; set; }
+	[Sync] public int RatingFunny { get; set; }
+	[Sync] public int RatingCool { get; set; }
+	[Sync] public int RatingShitty { get; set; }
+	[Sync] public int RatingGay { get; set; }
+
+	// Track who has already rated this player to enforce 1 vote per person per type
+	// Store as "voterSteamId:ratingType"
+	[Sync] public List<string> Voters { get; set; } = new();
 
 	[Sync] public bool IsGodMode { get; set; }
 	[Sync] public string Rank { get; set; } = "player";
@@ -66,28 +84,91 @@ public sealed partial class PlayerData : Component
 		return All.FirstOrDefault( x => x.PlayerId == playerId );
 	}
 
-	[Rpc.Broadcast]
-	public void GiveRating( string ratingType )
+	public async Task LoadRatingsAsync()
 	{
-		// In a real production scenario, we should track who gave the rating
-		// to prevent spam. For now, we'll just increment it.
-		switch ( ratingType )
+		if ( SteamId <= 0 ) return;
+
+		try
 		{
-			case "friendly": RatingFriendly++; break;
-			case "pro": RatingPro++; break;
-			case "creative": RatingCreative++; break;
-			case "heart": RatingHeart++; break;
-			case "smile": RatingSmile++; break;
-			case "moon": RatingMoon++; break;
-			case "circle": RatingCircle++; break;
-			case "up": RatingUp++; break;
-			case "square": RatingSquare++; break;
-			case "gmod9": RatingGmod9++; break;
-			case "orange": RatingOrange++; break;
-			case "info": RatingInfo++; break;
-			case "person": RatingPerson++; break;
-			case "warning": RatingWarning++; break;
-			case "gmod9pink": RatingGmod9Pink++; break;
+			var response = await Http.RequestStringAsync( $"https://f4menu-web-production.up.railway.app/api/ratings/{SteamId}" );
+			if ( string.IsNullOrEmpty( response ) ) return;
+
+			using var doc = JsonDocument.Parse( response );
+			var root = doc.RootElement;
+
+			if ( root.TryGetProperty( "love", out var love ) ) RatingLove = love.GetInt32();
+			if ( root.TryGetProperty( "funny", out var funny ) ) RatingFunny = funny.GetInt32();
+			if ( root.TryGetProperty( "cool", out var cool ) ) RatingCool = cool.GetInt32();
+			if ( root.TryGetProperty( "shitty", out var shitty ) ) RatingShitty = shitty.GetInt32();
+			if ( root.TryGetProperty( "gay", out var gay ) ) RatingGay = gay.GetInt32();
+
+		if ( root.TryGetProperty( "voters", out var votersElement ) && votersElement.ValueKind == JsonValueKind.Array )
+		{
+			Voters.Clear();
+			foreach ( var v in votersElement.EnumerateArray() )
+			{
+				if ( v.ValueKind == JsonValueKind.String )
+				{
+					Voters.Add( v.GetString() );
+				}
+				else if ( v.ValueKind == JsonValueKind.Number )
+				{
+					Voters.Add( v.GetInt64().ToString() );
+				}
+			}
+		}
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( $"Failed to load ratings for {DisplayName}: {e.Message}" );
+		}
+	}
+
+	[Rpc.Broadcast]
+	public async void GiveRating( string ratingType )
+	{
+		var voterId = (long)Rpc.Caller.SteamId;
+		var voteKey = $"{voterId}:{ratingType}";
+		bool alreadyVoted = Voters.Contains( voteKey );
+
+		if ( alreadyVoted )
+		{
+			// Toggle OFF
+			switch ( ratingType )
+			{
+				case "love": RatingLove = Math.Max( 0, RatingLove - 1 ); break;
+				case "funny": RatingFunny = Math.Max( 0, RatingFunny - 1 ); break;
+				case "cool": RatingCool = Math.Max( 0, RatingCool - 1 ); break;
+				case "shitty": RatingShitty = Math.Max( 0, RatingShitty - 1 ); break;
+				case "gay": RatingGay = Math.Max( 0, RatingGay - 1 ); break;
+			}
+			Voters.Remove( voteKey );
+		}
+		else
+		{
+			// Toggle ON
+			switch ( ratingType )
+			{
+				case "love": RatingLove++; break;
+				case "funny": RatingFunny++; break;
+				case "cool": RatingCool++; break;
+				case "shitty": RatingShitty++; break;
+				case "gay": RatingGay++; break;
+			}
+			Voters.Add( voteKey );
+		}
+
+		if ( !Networking.IsHost ) return;
+
+		// Save to web DB on host
+		try
+		{
+			var payload = JsonSerializer.Serialize( new { type = ratingType, voterId = voterId.ToString() } );
+			await Http.RequestAsync( $"https://f4menu-web-production.up.railway.app/api/ratings/{SteamId}", "POST", new StringContent( payload, System.Text.Encoding.UTF8, "application/json" ) );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( $"Failed to save rating for {DisplayName}: {e.Message}" );
 		}
 	}
 

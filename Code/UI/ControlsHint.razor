@@ -1,0 +1,69 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+    <div class="bar">
+        <div class="hint">
+            <div class="key">V</div>
+            <div class="label">Voice</div>
+        </div>
+        <div class="hint">
+            <div class="key">Enter</div>
+            <div class="label">Chat</div>
+        </div>
+        <div class="hint">
+            <div class="key">P</div>
+            <div class="label">Game menu</div>
+        </div>
+        <div class="hint">
+            <div class="key">Tab</div>
+            <div class="label">Scoreboard</div>
+        </div>
+        <div class="hint">
+            <div class="key">C</div>
+            <div class="label">Inspect menu</div>
+        </div>
+        <div class="hint">
+            <div class="key">Q</div>
+            <div class="label">Spawn menu</div>
+        </div>
+        <div class="hint">
+            <div class="key">X</div>
+            <div class="label">3rd person</div>
+        </div>
+        <div class="hint">
+            <div class="key">O</div>
+            <div class="label">Hide controls</div>
+        </div>
+    </div>
+
+    <div class="collapsed-bar">
+        <div class="hint">
+            <div class="key">O</div>
+            <div class="label">Show controls</div>
+        </div>
+    </div>
+</root>
+
+@code
+{
+    bool IsOpen { get; set; } = true;
+
+    protected override void OnUpdate()
+    {
+        // Ensure this panel never takes focus away from the game
+        Panel.AcceptsFocus = false;
+
+        // Use raw keyboard input to avoid needing to define an action in project settings
+        if ( Input.Keyboard.Pressed( "O" ) )
+        {
+            IsOpen = !IsOpen;
+            StateHasChanged();
+        }
+
+        SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+        SetClass( "collapsed", !IsOpen );
+    }
+}

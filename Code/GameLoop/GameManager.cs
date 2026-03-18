@@ -1,3 +1,10 @@
+using Sandbox;
+using Sandbox.Network;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
 public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup
 {
 	public GameManager( Scene scene ) : base( scene )
@@ -58,6 +65,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 		go.NetworkSpawn( null );
 		go.Network.SetOwnerTransfer( OwnerTransfer.Fixed );
+
+		_ = data.LoadRatingsAsync();
 
 		return data;
 	}
@@ -180,6 +189,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		Assert.True( player.IsValid(), "Player invalid" );
 		Assert.True( player.PlayerData.IsValid(), $"{player.GameObject.Name}'s PlayerData invalid" );
 
+		player.PlayerData.Deaths++; // Increment deaths for everyone, even environmental damage
+
 		var weapon = dmg.Weapon;
 		var attacker = dmg.Attacker?.GetComponent<Player>();
 
@@ -202,8 +213,6 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 				attacker.PlayerData.AddStat( $"kills.{weapon.Name}" );
 			}
 		}
-
-		player.PlayerData.Deaths++;
 
 		var w = weapon.IsValid() ? weapon.GetComponentInChildren<IKillIcon>() : null;
 		Scene.RunEvent<Feed>( x => x.NotifyDeath( player.PlayerData, attacker.PlayerData, w?.DisplayIcon, dmg.Tags ) );

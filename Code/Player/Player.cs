@@ -1,3 +1,4 @@
+using Sandbox;
 using Sandbox.CameraNoise;
 using Sandbox.Rendering;
 using Sandbox.UI;
@@ -220,12 +221,16 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 		if ( Input.Pressed( "die" ) )
 		{
+			if ( !XAdmin.IsSuperAdmin( Connection.Local ) ) return;
+
 			KillSelf();
 			return;
 		}
 
 		if ( Input.Pressed( "noclip" ) )
 		{
+			if ( !XAdmin.IsSuperAdmin( Connection.Local ) ) return;
+
 			if ( GetComponent<NoclipMoveMode>( true ) is { } noclip )
 			{
 				noclip.Enabled = !noclip.Enabled;
