@@ -7,12 +7,16 @@ using System.Threading.Tasks;
 
 public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup
 {
+	public const string Version = "xproj 1.0.1";
+
 	public GameManager( Scene scene ) : base( scene )
 	{
 	}
 
 	void ISceneStartup.OnHostInitialize()
 	{
+		Log.Info( $"--- Starting X-PROJECT ({Version}) ---" );
+
 		if ( !Networking.IsActive )
 		{
 			Log.Info( "--- Starting Dedicated Server Lobby ---" );

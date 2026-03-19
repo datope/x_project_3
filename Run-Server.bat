@@ -13,7 +13,6 @@ set "SCENE=scenes/racing.scene"
 cls
 echo ======================================================
 echo   X-PROJECT CLOUD SERVER STARTER (s&box 2026)
-echo   Version: xproj 1.0.1
 echo ======================================================
 
 echo [%date% %time%] --- Starting Cloud Game Server ---
