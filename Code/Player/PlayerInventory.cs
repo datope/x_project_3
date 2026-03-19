@@ -13,7 +13,6 @@ public sealed class PlayerInventory : Component, IPlayerEvent
 
 		Player.GiveAmmo( ResourceLibrary.Get<AmmoResource>( "ammotype/rpg.ammo" ), 5, false );
 
-		Pickup( "weapons/free_hands/free_hands.prefab" );
 		Pickup( "weapons/camera/camera.prefab" );
 		Pickup( "weapons/physgun/physgun.prefab" );
 		Pickup( "weapons/toolgun/toolgun.prefab" );

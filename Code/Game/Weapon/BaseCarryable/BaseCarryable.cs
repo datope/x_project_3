@@ -28,7 +28,7 @@ public record struct TraceAttackInfo( GameObject Target, float Damage, TagSet Ta
 
 public partial class BaseCarryable : Component, IKillIcon
 {
-	[Property, Feature( "Inventory" ), Range( 0, 5 )] public int InventorySlot { get; set; } = 0;
+	[Property, Feature( "Inventory" ), Range( 0, 4 )] public int InventorySlot { get; set; } = 0;
 	[Property, Feature( "Inventory" )] public int InventoryOrder { get; set; } = 0;
 	[Property, Feature( "Inventory" )] public string DisplayName { get; set; } = "My Weapon";
 	[Property, Feature( "Inventory" ), TextArea] public Texture DisplayIcon { get; set; }
