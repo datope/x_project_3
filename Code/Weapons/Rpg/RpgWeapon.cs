@@ -142,10 +142,10 @@ public class RpgWeapon : BaseWeapon
 		var projectile = go.GetComponent<RpgProjectile>();
 		Assert.True( projectile.IsValid(), "RpgProjectile not on projectile prefab" );
 
-		projectile.InstigatorId = Owner.PlayerId;
+		projectile.Instigator = Owner.GameObject;
 		if ( projectile.Explosive.IsValid() )
 		{
-			projectile.Explosive.InstigatorId = Owner.PlayerId;
+			projectile.Explosive.Instigator = Owner.GameObject;
 		}
 
 		go.NetworkSpawn();

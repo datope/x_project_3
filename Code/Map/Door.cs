@@ -134,7 +134,7 @@ public sealed class Door : Component, Component.IPressable
 	/// Opens the door. Does nothing if already open or opening.
 	/// </summary>
 	[Rpc.Host]
-	[ActionGraphNode( "sandbox.door.open" ), Pure]
+	[ActionGraphNode( "sandbox.door.open" )]
 	public void Open( GameObject presser )
 	{
 		if ( State is DoorState.Open or DoorState.Opening )
@@ -168,7 +168,7 @@ public sealed class Door : Component, Component.IPressable
 	/// Closes the door. Does nothing if already closed or closing.
 	/// </summary>
 	[Rpc.Host]
-	[ActionGraphNode( "sandbox.door.close" ), Pure]
+	[ActionGraphNode( "sandbox.door.close" )]
 	public void Close()
 	{
 		// Don't do anything if already closed or closing
@@ -186,7 +186,7 @@ public sealed class Door : Component, Component.IPressable
 	/// Toggles the door between open and closed states.
 	/// </summary>
 	[Rpc.Host]
-	[ActionGraphNode( "sandbox.door.toggle" ), Pure]
+	[ActionGraphNode( "sandbox.door.toggle" )]
 	public void Toggle( GameObject presser )
 	{
 		if ( State is DoorState.Closed )

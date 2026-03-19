@@ -146,7 +146,7 @@ public sealed class Button : Component, Component.IPressable
 	/// Turns the button on. Does nothing if already on or animating.
 	/// </summary>
 	[Rpc.Host]
-	[ActionGraphNode( "sandbox.button.on" ), Pure]
+	[ActionGraphNode( "sandbox.button.on" )]
 	public void TurnOn( GameObject presser = null )
 	{
 		// Don't do anything if already on or animating
@@ -170,7 +170,7 @@ public sealed class Button : Component, Component.IPressable
 	/// Turns the button off. Does nothing if already off or animating.
 	/// </summary>
 	[Rpc.Host]
-	[ActionGraphNode( "sandbox.button.off" ), Pure]
+	[ActionGraphNode( "sandbox.button.off" )]
 	public void TurnOff()
 	{
 		// Don't do anything if already off or animating
@@ -189,7 +189,7 @@ public sealed class Button : Component, Component.IPressable
 	/// Toggles the button between on and off states.
 	/// </summary>
 	[Rpc.Host]
-	[ActionGraphNode( "sandbox.button.toggle" ), Pure]
+	[ActionGraphNode( "sandbox.button.toggle" )]
 	public void Toggle( GameObject presser )
 	{
 		if ( !IsOn )

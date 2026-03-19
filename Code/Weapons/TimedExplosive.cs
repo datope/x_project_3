@@ -4,7 +4,7 @@
 public sealed class Explosive : Component, IKillIcon
 {
 	[Sync]
-	public Guid InstigatorId { get; set; }
+	public GameObject Instigator { get; set; }
 
 	/// <summary>
 	/// How long does this explosive last until exploding
@@ -77,7 +77,7 @@ public sealed class Explosive : Component, IKillIcon
 		if ( ShouldExplode )
 		{
 			CreateEffects();
-			Damage.Radius( WorldPosition, Radius, MaxDamage, [DamageTags.Explosion], GameObject, GameObject, DamageFalloff, InstigatorId, null, ExtraForce );
+			Damage.Radius( WorldPosition, Radius, MaxDamage, [DamageTags.Explosion], Instigator, GameObject, DamageFalloff, null, ExtraForce );
 			TemporaryEffect.CreateOrphans( GameObject );
 		}
 

@@ -6,7 +6,7 @@ public class Projectile : Component, Component.ICollisionListener
 {
 	[RequireComponent] public Rigidbody Rigidbody { get; set; }
 
-	[Sync( SyncFlags.FromHost )] public Guid InstigatorId { get; set; }
+	[Sync( SyncFlags.FromHost )] public GameObject Instigator { get; set; }
 
 	protected TimeSince TimeSinceCreated;
 
@@ -26,7 +26,7 @@ public class Projectile : Component, Component.ICollisionListener
 			return;
 
 		var player = collision.Other.GameObject.GetComponentInParent<Player>();
-		if ( InstigatorId != Guid.Empty && player?.PlayerId == InstigatorId )
+		if ( Instigator.IsValid() && player?.GameObject == Instigator )
 		{
 			return;
 		}

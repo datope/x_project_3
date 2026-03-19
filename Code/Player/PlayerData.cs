@@ -11,12 +11,20 @@ using System.Threading.Tasks;
 /// </summary>
 public sealed partial class PlayerData : Component
 {
+	[Sync] private string _playerId { get; set; }
+
 	/// <summary>
 	/// Unique Id per each player and bot, equal to owning Player connection Id if it's a real player.
 	/// </summary>
-	[Property] public Guid PlayerId { get; set; }
-	[Property] public long SteamId { get; set; } = -1L;
-	[Property] public string DisplayName { get; set; }
+	[Property]
+	public Guid PlayerId
+	{
+		get => Guid.TryParse( _playerId, out var guid ) ? guid : Guid.Empty;
+		set => _playerId = value.ToString();
+	}
+
+	[Property, Sync] public long SteamId { get; set; } = -1L;
+	[Property, Sync] public string DisplayName { get; set; }
 
 	[Sync] public int Kills { get; set; }
 	[Sync] public int Deaths { get; set; }
@@ -46,7 +54,7 @@ public sealed partial class PlayerData : Component
 
 	// Track who has already rated this player to enforce 1 vote per person per type
 	// Store as "voterSteamId:ratingType"
-	[Sync] public List<string> Voters { get; set; } = new();
+	[Sync] public NetList<string> Voters { get; set; } = new();
 
 	[Sync] public bool IsGodMode { get; set; }
 	[Sync] public string Rank { get; set; } = "player";
