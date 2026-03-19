@@ -14,9 +14,6 @@ cls
 echo ======================================================
 echo   X-PROJECT CLOUD SERVER STARTER (s&box 2026)
 echo ======================================================
-echo [%date% %time%] --- Updating Launcher from Git ---
-cd /d "C:\sbox_server\game_code"
-git pull
 
 echo [%date% %time%] --- Starting Cloud Game Server ---
 :: Запуск по облачному ID: +game [PackageID] [MapID]

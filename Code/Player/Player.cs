@@ -252,7 +252,14 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		if ( !WantsHideHud )
 		{
 			var hud = Scene.Camera.Hud;
-			DrawVitals( hud, new Vector2( 32f * Hud.Scale, Screen.Size.y - 32f * Hud.Scale ) );
+			// Здоровье теперь в самом низу (над отступом)
+			var hudX = 300f * Hud.Scale;
+			var healthY = Screen.Size.y - 32f * Hud.Scale;
+
+			DrawVitals( hud, new Vector2( hudX, healthY ) );
+
+			// Рисуем скорость в правом нижнем углу
+			DrawSpeed( hud, new Vector2( Screen.Size.x - 32f * Hud.Scale, Screen.Size.y - 32f * Hud.Scale ) );
 		}
 	}
 
@@ -443,6 +450,61 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	public void DrawVitals( HudPainter hud, Vector2 bottomleft )
 	{
 		hud.DrawHealth( Health.CeilToInt(), bottomleft );
+	}
+
+	private Vector3 _lastSeatPos;
+	private bool _hasSeatPos;
+	private float _visualThrottle;
+	private float _visualBrake;
+
+	public void DrawSpeed( HudPainter hud, Vector2 bottomright )
+	{
+		float speedKmh = 0f;
+		float? throttle = null;
+		float? brake = null;
+
+		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == Controller );
+
+		if ( chair.IsValid() )
+		{
+			var currentPos = chair.SeatPosition.IsValid() ? chair.SeatPosition.WorldPosition : chair.GameObject.WorldPosition;
+			if ( !_hasSeatPos )
+			{
+				_lastSeatPos = currentPos;
+				_hasSeatPos = true;
+			}
+			var dist = (currentPos - _lastSeatPos).Length;
+			_lastSeatPos = currentPos;
+			
+			// Если телепортнулись, не считаем
+			if ( dist < 4000f )
+			{
+				speedKmh = MathX.InchToMeter( dist / Time.Delta ) * 3.6f;
+			}
+
+			// Считываем ввод только когда сидим (проверяем разные названия кнопок)
+			var isForward = Input.Down( "forward" ) || Input.Down( "moveforward" );
+			var isBackward = Input.Down( "back" ) || Input.Down( "backward" ) || Input.Down( "moveback" );
+
+			var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
+			var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
+
+			// Плавное приближение (Approach) для визуального эффекта
+			_visualThrottle = _visualThrottle.Approach( rawThrottle, Time.Delta * 5f );
+			_visualBrake = _visualBrake.Approach( rawBrake, Time.Delta * 5f );
+
+			throttle = _visualThrottle;
+			brake = _visualBrake;
+		}
+		else
+		{
+			_hasSeatPos = false;
+			_visualThrottle = 0;
+			_visualBrake = 0;
+			speedKmh = MathX.InchToMeter( Controller.Velocity.Length ) * 3.6f;
+		}
+
+		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake );
 	}
 
 	public T GetWeapon<T>() where T : BaseCarryable

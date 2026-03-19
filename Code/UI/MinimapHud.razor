@@ -1,0 +1,49 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+
+<root class="@(IsVisible ? "" : "hidden")">
+    <div class="minimap-hint">
+        <div class="hint-item"><div class="key">7</div><div class="label">Zoom In</div></div>
+        <div class="hint-item"><div class="key">8</div><div class="label">Zoom Out</div></div>
+    </div>
+    <div class="minimap-container">
+        @if ( MinimapSource?.MapTexture != null )
+        {
+            <div class="map-view">
+                <Image Texture=@MinimapSource.MapTexture class="map-image" />
+                <div class="player-marker"></div>
+            </div>
+        }
+    </div>
+</root>
+
+@code
+{
+    private Minimap MinimapSource;
+    private bool IsVisible => ! (Player.FindLocalPlayer()?.WantsHideHud ?? false);
+
+    protected override void OnStart()
+    {
+        Panel.AcceptsFocus = false;
+    }
+
+    protected override void OnUpdate()
+    {
+        if ( MinimapSource == null )
+        {
+            MinimapSource = Scene.GetAllComponents<Minimap>().FirstOrDefault();
+        }
+
+        if ( MinimapSource != null )
+        {
+            if ( Input.Pressed( "slot7" ) ) MinimapSource.ZoomIn(); // Можно переназначить на другие клавиши
+            if ( Input.Pressed( "slot8" ) ) MinimapSource.ZoomOut();
+        }
+    }
+
+    protected override int BuildHash()
+    {
+        return HashCode.Combine( IsVisible, MinimapSource?.MapTexture );
+    }
+}

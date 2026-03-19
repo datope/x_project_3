@@ -101,7 +101,15 @@ public partial class BaseWeapon : BaseCarryable
 	public override void DrawHud( HudPainter painter, Vector2 crosshair )
 	{
 		DrawCrosshair( painter, crosshair );
-		DrawAmmo( painter, new Vector2( Screen.Size.x - 32f * Hud.Scale, Screen.Size.y - 32f * Hud.Scale ) );
+
+		if ( !Owner.IsValid() ) return;
+		
+		// Патроны теперь над здоровьем
+		var hudX = 300f * Hud.Scale;
+		var healthY = Screen.Size.y - 32f * Hud.Scale;
+		var ammoY = healthY - (80f + 8f) * Hud.Scale;
+		
+		DrawAmmo( painter, new Vector2( hudX, ammoY ) );
 	}
 
 	public override void OnPlayerUpdate( Player player )

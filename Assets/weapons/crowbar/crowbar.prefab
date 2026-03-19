@@ -43,7 +43,7 @@
                 "ParentBone": "hold_r",
                 "SwingDelay": 0.45,
                 "SwingSound": "weapons/crowbar/swing.sound",
-                "Value": 1,
+                "Value": 100,
                 "ViewModelPrefab": {
                     "_type": "gameobject",
                     "prefab": "weapons/crowbar/crowbar_vm.prefab"

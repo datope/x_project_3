@@ -470,13 +470,20 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		var prop = tl.GetProperty( propertyName );
 		if ( prop is null ) return;
 
+		// If the property is a Guid but we received a byte array (common when sending Guid via object RPC)
+		if ( prop.PropertyType == typeof( Guid ) && value is byte[] bytes && bytes.Length == 16 )
+		{
+			value = new Guid( bytes );
+		}
+		// Also handle string to Guid just in case
+		else if ( prop.PropertyType == typeof( Guid ) && value is string str && Guid.TryParse( str, out var guid ) )
+		{
+			value = guid;
+		}
+
 		prop.SetValue( c, value );
 
 		// Broadcast the change to everyone
-
-		// BUG - this is optimal I think, but doesn't work??
-		// c.GameObject.Network.Refresh( c );
-
 		c.GameObject.Network?.Refresh();
 	}
 }

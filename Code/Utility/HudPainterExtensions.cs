@@ -2,7 +2,7 @@ using Sandbox.Rendering;
 
 public static class HudPainterExtensions
 {
-	public static Color HudColor => new Color( 1f, 0.863f, 0f );
+	public static Color HudColor => "#07de20";
 
 	public static void DrawHudElement( this HudPainter hud, string text, Vector2 position, Texture icon = null, float iconSize = 32f, TextFlag flags = TextFlag.LeftCenter )
 	{
@@ -70,15 +70,96 @@ public static class HudPainterExtensions
 		hud.DrawText( valueScope, valueRect, TextFlag.RightCenter );
 	}
 
+	public static void DrawSpeed( this HudPainter hud, int speed, Vector2 position, float? throttle = null, float? brake = null )
+	{
+		float scale = Hud.Scale;
+		var hudColor = HudColor;
+
+		float panelWidth = 250f * scale;
+		float panelHeight = 80f * scale;
+		float margin = 8f * scale;
+
+		Vector2 currentPos = position;
+
+		// Рисуем тормоз (теперь зеленый), если значение есть
+		if ( brake.HasValue )
+		{
+			DrawMeter( hud, "BRAKE", brake.Value, hudColor, currentPos, panelWidth, 24f * scale );
+			currentPos.y -= (24f + margin);
+		}
+
+		// Рисуем газ (зеленый), если значение есть
+		if ( throttle.HasValue )
+		{
+			DrawMeter( hud, "GAS", throttle.Value, hudColor, currentPos, panelWidth, 24f * scale );
+			currentPos.y -= (24f + margin);
+		}
+
+		// Основная панель скорости
+		var panelRect = new Rect( currentPos.x - panelWidth, currentPos.y - panelHeight, panelWidth, panelHeight );
+
+		hud.DrawBackground( panelRect );
+
+		hud.SetBlendMode( BlendMode.Lighten );
+
+		var labelScope = new TextRendering.Scope( "SPEED", hudColor, 18f * scale );
+		labelScope.FontName = "Poppins";
+		labelScope.FontWeight = 700;
+
+		var labelRect = new Rect( panelRect.Left + 16f * scale, panelRect.Top + 6f * scale, 80f * scale, panelHeight );
+		hud.DrawText( labelScope, labelRect, TextFlag.LeftCenter );
+
+		// Значение скорости
+		var valueScope = new TextRendering.Scope( speed.ToString(), hudColor, 56f * scale );
+		valueScope.FontName = "Poppins";
+		valueScope.FontWeight = 700;
+
+		// Сдвигаем цифры правее и даем больше ширины для отрисовки
+		var valueRect = new Rect( panelRect.Right - 160f * scale, panelRect.Top, 100f * scale, panelHeight );
+		hud.DrawText( valueScope, valueRect, TextFlag.RightCenter );
+
+		// Подпись KM/H
+		var unitScope = new TextRendering.Scope( "KM/H", hudColor.WithAlpha( 0.4f ), 14f * scale );
+		unitScope.FontName = "Poppins";
+		unitScope.FontWeight = 700;
+		var unitRect = new Rect( panelRect.Right - 55f * scale, panelRect.Top + 10f * scale, 50f * scale, panelHeight );
+		hud.DrawText( unitScope, unitRect, TextFlag.LeftCenter );
+	}
+
+	private static void DrawMeter( this HudPainter hud, string label, float fraction, Color color, Vector2 position, float width, float height )
+	{
+		float scale = Hud.Scale;
+		var panelRect = new Rect( position.x - width, position.y - height, width, height );
+		hud.DrawBackground( panelRect );
+
+		var labelScope = new TextRendering.Scope( label, HudColor.WithAlpha( 0.6f ), 11f * scale );
+		labelScope.FontName = "Poppins";
+		labelScope.FontWeight = 800;
+
+		var labelRect = new Rect( panelRect.Left + 12f * scale, panelRect.Top, 60f * scale, height );
+		hud.DrawText( labelScope, labelRect, TextFlag.LeftCenter );
+
+		float barWidth = width - 85f * scale;
+		float barHeight = 10f * scale;
+		var barRect = new Rect( panelRect.Right - barWidth - 12f * scale, panelRect.Center.y - barHeight / 2f, barWidth, barHeight );
+
+		// Фон полоски
+		hud.DrawRect( barRect, Color.White.WithAlpha( 0.05f ), 2f * scale );
+
+		// Заполнение
+		var fillRect = new Rect( barRect.Left, barRect.Top, barRect.Width * fraction, barRect.Height );
+		hud.DrawRect( fillRect, color.WithAlpha( 0.8f ), 2f * scale );
+	}
+
 	public static void DrawAmmo( this HudPainter hud, int clipAmmo, int reserveAmmo, Vector2 position, bool usesClips = true )
 	{
 		float scale = Hud.Scale;
 		var hudColor = HudColor;
 
-		float panelWidth = 260f * scale;
+		float panelWidth = 220f * scale;
 		float panelHeight = 80f * scale;
 
-		var panelRect = new Rect( position.x - panelWidth, position.y - panelHeight, panelWidth, panelHeight );
+		var panelRect = new Rect( position.x, position.y - panelHeight, panelWidth, panelHeight );
 
 		hud.DrawBackground( panelRect );
 
@@ -97,15 +178,15 @@ public static class HudPainterExtensions
 			clipScope.FontName = "Poppins";
 			clipScope.FontWeight = 700;
 
-			var clipRect = new Rect( panelRect.Left + 90f * scale, panelRect.Top, 80f * scale, panelHeight );
-			hud.DrawText( clipScope, clipRect, TextFlag.LeftCenter );
+			var clipRect = new Rect( panelRect.Left + 70f * scale, panelRect.Top, 70f * scale, panelHeight );
+			hud.DrawText( clipScope, clipRect, TextFlag.RightCenter );
 
 			var reserveScope = new TextRendering.Scope( reserveAmmo.ToString(), hudColor, 32f * scale );
 			reserveScope.FontName = "Poppins";
 			reserveScope.FontWeight = 600;
 
-			var reserveRect = new Rect( panelRect.Left + 160f * scale, panelRect.Top + 9f * scale, 76f * scale, panelHeight );
-			hud.DrawText( reserveScope, reserveRect, TextFlag.RightCenter );
+			var reserveRect = new Rect( panelRect.Left + 145f * scale, panelRect.Top + 9f * scale, 63f * scale, panelHeight );
+			hud.DrawText( reserveScope, reserveRect, TextFlag.LeftCenter );
 		}
 		else
 		{
@@ -113,7 +194,7 @@ public static class HudPainterExtensions
 			ammoScope.FontName = "Poppins";
 			ammoScope.FontWeight = 700;
 
-			var ammoRect = new Rect( panelRect.Left + 70f * scale, panelRect.Top, 166f * scale, panelHeight );
+			var ammoRect = new Rect( panelRect.Left + 70f * scale, panelRect.Top, 138f * scale, panelHeight );
 			hud.DrawText( ammoScope, ammoRect, TextFlag.RightCenter );
 		}
 	}

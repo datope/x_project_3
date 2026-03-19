@@ -14,12 +14,14 @@
                 {
                     <div class="avatar" style="background-image: url( avatar:@entry.steamid )"></div>
                 }
-                <div class="author">@entry.author</div>
-                <div class="message">
+                <div class="author">
+                    @entry.author
                     @if (entry.isLocal)
                     {
-                        <span class="local-prefix">[L]</span>
+                        <span class="local-prefix"> [L]</span>
                     }
+                </div>
+                <div class="message">
                     @entry.message
                 </div>
             </div>

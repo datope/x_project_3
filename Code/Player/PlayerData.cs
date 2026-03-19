@@ -16,7 +16,6 @@ public sealed partial class PlayerData : Component
 	/// <summary>
 	/// Unique Id per each player and bot, equal to owning Player connection Id if it's a real player.
 	/// </summary>
-	[Property]
 	public Guid PlayerId
 	{
 		get => Guid.TryParse( _playerId, out var guid ) ? guid : Guid.Empty;
@@ -133,7 +132,7 @@ public sealed partial class PlayerData : Component
 	}
 
 	[Rpc.Broadcast]
-	public async void GiveRating( string ratingType )
+	public void GiveRating( string ratingType )
 	{
 		var voterId = (long)Rpc.Caller.SteamId;
 		var voteKey = $"{voterId}:{ratingType}";
@@ -169,6 +168,11 @@ public sealed partial class PlayerData : Component
 		if ( !Networking.IsHost ) return;
 
 		// Save to web DB on host
+		_ = SaveRatingAsync( ratingType, voterId );
+	}
+
+	private async Task SaveRatingAsync( string ratingType, long voterId )
+	{
 		try
 		{
 			var payload = JsonSerializer.Serialize( new { type = ratingType, voterId = voterId.ToString() } );
