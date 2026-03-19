@@ -613,13 +613,6 @@
           "__enabled": true,
           "Flags": 0,
           "DisplayName": "Kраб",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null,
-          "PlayerId": "00000000-0000-0000-0000-000000000000",
           "SteamId": 76561198089429852
         }
       ],

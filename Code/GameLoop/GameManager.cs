@@ -239,7 +239,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	}
 
 	[Rpc.Broadcast]
-	public static async void Spawn( string path_or_ident )
+	public static void Spawn( string path_or_ident )
 	{
 		// if we're the person calling this, then we don't do anything but add the spawn stat
 		if ( Rpc.Caller == Connection.Local )
@@ -255,7 +255,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		if ( !Networking.IsHost )
 			return;
 
-		var player = Player.FindForConnection( Rpc.Caller );
+		_ = InternalSpawnAsync( path_or_ident, Rpc.Caller );
+	}
+
+	private static async Task InternalSpawnAsync( string path_or_ident, Connection caller )
+	{
+		var player = Player.FindForConnection( caller );
 		if ( player is null ) return;
 
 		// store off their eye transform
@@ -265,7 +270,6 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			.IgnoreGameObject( player.GameObject )
 			.WithoutTags( "player" )
 			.Run();
-
 
 		var up = trace.Normal;
 		var backward = -eyes.Forward;
@@ -297,7 +301,6 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		}
 
 		Log.Warning( $"Couldn't resolve '{path_or_ident}'" );
-
 	}
 
 	class SpawnConfig : IDisposable
