@@ -33,3 +33,5 @@ f4menu-web/node_modules/
 f4menu-web/dist/
 f4menu-web/data/*.db
 f4menu-web/data/*.db-*
+# nested repo for pushing f4menu-web to its own GitHub remote
+f4menu-web/.git/
