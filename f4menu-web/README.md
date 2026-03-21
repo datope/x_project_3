@@ -4,25 +4,26 @@ Express + Vite UI for F4 / scoreboard. Deployed on [Railway](https://railway.app
 
 ## Player stats API (s&box leaderboard)
 
-- **GET** `/api/player-stats` — JSON `{ "Players": { "<steamId>": { "SteamId", "TotalTime", "MaxSpeedKmh" } } }`
-- **POST** `/api/player-stats` — merge into SQLite (max time / max speed per SteamId).  
+- **GET** `/api/player-stats` — JSON `{ "Players": { "<steamId>": { "SteamId", "TotalTime", "MaxSpeedKmh", "Money" } } }`
+- **POST** `/api/player-stats` — merge into **Supabase** (max time / max speed / max money per SteamId).  
   If env **`PLAYER_STATS_SECRET`** is set, send header **`X-Player-Stats-Secret`**.  
   If unset, POST is open (dev only).
 
-**Storage:** SQLite file via [`sql.js`](https://github.com/sql-js/sql.js) (no native addons — works on Windows/Linux/Node 20+).  
-Table `player_stats` (`steam_id`, `total_time`, `max_speed_kmh`, `updated_at`).  
-Schema in repo: [`sql/player_stats_schema.sql`](sql/player_stats_schema.sql).  
-Runtime DB: `data/leaderboard.db` (gitignored). Optional env **`DATABASE_PATH`** for a mounted volume on Railway.
+**Storage:** [Supabase](https://supabase.com) Postgres. The game **never** talks to Supabase directly — only this server (see `Code/Player/PlayerStatsHttp.cs` → your Railway URL).
 
-JSON `Players` keys are the canonical SteamId strings; each value may use `SteamId: 0` (the s&box client overwrites from the key).
+**RLS:** `player_stats` has **Row Level Security** enabled and **no policies** for `anon` / `authenticated`, so the public PostgREST API cannot read or write rows with the anon key. The Node server uses the **service role** key, which **bypasses RLS** (required for `/api/player-stats`).
 
-On first start, if the DB is empty and `player_stats.json` exists, rows are imported once (legacy seed).
+1. In Supabase: **SQL Editor** → run once [`sql/supabase_player_stats_seed.sql`](sql/supabase_player_stats_seed.sql) (creates table + seeds rows; safe to re-run). Or only schema: [`sql/supabase_player_stats.sql`](sql/supabase_player_stats.sql).
+2. In Railway (or local): set **`SUPABASE_URL`** and **`SUPABASE_SERVICE_ROLE_KEY`** (Settings → API → *service role* — server only, never ship to clients).
+3. Optional: copy [`.env.example`](.env.example) to `.env` for local `npm start`.
+
+On first deploy, if the table is empty and `player_stats.json` is present in the repo, rows are **upserted once** as a seed.
 
 ### Railway
 
-- Set **`PLAYER_STATS_SECRET`** for production (and the same value in the game `PlayerStatsCloudSync.SharedSecret`).
-- For persistent stats across deploys, attach a volume and set **`DATABASE_PATH`** to a file on that volume.
-- Redeploy after updating `server.js` / dependencies.
+- **`SUPABASE_URL`**, **`SUPABASE_SERVICE_ROLE_KEY`** (required for player stats).
+- **`PLAYER_STATS_SECRET`** for production (same value as game `PlayerStatsCloudSync.SharedSecret`).
+- **`DATABASE_PATH`** is no longer used (was SQLite file).
 
 ## Git
 

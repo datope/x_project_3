@@ -9,7 +9,8 @@ using System.Threading.Tasks;
 [Category( "Player" )]
 public sealed class UMaxSpeedTracker : Component
 {
-	[Property, Sync]
+	/// <summary> Host measures speed (<see cref="PlayerMaxSpeedRecord"/>); must not be overwritten by owner client (default Sync). </summary>
+	[Property, Sync( SyncFlags.FromHost )]
 	public float MaxSpeedKmh { get; set; }
 
 	public PlayerData PlayerData => Components.Get<PlayerData>();
@@ -24,18 +25,18 @@ public sealed class UMaxSpeedTracker : Component
 		_ = PullInitialFromCloudAsync();
 	}
 
-	protected override void OnFixedUpdate()
-	{
-		if ( !IsOfflineOrHost )
-			return;
-	}
-
 	/// <summary> Called from movement recorder on host / offline. </summary>
 	public void RecordSpeed( float speedKmh )
 	{
 		if ( !IsOfflineOrHost )
 			return;
 
+		ApplySpeedFromTrustedOwner( speedKmh );
+	}
+
+	/// <summary> Host-only: applied after Rpc validation from owner client (server sim often has wrong velocity). </summary>
+	internal void ApplySpeedFromTrustedOwner( float speedKmh )
+	{
 		if ( speedKmh > PlayerStatsHttp.MaxLegitSpeedKmh )
 			return;
 
@@ -45,6 +46,8 @@ public sealed class UMaxSpeedTracker : Component
 		MaxSpeedKmh = speedKmh;
 		if ( PlayerData.IsValid() )
 			PlayerData.MaxSpeedKmhRecord = MaxSpeedKmh;
+
+		PlayerStatsCloudSync.RequestImmediateSyncFromScene( GameObject.Scene );
 	}
 
 	private async Task PullInitialFromCloudAsync()

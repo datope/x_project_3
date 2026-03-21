@@ -24,6 +24,8 @@ public sealed class PersistentLeaderboardState : Component
 
 	[Sync( SyncFlags.FromHost )] public string SpeedJson { get; set; }
 
+	[Sync( SyncFlags.FromHost )] public string MoneyJson { get; set; }
+
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
 	private static float ClampLbSpeed( float kmh ) => kmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : kmh;
@@ -43,15 +45,19 @@ public sealed class PersistentLeaderboardState : Component
 		var merged = BuildMergedRowsFull();
 		var playtimeFull = merged.OrderByDescending( x => x.TotalTime ).ToList();
 		var speedFull = merged.OrderByDescending( x => x.MaxSpeedKmh ).ToList();
+		var moneyFull = merged.OrderByDescending( x => x.Money ).ToList();
 
 		ApplyPlaytimePlaces( playtimeFull );
 		ApplySpeedPlaces( speedFull );
+		ApplyMoneyPlaces( moneyFull );
 
 		var playtime = playtimeFull.Take( 10 ).ToList();
 		var speed = speedFull.Take( 10 ).ToList();
+		var money = moneyFull.Take( 10 ).ToList();
 
 		PlaytimeJson = JsonSerializer.Serialize( playtime, WireJsonOptions );
 		SpeedJson = JsonSerializer.Serialize( speed, WireJsonOptions );
+		MoneyJson = JsonSerializer.Serialize( money, WireJsonOptions );
 		Revision++;
 	}
 
@@ -89,9 +95,49 @@ public sealed class PersistentLeaderboardState : Component
 		}
 	}
 
+	private static void ApplyMoneyPlaces( List<LeaderboardWireRow> full )
+	{
+		if ( !IsOfflineOrHost )
+			return;
+
+		var steamToPlace = new Dictionary<long, int>();
+		for ( var i = 0; i < full.Count; i++ )
+			steamToPlace[full[i].SteamId] = i + 1;
+
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+				continue;
+			pd.LeaderboardMoneyPlace = steamToPlace.TryGetValue( pd.SteamId, out var p ) ? p : 0;
+		}
+	}
+
 	private static List<LeaderboardWireRow> BuildMergedRowsFull()
 	{
-		var bySteam = LoadRowsFromCloudSnapshot();
+		return BuildMergedRowsFromSnapshot( PlayerStatsHttp.LastSnapshot );
+	}
+
+	/// <summary> Used by host (LastSnapshot) and by F4 on clients via <see cref="PlayerStatsHttp.GetSnapshotAsync"/>. </summary>
+	public static List<LeaderboardWireRow> BuildMergedRowsFromSnapshot( Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> snapshot )
+	{
+		var bySteam = new Dictionary<long, LeaderboardWireRow>();
+
+		foreach ( var kv in snapshot )
+		{
+			var sid = kv.Key;
+			var data = kv.Value;
+			if ( sid <= 0 || data is null )
+				continue;
+
+			bySteam[sid] = new LeaderboardWireRow
+			{
+				SteamId = sid,
+				DisplayName = $"#{sid}",
+				TotalTime = data.TotalTime,
+				MaxSpeedKmh = data.MaxSpeedKmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : data.MaxSpeedKmh,
+				Money = data.Money
+			};
+		}
 
 		void EnsureRow( long steamId )
 		{
@@ -117,40 +163,20 @@ public sealed class PersistentLeaderboardState : Component
 			var mx = pd.Components.Get<UMaxSpeedTracker>();
 			if ( mx.IsValid() )
 				row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, ClampLbSpeed( mx.MaxSpeedKmh ) );
+
+			row.Money = Math.Max( row.Money, pd.Money );
 		}
 
 		return bySteam.Values.ToList();
 	}
-
-	private static Dictionary<long, LeaderboardWireRow> LoadRowsFromCloudSnapshot()
-	{
-		var bySteam = new Dictionary<long, LeaderboardWireRow>();
-
-		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
-		{
-			var sid = kv.Key;
-			var data = kv.Value;
-			if ( sid <= 0 || data is null )
-				continue;
-
-			bySteam[sid] = new LeaderboardWireRow
-			{
-				SteamId = sid,
-				DisplayName = $"#{sid}",
-				TotalTime = data.TotalTime,
-				MaxSpeedKmh = data.MaxSpeedKmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : data.MaxSpeedKmh
-			};
-		}
-
-		return bySteam;
-	}
 }
 
-/// <summary> JSON wire row for <see cref="PersistentLeaderboardState"/> (playtime + speed tabs). </summary>
+/// <summary> JSON wire row for <see cref="PersistentLeaderboardState"/> (playtime + speed + money). </summary>
 public sealed class LeaderboardWireRow
 {
 	public long SteamId { get; set; }
 	public string DisplayName { get; set; }
 	public float TotalTime { get; set; }
 	public float MaxSpeedKmh { get; set; }
+	public long Money { get; set; }
 }

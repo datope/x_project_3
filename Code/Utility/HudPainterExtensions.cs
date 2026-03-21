@@ -128,6 +128,23 @@ public static class HudPainterExtensions
 	}
 
 	/// <summary>
+	/// Bottom-right corner of the main SPEED panel (same math as <see cref="DrawSpeed"/> after GAS/BRAKE meters).
+	/// Pass the same <paramref name="bottomRightAnchor"/>, <paramref name="throttle"/>, and <paramref name="brake"/> as <see cref="DrawSpeed"/>.
+	/// </summary>
+	public static Vector2 GetSpeedMainPanelBottomRight( Vector2 bottomRightAnchor, float? throttle, float? brake )
+	{
+		float scale = Hud.Scale;
+		float gapHud = 4f * scale;
+		float meterH = 24f * scale;
+		var currentPos = bottomRightAnchor;
+		if ( brake.HasValue )
+			currentPos.y -= meterH + gapHud;
+		if ( throttle.HasValue )
+			currentPos.y -= meterH + gapHud;
+		return currentPos;
+	}
+
+	/// <summary>
 	/// Bottom Y of the speed HUD stack (same anchor as <see cref="DrawSpeed"/>) so the job row bottom matches
 	/// <paramref name="jobPanelBottomY"/> (e.g. <c>Screen.Size.y - 24f * Hud.Scale</c> with ControlsHint / health).
 	/// </summary>
@@ -137,6 +154,15 @@ public static class HudPainterExtensions
 		float panelHalfH = 40f * scale;
 		float gapHud = 4f * scale;
 		return jobPanelBottomY - 2f * panelHalfH - 2f * gapHud;
+	}
+
+	/// <summary>
+	/// Bottom edge of the right HUD column area where the lowest BRAKE/GAS meter should end,
+	/// keeping the MONEY/JOB block aligned to <paramref name="jobRowBottomY"/>.
+	/// </summary>
+	public static float GetRightHudColumnAnchorYForJobBottomAligned( float jobRowBottomY, float? throttle, float? brake )
+	{
+		return GetSpeedHudBottomYAligningJobBottom( jobRowBottomY );
 	}
 
 	/// <summary> Money + job under speed; compact rows (40× scale) aligned with SPEED value column. </summary>

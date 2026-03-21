@@ -29,12 +29,40 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			Networking.CreateLobby( config );
 			
 			Log.Info( $"Lobby created: {config.Name} (Max Players: {config.MaxPlayers})" );
+			ScheduleBuildVersionBannerAfterLobby();
 		}
+	}
+
+	static void ScheduleBuildVersionBannerAfterLobby()
+	{
+		GameTask.RunInThreadAsync( async () =>
+		{
+			await GameTask.DelayRealtimeSeconds( 15f );
+			await GameTask.MainThread();
+			Log.Info( $"[SERVER] {GetBuildVersionLabel()} (package Updated / engine VersionDate)" );
+		} );
+	}
+
+	static string GetBuildVersionLabel()
+	{
+		const string gameIdent = "teamx.xproject";
+		if ( Package.TryGetCached( gameIdent, out var pkg, false ) )
+		{
+			var u = pkg.Updated;
+			if ( u != default )
+				return $"ver.{u:dd}{u:MM}-{u:HHmm}";
+		}
+
+		var vd = Application.VersionDate;
+		return $"ver.{vd:dd}{vd:MM}-{vd:HHmm}";
 	}
 
 	void Component.INetworkListener.OnActive( Connection channel )
 	{
-		channel.CanSpawnObjects = false;
+		// Networking.config does not always apply to Connection on its own; docs recommend setting per-connection.
+		var net = ProjectSettings.Networking;
+		channel.CanSpawnObjects = net.ClientsCanSpawnObjects;
+		channel.CanRefreshObjects = net.ClientsCanRefreshObjects;
 
 		var playerData = CreatePlayerInfo( channel );
 		SpawnPlayer( playerData );
@@ -91,6 +119,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 		var player = playerGo.Components.Get<Player>( true );
 		player.PlayerData = playerData;
+
+		if ( playerGo.Components.Get<PlayerMaxSpeedRecord>( true ) is null )
+			playerGo.AddComponent<PlayerMaxSpeedRecord>();
 
 		var owner = Connection.Find( playerData.PlayerId );
 		playerGo.NetworkSpawn( owner );

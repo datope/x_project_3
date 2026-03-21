@@ -258,8 +258,8 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 			DrawVitals( hud, new Vector2( hudX, healthY ) );
 
-			// Рисуем скорость в правом нижнем углу
-			DrawSpeed( hud, new Vector2( Screen.Size.x - 32f * Hud.Scale, Screen.Size.y - 32f * Hud.Scale ) );
+			// Скорость / деньги / работа: нижний край JOB на одной линии с нижним краем HEALTH
+			DrawSpeed( hud, healthY );
 		}
 	}
 
@@ -457,7 +457,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	private float _visualThrottle;
 	private float _visualBrake;
 
-	public void DrawSpeed( HudPainter hud, Vector2 bottomright )
+	public void DrawSpeed( HudPainter hud, float jobRowBottomY )
 	{
 		float speedKmh = 0f;
 		float? throttle = null;
@@ -504,7 +504,15 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			speedKmh = MathX.InchToMeter( Controller.Velocity.Length ) * 3.6f;
 		}
 
+		float scale = Hud.Scale;
+		float anchorY = HudPainterExtensions.GetRightHudColumnAnchorYForJobBottomAligned( jobRowBottomY, throttle, brake );
+		var bottomright = new Vector2( Screen.Size.x - 32f * scale, anchorY );
+
 		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake );
+
+		var money = PlayerData?.Money ?? 0;
+		var job = PlayerData?.JobTitle ?? "";
+		hud.DrawMoneyAndProfession( money, job, bottomright );
 	}
 
 	public T GetWeapon<T>() where T : BaseCarryable

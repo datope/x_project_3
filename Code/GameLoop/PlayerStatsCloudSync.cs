@@ -49,6 +49,29 @@ public sealed class PlayerStatsCloudSync : Component
 		}
 	}
 
+	/// <summary> After a new max speed (or similar), push to Railway without waiting for the interval. Host only. </summary>
+	public void RequestImmediateSync()
+	{
+		if ( !IsOfflineOrHost )
+			return;
+		_ = RunSyncAsync();
+	}
+
+	/// <summary> Find sync component in <paramref name="scene"/> (or <see cref="Game.ActiveScene"/>) and run one merge. </summary>
+	public static void RequestImmediateSyncFromScene( Scene scene )
+	{
+		if ( !IsOfflineOrHost )
+			return;
+		var s = scene ?? Game.ActiveScene;
+		if ( s is null || !s.IsValid() )
+			return;
+		foreach ( var c in s.GetAllComponents<PlayerStatsCloudSync>() )
+		{
+			if ( c.IsValid() )
+				c.RequestImmediateSync();
+		}
+	}
+
 	private async Task RunSyncAsync()
 	{
 		var batch = new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>();
@@ -68,7 +91,8 @@ public sealed class PlayerStatsCloudSync : Component
 			{
 				SteamId = pd.SteamId,
 				TotalTime = t,
-				MaxSpeedKmh = k
+				MaxSpeedKmh = k,
+				Money = pd.Money
 			};
 		}
 

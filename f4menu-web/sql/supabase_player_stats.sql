@@ -1,0 +1,11 @@
+create table if not exists public.player_stats (
+  steam_id text primary key not null,
+  total_time double precision not null default 0,
+  max_speed_kmh double precision not null default 0,
+  money bigint not null default 5000,
+  updated_at bigint not null default (extract(epoch from now())::bigint)
+);
+
+create index if not exists player_stats_updated_at_idx on public.player_stats (updated_at desc);
+
+alter table public.player_stats enable row level security;

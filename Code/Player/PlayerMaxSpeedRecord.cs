@@ -2,7 +2,7 @@ using Sandbox;
 using System.Linq;
 
 /// <summary>
-/// Host-only: samples pawn speed (on foot + vehicle seat) and updates <see cref="UMaxSpeedTracker"/> on PlayerData.
+/// Samples pawn speed (on foot + vehicle seat). Host applies locally; owner client RPCs to host (server sim velocity is often wrong).
 /// </summary>
 [Title( "Player Max Speed Record" )]
 [Category( "Player" )]
@@ -13,10 +13,13 @@ public sealed class PlayerMaxSpeedRecord : Component
 	private Vector3 _lastSeatPos;
 	private bool _hadSeat;
 
-	protected override void OnFixedUpdate()
+	private float _rpcWindowMaxKmh;
+	private float _rpcWindowElapsed;
+
+	/// <summary> Sample every frame so peaks between physics ticks are not missed. </summary>
+	protected override void OnUpdate()
 	{
-		var offlineOrHost = !Networking.IsActive || Networking.IsHost;
-		if ( !offlineOrHost || Player is not { IsValid: true } )
+		if ( Player is not { IsValid: true } )
 			return;
 
 		var pd = Player.PlayerData;
@@ -53,6 +56,29 @@ public sealed class PlayerMaxSpeedRecord : Component
 			speedKmh = MathX.InchToMeter( controller.Velocity.Length ) * 3.6f;
 		}
 
-		tracker.RecordSpeed( speedKmh );
+		var offlineOrHost = !Networking.IsActive || Networking.IsHost;
+		if ( offlineOrHost )
+		{
+			tracker.RecordSpeed( speedKmh );
+			return;
+		}
+
+		if ( Connection.Local is null || Player.Network.Owner != Connection.Local )
+			return;
+
+		_rpcWindowMaxKmh = Math.Max( _rpcWindowMaxKmh, speedKmh );
+		_rpcWindowElapsed += Time.Delta;
+		if ( _rpcWindowElapsed < 0.1f )
+			return;
+
+		_rpcWindowElapsed = 0f;
+		if ( _rpcWindowMaxKmh < 0.25f )
+		{
+			_rpcWindowMaxKmh = 0f;
+			return;
+		}
+
+		pd.RpcSubmitSpeedSample( _rpcWindowMaxKmh );
+		_rpcWindowMaxKmh = 0f;
 	}
 }

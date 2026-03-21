@@ -83,11 +83,22 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private static readonly object SteamNameCacheLock = new();
 	private static readonly Dictionary<long, string> SteamNameCache = new();
-	private static readonly Regex SteamXmlPersonaRegex = new( @"<steamID><!\[CDATA\[(.*?)\]\]></steamID>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
+	// Steam XML has whitespace/newlines between <steamID> and <![CDATA[ — strict adjacent tags never matched.
+	private static readonly Regex SteamXmlPersonaRegex = new(
+		@"<steamID>\s*<!\[CDATA\[(.*?)\]\]>\s*</steamID>",
+		RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 	private int _steamNameRevision;
 	private RealTimeSince _steamNameFetchGap;
 	private readonly HashSet<long> _steamNameFetchPending = new();
+
+	/// <summary> Joined clients: synced PlaytimeJson/SpeedJson often empty; public GET has full table. </summary>
+	private Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>? _clientLbSnapshot;
+	private int _clientLbRevision;
+	private bool _clientLbFetchInFlight;
+	private TimeSince _clientLbSinceFetch = 999f;
+
+	private static bool IsClientNotHost => Networking.IsActive && !Networking.IsHost;
 	// Scene-instanced components may not run field initializers like a normal ctor; lock must never be null.
 	private object? _steamXmlLock;
 	private Queue<(long SteamId, string? Xml)>? _steamXmlReady;
@@ -147,25 +158,27 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private void MaybeQueueSteamPersonaFetch()
 	{
-		if ( _steamNameFetchGap < 0.25f )
+		if ( _steamNameFetchGap < 0.12f )
 			return;
 
 		_steamNameFetchGap = 0;
 
+		var started = 0;
 		foreach ( var steamId in CollectLeaderboardSteamIdsNeedingName() )
 		{
 			if ( _steamNameFetchPending.Contains( steamId ) )
 				continue;
 			_steamNameFetchPending.Add( steamId );
 			FetchSteamPersonaXml( steamId );
-			return;
+			if ( ++started >= 8 )
+				break;
 		}
 	}
 
 	private IEnumerable<long> CollectLeaderboardSteamIdsNeedingName()
 	{
 		var seen = new HashSet<long>();
-		foreach ( var r in GetPlaytimeLeaderboard().Concat( GetSpeedLeaderboard() ) )
+		foreach ( var r in GetPlaytimeLeaderboard().Concat( GetSpeedLeaderboard() ).Concat( GetMoneyLeaderboard() ) )
 		{
 			if ( r.SteamId <= 0 || !seen.Add( r.SteamId ) )
 				continue;
@@ -224,6 +237,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 					if ( m.Success )
 					{
 						var name = m.Groups[1].Value.Trim();
+						// Steam sometimes pads CDATA; strip control chars
+						name = Regex.Replace( name, @"\s+", " " ).Trim();
 						if ( !string.IsNullOrWhiteSpace( name ) )
 						{
 							lock ( SteamNameCacheLock )
@@ -249,7 +264,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 	}
 
-	private static string GetPlayerRank( ulong steamId, PlayerData playerData )
+	private static string GetPlayerRank( ulong steamId, PlayerData? playerData )
 	{
 		if ( (long)steamId == XAdmin.SuperAdminSteamId )
 			return "superadmin";
@@ -276,6 +291,50 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 		// Fallback: HUD may live in a different loaded scene than Game.ActiveScene.
 		return Game.ActiveScene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
+	}
+
+	private bool TryGetMergedFromClientSnapshot( out List<LeaderboardWireRow>? merged )
+	{
+		merged = null;
+		if ( !IsClientNotHost )
+			return false;
+		if ( _clientLbSnapshot is not { Count: > 0 } )
+			return false;
+		merged = PersistentLeaderboardState.BuildMergedRowsFromSnapshot( _clientLbSnapshot );
+		return true;
+	}
+
+	private void MaybeQueueClientLeaderboardFetch()
+	{
+		if ( !IsClientNotHost )
+			return;
+		if ( _clientLbFetchInFlight )
+			return;
+		if ( _clientLbSnapshot is not null && _clientLbSinceFetch < 15f )
+			return;
+
+		_clientLbFetchInFlight = true;
+		_ = FetchClientLeaderboardSnapshotAsync();
+	}
+
+	private async Task FetchClientLeaderboardSnapshotAsync()
+	{
+		try
+		{
+			var snap = await PlayerStatsHttp.GetSnapshotAsync();
+			_clientLbSnapshot = snap;
+			_clientLbRevision++;
+			StateHasChanged();
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "F4MenuRazor: client leaderboard fetch" );
+		}
+		finally
+		{
+			_clientLbFetchInFlight = false;
+			_clientLbSinceFetch = 0;
+		}
 	}
 
 	private IReadOnlyList<LbRow> GetPlaytimeLeaderboard()
@@ -305,6 +364,25 @@ public sealed partial class F4MenuRazor : PanelComponent
 			{
 				// fall back to online-only
 			}
+		}
+
+		if ( TryGetMergedFromClientSnapshot( out var mergedPt ) )
+		{
+			return mergedPt
+				.OrderByDescending( x => x.TotalTime )
+				.Take( 10 )
+				.Select( x =>
+				{
+					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
+					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
+					return new LbRow(
+						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+						x.SteamId,
+						GetPlayerRank( steamId, pd ),
+						FormatPlaytime( x.TotalTime )
+					);
+				} )
+				.ToList();
 		}
 
 		return PlayerData.All
@@ -357,6 +435,25 @@ public sealed partial class F4MenuRazor : PanelComponent
 			}
 		}
 
+		if ( TryGetMergedFromClientSnapshot( out var mergedSp ) )
+		{
+			return mergedSp
+				.OrderByDescending( x => x.MaxSpeedKmh )
+				.Take( 10 )
+				.Select( x =>
+				{
+					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
+					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
+					return new LbRow(
+						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+						x.SteamId,
+						GetPlayerRank( steamId, pd ),
+						FormatMaxSpeed( x.MaxSpeedKmh )
+					);
+				} )
+				.ToList();
+		}
+
 		return PlayerData.All
 			.Select( pd => new
 			{
@@ -373,6 +470,71 @@ public sealed partial class F4MenuRazor : PanelComponent
 					x.PlayerData.SteamId,
 					GetPlayerRank( steamId, x.PlayerData ),
 					FormatMaxSpeed( x.MaxKmh )
+				);
+			} )
+			.ToList();
+	}
+
+	private IReadOnlyList<LbRow> GetMoneyLeaderboard()
+	{
+		var state = GetLeaderboardState();
+		if ( state != null && !string.IsNullOrWhiteSpace( state.MoneyJson ) )
+		{
+			try
+			{
+				var rows = JsonSerializer.Deserialize<List<LeaderboardWireRow>>( state.MoneyJson, PersistentLeaderboardState.WireJsonOptions );
+				if ( rows is { Count: > 0 } )
+				{
+					return rows.Select( x =>
+					{
+						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
+						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
+						return new LbRow(
+							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+							x.SteamId,
+							GetPlayerRank( steamId, pd ),
+							FormatMoney( x.Money )
+						);
+					} ).ToList();
+				}
+			}
+			catch
+			{
+				// fall back to online-only
+			}
+		}
+
+		if ( TryGetMergedFromClientSnapshot( out var mergedMn ) )
+		{
+			return mergedMn
+				.OrderByDescending( x => x.Money )
+				.Take( 10 )
+				.Select( x =>
+				{
+					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
+					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
+					return new LbRow(
+						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+						x.SteamId,
+						GetPlayerRank( steamId, pd ),
+						FormatMoney( x.Money )
+					);
+				} )
+				.ToList();
+		}
+
+		return PlayerData.All
+			.Where( pd => pd.IsValid() && pd.SteamId > 0 )
+			.OrderByDescending( pd => pd.Money )
+			.Take( 10 )
+			.Select( pd =>
+			{
+				var steamId = pd.SteamId > 0 ? (ulong)pd.SteamId : 0UL;
+				return new LbRow(
+					string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Unknown Player" : pd.DisplayName,
+					pd.SteamId,
+					GetPlayerRank( steamId, pd ),
+					FormatMoney( pd.Money )
 				);
 			} )
 			.ToList();
@@ -452,6 +614,42 @@ public sealed partial class F4MenuRazor : PanelComponent
 		return list;
 	}
 
+	private IReadOnlyList<LbViewRow> GetMoneyLeaderboardView()
+	{
+		var rows = GetMoneyLeaderboard();
+		var localSteam = Connection.Local?.SteamId.Value ?? 0L;
+		var localPd = localSteam > 0 ? PlayerData.For( Connection.Local ) : null;
+		var list = new List<LbViewRow>();
+		for ( var i = 0; i < rows.Count; i++ )
+		{
+			var r = rows[i];
+			var isSelf = localSteam > 0 && r.SteamId == localSteam;
+			var rowPlace = i + 1;
+			if ( isSelf && localPd is { IsValid: true } && localPd.LeaderboardMoneyPlace > 0 )
+				rowPlace = localPd.LeaderboardMoneyPlace;
+			list.Add( new LbViewRow( rowPlace, r.Name, r.SteamId, r.Rank, r.Stat, isSelf ) );
+		}
+
+		if ( localSteam <= 0 || rows.Any( x => x.SteamId == localSteam ) )
+			return list;
+
+		var pd = PlayerData.For( Connection.Local );
+		if ( pd is null || !pd.IsValid() )
+			return list;
+
+		var selfGlobalPlace = pd.LeaderboardMoneyPlace > 0
+			? pd.LeaderboardMoneyPlace
+			: GetFallbackMoneyRank( localSteam );
+		if ( selfGlobalPlace <= 10 )
+			return list;
+
+		var stat = FormatMoney( pd.Money );
+		var rank = GetPlayerRank( (ulong)localSteam, pd );
+		var name = string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Player" : pd.DisplayName;
+		list.Add( new LbViewRow( selfGlobalPlace, name, localSteam, rank, stat, true ) );
+		return list;
+	}
+
 	private static int GetFallbackPlaytimeRank( long steamId )
 	{
 		var ordered = PlayerData.All
@@ -475,6 +673,18 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var idx = ordered.FindIndex( p => p.SteamId == steamId );
 		return idx >= 0 ? idx + 1 : 0;
 	}
+
+	private static int GetFallbackMoneyRank( long steamId )
+	{
+		var ordered = PlayerData.All
+			.Where( p => p.IsValid() && p.SteamId > 0 )
+			.OrderByDescending( p => p.Money )
+			.ToList();
+		var idx = ordered.FindIndex( p => p.SteamId == steamId );
+		return idx >= 0 ? idx + 1 : 0;
+	}
+
+	private static string FormatMoney( long amount ) => $"${amount:N0}";
 
 	private static string FormatMaxSpeed( float kmh )
 	{
@@ -501,6 +711,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 	public void SetTab( string tab )
 	{
 		ActiveTab = tab;
+		if ( tab == "leaderboards" && IsClientNotHost )
+			_clientLbSinceFetch = 999f;
 		StateHasChanged();
 	}
 
@@ -565,7 +777,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			Toggle();
 
 		if ( IsOpen && ActiveTab == "leaderboards" )
+		{
 			MaybeQueueSteamPersonaFetch();
+			MaybeQueueClientLeaderboardFetch();
+		}
 
 		if ( IsOpen && Input.EscapePressed )
 		{
@@ -582,6 +797,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 		// Only hash leaderboard rows when that tab is active. Otherwise we still call PlayerData / JSON work every frame
 		// and can throw if Game.ActiveScene is briefly null on clients — which breaks the entire Razor tree for all tabs.
+		var mhHash = 0;
 		if ( IsOpen && ActiveTab == "leaderboards" )
 		{
 			try
@@ -591,6 +807,9 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 				foreach ( var r in GetSpeedLeaderboardView() )
 					spHash = HashCode.Combine( spHash, r.Place, r.Name, r.SteamId, r.Stat, r.Rank, r.IsSelf );
+
+				foreach ( var r in GetMoneyLeaderboardView() )
+					mhHash = HashCode.Combine( mhHash, r.Place, r.Name, r.SteamId, r.Stat, r.Rank, r.IsSelf );
 			}
 			catch ( Exception e )
 			{
@@ -599,8 +818,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 
 		var lb = GetLeaderboardState();
-		var core = HashCode.Combine( HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ), _steamNameRevision );
-		return HashCode.Combine( core, lb?.Revision ?? 0 );
+		var core = HashCode.Combine(
+			HashCode.Combine( HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ), mhHash ),
+			_steamNameRevision );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), _clientLbRevision );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Rank, string Stat );
@@ -625,10 +846,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string LeaderboardsTitle { get; init; }
 		public string TopPlaytime { get; init; }
 		public string TopMaxSpeed { get; init; }
+		public string TopMoney { get; init; }
 		public string ColPlace { get; init; }
 		public string ColPlayer { get; init; }
 		public string ColTime { get; init; }
 		public string ColMaxSpeed { get; init; }
+		public string ColMoney { get; init; }
 		public string ColRank { get; init; }
 		public string PremiumPerMonth { get; init; }
 		public string SettingsTitle { get; init; }
@@ -666,10 +889,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LeaderboardsTitle = "Лидеры сервера",
 			TopPlaytime = "Топ по времени",
 			TopMaxSpeed = "Максимальная скорость",
+			TopMoney = "Деньги",
 			ColPlace = "#",
 			ColPlayer = "Игрок",
 			ColTime = "Время",
 			ColMaxSpeed = "Скорость",
+			ColMoney = "$",
 			ColRank = "Статус",
 			PremiumPerMonth = "/ мес",
 			SettingsTitle = "Настройки",
@@ -701,10 +926,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LeaderboardsTitle = "Server Leaderboards",
 			TopPlaytime = "Top Playtime",
 			TopMaxSpeed = "Max Speed",
+			TopMoney = "Money",
 			ColPlace = "#",
 			ColPlayer = "Player",
 			ColTime = "Time",
 			ColMaxSpeed = "Speed",
+			ColMoney = "$",
 			ColRank = "Rank",
 			PremiumPerMonth = "/ mo",
 			SettingsTitle = "Settings",
@@ -736,10 +963,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LeaderboardsTitle = "Classements du serveur",
 			TopPlaytime = "Top temps de jeu",
 			TopMaxSpeed = "Vitesse max",
+			TopMoney = "Argent",
 			ColPlace = "#",
 			ColPlayer = "Joueur",
 			ColTime = "Temps",
 			ColMaxSpeed = "Vitesse",
+			ColMoney = "$",
 			ColRank = "Rang",
 			PremiumPerMonth = "/ mois",
 			SettingsTitle = "Parametres",

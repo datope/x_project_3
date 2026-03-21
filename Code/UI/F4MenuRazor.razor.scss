@@ -713,6 +713,17 @@ F4MenuRazor
 		justify-content: center;
 	}
 
+	.f4-lb-col-money
+	{
+		flex-grow: 0;
+		flex-shrink: 0;
+		width: 120px;
+		min-width: 120px;
+		text-align: center;
+		white-space: nowrap;
+		justify-content: center;
+	}
+
 	.f4-lb-col-rank
 	{
 		flex-grow: 0;

@@ -1,155 +1,154 @@
-import initSqlJs from 'sql.js';
 import fs from 'fs';
 import path from 'path';
+import { createClient } from '@supabase/supabase-js';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const SCHEMA = `
-CREATE TABLE IF NOT EXISTS player_stats (
-  steam_id TEXT PRIMARY KEY NOT NULL,
-  total_time REAL NOT NULL DEFAULT 0,
-  max_speed_kmh REAL NOT NULL DEFAULT 0,
-  updated_at INTEGER NOT NULL DEFAULT (strftime('%s','now'))
-);
-`;
-
-function countRows(db) {
-  const stmt = db.prepare('SELECT COUNT(*) AS c FROM player_stats');
-  stmt.step();
-  const row = stmt.getAsObject();
-  stmt.free();
-  return Number(row.c) || 0;
-}
+const DEFAULT_MONEY = 5000;
+const SUPERADMIN_STEAM_ID = '76561198089429852';
+const SUPERADMIN_MONEY = 5001;
 
 /**
+ * Player stats backed by Supabase Postgres. The game only talks to this repo's HTTP API.
  * @param {object} [options]
- * @param {string} [options.dbPath]
- * @param {string} [options.legacyJsonPath]
+ * @param {string} [options.legacyJsonPath] — one-time seed when table is empty
  */
 export async function createPlayerStatsStore(options = {}) {
-  const root = path.join(__dirname, '..');
-  const dbPath = options.dbPath || path.join(root, 'data', 'leaderboard.db');
-  const legacyJsonPath =
-    options.legacyJsonPath || path.join(root, 'player_stats.json');
-
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
-
-  const SQL = await initSqlJs();
-  let db;
-  if (fs.existsSync(dbPath)) {
-    const buf = fs.readFileSync(dbPath);
-    db = new SQL.Database(buf);
-  } else {
-    db = new SQL.Database();
-  }
-
-  db.run(SCHEMA);
-
-  function persist() {
-    const data = db.export();
-    fs.writeFileSync(dbPath, Buffer.from(data));
-  }
-
-  function migrateFromJsonIfNeeded() {
-    if (countRows(db) > 0) return;
-    if (!fs.existsSync(legacyJsonPath)) return;
-    try {
-      const raw = fs.readFileSync(legacyJsonPath, 'utf-8');
-      const parsed = JSON.parse(raw);
-      const ins = db.prepare(`
-        INSERT INTO player_stats (steam_id, total_time, max_speed_kmh, updated_at)
-        VALUES (?, ?, ?, ?)
-      `);
-      const now = Math.floor(Date.now() / 1000);
-      for (const [key, row] of Object.entries(parsed.Players || {})) {
-        // JSON keys are the only safe SteamId strings in JS (Number loses >53 bits).
-        const sid = String(key);
-        ins.run([
-          sid,
-          Number(row.TotalTime) || 0,
-          Number(row.MaxSpeedKmh) || 0,
-          now,
-        ]);
-      }
-      ins.free();
-      persist();
-      console.log('[player_stats] migrated from', path.basename(legacyJsonPath));
-    } catch (e) {
-      console.error('[player_stats] migration failed:', e);
-    }
-  }
-
-  migrateFromJsonIfNeeded();
-
-  function loadPlayerStats() {
-    const stmt = db.prepare(
-      'SELECT steam_id, total_time, max_speed_kmh FROM player_stats ORDER BY steam_id'
+  const url = process.env.SUPABASE_URL?.trim();
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !serviceKey) {
+    throw new Error(
+      '[player_stats] Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY (service role; server only).'
     );
+  }
+
+  const supabase = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  const legacyJsonPath =
+    options.legacyJsonPath || path.join(__dirname, '..', 'player_stats.json');
+
+  async function seedFromJsonIfEmpty() {
+    const { count, error: cErr } = await supabase
+      .from('player_stats')
+      .select('*', { count: 'exact', head: true });
+    if (cErr) throw cErr;
+    if ((count ?? 0) > 0) return;
+    if (!fs.existsSync(legacyJsonPath)) return;
+
+    const raw = fs.readFileSync(legacyJsonPath, 'utf-8');
+    const parsed = JSON.parse(raw);
+    const now = Math.floor(Date.now() / 1000);
+    const rows = [];
+    for (const [key, row] of Object.entries(parsed.Players || {})) {
+      const sid = String(key);
+      const money =
+        sid === SUPERADMIN_STEAM_ID
+          ? SUPERADMIN_MONEY
+          : Number(row.Money) >= 0 && Number.isFinite(Number(row.Money))
+            ? Math.floor(Number(row.Money))
+            : DEFAULT_MONEY;
+      rows.push({
+        steam_id: sid,
+        total_time: Number(row.TotalTime) || 0,
+        max_speed_kmh: Number(row.MaxSpeedKmh) || 0,
+        money,
+        updated_at: now,
+      });
+    }
+    if (!rows.length) return;
+    const { error } = await supabase.from('player_stats').upsert(rows, {
+      onConflict: 'steam_id',
+    });
+    if (error) throw error;
+    console.log('[player_stats] seeded from', path.basename(legacyJsonPath));
+  }
+
+  await seedFromJsonIfEmpty();
+
+  async function loadPlayerStats() {
+    const { data, error } = await supabase
+      .from('player_stats')
+      .select('steam_id, total_time, max_speed_kmh, money')
+      .order('steam_id', { ascending: true });
+    if (error) throw error;
     const Players = {};
-    while (stmt.step()) {
-      const r = stmt.getAsObject();
-      // Keys are authoritative; C# PlayerStatsHttp overwrites SteamId from dictionary key.
+    for (const r of data || []) {
       Players[r.steam_id] = {
         SteamId: 0,
-        TotalTime: r.total_time,
-        MaxSpeedKmh: r.max_speed_kmh,
+        TotalTime: Number(r.total_time) || 0,
+        MaxSpeedKmh: Number(r.max_speed_kmh) || 0,
+        Money: Number(r.money) || DEFAULT_MONEY,
       };
     }
-    stmt.free();
     return { Players };
   }
 
   /** @param {number} maxSpeedKmhCap */
-  function mergePlayerStats(incoming, maxSpeedKmhCap = 1000) {
-    const now = Math.floor(Date.now() / 1000);
-    const upsert = db.prepare(`
-      INSERT INTO player_stats (steam_id, total_time, max_speed_kmh, updated_at)
-      VALUES (?, ?, ?, ?)
-      ON CONFLICT(steam_id) DO UPDATE SET
-        total_time = excluded.total_time,
-        max_speed_kmh = excluded.max_speed_kmh,
-        updated_at = excluded.updated_at
-    `);
+  async function mergePlayerStats(incoming, maxSpeedKmhCap = 1000) {
+    const incomingMap = incoming.Players || {};
+    const keys = Object.keys(incomingMap);
+    if (keys.length === 0) return;
 
-    db.run('BEGIN');
-    try {
-      for (const [key, row] of Object.entries(incoming.Players || {})) {
-        const sidStr = String(key);
-        const sel = db.prepare(
-          'SELECT total_time, max_speed_kmh FROM player_stats WHERE steam_id = ?'
-        );
-        sel.bind([sidStr]);
-        let prev = { total_time: 0, max_speed_kmh: 0 };
-        if (sel.step()) {
-          const o = sel.getAsObject();
-          prev = {
-            total_time: o.total_time,
-            max_speed_kmh: o.max_speed_kmh,
-          };
-        }
-        sel.free();
+    const { data: existingRows, error: selErr } = await supabase
+      .from('player_stats')
+      .select('steam_id, total_time, max_speed_kmh, money')
+      .in('steam_id', keys);
+    if (selErr) throw selErr;
 
-        let spd = Math.max(
-          Number(prev.max_speed_kmh) || 0,
-          Number(row.MaxSpeedKmh) || 0
-        );
-        if (spd > maxSpeedKmhCap) spd = 0;
-        const t = Math.max(
-          Number(prev.total_time) || 0,
-          Number(row.TotalTime) || 0
-        );
-        upsert.run([sidStr, t, spd, now]);
-      }
-      db.run('COMMIT');
-      persist();
-    } catch (e) {
-      db.run('ROLLBACK');
-      throw e;
-    } finally {
-      upsert.free();
+    const prevMap = new Map();
+    for (const r of existingRows || []) {
+      prevMap.set(r.steam_id, r);
     }
+
+    const now = Math.floor(Date.now() / 1000);
+    const rows = [];
+
+    for (const key of keys) {
+      const row = incomingMap[key];
+      const sidStr = String(key);
+      const prev = prevMap.get(sidStr) || {
+        total_time: 0,
+        max_speed_kmh: 0,
+        money: DEFAULT_MONEY,
+      };
+
+      let spd = Math.max(
+        Number(prev.max_speed_kmh) || 0,
+        Number(row.MaxSpeedKmh) || 0
+      );
+      if (spd > maxSpeedKmhCap) spd = 0;
+      const t = Math.max(
+        Number(prev.total_time) || 0,
+        Number(row.TotalTime) || 0
+      );
+      let incM = Number(row.Money);
+      if (!Number.isFinite(incM)) incM = DEFAULT_MONEY;
+      incM = Math.floor(incM);
+      let mergedM = Math.max(
+        prev.money != null && Number.isFinite(Number(prev.money))
+          ? Math.floor(Number(prev.money))
+          : DEFAULT_MONEY,
+        incM
+      );
+      if (sidStr === SUPERADMIN_STEAM_ID) mergedM = SUPERADMIN_MONEY;
+
+      rows.push({
+        steam_id: sidStr,
+        total_time: t,
+        max_speed_kmh: spd,
+        money: mergedM,
+        updated_at: now,
+      });
+    }
+
+    const { error: upErr } = await supabase.from('player_stats').upsert(rows, {
+      onConflict: 'steam_id',
+    });
+    if (upErr) throw upErr;
   }
 
-  return { db, loadPlayerStats, mergePlayerStats };
+  return { loadPlayerStats, mergePlayerStats };
 }

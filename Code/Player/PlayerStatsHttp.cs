@@ -12,6 +12,9 @@ public static class PlayerStatsHttp
 {
 	public const float MaxLegitSpeedKmh = 1000f;
 
+	/// <summary> Matches f4menu-web default <c>money</c> for new rows. </summary>
+	public const long DefaultStartingMoney = 5000L;
+
 	public const string DefaultApiBaseUrl = "https://f4menu-web-production.up.railway.app";
 
 	/// <summary> Same shape as f4menu-web <c>player_stats.json</c>. </summary>
@@ -20,6 +23,7 @@ public static class PlayerStatsHttp
 		public long SteamId { get; set; }
 		public float TotalTime { get; set; }
 		public float MaxSpeedKmh { get; set; }
+		public long Money { get; set; }
 	}
 
 	private sealed class VaultDto

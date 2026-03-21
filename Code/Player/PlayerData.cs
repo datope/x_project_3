@@ -60,9 +60,16 @@ public sealed partial class PlayerData : Component
 	[Sync] public string Rank { get; set; } = "player";
 	[Sync] public bool IsMuted { get; set; }
 
+	/// <summary> HUD / economy; host + sync from cloud (<see cref="PlayerStatsHttp"/>); default matches DB. </summary>
+	[Sync( SyncFlags.FromHost )] public long Money { get; set; } = PlayerStatsHttp.DefaultStartingMoney;
+	/// <summary> Shown next to JOB on HUD; empty → Unemployed. </summary>
+	[Sync] public string JobTitle { get; set; } = "";
+
 	[Sync] public int LeaderboardPlaytimePlace { get; set; }
 	[Sync] public int LeaderboardSpeedPlace { get; set; }
-	[Sync] public float MaxSpeedKmhRecord { get; set; }
+	[Sync] public int LeaderboardMoneyPlace { get; set; }
+	/// <summary> Written on host with <see cref="UMaxSpeedTracker"/>; same owner/client overwrite issue as that property. </summary>
+	[Sync( SyncFlags.FromHost )] public float MaxSpeedKmhRecord { get; set; }
 
 	public Connection Connection => Connection.Find( PlayerId );
 
@@ -103,6 +110,22 @@ public sealed partial class PlayerData : Component
 	public static PlayerData For( Guid playerId )
 	{
 		return All.FirstOrDefault( x => x.PlayerId == playerId );
+	}
+
+	/// <summary> Owner client → host: server pawn velocity is often wrong; host merges into <see cref="UMaxSpeedTracker"/>. </summary>
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	public void RpcSubmitSpeedSample( float speedKmh )
+	{
+		if ( !Networking.IsHost )
+			return;
+		if ( Rpc.Caller is null || (long)Rpc.Caller.SteamId != SteamId )
+			return;
+
+		var mx = GameObject.Components.Get<UMaxSpeedTracker>();
+		if ( !mx.IsValid() )
+			return;
+
+		mx.ApplySpeedFromTrustedOwner( speedKmh );
 	}
 
 	public async Task LoadRatingsAsync()

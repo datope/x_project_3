@@ -12,7 +12,7 @@ set "SCENE=scenes/racing.scene"
 :loop
 cls
 echo ======================================================
-echo   X-PROJECT CLOUD SERVER STARTER (s&box 2026)
+echo   X-PROJECT CLOUD SERVER STARTER (sbox 2026)
 echo ======================================================
 
 echo [%date% %time%] --- Starting Cloud Game Server ---

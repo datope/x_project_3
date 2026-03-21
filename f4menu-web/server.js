@@ -87,22 +87,25 @@ app.post('/api/ratings/:steamId', (req, res) => {
 });
 
 async function main() {
-  const playerStatsStore = await createPlayerStatsStore({
-    dbPath: process.env.DATABASE_PATH
-      ? path.resolve(process.env.DATABASE_PATH)
-      : undefined,
-  });
+  const playerStatsStore = await createPlayerStatsStore();
 
-  // --- Player stats (SQLite): steam_id, total_time, max_speed_kmh — same JSON shape for game ---
+  // --- Player stats (Supabase): same JSON shape for s&box ---
 
-  app.get('/api/player-stats', (req, res) => {
-    res.json(playerStatsStore.loadPlayerStats());
-  });
-
-  app.post('/api/player-stats', requirePlayerStatsWrite, (req, res) => {
+  app.get('/api/player-stats', async (req, res) => {
     try {
-      playerStatsStore.mergePlayerStats(req.body || { Players: {} }, MAX_SPEED_KMH);
-      res.json({ ok: true, ...playerStatsStore.loadPlayerStats() });
+      const data = await playerStatsStore.loadPlayerStats();
+      res.json(data);
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: String(e.message || e) });
+    }
+  });
+
+  app.post('/api/player-stats', requirePlayerStatsWrite, async (req, res) => {
+    try {
+      await playerStatsStore.mergePlayerStats(req.body || { Players: {} }, MAX_SPEED_KMH);
+      const snapshot = await playerStatsStore.loadPlayerStats();
+      res.json({ ok: true, ...snapshot });
     } catch (e) {
       console.error(e);
       res.status(400).json({ error: String(e.message || e) });

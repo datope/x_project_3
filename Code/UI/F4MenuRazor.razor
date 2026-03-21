@@ -165,6 +165,45 @@
                                             </div>
                                         </div>
                                     </div>
+                                    <div class="f4-lb-panel f4-lb-panel--gap">
+                                        <div class="f4-lb-section-head">
+                                            <span class="f4-lb-ico">💰</span>
+                                            <span class="f4-lb-ttl">@T.TopMoney</span>
+                                        </div>
+                                        <div class="f4-lb-table">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">@T.ColPlace</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-money">@T.ColMoney</div>
+                                                <div class="f4-lb-th f4-lb-col-rank">@T.ColRank</div>
+                                            </div>
+                                            <div class="f4-lb-table-scroll">
+                                            @foreach ( var row in GetMoneyLeaderboardView() )
+                                            {
+                                                <div class="f4-lb-row @(row.IsSelf ? "f4-lb-row--self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player">
+                                                        <div class="f4-td-player">
+                                                            @if ( row.SteamId > 0 )
+                                                            {
+                                                                <img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt="" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <div class="f4-td-av f4-td-av--empty"></div>
+                                                            }
+                                                            <span class="f4-td-name">@row.Name</span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="f4-lb-td f4-lb-col-money">@row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-rank">
+                                                        <span class="f4-badge f4-badge--@row.Rank">@RankLabel(row.Rank)</span>
+                                                    </div>
+                                                </div>
+                                            }
+                                            </div>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
