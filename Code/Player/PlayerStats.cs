@@ -70,7 +70,7 @@ public sealed class PlayerStats : Component, IPlayerEvent
 
 		var connections = Connection.All.ToList();
 
-		if ( connections.Any( c => c.SteamId == 76561197960279927 ) )
+		if ( connections.Any( c => c.SteamId.Value == 76561197960279927L ) )
 		{
 			Sandbox.Services.Achievements.Unlock( "play_with_garry" );
 		}

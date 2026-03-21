@@ -15,7 +15,7 @@ public sealed class XAdmin : GameObjectSystem<XAdmin>
 	public static bool IsAdmin( Connection channel )
 	{
 		if ( channel is null ) return false;
-		if ( (long)channel.SteamId == SuperAdminSteamId ) return true;
+		if ( channel.SteamId.Value == SuperAdminSteamId ) return true;
 		
 		var pd = PlayerData.For( channel );
 		if ( pd is not null )
@@ -29,7 +29,7 @@ public sealed class XAdmin : GameObjectSystem<XAdmin>
 	public static bool IsSuperAdmin( Connection channel )
 	{
 		if ( channel is null ) return false;
-		if ( (long)channel.SteamId == SuperAdminSteamId ) return true;
+		if ( channel.SteamId.Value == SuperAdminSteamId ) return true;
 		
 		var pd = PlayerData.For( channel );
 		if ( pd is not null )
@@ -88,7 +88,7 @@ public static class XAdminActions
 	{
 		if ( !XAdmin.IsAdmin( Rpc.Caller ) ) return;
 		
-		var target = Connection.All.FirstOrDefault( x => x.SteamId == steamId );
+		var target = Connection.All.FirstOrDefault( x => x.SteamId.ValueUnsigned == steamId );
 		if ( target is not null )
 		{
 			target.Kick( reason );
@@ -102,7 +102,7 @@ public static class XAdminActions
 		if ( !XAdmin.IsAdmin( Rpc.Caller ) ) return;
 		
 		// For now just kick, ban needs storage
-		var target = Connection.All.FirstOrDefault( x => x.SteamId == steamId );
+		var target = Connection.All.FirstOrDefault( x => x.SteamId.ValueUnsigned == steamId );
 		if ( target is not null )
 		{
 			target.Kick( reason );
@@ -115,7 +115,7 @@ public static class XAdminActions
 	{
 		if ( !XAdmin.IsAdmin( Rpc.Caller ) ) return;
 		
-		var target = Connection.All.FirstOrDefault( x => x.SteamId == steamId );
+		var target = Connection.All.FirstOrDefault( x => x.SteamId.ValueUnsigned == steamId );
 		if ( target is not null )
 		{
 			var pd = PlayerData.For( target );
@@ -132,7 +132,7 @@ public static class XAdminActions
 	{
 		if ( !XAdmin.IsSuperAdmin( Rpc.Caller ) ) return;
 		
-		var target = Connection.All.FirstOrDefault( x => x.SteamId == steamId );
+		var target = Connection.All.FirstOrDefault( x => x.SteamId.ValueUnsigned == steamId );
 		if ( target is not null )
 		{
 			var pd = PlayerData.For( target );

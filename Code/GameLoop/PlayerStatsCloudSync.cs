@@ -1,0 +1,91 @@
+using Sandbox;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+/// <summary>
+/// Host: every <see cref="SyncIntervalSeconds"/> POSTs online players to Railway <c>/api/player-stats</c> and refreshes <see cref="PlayerStatsHttp.LastSnapshot"/>.
+/// </summary>
+[Title( "Player Stats Cloud Sync" )]
+[Category( "Game" )]
+public sealed class PlayerStatsCloudSync : Component
+{
+	public const float SyncIntervalSeconds = 15f;
+
+	[Property] public string ApiBaseUrl { get; set; } = PlayerStatsHttp.DefaultApiBaseUrl;
+
+	/// <summary> Optional; match Railway <c>PLAYER_STATS_SECRET</c> when set (server allows POST without secret if env empty). </summary>
+	[Property] public string SharedSecret { get; set; } = "";
+
+	private TimeSince _sinceSync;
+	private bool _didInitialSync;
+
+	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
+
+	protected override void OnStart()
+	{
+		PlayerStatsHttp.ApiBaseUrl = string.IsNullOrWhiteSpace( ApiBaseUrl ) ? PlayerStatsHttp.DefaultApiBaseUrl : ApiBaseUrl;
+		PlayerStatsHttp.SharedSecret = SharedSecret ?? "";
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( !IsOfflineOrHost )
+			return;
+
+		if ( !_didInitialSync )
+		{
+			_didInitialSync = true;
+			_sinceSync = 0;
+			_ = RunSyncAsync();
+			return;
+		}
+
+		if ( _sinceSync > SyncIntervalSeconds )
+		{
+			_sinceSync = 0;
+			_ = RunSyncAsync();
+		}
+	}
+
+	private async Task RunSyncAsync()
+	{
+		var batch = new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>();
+
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+				continue;
+
+			var ut = pd.Components.Get<UTimeTracker>();
+			var mx = pd.Components.Get<UMaxSpeedTracker>();
+			var t = ut.IsValid() ? ut.TotalTime : 0f;
+			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
+			k = Math.Max( k, pd.MaxSpeedKmhRecord );
+
+			batch[pd.SteamId] = new PlayerStatsHttp.PlayerLocalStatsData
+			{
+				SteamId = pd.SteamId,
+				TotalTime = t,
+				MaxSpeedKmh = k
+			};
+		}
+
+		try
+		{
+			var merged = await PlayerStatsHttp.PostMergeAsync( batch );
+			PlayerStatsHttp.ReplaceSnapshot( merged );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( $"PlayerStatsCloudSync: sync failed: {e.Message}" );
+		}
+
+		foreach ( var s in Scene.GetAllComponents<PersistentLeaderboardState>() )
+		{
+			if ( s.IsValid() )
+				s.RefreshFromCloud();
+		}
+	}
+}

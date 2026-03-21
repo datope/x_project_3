@@ -206,7 +206,7 @@ public partial class Duplicator : ToolMode
 		var undo = Player.Undo.Create();
 		undo.Name = "Duplication";
 
-		SceneUtility.RunInBatchGroup( () =>
+		using ( Scene.BatchGroup() )
 		{
 			foreach ( var entry in jsonObject["Objects"] as JsonArray )
 			{
@@ -222,12 +222,12 @@ public partial class Duplicator : ToolMode
 					var go = new GameObject( false );
 					go.Deserialize( obj, new GameObject.DeserializeOptions { TransformOverride = world } );
 
-					go.NetworkSpawn( true, null );
+					go.NetworkSpawn( true, Rpc.Caller );
 
 					undo.Add( go );
 				}
 			}
-		} );
+		}
 	}
 
 	public static void FromStorage( Storage.Entry item )

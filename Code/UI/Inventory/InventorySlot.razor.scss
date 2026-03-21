@@ -53,7 +53,8 @@ InventorySlot .index
         }
     }
 
-    InventoryWeapon.primary.active
+    InventoryWeapon.primary.active,
+    InventoryWeapon.primary.equipped
     {
         label
         {
@@ -69,6 +70,7 @@ InventorySlot .index
             aspect-ratio: 2;
             background-tint: #07de20;
             margin-bottom: 8px;
+            mix-blend-mode: normal;
         }
     }
 }
@@ -101,7 +103,8 @@ InventorySlot.active
             justify-content: center;
         }
 
-        InventoryWeapon.primary.active
+        InventoryWeapon.primary.active,
+        InventoryWeapon.primary.equipped
         {
             height: auto;
             padding: 10px;
@@ -169,7 +172,8 @@ InventorySlot.active > .list InventoryWeapon
     }
 }
 
-InventorySlot.active > .list InventoryWeapon.active
+InventorySlot.active > .list InventoryWeapon.active,
+InventorySlot.active > .list InventoryWeapon.equipped
 {
     height: auto;
     gap: 4px;
@@ -182,5 +186,6 @@ InventorySlot.active > .list InventoryWeapon.active
         width: auto;
         aspect-ratio: 2;
         background-tint: #07de20;
+        mix-blend-mode: normal;
     }
 }

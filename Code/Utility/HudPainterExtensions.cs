@@ -77,22 +77,23 @@ public static class HudPainterExtensions
 
 		float panelWidth = 250f * scale;
 		float panelHeight = 80f * scale;
-		float margin = 8f * scale;
+		float gapHud = 4f * scale;
+		float meterH = 24f * scale;
 
 		Vector2 currentPos = position;
 
 		// Рисуем тормоз (теперь зеленый), если значение есть
 		if ( brake.HasValue )
 		{
-			DrawMeter( hud, "BRAKE", brake.Value, hudColor, currentPos, panelWidth, 24f * scale );
-			currentPos.y -= (24f + margin);
+			DrawMeter( hud, "BRAKE", brake.Value, hudColor, currentPos, panelWidth, meterH );
+			currentPos.y -= (meterH + gapHud);
 		}
 
 		// Рисуем газ (зеленый), если значение есть
 		if ( throttle.HasValue )
 		{
-			DrawMeter( hud, "GAS", throttle.Value, hudColor, currentPos, panelWidth, 24f * scale );
-			currentPos.y -= (24f + margin);
+			DrawMeter( hud, "GAS", throttle.Value, hudColor, currentPos, panelWidth, meterH );
+			currentPos.y -= (meterH + gapHud);
 		}
 
 		// Основная панель скорости
@@ -126,15 +127,122 @@ public static class HudPainterExtensions
 		hud.DrawText( unitScope, unitRect, TextFlag.LeftCenter );
 	}
 
+	/// <summary>
+	/// Bottom Y of the speed HUD stack (same anchor as <see cref="DrawSpeed"/>) so the job row bottom matches
+	/// <paramref name="jobPanelBottomY"/> (e.g. <c>Screen.Size.y - 24f * Hud.Scale</c> with ControlsHint / health).
+	/// </summary>
+	public static float GetSpeedHudBottomYAligningJobBottom( float jobPanelBottomY )
+	{
+		float scale = Hud.Scale;
+		float panelHalfH = 40f * scale;
+		float gapHud = 4f * scale;
+		return jobPanelBottomY - 2f * panelHalfH - 2f * gapHud;
+	}
+
+	/// <summary> Money + job under speed; compact rows (40× scale) aligned with SPEED value column. </summary>
+	public static void DrawMoneyAndProfession( this HudPainter hud, long money, string profession, Vector2 speedHudBottomRight )
+	{
+		float scale = Hud.Scale;
+		var hudColor = HudColor;
+
+		float panelWidth = 250f * scale;
+		float panelHalfH = 40f * scale;
+		float gapHud = 4f * scale;
+
+		const float moneyLabelFont = 18f;
+		const float moneyUnitFont = 18f;
+		const float jobLabelFont = 18f;
+		const float professionNameFont = 14f;
+
+		FormatMoneyHud( money, out var moneyNumber, out var valueFont );
+
+		profession = string.IsNullOrWhiteSpace( profession ) ? "Unemployed" : profession.Trim();
+
+		float yMoneyBottom = speedHudBottomRight.y + gapHud + panelHalfH;
+		var moneyRect = new Rect( speedHudBottomRight.x - panelWidth, yMoneyBottom - panelHalfH, panelWidth, panelHalfH );
+
+		hud.DrawBackground( moneyRect );
+
+		hud.SetBlendMode( BlendMode.Lighten );
+
+		var moneyLabelScope = new TextRendering.Scope( "MONEY", hudColor, moneyLabelFont * scale );
+		moneyLabelScope.FontName = "Poppins";
+		moneyLabelScope.FontWeight = 700;
+
+		var moneyLabelRect = new Rect( moneyRect.Left + 16f * scale, moneyRect.Top + 3f * scale, 80f * scale, panelHalfH );
+		hud.DrawText( moneyLabelScope, moneyLabelRect, TextFlag.LeftCenter );
+
+		var valueScope = new TextRendering.Scope( moneyNumber, hudColor, valueFont );
+		valueScope.FontName = "Poppins";
+		valueScope.FontWeight = 700;
+
+		var valueRect = new Rect( moneyRect.Right - 160f * scale, moneyRect.Top, 100f * scale, panelHalfH );
+		hud.DrawText( valueScope, valueRect, TextFlag.RightCenter );
+
+		var unitScope = new TextRendering.Scope( "$", hudColor.WithAlpha( 0.4f ), moneyUnitFont * scale );
+		unitScope.FontName = "Poppins";
+		unitScope.FontWeight = 700;
+		var unitRect = new Rect( moneyRect.Right - 55f * scale, moneyRect.Top + 3f * scale, 50f * scale, panelHalfH );
+		hud.DrawText( unitScope, unitRect, TextFlag.LeftCenter );
+
+		float yJobBottom = yMoneyBottom + gapHud + panelHalfH;
+		var jobRect = new Rect( speedHudBottomRight.x - panelWidth, yJobBottom - panelHalfH, panelWidth, panelHalfH );
+
+		hud.DrawBackground( jobRect );
+
+		hud.SetBlendMode( BlendMode.Lighten );
+
+		var jobLabelScope = new TextRendering.Scope( "JOB", hudColor, jobLabelFont * scale );
+		jobLabelScope.FontName = "Poppins";
+		jobLabelScope.FontWeight = 700;
+
+		var jobLabelRect = new Rect( jobRect.Left + 16f * scale, jobRect.Top + 3f * scale, 80f * scale, panelHalfH );
+		hud.DrawText( jobLabelScope, jobLabelRect, TextFlag.LeftCenter );
+
+		var profScope = new TextRendering.Scope( profession, hudColor, professionNameFont * scale );
+		profScope.FontName = "Poppins";
+		profScope.FontWeight = 600;
+
+		float profLeft = jobRect.Left + 16f * scale + 80f * scale;
+		var profValueRect = new Rect( profLeft, jobRect.Top, jobRect.Right - profLeft - 12f * scale, panelHalfH );
+		hud.DrawText( profScope, profValueRect, TextFlag.RightCenter );
+	}
+
+	private static void FormatMoneyHud( long amount, out string numberText, out float valueFontSize )
+	{
+		float scale = Hud.Scale;
+		if ( amount < 0 )
+			amount = 0;
+
+		string full = amount.ToString();
+		if ( full.Length > 8 )
+		{
+			long k = amount / 1000;
+			numberText = k.ToString() + "k";
+		}
+		else
+		{
+			numberText = full;
+		}
+
+		float baseSize = 28f * scale;
+		int len = numberText.Length;
+		float t = Math.Clamp( 1f - (len - 4) * 0.11f, 0.38f, 1f );
+		valueFontSize = baseSize * t;
+	}
+
 	private static void DrawMeter( this HudPainter hud, string label, float fraction, Color color, Vector2 position, float width, float height )
 	{
 		float scale = Hud.Scale;
 		var panelRect = new Rect( position.x - width, position.y - height, width, height );
 		hud.DrawBackground( panelRect );
 
-		var labelScope = new TextRendering.Scope( label, HudColor.WithAlpha( 0.6f ), 11f * scale );
+		// Как у SPEED / MONEY: фон рисуется в Normal, текст — в Lighten (иначе тот же зелёный выглядит иначе).
+		hud.SetBlendMode( BlendMode.Lighten );
+
+		var labelScope = new TextRendering.Scope( label, color, 11f * scale );
 		labelScope.FontName = "Poppins";
-		labelScope.FontWeight = 800;
+		labelScope.FontWeight = 700;
 
 		var labelRect = new Rect( panelRect.Left + 12f * scale, panelRect.Top, 60f * scale, height );
 		hud.DrawText( labelScope, labelRect, TextFlag.LeftCenter );
@@ -158,6 +266,9 @@ public static class HudPainterExtensions
 
 		float panelWidth = 220f * scale;
 		float panelHeight = 80f * scale;
+		// Как у DrawHealth: колонка значения заканчивается на panel.Right − 24×scale
+		float valueRightInset = 24f * scale;
+		float valueColumnW = 106f * scale;
 
 		var panelRect = new Rect( position.x, position.y - panelHeight, panelWidth, panelHeight );
 
@@ -169,24 +280,30 @@ public static class HudPainterExtensions
 		labelScope.FontName = "Poppins";
 		labelScope.FontWeight = 700;
 
-		var labelRect = new Rect( panelRect.Left + 12f * scale, panelRect.Top + 6f * scale, 60f * scale, panelHeight );
+		var labelRect = new Rect( panelRect.Left + 12f * scale, panelRect.Top + 6f * scale, 80f * scale, panelHeight );
 		hud.DrawText( labelScope, labelRect, TextFlag.LeftCenter );
 
 		if ( usesClips )
 		{
+			float valueRight = panelRect.Right - valueRightInset;
+			float gap = 1f * scale;
+			float reserveW = 40f * scale;
+
+			var reserveScope = new TextRendering.Scope( reserveAmmo.ToString(), hudColor, 22f * scale );
+			reserveScope.FontName = "Poppins";
+			reserveScope.FontWeight = 600;
+
+			var reserveRect = new Rect( valueRight - reserveW, panelRect.Top + 14f * scale, reserveW, panelHeight );
+			hud.DrawText( reserveScope, reserveRect, TextFlag.RightCenter );
+
 			var clipScope = new TextRendering.Scope( clipAmmo.ToString(), hudColor, 56f * scale );
 			clipScope.FontName = "Poppins";
 			clipScope.FontWeight = 700;
 
-			var clipRect = new Rect( panelRect.Left + 70f * scale, panelRect.Top, 70f * scale, panelHeight );
+			float clipLeft = panelRect.Left + 90f * scale;
+			float clipRight = reserveRect.Left - gap;
+			var clipRect = new Rect( clipLeft, panelRect.Top, Math.Max( 0f, clipRight - clipLeft ), panelHeight );
 			hud.DrawText( clipScope, clipRect, TextFlag.RightCenter );
-
-			var reserveScope = new TextRendering.Scope( reserveAmmo.ToString(), hudColor, 32f * scale );
-			reserveScope.FontName = "Poppins";
-			reserveScope.FontWeight = 600;
-
-			var reserveRect = new Rect( panelRect.Left + 145f * scale, panelRect.Top + 9f * scale, 63f * scale, panelHeight );
-			hud.DrawText( reserveScope, reserveRect, TextFlag.LeftCenter );
 		}
 		else
 		{
@@ -194,7 +311,7 @@ public static class HudPainterExtensions
 			ammoScope.FontName = "Poppins";
 			ammoScope.FontWeight = 700;
 
-			var ammoRect = new Rect( panelRect.Left + 70f * scale, panelRect.Top, 138f * scale, panelHeight );
+			var ammoRect = new Rect( panelRect.Right - valueRightInset - valueColumnW, panelRect.Top, valueColumnW, panelHeight );
 			hud.DrawText( ammoScope, ammoRect, TextFlag.RightCenter );
 		}
 	}

@@ -19,10 +19,7 @@
         "__guid": "0d8179ee-f780-4aab-bed2-a1f42cc41e79",
         "__enabled": true,
         "AnimationSpeed": 1,
-        "EjectBrass": {
-          "_type": "gameobject",
-          "prefab": "weapons/common/effects/eject_9mm.prefab"
-        },
+        "EjectBrass": null,
         "EjectTransform": {
           "_type": "gameobject",
           "go": "f356ae8a-95fe-4a7b-9afe-dc337736eb24"
@@ -33,7 +30,7 @@
         "IsThrowable": false,
         "MuzzleEffect": {
           "_type": "gameobject",
-          "prefab": "weapons/common/effects/muzzle.prefab"
+          "prefab": "prefabs/weapon_effects/rifle_muzzleflash.prefab"
         },
         "MuzzleTransform": {
           "_type": "gameobject",
@@ -52,10 +49,7 @@
           "component_type": "SkinnedModelRenderer"
         },
         "ThrowableType": "HEGrenade",
-        "TracerEffect": {
-          "_type": "gameobject",
-          "prefab": "weapons/common/effects/tracer_9mm.prefab"
-        },
+        "TracerEffect": null,
         "UseFastAnimations": true
       }
     ],

@@ -67,7 +67,7 @@ public class ThrusterTool : ToolMode
 			joint.EnableCollision = false;
 		}
 
-		go.NetworkSpawn( true, null );
+		go.NetworkSpawn( true, Rpc.Caller );
 
 		// undo
 		{

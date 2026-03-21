@@ -111,7 +111,7 @@ public class UndoSystem : GameObjectSystem<UndoSystem>
 
 			if ( sendNotice )
 			{
-				var c = Connection.All.FirstOrDefault( x => x.SteamId == SteamId );
+				var c = Connection.All.FirstOrDefault( x => x.SteamId.Value == SteamId );
 				if ( c is not null )
 				{
 					using ( Rpc.FilterInclude( c ) )

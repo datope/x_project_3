@@ -80,7 +80,7 @@ public class WheelTool : ToolMode
 
 		joint.Body = point.GameObject;
 
-		wheelGo.NetworkSpawn( true, null );
+		wheelGo.NetworkSpawn( true, Rpc.Caller );
 
 		var undo = Player.Undo.Create();
 		undo.Name = "Wheel";

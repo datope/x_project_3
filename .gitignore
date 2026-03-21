@@ -27,3 +27,9 @@ code/Properties/*
 
 # Exported / standalone games
 Exports/
+
+# f4menu-web (npm / Vite)
+f4menu-web/node_modules/
+f4menu-web/dist/
+f4menu-web/data/*.db
+f4menu-web/data/*.db-*

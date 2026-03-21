@@ -1,5 +1,6 @@
 using Sandbox;
 using System;
+using System.Threading.Tasks;
 
 [Title( "UTime Tracker" )]
 [Category( "Player" )]
@@ -13,88 +14,45 @@ public sealed class UTimeTracker : Component
 
 	public PlayerData PlayerData => Components.Get<PlayerData>();
 
-	private TimeSince lastSave = 0;
-	private const float SaveInterval = 30f; // Save every 30 seconds
+	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
 	protected override void OnStart()
 	{
-		if ( !Networking.IsHost ) return;
+		if ( !IsOfflineOrHost )
+			return;
 
-		LoadData();
 		SessionTime = 0;
+		_ = PullInitialFromCloudAsync();
 	}
 
 	protected override void OnFixedUpdate()
 	{
-		if ( !Networking.IsHost ) return;
+		if ( !IsOfflineOrHost )
+			return;
 
 		TotalTime += Time.Delta;
 		SessionTime += Time.Delta;
-
-		if ( lastSave > SaveInterval )
-		{
-			SaveData();
-			lastSave = 0;
-		}
 	}
 
 	protected override void OnDestroy()
 	{
-		if ( Networking.IsHost )
-		{
-			SaveData();
-		}
+		// Финальное значение уходит следующим POST от PlayerStatsCloudSync (или при выходе хост успевает тик).
 	}
 
-	private string GetSavePath()
+	private async Task PullInitialFromCloudAsync()
 	{
-		if ( !PlayerData.IsValid() ) return null;
-		return $"utime/{PlayerData.SteamId}.json";
-	}
+		if ( !PlayerData.IsValid() || PlayerData.SteamId <= 0 )
+			return;
 
-	private void LoadData()
-	{
-		var path = GetSavePath();
-		if ( string.IsNullOrEmpty( path ) ) return;
-
-		if ( FileSystem.Data.FileExists( path ) )
-		{
-			try
-			{
-				var data = FileSystem.Data.ReadJson<UTimeData>( path );
-				TotalTime = data.TotalTime;
-			}
-			catch ( Exception e )
-			{
-				Log.Error( $"Failed to load UTime data for {PlayerData.DisplayName}: {e.Message}" );
-				TotalTime = 0;
-			}
-		}
-		else
-		{
-			TotalTime = 0;
-		}
-	}
-
-	private void SaveData()
-	{
-		var path = GetSavePath();
-		if ( string.IsNullOrEmpty( path ) ) return;
-
-		var data = new UTimeData { TotalTime = TotalTime };
-		
 		try
 		{
-			FileSystem.Data.WriteJson( path, data );
+			var snap = await PlayerStatsHttp.GetSnapshotAsync();
+			if ( snap.TryGetValue( PlayerData.SteamId, out var row ) && row is not null )
+				TotalTime = Math.Max( TotalTime, row.TotalTime );
 		}
 		catch ( Exception e )
 		{
-			Log.Error( $"Failed to save UTime data for {PlayerData.DisplayName}: {e.Message}" );
+			Log.Warning( $"UTimeTracker: cloud load failed: {e.Message}" );
 		}
-	}
-
-	public class UTimeData
-	{
-		public float TotalTime { get; set; }
 	}
 }

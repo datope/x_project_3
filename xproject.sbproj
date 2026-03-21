@@ -5,7 +5,7 @@
   "Ident": "xproject",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "",
+  "Resources": "ui/f4/**\nui/f4\nui/inventory/**\nui/inventory",
   "PackageReferences": [],
   "EditorReferences": null,
   "Mounts": [

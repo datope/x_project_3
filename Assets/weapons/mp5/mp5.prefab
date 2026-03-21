@@ -32,6 +32,7 @@
 					},
 					"compiled": "textures/generated/svgsource/69c4773da634f271.vtex"
 				},
+				"SyncedInventoryIconPath": "ui/inventory/mp5.png",
 				"DisplayName": "SMG",
 				"HoldType": "Rifle",
 				"IncrementalReloading": false,

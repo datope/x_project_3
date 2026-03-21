@@ -27,6 +27,9 @@ public class CrowbarWeapon : BaseCarryable
 		if ( !CanAttack() )
 			return;
 
+		if ( player is null || player.Controller is null || !player.Controller.IsValid() )
+			return;
+
 		var forward = player.EyeTransform.Rotation.Forward;
 
 		var tr = Scene.Trace.Ray( player.EyeTransform.ForwardRay with { Forward = forward }, 128 )
@@ -59,7 +62,7 @@ public class CrowbarWeapon : BaseCarryable
 
 		var player = Owner;
 		if ( player.IsValid() )
-			player.Controller.Renderer.Set( "b_attack", true );
+			player.Controller?.Renderer?.Set( "b_attack", true );
 
 		ViewModel?.RunEvent<ViewModel>( x => x.OnAttack() );
 

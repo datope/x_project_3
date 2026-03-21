@@ -1,0 +1,128 @@
+import express from 'express';
+import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { createPlayerStatsStore } from './lib/playerStatsDb.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const app = express();
+const port = process.env.PORT || 3000;
+const DB_FILE = path.join(__dirname, 'ratings.json');
+const PLAYER_STATS_SECRET = process.env.PLAYER_STATS_SECRET || '';
+const MAX_SPEED_KMH = 1000;
+
+app.use(cors());
+app.use(express.json());
+
+function requirePlayerStatsWrite(req, res, next) {
+  if (!PLAYER_STATS_SECRET) return next();
+  const h = req.get('X-Player-Stats-Secret');
+  if (h !== PLAYER_STATS_SECRET) {
+    return res.status(401).json({ error: 'Invalid or missing X-Player-Stats-Secret' });
+  }
+  return next();
+}
+
+// Load ratings from file
+function loadRatings() {
+  if (!fs.existsSync(DB_FILE)) return {};
+  try {
+    const data = fs.readFileSync(DB_FILE, 'utf-8');
+    return JSON.parse(data);
+  } catch (err) {
+    console.error('Error reading ratings DB:', err);
+    return {};
+  }
+}
+
+// Save ratings to file
+function saveRatings(ratings) {
+  try {
+    fs.writeFileSync(DB_FILE, JSON.stringify(ratings, null, 2));
+  } catch (err) {
+    console.error('Error saving ratings DB:', err);
+  }
+}
+
+// API Routes
+app.get('/api/ratings/:steamId', (req, res) => {
+  const ratings = loadRatings();
+  res.json(ratings[req.params.steamId] || { love: 0, funny: 0, cool: 0, shitty: 0, gay: 0, voters: [] });
+});
+
+app.post('/api/ratings/:steamId', (req, res) => {
+  const ratings = loadRatings();
+  const steamId = req.params.steamId;
+  const ratingType = req.body.type;
+  const voterId = req.body.voterId;
+
+  if (!ratings[steamId]) {
+    ratings[steamId] = { love: 0, funny: 0, cool: 0, shitty: 0, gay: 0, voters: [] };
+  }
+
+  // Ensure voters array exists
+  if (!ratings[steamId].voters) ratings[steamId].voters = [];
+
+  const voteKey = `${voterId}:${ratingType}`;
+  const alreadyVoted = ratings[steamId].voters.includes(voteKey);
+
+  if (ratings[steamId].hasOwnProperty(ratingType)) {
+    if (alreadyVoted) {
+      // Toggle OFF
+      ratings[steamId][ratingType] = Math.max(0, ratings[steamId][ratingType] - 1);
+      ratings[steamId].voters = ratings[steamId].voters.filter(v => v !== voteKey);
+    } else {
+      // Toggle ON
+      ratings[steamId][ratingType]++;
+      ratings[steamId].voters.push(voteKey);
+    }
+    saveRatings(ratings);
+    res.json({ success: true, ratings: ratings[steamId], toggled: !alreadyVoted });
+  } else {
+    res.status(400).json({ error: 'Invalid rating type' });
+  }
+});
+
+async function main() {
+  const playerStatsStore = await createPlayerStatsStore({
+    dbPath: process.env.DATABASE_PATH
+      ? path.resolve(process.env.DATABASE_PATH)
+      : undefined,
+  });
+
+  // --- Player stats (SQLite): steam_id, total_time, max_speed_kmh — same JSON shape for game ---
+
+  app.get('/api/player-stats', (req, res) => {
+    res.json(playerStatsStore.loadPlayerStats());
+  });
+
+  app.post('/api/player-stats', requirePlayerStatsWrite, (req, res) => {
+    try {
+      playerStatsStore.mergePlayerStats(req.body || { Players: {} }, MAX_SPEED_KMH);
+      res.json({ ok: true, ...playerStatsStore.loadPlayerStats() });
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ error: String(e.message || e) });
+    }
+  });
+
+  // Serve static files from Vite build
+  app.use(express.static(path.join(__dirname, 'dist')));
+
+  // SPA Fallback
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  });
+
+  app.listen(port, () => {
+    console.log(`Server running at http://localhost:${port}`);
+  });
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

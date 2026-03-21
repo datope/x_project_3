@@ -236,10 +236,4 @@ When adding new global UI components (like HUD elements, hints, or permanent pan
 
 ## Web UI & Git Deployment
 
-When working with Web UI (F4Menu_Web), follow these strict rules for Git operations to avoid repository bloat:
-
-- **NEVER** use `git add .` or `git add -A` in the Web directory. This often pulls in `node_modules` or `dist` folders.
-- **ALWAYS** check `git status` before committing to ensure no build artifacts or dependencies are staged.
-- **PREFER** staging only specific files: `git add src/App.tsx`.
-- If `node_modules` were accidentally added, use `git reset HEAD node_modules/` immediately before committing.
-- Ensure the `.gitignore` in the web directory contains `node_modules`, `dist`, and `.env`.
+If you add a separate web subproject (e.g. React/Vite) inside the repo, avoid `git add -A` in that folder; stage only source files; keep `node_modules`, `dist`, and `.env` in `.gitignore`.

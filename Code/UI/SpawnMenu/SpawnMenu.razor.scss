@@ -132,6 +132,33 @@ SpawnMenuHost.open SpawnMenu
     position: relative;
 }
 
+.container > .spawnmenuright > .body
+{
+    position: relative;
+}
+
+.container > .spawnmenuright > .body > .right-tab-body
+{
+    position: absolute;
+    height: 100%;
+    width: 100%;
+}
+
+.container > .spawnmenuright > .body > .hidden
+{
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.1s linear;
+    transform: translateY( 20px );
+}
+
+.container > .spawnmenuright > .body > .active
+{
+    opacity: 1;
+    transition: all 0.1s linear;
+    transform: translateY( 0px );
+}
+
 
 .container > .spawnmenuleft > .body > *
 {

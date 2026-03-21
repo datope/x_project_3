@@ -39,14 +39,14 @@
         "__type": "AmmoPickup",
         "__guid": "68f31dea-403a-4788-8c4b-7416c88f28ed",
         "AmmoAmount": 2,
-        "AmmoResource": "weapons/ammo/rpg.ammo",
+        "AmmoResource": "ammotype/rpg.ammo",
         "OnComponentDestroy": null,
         "OnComponentDisabled": null,
         "OnComponentEnabled": null,
         "OnComponentFixedUpdate": null,
         "OnComponentStart": null,
         "OnComponentUpdate": null,
-        "PickupSound": "sounds/weapons/ammo_pickup.sound",
+        "PickupSound": "sounds/weapons/gun_pickup.sound",
         "RespawnTimer": 30,
         "ShouldRespawn": true
       }

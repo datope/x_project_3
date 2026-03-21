@@ -1,9 +1,12 @@
 ControlsHint
 {
 	position: absolute;
-	bottom: 64px;
+	// bottom задаётся в ControlsHint.razor (24 * Hud.Scale) — вровень с нижним краем health
 	left: 50%;
 	transform: translateX( -50% );
+	// Не шире экрана минус поля слева/справа под HUD (хп, патроны и т.д.)
+	width: calc( 100vw - 160px );
+	max-width: calc( 100vw - 160px );
 	z-index: 100;
 	pointer-events: none;
 	transition: opacity 0.2s ease-in-out;
@@ -13,18 +16,17 @@ ControlsHint
 		opacity: 0;
 	}
 
+	// Без scale на контейнерах — иначе .key в открытом/свёрнутом виде выглядят по-разному (обводка/шрифт)
 	&.collapsed
 	{
 		.bar
 		{
-			transform: translateX( -50% ) scale( 0.8 );
 			opacity: 0;
 			pointer-events: none;
 		}
 
 		.collapsed-bar
 		{
-			transform: translateX( -50% ) scale( 1 );
 			opacity: 1;
 			pointer-events: none;
 		}
@@ -34,27 +36,30 @@ ControlsHint
 	{
 		background-color: rgba( 220, 220, 220, 0.15 );
 		backdrop-filter: blur( 8px );
-		border-radius: 8px;
-		padding: 8px 16px;
+		border-radius: 0;
+		padding: 8px 12px;
 		flex-direction: row;
-		gap: 20px;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 12px;
 		align-items: center;
 		border: 1px solid rgba( 255, 255, 255, 0.05 );
-		transition: all 0.3s ease-out;
+		transition: opacity 0.3s ease-out;
 		pointer-events: none;
+		max-width: 100%;
 		
-		// Ensure they stay centered
 		position: absolute;
 		left: 50%;
-		transform: translateX( -50% ) scale( 1 );
+		bottom: 0;
+		transform: translateX( -50% );
 	}
 
 	.collapsed-bar
 	{
-		transform: translateX( -50% ) scale( 0.5 );
 		opacity: 0;
 		pointer-events: none;
 		white-space: nowrap;
+		flex-wrap: nowrap;
 	}
 
 	.hint
@@ -76,9 +81,9 @@ ControlsHint
 
 	.key
 	{
-		background-color: rgba( 255, 255, 255, 0.1 );
-		border: 1px solid #ffffff;
-		border-radius: 4px;
+		background-color: rgba( 255, 255, 255, 0.22 );
+		border: 1px solid #fff;
+		border-radius: 0;
 		
 		height: 26px;
 		min-width: 26px;
@@ -95,8 +100,6 @@ ControlsHint
 		font-weight: 800;
 		text-transform: uppercase;
 		
-		// Compensation for font baseline:
-		// If text looks too high, we add top padding to push it down.
 		padding-top: 3px;
 		padding-bottom: 3px;
 	}

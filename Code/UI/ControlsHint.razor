@@ -18,18 +18,6 @@
             <div class="label">Game menu</div>
         </div>
         <div class="hint">
-            <div class="key">Tab</div>
-            <div class="label">Scoreboard</div>
-        </div>
-        <div class="hint">
-            <div class="key">C</div>
-            <div class="label">Inspect menu</div>
-        </div>
-        <div class="hint">
-            <div class="key">Q</div>
-            <div class="label">Spawn menu</div>
-        </div>
-        <div class="hint">
             <div class="key">X</div>
             <div class="label">3rd person</div>
         </div>
@@ -55,6 +43,9 @@
     {
         // Ensure this panel never takes focus away from the game
         Panel.AcceptsFocus = false;
+
+        // Нижний край стрипа = нижний край health (см. Player.cs: healthY = Screen.Size.y - 24f * Hud.Scale)
+        Panel.Style.Bottom = 24f * Hud.Scale;
 
         // Use raw keyboard input to avoid needing to define an action in project settings
         if ( Input.Keyboard.Pressed( "O" ) )

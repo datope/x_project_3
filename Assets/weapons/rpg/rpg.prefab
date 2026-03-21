@@ -39,6 +39,7 @@
           },
           "compiled": null
         },
+        "SyncedInventoryIconPath": "ui/inventory/rpg.png",
         "DisplayName": "RPG",
         "HoldType": "Shotgun",
         "IncrementalReloading": false,

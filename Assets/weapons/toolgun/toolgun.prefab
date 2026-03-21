@@ -34,6 +34,7 @@
 					},
 					"compiled": "textures/generated/svgsource/930faff3a15acdcf.vtex"
 				},
+				"SyncedInventoryIconPath": "ui/inventory/toolgun.png",
 				"DisplayName": "Tool",
 				"HoldType": "Pistol",
 				"InventoryOrder": 2,

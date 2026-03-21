@@ -105,10 +105,10 @@ public class Balloon : ToolMode
 			lineRenderer.Texturing = lineRenderer.Texturing with { Material = Material.Load( "materials/default/rope01.vmat" ), WorldSpace = true, UnitsPerTexture = 32 };
 			lineRenderer.Face = SceneLineObject.FaceMode.Cylinder;
 
-			anchor.NetworkSpawn( true, null );
+			anchor.NetworkSpawn( true, Rpc.Caller );
 		}
 
-		go.NetworkSpawn( true, null );
+		go.NetworkSpawn( true, Rpc.Caller );
 
 		foreach ( var c in go.GetComponentsInChildren<Rigidbody>( true ) )
 		{

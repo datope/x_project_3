@@ -11,7 +11,7 @@ namespace Sandbox.UI
 	public sealed class Minimap : Component
 	{
 		[Property] public float CameraHeight { get; set; } = 20000f;
-		[Property] public float DefaultZoom { get; set; } = 100000f;
+		[Property] public float DefaultZoom { get; set; } = 6000f;
 		[Property] public float MinZoom { get; set; } = 1000f;
 		[Property] public float MaxZoom { get; set; } = 200000f;
 		[Property] public float ZoomStep { get; set; } = 10000f;

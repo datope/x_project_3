@@ -42,6 +42,7 @@
 					},
 					"compiled": "textures/generated/svgsource/8f3ce8d97463c8b4.vtex"
 				},
+				"SyncedInventoryIconPath": "ui/inventory/usp.png",
 				"DisplayName": "USP",
 				"HoldType": "Pistol",
 				"IncrementalReloading": false,

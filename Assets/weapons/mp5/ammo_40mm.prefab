@@ -39,7 +39,7 @@
         "OnComponentFixedUpdate": null,
         "OnComponentStart": null,
         "OnComponentUpdate": null,
-        "PickupSound": "sounds/weapons/ammo_pickup.sound",
+        "PickupSound": "sounds/weapons/gun_pickup.sound",
         "RespawnTimer": 30,
         "ShouldRespawn": true
       }

@@ -13,7 +13,7 @@
         @{
             if (activeWeapon != null && (Hovered?.InventorySlot == Index || Active?.InventorySlot == Index))
             {
-                <InventoryWeapon class="primary" Weapon="@activeWeapon" CanSwitch=@activeWeapon.CanSwitch() IsHovered="@(activeWeapon == Hovered)" IsActive="@(activeWeapon == Active)"></InventoryWeapon>
+                <InventoryWeapon class="primary" Weapon="@activeWeapon" CanSwitch=@activeWeapon.CanSwitch() IsHovered="@(activeWeapon == Hovered)" IsActive="@(activeWeapon == Active)" IsEquipped="@(activeWeapon == Inventory?.ActiveWeapon)"></InventoryWeapon>
             }
         }
     </div>
@@ -24,7 +24,7 @@
         var firstWeapon = allWeapons.FirstOrDefault(w => w == Active) ?? allWeapons.FirstOrDefault();
         foreach ( var weapon in allWeapons.Where(w => w != firstWeapon) )
         {
-            <InventoryWeapon Weapon="@weapon" CanSwitch=@weapon.CanSwitch() IsHovered="@(weapon == Hovered)" IsActive="@(weapon == Active)"></InventoryWeapon>
+            <InventoryWeapon Weapon="@weapon" CanSwitch=@weapon.CanSwitch() IsHovered="@(weapon == Hovered)" IsActive="@(weapon == Active)" IsEquipped="@(weapon == Inventory?.ActiveWeapon)"></InventoryWeapon>
         }
     }
     </div>
@@ -53,6 +53,6 @@
         SetClass("active", Hovered?.InventorySlot == Index || Active?.InventorySlot == Index);
     }
 
-	protected override int BuildHash() => HashCode.Combine( GetWeapons().Count() );
+	protected override int BuildHash() => HashCode.Combine( GetWeapons().Count(), Inventory?.ActiveWeapon );
 
 }

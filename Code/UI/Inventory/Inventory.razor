@@ -20,7 +20,7 @@
     BaseCarryable active;
     BaseCarryable prev;
 
-    protected override int BuildHash() => HashCode.Combine(inventory, hovered, active);
+    protected override int BuildHash() => HashCode.Combine( inventory, hovered, active, inventory?.ActiveWeapon );
 
     void ILocalPlayerEvent.OnPickup(BaseCarryable weapon)
     {

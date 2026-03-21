@@ -18,7 +18,7 @@ MinimapHud {
 		background-color: rgba( 0, 0, 0, 0.4 );
 		backdrop-filter: blur( 4px );
 		padding: 6px 10px;
-		border-radius: 6px;
+		border-radius: 0;
 		border: 1px solid rgba( 255, 255, 255, 0.05 );
 
 		.hint-item {
@@ -29,20 +29,19 @@ MinimapHud {
 			.key {
 				background-color: rgba( 255, 255, 255, 0.1 );
 				border: 1px solid #ffffff;
-				border-radius: 3px;
+				border-radius: 0;
 				height: 20px;
 				min-width: 20px;
 				padding: 0 6px;
 				display: flex;
 				align-items: center;
 				justify-content: center;
+				text-align: center;
 				color: #ffffff;
 				font-size: 11px;
 				font-weight: 800;
 				text-transform: uppercase;
-				
-				// Центрирование цифры (компенсация базовой линии)
-				padding-top: 4px; 
+				line-height: 20px;
 			}
 
 			.label {
@@ -84,7 +83,7 @@ MinimapHud {
 		height: 16px;
 		background-color: #ff4b4b;
 		border: 2px solid white;
-		border-radius: 50%; // Маркер игрока остается кружком
+		border-radius: 50%;
 		position: absolute;
 		top: 50%;
 		left: 50%;

@@ -41,6 +41,7 @@
 					},
 					"compiled": "textures/generated/svgsource/f46b5dde6e70bd83.vtex"
 				},
+				"SyncedInventoryIconPath": "ui/inventory/camera.png",
 				"DisplayName": "Camera",
 				"HoldType": "Punch",
 				"IncrementalReloading": false,

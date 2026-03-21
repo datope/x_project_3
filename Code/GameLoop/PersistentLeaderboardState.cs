@@ -1,0 +1,156 @@
+using Sandbox;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+
+/// <summary>
+/// Host: leaderboard rows from <see cref="PlayerStatsHttp.LastSnapshot"/> (Railway) merged with online players; replicates to clients for F4.
+/// </summary>
+[Title( "Persistent Leaderboard State" )]
+[Category( "Game" )]
+public sealed class PersistentLeaderboardState : Component
+{
+	/// <summary> Shared with F4 for <see cref="LeaderboardWireRow"/> wire format. </summary>
+	public static readonly JsonSerializerOptions WireJsonOptions = new()
+	{
+		PropertyNameCaseInsensitive = true
+	};
+
+	/// <summary> Bumps each refresh so F4 leaderboard UI invalidates. </summary>
+	[Sync( SyncFlags.FromHost )] public int Revision { get; set; }
+
+	[Sync( SyncFlags.FromHost )] public string PlaytimeJson { get; set; }
+
+	[Sync( SyncFlags.FromHost )] public string SpeedJson { get; set; }
+
+	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
+
+	private static float ClampLbSpeed( float kmh ) => kmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : kmh;
+
+	protected override void OnStart()
+	{
+		if ( IsOfflineOrHost )
+			RefreshFromCloud();
+	}
+
+	/// <summary> Called from <see cref="PlayerStatsCloudSync"/> after each Railway sync. </summary>
+	public void RefreshFromCloud()
+	{
+		if ( !IsOfflineOrHost )
+			return;
+
+		var merged = BuildMergedRowsFull();
+		var playtimeFull = merged.OrderByDescending( x => x.TotalTime ).ToList();
+		var speedFull = merged.OrderByDescending( x => x.MaxSpeedKmh ).ToList();
+
+		ApplyPlaytimePlaces( playtimeFull );
+		ApplySpeedPlaces( speedFull );
+
+		var playtime = playtimeFull.Take( 10 ).ToList();
+		var speed = speedFull.Take( 10 ).ToList();
+
+		PlaytimeJson = JsonSerializer.Serialize( playtime, WireJsonOptions );
+		SpeedJson = JsonSerializer.Serialize( speed, WireJsonOptions );
+		Revision++;
+	}
+
+	private static void ApplyPlaytimePlaces( List<LeaderboardWireRow> full )
+	{
+		if ( !IsOfflineOrHost )
+			return;
+
+		var steamToPlace = new Dictionary<long, int>();
+		for ( var i = 0; i < full.Count; i++ )
+			steamToPlace[full[i].SteamId] = i + 1;
+
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+				continue;
+			pd.LeaderboardPlaytimePlace = steamToPlace.TryGetValue( pd.SteamId, out var p ) ? p : 0;
+		}
+	}
+
+	private static void ApplySpeedPlaces( List<LeaderboardWireRow> full )
+	{
+		if ( !IsOfflineOrHost )
+			return;
+
+		var steamToPlace = new Dictionary<long, int>();
+		for ( var i = 0; i < full.Count; i++ )
+			steamToPlace[full[i].SteamId] = i + 1;
+
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+				continue;
+			pd.LeaderboardSpeedPlace = steamToPlace.TryGetValue( pd.SteamId, out var p ) ? p : 0;
+		}
+	}
+
+	private static List<LeaderboardWireRow> BuildMergedRowsFull()
+	{
+		var bySteam = LoadRowsFromCloudSnapshot();
+
+		void EnsureRow( long steamId )
+		{
+			if ( steamId <= 0 )
+				return;
+			if ( !bySteam.ContainsKey( steamId ) )
+				bySteam[steamId] = new LeaderboardWireRow { SteamId = steamId, DisplayName = $"#{steamId}" };
+		}
+
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+				continue;
+			EnsureRow( pd.SteamId );
+			var row = bySteam[pd.SteamId];
+			row.DisplayName = string.IsNullOrWhiteSpace( pd.DisplayName ) ? row.DisplayName : pd.DisplayName;
+
+			var ut = pd.Components.Get<UTimeTracker>();
+			if ( ut.IsValid() )
+				row.TotalTime = Math.Max( row.TotalTime, ut.TotalTime );
+
+			row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, ClampLbSpeed( pd.MaxSpeedKmhRecord ) );
+			var mx = pd.Components.Get<UMaxSpeedTracker>();
+			if ( mx.IsValid() )
+				row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, ClampLbSpeed( mx.MaxSpeedKmh ) );
+		}
+
+		return bySteam.Values.ToList();
+	}
+
+	private static Dictionary<long, LeaderboardWireRow> LoadRowsFromCloudSnapshot()
+	{
+		var bySteam = new Dictionary<long, LeaderboardWireRow>();
+
+		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
+		{
+			var sid = kv.Key;
+			var data = kv.Value;
+			if ( sid <= 0 || data is null )
+				continue;
+
+			bySteam[sid] = new LeaderboardWireRow
+			{
+				SteamId = sid,
+				DisplayName = $"#{sid}",
+				TotalTime = data.TotalTime,
+				MaxSpeedKmh = data.MaxSpeedKmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : data.MaxSpeedKmh
+			};
+		}
+
+		return bySteam;
+	}
+}
+
+/// <summary> JSON wire row for <see cref="PersistentLeaderboardState"/> (playtime + speed tabs). </summary>
+public sealed class LeaderboardWireRow
+{
+	public long SteamId { get; set; }
+	public string DisplayName { get; set; }
+	public float TotalTime { get; set; }
+	public float MaxSpeedKmh { get; set; }
+}

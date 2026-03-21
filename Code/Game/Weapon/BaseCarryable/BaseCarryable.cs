@@ -33,6 +33,11 @@ public partial class BaseCarryable : Component, IKillIcon
 	[Property, Feature( "Inventory" )] public string DisplayName { get; set; } = "My Weapon";
 	[Property, Feature( "Inventory" ), TextArea] public Texture DisplayIcon { get; set; }
 
+	/// <summary>
+	/// Optional VFS path for the inventory icon (e.g. <c>ui/inventory/crowbar.png</c>). Use mounted paths like Razor <c>img src="ui/..."</c>, not Windows paths. Not network-synced — fixed per prefab; <c>[Sync]</c> was hiding prefab values for remote clients.
+	/// </summary>
+	[Property, Feature( "Inventory" )] public string SyncedInventoryIconPath { get; set; }
+
 	public GameObject ViewModel { get; protected set; }
 	public GameObject WorldModel { get; protected set; }
 
@@ -191,7 +196,7 @@ public partial class BaseCarryable : Component, IKillIcon
 			DestroyViewModel();
 		}
 
-		GameObject.NetworkInterpolation = false;
+		GameObject.Network.Interpolation = false;
 	}
 
 	/// <summary>

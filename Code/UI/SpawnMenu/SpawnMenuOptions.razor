@@ -1,0 +1,30 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Sandbox
+
+<root class="spawnmenu-options">
+
+	<div class="options-inner">
+		<Button class="cleanup-btn" Text="🧹 Cleanup" @onclick=@(() => GameManager.CleanupMySpawned())></Button>
+		<Button class="cleanup-btn cleanup-all" Text="🌪️ Cleanup All (admin only)" @onclick=@OnCleanupAllClick></Button>
+	</div>
+
+</root>
+
+@code
+{
+	const string CleanupAllDeniedSound = "sounds/ui/navigation.navigate.deny";
+
+	void OnCleanupAllClick()
+	{
+		if ( !XAdmin.IsSuperAdmin( Connection.Local ) )
+		{
+			Notices.AddNotice( "This option is only available to administrators.", 5 );
+			Sound.Play( CleanupAllDeniedSound );
+			return;
+		}
+
+		GameManager.CleanupAllSpawned();
+	}
+}

@@ -29,6 +29,7 @@
                     },
                     "compiled": "textures/generated/svgsource/7b6aed82a7a4b7b4.vtex"
                 },
+                "SyncedInventoryIconPath": "ui/inventory/crowbar.png",
                 "DisplayName": "Crowbar",
                 "HitSound": "weapons/crowbar/crowbar_hit.sound",
                 "HoldType": "Swing",

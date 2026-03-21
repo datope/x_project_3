@@ -104,10 +104,11 @@ public partial class BaseWeapon : BaseCarryable
 
 		if ( !Owner.IsValid() ) return;
 		
-		// Патроны теперь над здоровьем
+		// Патроны над здоровьем; зазор как между SPEED и MONEY (см. HudPainterExtensions gapHud)
 		var hudX = 300f * Hud.Scale;
 		var healthY = Screen.Size.y - 32f * Hud.Scale;
-		var ammoY = healthY - (80f + 8f) * Hud.Scale;
+		var gapHud = 4f * Hud.Scale;
+		var ammoY = healthY - 80f * Hud.Scale - gapHud;
 		
 		DrawAmmo( painter, new Vector2( hudX, ammoY ) );
 	}
@@ -125,7 +126,7 @@ public partial class BaseWeapon : BaseCarryable
 			DestroyViewModel();
 		}
 
-		GameObject.NetworkInterpolation = false;
+		GameObject.Network.Interpolation = false;
 
 		if ( !player.IsLocalPlayer )
 			return;
@@ -221,8 +222,6 @@ public partial class BaseWeapon : BaseCarryable
 		hud.DrawCircle( center, 8, Color.Black.WithAlpha( 0.5f ) );
 		hud.DrawCircle( center, 4, Color.White );
 	}
-
-	Texture ammoIcon = Texture.Load( $"ui/ammo_icon.png" );
 
 	public virtual void DrawAmmo( HudPainter hud, Vector2 bottomright )
 	{

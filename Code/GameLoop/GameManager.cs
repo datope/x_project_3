@@ -7,16 +7,12 @@ using System.Threading.Tasks;
 
 public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup
 {
-	public const string Version = "xproj 1.0.1";
-
 	public GameManager( Scene scene ) : base( scene )
 	{
 	}
 
 	void ISceneStartup.OnHostInitialize()
 	{
-		Log.Info( $"--- Starting X-PROJECT ({Version}) ---" );
-
 		if ( !Networking.IsActive )
 		{
 			Log.Info( "--- Starting Dedicated Server Lobby ---" );
@@ -64,8 +60,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		data.PlayerId = channel.Id;
 		data.DisplayName = channel.DisplayName;
 
-		// Add UTimeTracker to persist across deaths
+		// Persist playtime + max speed → FileSystem.Data / game_code/all_players.json
 		go.AddComponent<UTimeTracker>();
+		go.AddComponent<UMaxSpeedTracker>();
 
 		go.NetworkSpawn( null );
 		go.Network.SetOwnerTransfer( OwnerTransfer.Fixed );
@@ -243,7 +240,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	}
 
 	[Rpc.Broadcast]
-	public static void Spawn( string path_or_ident )
+	public static async void Spawn( string path_or_ident )
 	{
 		// if we're the person calling this, then we don't do anything but add the spawn stat
 		if ( Rpc.Caller == Connection.Local )
@@ -259,12 +256,10 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		if ( !Networking.IsHost )
 			return;
 
-		_ = InternalSpawnAsync( path_or_ident, Rpc.Caller );
-	}
+		// Capture before any await — Rpc.Caller is not reliable after yield.
+		var spawner = Rpc.Caller;
 
-	private static async Task InternalSpawnAsync( string path_or_ident, Connection caller )
-	{
-		var player = Player.FindForConnection( caller );
+		var player = Player.FindForConnection( spawner );
 		if ( player is null ) return;
 
 		// store off their eye transform
@@ -274,6 +269,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			.IgnoreGameObject( player.GameObject )
 			.WithoutTags( "player" )
 			.Run();
+
 
 		var up = trace.Normal;
 		var backward = -eyes.Forward;
@@ -287,24 +283,26 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		using var spawnInfo = new SpawnConfig();
 		spawnInfo.Location = new Transform( trace.EndPosition, facingAngle );
 		spawnInfo.Path = path_or_ident;
+		spawnInfo.SpawnerConnection = spawner;
 
 		// TODO - can this user spawn this package?
 
 		// we're a model
 		if ( await FindModelPath( spawnInfo ) is Model model )
 		{
-			SpawnModel( model, spawnTransform, player );
+			SpawnModel( model, spawnTransform, player, spawner );
 			return;
 		}
 
 		// we're a model
 		if ( await FindEntityPath( spawnInfo ) is ScriptedEntity entity )
 		{
-			SpawnEntity( entity, spawnTransform, player );
+			SpawnEntity( entity, spawnTransform, player, spawner );
 			return;
 		}
 
 		Log.Warning( $"Couldn't resolve '{path_or_ident}'" );
+
 	}
 
 	class SpawnConfig : IDisposable
@@ -312,6 +310,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		public SpawningProgress Placeholder;
 		public Transform Location;
 		public string Path;
+		public Connection SpawnerConnection;
 
 		public void Dispose()
 		{
@@ -328,7 +327,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			var go = GameObject.Clone( placeholderPath );
 			go.WorldTransform = Location.WithScale( 1 );
 
-			go.NetworkSpawn( true, null );
+			go.NetworkSpawn( true, SpawnerConnection );
 			Placeholder = go.GetComponent<SpawningProgress>();
 		}
 
@@ -396,7 +395,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	}
 
 
-	private static void SpawnModel( Model model, Transform spawnTransform, Player player )
+	private static void SpawnModel( Model model, Transform spawnTransform, Player player, Connection spawner )
 	{
 		Log.Info( $"[{player}] Spawning Model {model.Name}" );
 
@@ -423,7 +422,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			go.AddComponent<Rigidbody>();
 		}
 
-		go.NetworkSpawn( true, null );
+		go.NetworkSpawn( true, spawner );
 
 		var undo = player.Undo.Create();
 		undo.Name = "Spawn Model";
@@ -440,7 +439,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		}
 	}
 
-	private static void SpawnEntity( ScriptedEntity entity, Transform spawnTransform, Player player )
+	private static void SpawnEntity( ScriptedEntity entity, Transform spawnTransform, Player player, Connection spawner )
 	{
 		Log.Info( $"[{player}] Spawning Entity {entity.Title}" );
 
@@ -455,12 +454,74 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		go.Tags.Add( "removable" );
 		go.WorldTransform = spawnTransform;
 
-		go.NetworkSpawn( true, null );
+		go.NetworkSpawn( true, spawner );
 
 		var undo = player.Undo.Create();
 		undo.Name = $"Spawn {entity.Title}";
 		undo.Add( go );
 
+	}
+
+	[Rpc.Host]
+	public static void CleanupMySpawned()
+	{
+		if ( !Networking.IsHost )
+			return;
+
+		var caller = Rpc.Caller;
+		if ( caller is null )
+			return;
+
+		var scene = Current?.Scene ?? Game.ActiveScene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		foreach ( var go in scene.FindAllWithTag( "removable" ) )
+		{
+			if ( !go.Network.Active )
+				continue;
+
+			if ( !IsRemovableMine( go, caller ) )
+				continue;
+
+			go.Destroy();
+		}
+	}
+
+	/// <summary>
+	/// Prefer <see cref="GameObject.NetworkAccessor.Owner"/> (set via <c>NetworkSpawn( _, connection )</c>).
+	/// Fallback: <see cref="GameObject.NetworkAccessor.CreatorId"/> for older spawns.
+	/// </summary>
+	private static bool IsRemovableMine( GameObject go, Connection caller )
+	{
+		var net = go.Network;
+		if ( net.Owner is { } owner && owner.Id == caller.Id )
+			return true;
+		if ( net.CreatorId == caller.Id )
+			return true;
+		return false;
+	}
+
+	[Rpc.Host]
+	public static void CleanupAllSpawned()
+	{
+		if ( !Networking.IsHost )
+			return;
+
+		if ( !XAdmin.IsSuperAdmin( Rpc.Caller ) )
+			return;
+
+		var scene = Current?.Scene ?? Game.ActiveScene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		foreach ( var go in scene.FindAllWithTag( "removable" ) )
+		{
+			if ( !go.Network.Active )
+				continue;
+
+			go.Destroy();
+		}
 	}
 
 	/// <summary>
@@ -477,20 +538,13 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		var prop = tl.GetProperty( propertyName );
 		if ( prop is null ) return;
 
-		// If the property is a Guid but we received a byte array (common when sending Guid via object RPC)
-		if ( prop.PropertyType == typeof( Guid ) && value is byte[] bytes && bytes.Length == 16 )
-		{
-			value = new Guid( bytes );
-		}
-		// Also handle string to Guid just in case
-		else if ( prop.PropertyType == typeof( Guid ) && value is string str && Guid.TryParse( str, out var guid ) )
-		{
-			value = guid;
-		}
-
 		prop.SetValue( c, value );
 
 		// Broadcast the change to everyone
+
+		// BUG - this is optimal I think, but doesn't work??
+		// c.GameObject.Network.Refresh( c );
+
 		c.GameObject.Network?.Refresh();
 	}
 }

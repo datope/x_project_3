@@ -136,11 +136,11 @@
       "Children": []
     },
     {
-      "__guid": "19f91bb9-5ea4-4d2b-96ac-8ffaf3e5d1b5",
+      "__guid": "491bd2ec-d38b-4c66-b150-f879788810af",
       "__version": 2,
       "Flags": 0,
       "Name": "info_player_start (1)",
-      "Position": "-18436.61,95561.99,163.7358",
+      "Position": "-18592.8,95476.93,167.5617",
       "Rotation": "0,0,0.9238795,-0.3826833",
       "Scale": "1,1,1",
       "Tags": "",
@@ -153,7 +153,7 @@
       "Components": [
         {
           "__type": "Sandbox.SpawnPoint",
-          "__guid": "35ec1461-0d63-4270-a1b1-603c5f22ec38",
+          "__guid": "a30857ea-2179-4e32-80b7-3bdaa3f65202",
           "__enabled": true,
           "Flags": 0,
           "Color": "0.8902,0.31765,0.05098,1",
@@ -168,12 +168,12 @@
       "Children": []
     },
     {
-      "__guid": "6ad46617-5ee0-4e2a-8a16-9475df82fc2f",
+      "__guid": "8edf6c77-0f7e-4084-b194-a1e5af7662d1",
       "__version": 2,
       "Flags": 0,
       "Name": "info_player_start (2)",
-      "Position": "-18375.12,95474.6,161.3072",
-      "Rotation": "0,0,-0.8660254,0.5000001",
+      "Position": "-18416.28,95271.85,162.9223",
+      "Rotation": "0,0,0.9238795,-0.3826833",
       "Scale": "1,1,1",
       "Tags": "",
       "Enabled": true,
@@ -185,7 +185,7 @@
       "Components": [
         {
           "__type": "Sandbox.SpawnPoint",
-          "__guid": "bb569da9-c747-4016-abc1-34da9d2b74a5",
+          "__guid": "09c1e069-90d1-4ef9-b5d2-9e938b7d59d3",
           "__enabled": true,
           "Flags": 0,
           "Color": "0.8902,0.31765,0.05098,1",
@@ -200,11 +200,11 @@
       "Children": []
     },
     {
-      "__guid": "cfb6f150-aa1d-4a91-8a66-55e0a4d028c1",
+      "__guid": "57333fe5-7159-4256-a139-c3c00b60b3f7",
       "__version": 2,
       "Flags": 0,
       "Name": "info_player_start (3)",
-      "Position": "-18401.8,95359.34,158.5341",
+      "Position": "-18544.81,95336.92,164.8131",
       "Rotation": "0,0,0.9238795,-0.3826833",
       "Scale": "1,1,1",
       "Tags": "",
@@ -217,7 +217,7 @@
       "Components": [
         {
           "__type": "Sandbox.SpawnPoint",
-          "__guid": "4ef2c76e-b78c-48da-a528-f87218de7e36",
+          "__guid": "cb8ac303-4848-45fe-a58a-138896779a06",
           "__enabled": true,
           "Flags": 0,
           "Color": "0.8902,0.31765,0.05098,1",
@@ -232,11 +232,11 @@
       "Children": []
     },
     {
-      "__guid": "506a7bdb-7644-4a15-9234-d597da02453c",
+      "__guid": "9783890e-da33-4a62-91df-fa3df32cc7f6",
       "__version": 2,
       "Flags": 0,
       "Name": "info_player_start (4)",
-      "Position": "-18232.47,95504.14,160.625",
+      "Position": "-18219.49,95303.56,161.1656",
       "Rotation": "0,0,0.9238795,-0.3826833",
       "Scale": "1,1,1",
       "Tags": "",
@@ -249,7 +249,7 @@
       "Components": [
         {
           "__type": "Sandbox.SpawnPoint",
-          "__guid": "f375c2bb-b93c-4a46-aad3-2b85b39fa2e9",
+          "__guid": "06fec6a5-6c4f-486f-92fd-905ea6a9df70",
           "__enabled": true,
           "Flags": 0,
           "Color": "0.8902,0.31765,0.05098,1",
@@ -264,11 +264,11 @@
       "Children": []
     },
     {
-      "__guid": "145c6c66-50f3-4936-bbd0-ccb7003f8580",
+      "__guid": "a81e9fb9-bdb1-411e-b5b4-dbbfe301de6f",
       "__version": 2,
       "Flags": 0,
       "Name": "info_player_start (5)",
-      "Position": "-18483.42,95462.55,163.6311",
+      "Position": "-18309.96,95148.94,163.4617",
       "Rotation": "0,0,0.9238795,-0.3826833",
       "Scale": "1,1,1",
       "Tags": "",
@@ -281,7 +281,103 @@
       "Components": [
         {
           "__type": "Sandbox.SpawnPoint",
-          "__guid": "61be1055-cace-4e50-969d-520909c3a142",
+          "__guid": "1da67329-5650-4960-8e09-a8a4b83faddf",
+          "__enabled": true,
+          "Flags": 0,
+          "Color": "0.8902,0.31765,0.05098,1",
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "f1a43788-fe5c-4599-88d4-1d9edabefbc0",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "info_player_start (6)",
+      "Position": "-18637.12,95376.02,167.3804",
+      "Rotation": "0,0,0.9238795,-0.3826833",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.SpawnPoint",
+          "__guid": "5b381654-0466-48b7-9549-83ac2342baea",
+          "__enabled": true,
+          "Flags": 0,
+          "Color": "0.8902,0.31765,0.05098,1",
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "67e7f72e-dfaf-471e-a48c-0aeac05a151f",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "info_player_start (7)",
+      "Position": "-18188.51,95200.12,161.9576",
+      "Rotation": "0,0,0.9238795,-0.3826833",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.SpawnPoint",
+          "__guid": "0acf4806-3fd6-4d0f-8bae-f3ff54cd5ac5",
+          "__enabled": true,
+          "Flags": 0,
+          "Color": "0.8902,0.31765,0.05098,1",
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "5246f0a6-7f42-4ddc-9b34-59deba240004",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "info_player_start (8)",
+      "Position": "-18237.22,95366.45,160.6864",
+      "Rotation": "0,0,0.9238795,-0.3826833",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.SpawnPoint",
+          "__guid": "b42a72bc-aede-4ce1-9606-84440d70828c",
           "__enabled": true,
           "Flags": 0,
           "Color": "0.8902,0.31765,0.05098,1",
@@ -317,7 +413,7 @@
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
-          "$blob": "8e9f40d7-44f0-4e72-8297-9ef076f46de4"
+          "$blob": "30d05b23-c4a7-4da3-9455-c7f0f175f29d"
         }
       }
     }

@@ -38,14 +38,19 @@
 
             <div class="tabs">
 
-                <div class="active">Tools</div>
-                <div>Options</div>
+                <div class="@(rightTab == "tools" ? "active" : "")" @onclick=@(() => SwitchRightTab("tools"))>Tools</div>
+                <div class="@(rightTab == "options" ? "active" : "")" @onclick=@(() => SwitchRightTab("options"))>Options</div>
 
             </div>
 
             <div class="body">
 
-                <ToolsList></ToolsList>
+                <div class="@(rightTab == "tools" ? "active" : "hidden") right-tab-body">
+                    <ToolsList></ToolsList>
+                </div>
+                <div class="@(rightTab == "options" ? "active" : "hidden") right-tab-body">
+                    <SpawnMenuOptions></SpawnMenuOptions>
+                </div>
 
             </div>
 
@@ -58,6 +63,14 @@
 
 @code
 {
+    string rightTab = "tools";
+
+    void SwitchRightTab( string tab )
+    {
+        rightTab = tab;
+        StateHasChanged();
+    }
+
     Panel activeTab;
     Panel TabContainer = default;
 

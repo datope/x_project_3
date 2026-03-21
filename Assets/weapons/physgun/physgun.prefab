@@ -49,6 +49,7 @@
 					},
 					"compiled": "textures/generated/svgsource/407f8bb88236ea44.vtex"
 				},
+				"SyncedInventoryIconPath": "ui/inventory/physgun.png",
 				"DisplayName": "Physics Gun",
 				"EndPointEffectPrefab": {
 					"_type": "gameobject",

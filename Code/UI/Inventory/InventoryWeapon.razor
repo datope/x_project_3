@@ -12,13 +12,30 @@
     public BaseCarryable Weapon { get; set; }
     public bool IsActive { get; set; }
     public bool IsHovered { get; set; }
+    public bool IsEquipped { get; set; }
     public bool CanSwitch { get; set; }
 
     Panel IconPanel { get; set; }
 
-    public void ApplyIcon()
+    string _lastInventoryIconPath;
+
+    async Task ApplyIconAsync( string path )
     {
-        IconPanel.Style.SetBackgroundImage( Weapon.DisplayIcon );
+        if ( IconPanel is null )
+            return;
+
+        if ( string.IsNullOrWhiteSpace( path ) )
+        {
+            IconPanel.Style.SetBackgroundImage( Texture.White );
+            return;
+        }
+
+        var normalized = FileSystem.NormalizeFilename( path.TrimStart( '/' ) );
+        var tex = await Texture.LoadFromFileSystemAsync( normalized, FileSystem.Mounted );
+        if ( !Weapon.IsValid() || Weapon.SyncedInventoryIconPath != path )
+            return;
+
+        IconPanel.Style.SetBackgroundImage( tex.IsValid() && !tex.IsError ? tex : Texture.White );
     }
 
     public override void Tick()
@@ -26,10 +43,19 @@
         if ( !Weapon.IsValid() ) return;
 
         SetClass( "active", IsHovered );
+        SetClass( "equipped", IsEquipped );
         SetClass( "selected", IsActive);
         SetClass( "switchable", CanSwitch );
 
-        ApplyIcon();
+        if ( IconPanel is null )
+            return;
+
+        var path = Weapon.SyncedInventoryIconPath ?? "";
+        if ( path == _lastInventoryIconPath )
+            return;
+
+        _lastInventoryIconPath = path;
+        _ = ApplyIconAsync( path );
     }
 
 }

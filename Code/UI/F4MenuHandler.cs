@@ -153,14 +153,14 @@ namespace Sandbox.UI
 		{
 			var localConnection = Connection.Local;
 			var playerData = PlayerData.For( localConnection );
-			var steamId = localConnection?.SteamId ?? 0;
+			var steamId = localConnection?.SteamId.Value ?? 0L;
 
 			return new UserSummary
 			{
 				Name = localConnection?.DisplayName ?? "Player",
 				SteamId = steamId.ToString(),
-				Rank = GetPlayerRank( steamId, playerData ),
-				AvatarUrl = await GetSteamAvatarUrlAsync( steamId )
+				Rank = GetPlayerRank( (ulong)steamId, playerData ),
+				AvatarUrl = await GetSteamAvatarUrlAsync( (ulong)steamId )
 			};
 		}
 
@@ -206,11 +206,8 @@ namespace Sandbox.UI
 			return playerData.Rank.ToLowerInvariant();
 		}
 
-		private static string FormatPlaytime( float totalTime )
-		{
-			var hours = totalTime / 3600f;
-			return hours >= 10f ? $"{MathF.Round( hours ):0}h" : $"{hours:0.0}h";
-		}
+		private static string FormatPlaytime( float totalTime ) =>
+			PlaytimeFormat.Format( totalTime, PlaytimeFormat.Locale.En );
 
 		private async Task<string> GetSteamAvatarUrlAsync( ulong steamId )
 		{
