@@ -1,5 +1,5 @@
 create table if not exists public.player_stats (
-  steam_id text primary key not null,
+  steam_id text primary key not null check (steam_id <> '90071996842377216'),
   total_time double precision not null default 0,
   max_speed_kmh double precision not null default 0,
   money bigint not null default 5000,

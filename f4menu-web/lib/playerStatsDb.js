@@ -8,6 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_MONEY = 5000;
 const SUPERADMIN_STEAM_ID = '76561198089429852';
 const SUPERADMIN_MONEY = 5001;
+/** s&box bot placeholder (STEAM_0:0:0) — not a real Steam64 id; never persist. */
+const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 
 /**
  * Player stats backed by Supabase Postgres. The game only talks to this repo's HTTP API.
@@ -44,6 +46,7 @@ export async function createPlayerStatsStore(options = {}) {
     const rows = [];
     for (const [key, row] of Object.entries(parsed.Players || {})) {
       const sid = String(key);
+      if (sid === BOT_STEAM_ID_SENTINEL) continue;
       const money =
         sid === SUPERADMIN_STEAM_ID
           ? SUPERADMIN_MONEY
@@ -76,6 +79,7 @@ export async function createPlayerStatsStore(options = {}) {
     if (error) throw error;
     const Players = {};
     for (const r of data || []) {
+      if (r.steam_id === BOT_STEAM_ID_SENTINEL) continue;
       Players[r.steam_id] = {
         SteamId: 0,
         TotalTime: Number(r.total_time) || 0,
@@ -107,8 +111,9 @@ export async function createPlayerStatsStore(options = {}) {
     const rows = [];
 
     for (const key of keys) {
-      const row = incomingMap[key];
       const sidStr = String(key);
+      if (sidStr === BOT_STEAM_ID_SENTINEL) continue;
+      const row = incomingMap[key];
       const prev = prevMap.get(sidStr) || {
         total_time: 0,
         max_speed_kmh: 0,

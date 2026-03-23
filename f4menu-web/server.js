@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createPlayerStatsStore } from './lib/playerStatsDb.js';
+import { tryCreateRatingVotesStore } from './lib/ratingVotesDb.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -47,47 +48,91 @@ function saveRatings(ratings) {
   }
 }
 
-// API Routes
-app.get('/api/ratings/:steamId', (req, res) => {
-  const ratings = loadRatings();
-  res.json(ratings[req.params.steamId] || { love: 0, funny: 0, cool: 0, shitty: 0, gay: 0, voters: [] });
-});
+function registerRatingsRoutesFromFile() {
+  app.get('/api/ratings/:steamId', (req, res) => {
+    const ratings = loadRatings();
+    res.json(
+      ratings[req.params.steamId] || {
+        love: 0,
+        funny: 0,
+        cool: 0,
+        shitty: 0,
+        gay: 0,
+        voters: [],
+      }
+    );
+  });
 
-app.post('/api/ratings/:steamId', (req, res) => {
-  const ratings = loadRatings();
-  const steamId = req.params.steamId;
-  const ratingType = req.body.type;
-  const voterId = req.body.voterId;
+  app.post('/api/ratings/:steamId', (req, res) => {
+    const ratings = loadRatings();
+    const steamId = req.params.steamId;
+    const ratingType = req.body.type;
+    const voterId = req.body.voterId;
 
-  if (!ratings[steamId]) {
-    ratings[steamId] = { love: 0, funny: 0, cool: 0, shitty: 0, gay: 0, voters: [] };
-  }
-
-  // Ensure voters array exists
-  if (!ratings[steamId].voters) ratings[steamId].voters = [];
-
-  const voteKey = `${voterId}:${ratingType}`;
-  const alreadyVoted = ratings[steamId].voters.includes(voteKey);
-
-  if (ratings[steamId].hasOwnProperty(ratingType)) {
-    if (alreadyVoted) {
-      // Toggle OFF
-      ratings[steamId][ratingType] = Math.max(0, ratings[steamId][ratingType] - 1);
-      ratings[steamId].voters = ratings[steamId].voters.filter(v => v !== voteKey);
-    } else {
-      // Toggle ON
-      ratings[steamId][ratingType]++;
-      ratings[steamId].voters.push(voteKey);
+    if (!ratings[steamId]) {
+      ratings[steamId] = {
+        love: 0,
+        funny: 0,
+        cool: 0,
+        shitty: 0,
+        gay: 0,
+        voters: [],
+      };
     }
-    saveRatings(ratings);
-    res.json({ success: true, ratings: ratings[steamId], toggled: !alreadyVoted });
-  } else {
-    res.status(400).json({ error: 'Invalid rating type' });
-  }
-});
+
+    if (!ratings[steamId].voters) ratings[steamId].voters = [];
+
+    const voteKey = `${voterId}:${ratingType}`;
+    const alreadyVoted = ratings[steamId].voters.includes(voteKey);
+
+    if (ratings[steamId].hasOwnProperty(ratingType)) {
+      if (alreadyVoted) {
+        ratings[steamId][ratingType] = Math.max(0, ratings[steamId][ratingType] - 1);
+        ratings[steamId].voters = ratings[steamId].voters.filter((v) => v !== voteKey);
+      } else {
+        ratings[steamId][ratingType]++;
+        ratings[steamId].voters.push(voteKey);
+      }
+      saveRatings(ratings);
+      res.json({ success: true, ratings: ratings[steamId], toggled: !alreadyVoted });
+    } else {
+      res.status(400).json({ error: 'Invalid rating type' });
+    }
+  });
+}
 
 async function main() {
   const playerStatsStore = await createPlayerStatsStore();
+  const ratingVotesStore = await tryCreateRatingVotesStore();
+
+  if (ratingVotesStore) {
+    app.get('/api/ratings/:steamId', async (req, res) => {
+      try {
+        const data = await ratingVotesStore.getRatingsForTarget(req.params.steamId);
+        res.json(data);
+      } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: String(e.message || e) });
+      }
+    });
+    app.post('/api/ratings/:steamId', async (req, res) => {
+      try {
+        const { ratings, toggled } = await ratingVotesStore.toggleRating(
+          req.params.steamId,
+          String(req.body.voterId),
+          req.body.type
+        );
+        res.json({ success: true, ratings, toggled });
+      } catch (e) {
+        console.error(e);
+        res.status(400).json({ error: String(e.message || e) });
+      }
+    });
+    console.log('[ratings] Supabase table player_rating_votes');
+  } else {
+    registerRatingsRoutesFromFile();
+    console.log('[ratings] file ratings.json (set SUPABASE_* for DB)');
+  }
 
   // --- Player stats (Supabase): same JSON shape for s&box ---
 
