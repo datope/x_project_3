@@ -77,8 +77,6 @@ public sealed class FreeCamGameObjectSystem : GameObjectSystem<FreeCamGameObject
 
 		if ( Input.Keyboard.Pressed( "J" ) )
 		{
-			if ( !XAdmin.IsSuperAdmin( Connection.Local ) ) return;
-
 			IsActive = !IsActive;
 
 			if ( IsActive )

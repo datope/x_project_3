@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Sandbox.UI
@@ -14,6 +13,9 @@ namespace Sandbox.UI
 	[Icon( "leaderboard" )]
 	public sealed class ScoreboardHandler : Component
 	{
+		/// <summary> If false (default), Tab uses <see cref="ScoreboardRazor"/> only; web panel is not created. </summary>
+		[Property] public bool UseWebScoreboard { get; set; }
+
 		[Property] public string WebUrl { get; set; } = "https://f4menu-web-production.up.railway.app?mode=scoreboard";
 
 		private WebPanel _panel;
@@ -24,20 +26,34 @@ namespace Sandbox.UI
 		};
 
 		private readonly Dictionary<string, string> _avatarUrlCache = new();
-		private static readonly Regex AvatarMediumRegex = new( "<avatarMedium>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarMedium>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
 
 		private RealTimeSince _lastUpdate = 0;
 		private static bool _sbDebug = false;
+
+		/// <summary> Dummy row in <see cref="ScoreboardRazor"/> when sbdebug is on. </summary>
+		public static bool IsDebugMode => _sbDebug;
 
 		[ConCmd( "sbdebug" )]
 		public static void SetSbDebug( int value )
 		{
 			_sbDebug = value > 0;
 			Log.Info( $"Scoreboard Debug: {(_sbDebug ? "Enabled" : "Disabled")}" );
+
+			foreach ( var scene in Scene.All )
+			{
+				foreach ( var razor in scene.GetAllComponents<ScoreboardRazor>() )
+				{
+					if ( razor.IsValid() )
+						razor.StateHasChanged();
+				}
+			}
 		}
 
 		protected override void OnUpdate()
 		{
+			if ( !UseWebScoreboard )
+				return;
+
 			bool shouldBeOpen = Input.Down( "score" );
 
 			if ( shouldBeOpen != _isOpen )
@@ -62,8 +78,10 @@ namespace Sandbox.UI
 		protected override void OnStart()
 		{
 			if ( Scene.IsEditor ) return;
+			if ( !UseWebScoreboard )
+				return;
 
-			// Инициализируем скорборд сразу
+			// Инициализируем веб-скорборд сразу
 			EnsurePanelCreated();
 			if ( _panel != null )
 			{
@@ -113,7 +131,9 @@ namespace Sandbox.UI
 			}
 				
 				// Reset mouse if it was forced by right click on scoreboard
-				if ( Mouse.Visibility == MouseVisibility.Visible && !Scene.GetAllComponents<F4MenuHandler>().Any( x => x._isOpen ) )
+				if ( Mouse.Visibility == MouseVisibility.Visible
+					&& !Scene.GetAllComponents<F4MenuHandler>().Any( x => x._isOpen )
+					&& !Scene.GetAllComponents<ScoreboardRazor>().Any( x => x.IsScoreboardOpen ) )
 				{
 					Mouse.Visibility = MouseVisibility.Auto;
 					_panel.Style.PointerEvents = PointerEvents.None;
@@ -263,7 +283,7 @@ namespace Sandbox.UI
 					SteamId = user.SteamId,
 					Rank = user.Rank,
 					AvatarUrl = user.AvatarUrl,
-					IsAdmin = user.Rank == "admin" || user.Rank == "superadmin"
+					IsAdmin = true
 				},
 				Players = players
 			};
@@ -318,9 +338,8 @@ namespace Sandbox.UI
 
 			try
 			{
-				var profileXml = await Http.RequestStringAsync( $"https://steamcommunity.com/profiles/{steamId}/?xml=1" );
-				var match = AvatarMediumRegex.Match( profileXml ?? string.Empty );
-				var avatarUrl = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
+				var profileXml = await Http.RequestStringAsync( SteamCommunityProfileXml.ProfileXmlUrl( steamId ) );
+				var avatarUrl = SteamCommunityProfileXml.TryParseAvatarMediumUrlFromXml( profileXml, out var u ) ? u : string.Empty;
 				_avatarUrlCache[cacheKey] = avatarUrl;
 				return avatarUrl;
 			}
@@ -335,12 +354,19 @@ namespace Sandbox.UI
 		[Rpc.Broadcast]
 		public static void RpcGiveRating( string steamId, string ratingType )
 		{
-			if ( !ulong.TryParse( steamId, out var id ) ) return;
+			if ( !ulong.TryParse( steamId, out var id ) )
+				return;
+			var caller = Rpc.Caller;
+			var voterSteamId = caller is null ? 0L : (long)caller.SteamId;
+			if ( voterSteamId == 0L )
+			{
+				Log.Warning( "Scoreboard RpcGiveRating: Rpc.Caller missing (voter 0)" );
+				return;
+			}
+
 			var player = PlayerData.All.FirstOrDefault( p => p.SteamId == (long)id );
 			if ( player.IsValid() )
-			{
-				player.GiveRating( ratingType );
-			}
+				player.ApplyRatingToggle( ratingType, voterSteamId );
 		}
 
 		protected override void OnDestroy()

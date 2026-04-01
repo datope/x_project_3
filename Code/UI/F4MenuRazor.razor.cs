@@ -1,9 +1,7 @@
-#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Sandbox;
 
@@ -44,14 +42,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 	}
 
-	private static Texture? _texFlagRu;
-	private static Texture? _texFlagGb;
-	private static Texture? _texFlagFr;
-	private static Texture? _texDiscord;
-	private static Texture? _texCrown;
-	private static Texture? _texJobRacer;
-	private static Texture? _texJobPolice;
-	private static Texture? _texJobTaxi;
+	private static Texture _texFlagRu;
+	private static Texture _texFlagGb;
+	private static Texture _texFlagFr;
+	private static Texture _texDiscord;
+	private static Texture _texCrown;
+	private static Texture _texJobRacer;
+	private static Texture _texJobPolice;
+	private static Texture _texJobTaxi;
 
 	public static Texture TexFlagRu => _texFlagRu ??= LoadF4TextureSafe( "ui/f4/flag-ru.png" );
 	public static Texture TexFlagGb => _texFlagGb ??= LoadF4TextureSafe( "ui/f4/flag-gb.png" );
@@ -82,43 +80,43 @@ public sealed partial class F4MenuRazor : PanelComponent
 	public F4Language Language { get; set; } = F4Language.Ru;
 
 	private static readonly object SteamNameCacheLock = new();
-	private static readonly Dictionary<long, string> SteamNameCache = new();
-	// Steam XML has whitespace/newlines between <steamID> and <![CDATA[ — strict adjacent tags never matched.
-	private static readonly Regex SteamXmlPersonaRegex = new(
-		@"<steamID>\s*<!\[CDATA\[(.*?)\]\]>\s*</steamID>",
-		RegexOptions.IgnoreCase | RegexOptions.Singleline );
+	/// <summary> Persona name from <c>steamcommunity.com/profiles/*/ ?xml=1</c> only — primary source for leaderboard display. </summary>
+	private static readonly Dictionary<long, string> SteamProfileXmlPersonaCache = new();
 
 	private int _steamNameRevision;
 	private RealTimeSince _steamNameFetchGap;
 	private readonly HashSet<long> _steamNameFetchPending = new();
 
 	/// <summary> Joined clients: synced PlaytimeJson/SpeedJson often empty; public GET has full table. </summary>
-	private Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>? _clientLbSnapshot;
+	private Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> _clientLbSnapshot;
 	private int _clientLbRevision;
 	private bool _clientLbFetchInFlight;
 	private TimeSince _clientLbSinceFetch = 999f;
 
 	private static bool IsClientNotHost => Networking.IsActive && !Networking.IsHost;
 	// Scene-instanced components may not run field initializers like a normal ctor; lock must never be null.
-	private object? _steamXmlLock;
-	private Queue<(long SteamId, string? Xml)>? _steamXmlReady;
+	private object _steamXmlLock;
+	private Queue<(long SteamId, string Xml)> _steamXmlReady;
 
 	private void EnsureSteamXmlLocks()
 	{
 		_steamXmlLock ??= new object();
-		_steamXmlReady ??= new Queue<(long SteamId, string? Xml)>();
+		_steamXmlReady ??= new Queue<(long SteamId, string Xml)>();
 	}
 
-	private static string ResolveLeaderboardDisplayName( long steamId, string wireName, PlayerData? pd )
+	private static string ResolveLeaderboardDisplayName( long steamId, string wireName )
 	{
-		if ( pd != null && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
-			return pd.DisplayName;
+		if ( steamId == SteamIdRules.BotSteamIdSentinel )
+			return "Bot";
 
 		lock ( SteamNameCacheLock )
 		{
-			if ( steamId > 0 && SteamNameCache.TryGetValue( steamId, out var cached ) && !string.IsNullOrWhiteSpace( cached ) )
-				return cached;
+			if ( steamId > 0 && SteamProfileXmlPersonaCache.TryGetValue( steamId, out var xmlName ) && !string.IsNullOrWhiteSpace( xmlName ) )
+				return xmlName;
 		}
+
+		if ( TryGetLiveConnectionDisplayName( steamId, out var liveName ) )
+			return liveName;
 
 		if ( steamId <= 0 )
 			return string.IsNullOrWhiteSpace( wireName ) ? "Unknown" : wireName;
@@ -129,15 +127,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		try
 		{
 			var f = new Friend( new SteamId( (ulong)steamId ) );
-			if ( !string.IsNullOrWhiteSpace( f.Name ) )
-			{
-				lock ( SteamNameCacheLock )
-				{
-					SteamNameCache[steamId] = f.Name;
-				}
-
+			if ( !string.IsNullOrWhiteSpace( f.Name ) && !IsUnresolvedSteamworksPersonaName( f.Name, steamId ) )
 				return f.Name;
-			}
 		}
 		catch
 		{
@@ -147,18 +138,63 @@ public sealed partial class F4MenuRazor : PanelComponent
 		return $"#{steamId}";
 	}
 
+	/// <summary> Other clients on this session — works when <see cref="PlayerData.DisplayName"/> is not synced yet or empty. </summary>
+	private static bool TryGetLiveConnectionDisplayName( long steamId, out string displayName )
+	{
+		displayName = null;
+		if ( steamId <= 0 || !Networking.IsActive )
+			return false;
+
+		foreach ( var c in Connection.All )
+		{
+			if ( c is null || !c.IsActive )
+				continue;
+			if ( c.SteamId.Value != steamId )
+				continue;
+			if ( string.IsNullOrWhiteSpace( c.DisplayName ) )
+				continue;
+			displayName = c.DisplayName.Trim();
+			return true;
+		}
+
+		return false;
+	}
+
+	/// <summary> <see cref="Friend.Name"/> sometimes resolves to the numeric id (or empty) for non-friends — treat as unresolved so XML fetch can run. </summary>
+	private static bool LooksLikeSteamIdInsteadOfPersonaName( string name, long steamId )
+	{
+		if ( string.IsNullOrWhiteSpace( name ) )
+			return true;
+		var t = name.Trim();
+		if ( t == steamId.ToString() )
+			return true;
+		if ( t.Length >= 15 && t.Length <= 20 && t.All( char.IsDigit ) && long.TryParse( t, out var v ) && v == steamId )
+			return true;
+		return false;
+	}
+
+	/// <summary> Steamworks may return <c>[unknown]</c> / empty for non-friends — ignore and wait for profile XML. </summary>
+	private static bool IsUnresolvedSteamworksPersonaName( string name, long steamId ) =>
+		LooksLikeSteamIdInsteadOfPersonaName( name, steamId )
+		|| name.Trim().Equals( "[unknown]", StringComparison.OrdinalIgnoreCase )
+		|| name.Trim().Equals( "unknown", StringComparison.OrdinalIgnoreCase );
+
 	private static bool IsWirePlaceholderDisplayName( string wireName, long steamId )
 	{
 		if ( string.IsNullOrWhiteSpace( wireName ) )
 			return true;
 		if ( wireName == $"#{steamId}" )
 			return true;
+		if ( wireName == steamId.ToString() )
+			return true;
+		if ( wireName.Length >= 15 && wireName.Length <= 20 && wireName.All( char.IsDigit ) && long.TryParse( wireName, out var v ) && v == steamId )
+			return true;
 		return wireName.StartsWith( "#", StringComparison.Ordinal ) && wireName.Length > 1 && long.TryParse( wireName.AsSpan( 1 ), out _ );
 	}
 
 	private void MaybeQueueSteamPersonaFetch()
 	{
-		if ( _steamNameFetchGap < 0.12f )
+		if ( _steamNameFetchGap < 0.05f )
 			return;
 
 		_steamNameFetchGap = 0;
@@ -170,7 +206,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 				continue;
 			_steamNameFetchPending.Add( steamId );
 			FetchSteamPersonaXml( steamId );
-			if ( ++started >= 8 )
+			if ( ++started >= 16 )
 				break;
 		}
 	}
@@ -180,39 +216,43 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var seen = new HashSet<long>();
 		foreach ( var r in GetPlaytimeLeaderboard().Concat( GetSpeedLeaderboard() ).Concat( GetMoneyLeaderboard() ) )
 		{
-			if ( r.SteamId <= 0 || !seen.Add( r.SteamId ) )
-				continue;
-			var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == r.SteamId );
-			if ( pd != null && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
+			if ( r.SteamId <= 0 || !SteamIdRules.IsUsableSteam64Id( r.SteamId ) || !seen.Add( r.SteamId ) )
 				continue;
 			lock ( SteamNameCacheLock )
 			{
-				if ( SteamNameCache.ContainsKey( r.SteamId ) )
+				if ( SteamProfileXmlPersonaCache.TryGetValue( r.SteamId, out var have ) && !string.IsNullOrWhiteSpace( have ) )
 					continue;
 			}
 
-			if ( !IsWirePlaceholderDisplayName( r.Name, r.SteamId ) )
-				continue;
 			yield return r.SteamId;
 		}
 	}
 
-	/// <summary> HTTP completes on a worker thread; <see cref="ApplyPendingSteamPersonaResults"/> runs on the game thread (OnUpdate). </summary>
+	/// <summary> Same HTTP + error handling as Scoreboard/F4 avatar fetch; enqueue on main thread after <see cref="GameTask.MainThread"/>. </summary>
 	private void FetchSteamPersonaXml( long steamId )
 	{
 		EnsureSteamXmlLocks();
-		var url = $"https://steamcommunity.com/profiles/{steamId}/?xml=1";
-		Http.RequestStringAsync( url ).ContinueWith( httpTask =>
+		_ = FetchSteamPersonaXmlAsync( steamId );
+	}
+
+	private async Task FetchSteamPersonaXmlAsync( long steamId )
+	{
+		string xml = null;
+		try
 		{
-			string? xml = null;
-			if ( httpTask.Status == TaskStatus.RanToCompletion )
-				xml = httpTask.Result;
-			EnsureSteamXmlLocks();
-			lock ( _steamXmlLock! )
-			{
-				_steamXmlReady!.Enqueue( (steamId, xml) );
-			}
-		} );
+			xml = await Http.RequestStringAsync( SteamCommunityProfileXml.ProfileXmlUrl( (ulong)steamId ) );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, $"F4MenuRazor: Steam profile XML failed for {steamId}" );
+		}
+
+		await GameTask.MainThread();
+		EnsureSteamXmlLocks();
+		lock ( _steamXmlLock )
+		{
+			_steamXmlReady.Enqueue( (steamId, xml) );
+		}
 	}
 
 	private void ApplyPendingSteamPersonaResults()
@@ -221,34 +261,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var any = false;
 		while ( true )
 		{
-			(long steamId, string? xml) item;
-			lock ( _steamXmlLock! )
+			(long steamId, string xml) item;
+			lock ( _steamXmlLock )
 			{
-				if ( _steamXmlReady!.Count == 0 )
+				if ( _steamXmlReady.Count == 0 )
 					break;
 				item = _steamXmlReady.Dequeue();
 			}
 
 			try
 			{
-				if ( item.xml != null )
+				if ( SteamCommunityProfileXml.TryParsePersonaNameFromXml( item.xml, out var name ) && !string.IsNullOrWhiteSpace( name ) )
 				{
-					var m = SteamXmlPersonaRegex.Match( item.xml );
-					if ( m.Success )
+					lock ( SteamNameCacheLock )
 					{
-						var name = m.Groups[1].Value.Trim();
-						// Steam sometimes pads CDATA; strip control chars
-						name = Regex.Replace( name, @"\s+", " " ).Trim();
-						if ( !string.IsNullOrWhiteSpace( name ) )
-						{
-							lock ( SteamNameCacheLock )
-							{
-								SteamNameCache[item.steamId] = name;
-							}
-
-							any = true;
-						}
+						SteamProfileXmlPersonaCache[item.steamId] = name;
 					}
+
+					any = true;
 				}
 			}
 			finally
@@ -264,7 +294,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 	}
 
-	private static string GetPlayerRank( ulong steamId, PlayerData? playerData )
+	private static string GetPlayerRank( ulong steamId, PlayerData playerData )
 	{
 		if ( (long)steamId == XAdmin.SuperAdminSteamId )
 			return "superadmin";
@@ -283,7 +313,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			_ => PlaytimeFormat.Locale.Ru,
 		} );
 
-	private PersistentLeaderboardState? GetLeaderboardState()
+	private PersistentLeaderboardState GetLeaderboardState()
 	{
 		var fromHud = Scene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
 		if ( fromHud is not null && fromHud.IsValid() )
@@ -293,7 +323,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		return Game.ActiveScene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
 	}
 
-	private bool TryGetMergedFromClientSnapshot( out List<LeaderboardWireRow>? merged )
+	private bool TryGetMergedFromClientSnapshot( out List<LeaderboardWireRow> merged )
 	{
 		merged = null;
 		if ( !IsClientNotHost )
@@ -352,7 +382,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
 						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
 						return new LbRow(
-							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 							x.SteamId,
 							GetPlayerRank( steamId, pd ),
 							FormatPlaytime( x.TotalTime )
@@ -376,7 +406,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
 					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
 					return new LbRow(
-						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 						x.SteamId,
 						GetPlayerRank( steamId, pd ),
 						FormatPlaytime( x.TotalTime )
@@ -421,7 +451,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
 						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
 						return new LbRow(
-							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 							x.SteamId,
 							GetPlayerRank( steamId, pd ),
 							FormatMaxSpeed( x.MaxSpeedKmh )
@@ -445,7 +475,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
 					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
 					return new LbRow(
-						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 						x.SteamId,
 						GetPlayerRank( steamId, pd ),
 						FormatMaxSpeed( x.MaxSpeedKmh )
@@ -490,7 +520,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
 						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
 						return new LbRow(
-							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 							x.SteamId,
 							GetPlayerRank( steamId, pd ),
 							FormatMoney( x.Money )
@@ -514,7 +544,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
 					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
 					return new LbRow(
-						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "", pd ),
+						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 						x.SteamId,
 						GetPlayerRank( steamId, pd ),
 						FormatMoney( x.Money )
@@ -524,7 +554,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 
 		return PlayerData.All
-			.Where( pd => pd.IsValid() && pd.SteamId > 0 )
+			.Where( pd => pd.IsValid() && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			.OrderByDescending( pd => pd.Money )
 			.Take( 10 )
 			.Select( pd =>
@@ -653,7 +683,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private static int GetFallbackPlaytimeRank( long steamId )
 	{
 		var ordered = PlayerData.All
-			.Where( p => p.IsValid() && p.SteamId > 0 )
+			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
 			.Select( p => new { p, t = p.Components.Get<UTimeTracker>()?.TotalTime ?? 0f } )
 			.OrderByDescending( x => x.t )
 			.Select( x => x.p )
@@ -665,7 +695,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private static int GetFallbackSpeedRank( long steamId )
 	{
 		var ordered = PlayerData.All
-			.Where( p => p.IsValid() && p.SteamId > 0 )
+			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
 			.Select( p => new { p, k = Math.Max( p.MaxSpeedKmhRecord, p.Components.Get<UMaxSpeedTracker>()?.MaxSpeedKmh ?? 0f ) } )
 			.OrderByDescending( x => x.k )
 			.Select( x => x.p )
@@ -677,7 +707,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private static int GetFallbackMoneyRank( long steamId )
 	{
 		var ordered = PlayerData.All
-			.Where( p => p.IsValid() && p.SteamId > 0 )
+			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
 			.OrderByDescending( p => p.Money )
 			.ToList();
 		var idx = ordered.FindIndex( p => p.SteamId == steamId );

@@ -1,0 +1,116 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(_isOpen ? "open" : "") @(_mouseUnlocked ? "mouse" : "")">
+	@if ( _isOpen )
+	{
+		<div class="sb-backdrop">
+			<div class="sb-card">
+				<div class="sb-head">
+					<div class="sb-title">@(Networking.ServerName ?? "X PROJECT SERVER")</div>
+					<div class="sb-sub-inline">@(Connection.All.Count) / @Networking.MaxPlayers PLAYERS ONLINE</div>
+				</div>
+
+				<div class="sb-colhead">
+					<div class="sb-grid-row sb-head-data">
+						<div class="sb-player-cluster">
+							<div class="sb-avatar-spacer"></div>
+							<div class="sb-player-block sb-head-player sb-col-label">PLAYER</div>
+						</div>
+						<div class="sb-stats-strip">
+							<div class="sb-stat money sb-col-label">MONEY</div>
+							<div class="sb-stat job sb-col-label">JOB</div>
+							<div class="sb-stat time sb-col-label">TIME</div>
+							<div class="sb-stat speed sb-col-label">SPEED</div>
+							<div class="sb-stat sm sb-col-label">KILLS</div>
+							<div class="sb-stat sm sb-col-label">DEATHS</div>
+							<div class="sb-stat sm sb-col-label">PING</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="sb-scroll">
+					@foreach ( var row in GetSortedRows() )
+					{
+						var expanded = _expandedSteamId == row.SteamId;
+						var showAdminTools = XAdmin.IsAdmin( Connection.Local ) && !row.IsMe;
+						var rankLower = row.Rank?.ToLowerInvariant() ?? "player";
+						var nameClass = rankLower == "superadmin" ? "rank-super" : rankLower == "admin" ? "rank-admin" : "";
+
+						<div class="sb-player-wrap @(expanded ? "sb-expanded" : "")">
+							<div class="sb-row @(row.IsMe ? "me" : "")" @onclick="@(() => ToggleExpanded( row.SteamId ))">
+								<div class="sb-grid-row sb-data-row">
+									<div class="sb-player-cluster">
+										@if ( ulong.TryParse( row.SteamId, out var avId ) && avId > 0 && !row.IsDummy )
+										{
+											<div class="sb-avatar" @onclick="@(() => OpenSteamProfile( avId ))" @onclick:stopPropagation="true">
+												<img src="avatar:@avId" alt="" />
+											</div>
+										}
+										else
+										{
+											<div class="sb-avatar sb-avatar-dummy" @onclick:stopPropagation="true"></div>
+										}
+										<div class="sb-player-block">
+											<div class="sb-name @nameClass">@row.Name</div>
+										</div>
+									</div>
+									<div class="sb-stats-strip">
+										<div class="sb-stat money">@FormatMoneyCompact( row.Money )</div>
+										<div class="sb-stat job">@row.JobTitle</div>
+										<div class="sb-stat time">@row.Playtime</div>
+										<div class="sb-stat speed">@row.SpeedKmh</div>
+										<div class="sb-stat sm">@row.Kills</div>
+										<div class="sb-stat sm">@row.Deaths</div>
+										<div class="sb-stat sm">@row.Ping</div>
+									</div>
+								</div>
+							</div>
+
+							@if ( expanded )
+							{
+								<div class="sb-expand">
+									<div class="sb-expand-inner @(showAdminTools ? "sb-expand-split" : "sb-expand-single")">
+										@if ( showAdminTools )
+										{
+											<div class="sb-admin">
+												<div class="sb-admin-row">
+													<button class="sb-btn sb-btn-admin" @onclick="@(() => HandleAdminAction( row.SteamId, "kick" ))" @onclick:stopPropagation="true">KICK</button>
+													<button class="sb-btn sb-btn-admin" @onclick="@(() => HandleAdminAction( row.SteamId, "mute" ))" @onclick:stopPropagation="true">MUTE</button>
+												</div>
+												<div class="sb-admin-row">
+													<button class="sb-btn sb-btn-admin" @onclick="@(() => HandleAdminAction( row.SteamId, "ban_1h" ))" @onclick:stopPropagation="true">1H BAN</button>
+													<button class="sb-btn sb-btn-admin" @onclick="@(() => HandleAdminAction( row.SteamId, "ban_perm" ))" @onclick:stopPropagation="true">PERMBAN</button>
+												</div>
+											</div>
+										}
+										<div class="sb-ratings">
+											@foreach ( var rt in RatingDefs )
+											{
+												var disp = GetRatingDisplay( row, rt.Id );
+												<div class="sb-rate @(disp.IsRatedByMe ? "sb-rated" : "")" @onclick="@(() => OnRatingClicked( row.SteamId, rt.Id, row ))" @onclick:stopPropagation="true">
+													<div class="sb-rate-glyph">
+														<label class="sb-rate-emoji">@rt.Emoji</label>
+													</div>
+													<div class="sb-rate-count">
+														<label class="sb-rate-num">@disp.Count</label>
+													</div>
+												</div>
+											}
+										</div>
+									</div>
+								</div>
+							}
+						</div>
+					}
+				</div>
+
+				<div class="sb-foot">
+					RIGHT CLICK TO UNLOCK MOUSE • CLICK PLAYER TO RATE
+				</div>
+			</div>
+		</div>
+	}
+</root>

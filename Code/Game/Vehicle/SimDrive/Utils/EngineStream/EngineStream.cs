@@ -1,0 +1,34 @@
+using Sandbox;
+using System.Collections.Generic;
+using SimDrive.Audio;
+
+namespace SimDrive;
+
+[AssetType( Name = "Engine Stream", Extension = "engstr", Category = "VehicleSim" )]
+public sealed class EngineStream
+{
+	public sealed class Layer
+	{
+		/// <summary>Sound asset for this layer</summary>
+		[Property, Title( "Sound File" )]
+		public SoundFile AudioPath { get; set; }
+
+		/// <summary>Enable RPM-based vibration effect</summary>
+		[Property, Title( "Use Redline Effect" )]
+		public bool UseRedline { get; set; } = true;
+
+		/// <summary>Audio parameter controllers</summary>
+		[Property, Title( "Controllers" )]
+		public List<Controller> Controllers { get; set; }
+		[Property, Title( "Is Muted" )]
+		public bool IsMuted { get; set; }
+	}
+
+	/// <summary>Global engine sound parameters</summary>
+	[Property, Title( "Stream Parameters" )]
+	public StreamParameters Parameters { get; set; } = new();
+
+	/// <summary>Individual sound layers</summary>
+	[Property, Title( "Sound Layers" )]
+	public Dictionary<string, Layer> Layers { get; set; } = [];
+}

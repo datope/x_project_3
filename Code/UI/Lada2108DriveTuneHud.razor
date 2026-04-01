@@ -1,0 +1,104 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using Lada2108;
+@using Lada2108.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( TuneHud != 0 )
+	{
+		<div class="lada-tune-stack">
+			<div class="lada-tune-tabs">
+				<div class="lada-tune-tab @(ActiveTab == 0 ? "on" : "")">Динамика</div>
+				<div class="lada-tune-tab @(ActiveTab == 1 ? "on" : "")">Статика</div>
+			</div>
+
+			<div class="lada-tune-container">
+				@if ( ActiveTab == 0 )
+				{
+					<div class="labels">
+						<div class="label-row"><label class="text">Vfwd км/ч</label><label class="time">@TelSpeedFwd</label></div>
+						<div class="label-row"><label class="text">|V| км/ч</label><label class="time">@TelSpeedAbs</label></div>
+						<div class="label-row"><label class="text">Газ / Т / РД</label><label class="time">@TelInputs</label></div>
+						<div class="label-row"><label class="text">Драйвер</label><label class="time">@TelDriverReg</label></div>
+						<div class="label-row"><label class="text">Руль</label><label class="time">@TelSteer</label></div>
+						<div class="label-row"><label class="text">DBG колесо</label><label class="time">@TelWheelDbgTitle</label></div>
+						<div class="label-row"><label class="text">DBG шасси</label><label class="time">@TelWheelDbgChassisSteer</label></div>
+						<div class="label-row"><label class="text">DBG TSteer лок</label><label class="time">@TelWheelDbgTSteerLocal</label></div>
+						<div class="label-row"><label class="text">DBG TSteer мир</label><label class="time">@TelWheelDbgTSteerWorld</label></div>
+						<div class="label-row"><label class="text">DBG hub</label><label class="time">@TelWheelDbgHub</label></div>
+						<div class="label-row"><label class="text">DBG visual</label><label class="time">@TelWheelDbgVis</label></div>
+						@if ( Lada2108Wheel.WheelPhysDebug != 0 )
+						{
+							<div class="label-row"><label class="text">DBG физ. луч</label><label class="time">@TelWheelPhysTrace</label></div>
+							<div class="label-row"><label class="text">DBG подвеска</label><label class="time">@TelWheelPhysSusp</label></div>
+						}
+						<div class="label-row"><label class="text">DBG земля (шасси)</label><label class="time">@TelGroundChassis</label></div>
+						<div class="label-row"><label class="text">DBG земля колёса</label><label class="time">@TelGroundWheels</label></div>
+						<div class="label-row"><label class="text">RPM</label><label class="time">@TelEngineRpm</label></div>
+						<div class="label-row"><label class="text">Тах %</label><label class="time">@TelEnginePct</label></div>
+						<div class="label-row"><label class="text">кВт сейчас</label><label class="time">@TelEngineKw</label></div>
+						<div class="label-row"><label class="text">кВт макс</label><label class="time">@TelEngineMaxKw</label></div>
+						<div class="label-row"><label class="text">Н·м сейчас</label><label class="time">@TelTorqueNm</label></div>
+						<div class="label-row"><label class="text">Н·м пик (кривая)</label><label class="time">@TelTorquePeak</label></div>
+						<div class="label-row"><label class="text">Ревлим</label><label class="time">@TelEngineRl</label></div>
+						<div class="label-row"><label class="text">Передача</label><label class="time">@TelGear</label></div>
+						<div class="label-row"><label class="text">Shift tgt</label><label class="time">@TelShiftTargets</label></div>
+						<div class="label-row"><label class="text">PowerMult</label><label class="time">@TelPowerMult</label></div>
+						<div class="label-row"><label class="text">RPMMult</label><label class="time">@TelRpmMult</label></div>
+
+						<div class="lada-tune-chain">
+							<div class="lada-tune-chain-title">Цепочка: ввод → сила на кузов</div>
+							<div class="label-row"><label class="text">W / S (сырой ввод)</label><label class="time">@TelChainKeys</label></div>
+							<div class="label-row"><label class="text">Водитель conn / локал / Id</label><label class="time">@TelChainDriver</label></div>
+							<div class="label-row"><label class="text">Газ % · swap % · дроссель ДВС %</label><label class="time">@TelChainThrottleLine</label></div>
+							<div class="label-row"><label class="text">Верт.ось · swap передач · AnyIn · зажиг.</label><label class="time">@TelChainInputFlags</label></div>
+							<div class="label-row"><label class="text">ДВС→цепь · сцепл. % · тип сцепл.</label><label class="time">@TelChainClutchLine</label></div>
+							<div class="label-row"><label class="text">Н·м: колен→сцепа · сцепа→КПП · вых КПП</label><label class="time">@TelChainTorqueLine</label></div>
+							<div class="label-row"><label class="text">Передача · i · shift</label><label class="time">@TelChainGearLine</label></div>
+							<div class="label-row"><label class="text">Σ DriveTorque · Σ|Fприкл| · FΣ мир</label><label class="time">@TelChainWheelsBody</label></div>
+						</div>
+					</div>
+				}
+				else
+				{
+					<div class="lada-tune-static-hint">← Динамика · Статика → &nbsp; (← назад даже из поля ввода)</div>
+					<div class="labels lada-tune-edit-fields">
+						<div class="label-row edit-row"><label class="text">Масса кг</label><TextEntry class="lada-tune-field" Value:bind=@EditMass /></div>
+						<div class="label-row edit-row"><label class="text">Руль °</label><TextEntry class="lada-tune-field" Value:bind=@EditMaxSteer /></div>
+						<div class="label-row edit-row"><label class="text">Холостой RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditIdleRpm /></div>
+						<div class="label-row edit-row"><label class="text">Макс кВт</label><TextEntry class="lada-tune-field" Value:bind=@EditMaxKw /></div>
+						<div class="label-row edit-row"><label class="text">Отсечка RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditRevLim /></div>
+						<div class="label-row edit-row"><label class="text">Главная</label><TextEntry class="lada-tune-field" Value:bind=@EditFinal /></div>
+						<div class="label-row edit-row"><label class="text">Up RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditUpshift /></div>
+						<div class="label-row edit-row"><label class="text">Down RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditDownshift /></div>
+						<div class="label-row edit-row"><label class="text">Луч подвески м (RestLength)</label><TextEntry class="lada-tune-field" Value:bind=@EditRestLength /></div>
+						<div class="label-row edit-row"><label class="text">Опуск старта луча м (hub drop)</label><TextEntry class="lada-tune-field" Value:bind=@EditTraceHubDrop /></div>
+						<div class="label-row edit-row"><label class="text">Пружина</label><TextEntry class="lada-tune-field" Value:bind=@EditSpring /></div>
+						<div class="label-row edit-row"><label class="text">Grip mult</label><TextEntry class="lada-tune-field" Value:bind=@EditGrip /></div>
+						<div class="label-row edit-row"><label class="text">Peak F</label><TextEntry class="lada-tune-field" Value:bind=@EditPeakF /></div>
+						<div class="label-row edit-row"><label class="text">Peak S</label><TextEntry class="lada-tune-field" Value:bind=@EditPeakS /></div>
+						<div class="label-row edit-row"><label class="text">Форс DriveTorque (0/1/да)</label><TextEntry class="lada-tune-field" Value:bind=@EditDebugDriveTorqueOn /></div>
+						<div class="label-row edit-row"><label class="text">DriveTorque тест Н·м (на моторн. колесо)</label><TextEntry class="lada-tune-field" Value:bind=@EditDebugDriveTorqueNm /></div>
+					</div>
+					<div class="lada-tune-ref">
+						<div class="ref-title">Сверка (код / сейчас)</div>
+						<div class="ref-line">Масса: @StMassTune / @StMassLive</div>
+						<div class="ref-line">Руль: @StSteerTune / @StSteerLive</div>
+						<div class="ref-line">Холостой / макс кВт / отсечка: @StIdle / @StMaxKw / @StRevLim</div>
+						<div class="ref-line">Пик момента (мотор): @StEngPeakTorque</div>
+						<div class="ref-line">Коробка: @StFinal · @StShift</div>
+						<div class="ref-line">Колесо луч м: @StRestLenTune / @StRestLenLive · опуск старта @StHubDrop</div>
+						<div class="ref-line">Колесо: @StSpring · grip @StGrip · @StPeak</div>
+						<div class="ref-line">Форс DriveTorque (тест): @StDebugDrive</div>
+					</div>
+					<div class="lada-tune-actions">
+						<div class="lada-tune-btn" @onclick="@ApplyTuneFromFields">Применить</div>
+						<div class="lada-tune-btn secondary" @onclick="@PullEditFieldsFromChassis">Из машины</div>
+					</div>
+				}
+			</div>
+		</div>
+	}
+</root>

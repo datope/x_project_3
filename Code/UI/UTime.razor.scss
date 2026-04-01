@@ -4,8 +4,13 @@ UTime {
     right: 20px;
     z-index: 1000;
     pointer-events: none;
+    transition: opacity 0.2s ease-in-out;
     flex-direction: column;
     align-items: flex-end;
+
+    &.hide {
+        opacity: 0;
+    }
 
     .utime-container {
         background-color: rgba(30, 30, 30, 0.85);

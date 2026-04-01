@@ -1,0 +1,438 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Sandbox;
+
+namespace Lada2108;
+
+/// <summary>
+/// Все основные цифры для Лады в одном месте. (Если в префабе уже выставлены свои значения в инспекторе — они важнее, пока их не сбросишь.)
+/// </summary>
+public static class Lada2108Tune
+{
+	// ========== КУЗОВ: вес машины и как она ведёт себя при вращении ==========
+	public static class Chassis
+	{
+		/// <summary>Масса кузова (кг). Как <c>VeloXBase</c> в <c>cars</c> (2114): 900.</summary>
+		public const float MassKg = 900f;
+		/// <summary>Искусственное «замедление» вращения кузова. (Машина меньше дёргается и крутится как юла; это не ветер и не шины, а подкрутка стабильности.)</summary>
+		public static readonly Vector3 AngularDrag = new( -0.1f, -0.1f, -3 );
+		/// <summary>
+		/// Тензор инерции кузова — три числа «насколько трудно крутить машину» вокруг трёх осей.
+		/// (Простыми словами: не масса, а «упрямство при крене, кивке и развороте».
+		/// Большое число = машину сложнее раскачать/перевернуть этим способом вращения.
+		/// Здесь это стартовая настройка тела в OnStart.)
+		/// </summary>
+		public static readonly Vector3 BodyInertiaTensor = new( 800000, 6000000, 4000000 );
+		/// <summary>Насколько скользит корпус по земле, если он касается. (Не шины — именно кузов/бампер.)</summary>
+		public const float ColliderFriction = 0.3f;
+	}
+
+	// ========== ТОРМОЗА: насколько сильно колодки жмут колёса ==========
+	public static class Brakes
+	{
+		/// <summary>Сила тормоза на передние колёса. (Больше — резче тормозит перед.)</summary>
+		public const float BrakeForce = 4500f;
+		/// <summary>Сила ручника на задние колёса. (Больше — сильнее блокирует зад и проще заносить.)</summary>
+		public const float HandbrakeForce = 35000f;
+	}
+
+	// ========== ИНЕРЦИЯ В КАЖДОМ КАДРЕ ФИЗИКИ (ещё раз «упрямство» при поворотах) ==========
+	public static class PhysInertia
+	{
+		/// <summary>
+		/// Три числа — снова «насколько трудно крутить машину» вокруг её собственных осей, но уже в основной симуляции каждый кадр.
+		/// (Умножается на массу: тяжёлая машина с теми же числами ведёт себя иначе.
+		/// Больше — развороты и крен ощущаются тяжелее/медленнее.)
+		/// </summary>
+		public static readonly Vector3 Diagonal = new( 800, 3000, 6000 );
+		/// <summary>Множитель к трём числам выше. (1 = как есть; подкрутить всё разом, не трогая сами 800/3000/6000.)</summary>
+		public static readonly Vector3 Offset = new( 1, 1, 1 );
+	}
+
+	// ========== ВОЗДУХ: сопротивление и прижим ==========
+	public static class Aero
+	{
+		/// <summary>Примерные длина/ширина/высота кузова в метрах. (Нужны игре, чтобы оценить «лоб» и «бок» для сопротивления воздуха.)</summary>
+		public static readonly Vector3 Dimensions = new( 2f, 4.5f, 1.5f );
+		/// <summary>Как <c>VeloXCar.Aerodinamics</c> в <c>cars</c> (2114).</summary>
+		public const float FrontalCd = 0.35f;
+		/// <summary>Как <c>VeloXCar.Aerodinamics</c> в <c>cars</c>.</summary>
+		public const float SideCd = 1.05f;
+		/// <summary>Как <c>VeloXCar.Aerodinamics</c> в <c>cars</c>.</summary>
+		public const float MaxDownforceSpeed = 80f;
+		/// <summary>
+		/// Множитель к силе лобового сопротивления (тот же код, что <c>cars</c>, но 2108 визуально компактнее / колёса r≈0.32 — на практике вылезает ~230 vs ~180 у 2114).
+		/// ~<c>(230/180)³ ≈ 2.05</c> теор. для чистого «потолка по мощности»; 1.75–1.95 — разумный диапазон подгонки.
+		/// </summary>
+		public const float LongitudinalDragScale = 1.88f;
+	}
+
+	// ========== РУЛЬ: углы поворота колёс ==========
+	public static class Steering
+	{
+		/// <summary>Максимум, насколько можно повернуть передние колёса в градусах. (Больше — можно круче резать повороты.)</summary>
+		public const float MaxSteerAngleDeg = 40f;
+		/// <summary>Кастер — наклон оси поворота колеса как на велосипедной вилке. (Влияет на то, как колесо «встает» и ведёт себя в подвеске; не путать с просто углом руля.)</summary>
+		public const float CasterDeg = 25f;
+	}
+
+	/// <summary>Двигатель: класс в коде называется <see cref="Engine"/>, здесь блок назван Motor, чтобы имена не бились.</summary>
+	public static class Motor
+	{
+		/// <summary>Обороты на холостом ходу. (Минимальные обороты, когда газ отпущен и мотор работает.)</summary>
+		public const float IdleRpm = 900f;
+		/// <summary>Макс. мощность (кВт), как <c>Engine.MaxPower</c> по умолчанию в <c>cars</c> (120, не 1200).</summary>
+		public const float MaxPowerKw = 120f;
+		/// <summary>Потери внутри мотора от 0 до 1. (Больше — часть мощности «съедается» трением/насосом, меньше доходит до колёс.)</summary>
+		public const float EngineLossPercent = 0.8f;
+		/// <summary>Лимит оборотов — выше нельзя. (Как отсечка: дальше газ не даёт крутить сильнее.)</summary>
+		public const float RevLimiterRpm = 6700f;
+		/// <summary>Как долго держится отсечка. (Длиннее — более рваный звук/ощущение на лимите.)</summary>
+		public const float RevLimiterCutoffDuration = 0.12f;
+		/// <summary>Сколько секунд крутится стартер при запуске.</summary>
+		public const float StartDuration = 0.5f;
+		/// <summary>
+		/// Инерция мотора в цепи «коленвал — коробка — колёса».
+		/// (Простыми словами: насколько трудно в игре разогнать/затормозить вращение мотора; больше — обороты меняются плавнее, меньше — резче.)
+		/// </summary>
+		public const float Inertia = 0.25f;
+
+		/// <summary>
+		/// Кривая мощности: по горизонтали «где по тахометру», по вертикали «какая доля от максимума силы».
+		/// (Простыми словами: на низких оборотах слабее, в середине сильнее, на красной зоне снова падает — как настоящий мотор.)
+		/// </summary>
+		public static Curve DefaultPowerCurve() => new( new List<Curve.Frame>
+		{
+			new( 0, 0.4f ),
+			new( 0.16f, 0.65f ),
+			new( 0.32f, 0.85f ),
+			new( 0.64f, 1f ),
+			new( 0.8f, 0.9f ),
+			new( 0.9f, 0.6f ),
+			new( 1f, 0.2f ),
+		} );
+	}
+
+	/// <summary>Коробка передач: класс в коде <see cref="Transmission"/>, здесь блок Gearbox.</summary>
+	public static class Gearbox
+	{
+		/// <summary>Числа передач «вперёд» — чем больше первое, тем короче первая (сильнее толчок с места, ниже скорость на ней).</summary>
+		public static readonly float[] ForwardGearRatios = { 3.59f, 2.02f, 1.38f, 1f, 0.87f };
+		/// <summary>Передача заднего хода. (Обычно одно отрицательное число.)</summary>
+		public static readonly float[] ReverseGearRatios = { -4f };
+		/// <summary>Главная пара (как финальный множитель ко всем передачам). (Больше — короче вся коробка: быстрее вылетают обороты, ниже макс. скорость на передаче.)</summary>
+		public const float FinalGearRatio = 4.3f;
+		/// <summary>При каких оборотах мотора коробка хочет переключиться вверх (ориентир для авто-логики).</summary>
+		public const float UpshiftRpm = 2800f;
+		/// <summary>При каких оборотах хочет переключиться вниз.</summary>
+		public const float DownshiftRpm = 1400f;
+		/// <summary>Пауза после переключения. (Чтобы коробка не дёргалась туда-сюда каждый кадр.)</summary>
+		public const float PostShiftBan = 0.5f;
+		/// <summary>Длительность самого переключения в игре.</summary>
+		public const float ShiftDuration = 0.2f;
+		/// <summary>Насколько сильно газ двигает момент переключения. (Если в коде включена «умная» коробка.)</summary>
+		public const float VariableShiftIntensity = 0.3f;
+		/// <summary>Сколько можно ехать, чтобы переключить D/N/R (порог в единицах из кода коробки).</summary>
+		public const float DnrSpeedThreshold = 0.4f;
+		/// <summary>Инерция вала коробки. (Та же идея: больше — плавнее набирает/сбрасывает обороты в модели.)</summary>
+		public const float Inertia = 0.01f;
+
+		public static Transmission.TransmissionGearingProfile DefaultGearingProfile()
+		{
+			return new Transmission.TransmissionGearingProfile
+			{
+				ForwardGears = new List<float>( ForwardGearRatios ),
+				ReverseGears = new List<float>( ReverseGearRatios ),
+			};
+		}
+	}
+
+	/// <summary>Сцепление: класс <see cref="Clutch"/>, здесь Coupling.</summary>
+	public static class Coupling
+	{
+		/// <summary>С каких оборотов авто-сцепление начинает сцепляться с коробкой.</summary>
+		public const float EngagementRpm = 1200f;
+		/// <summary>Насколько газ сдвигает момент сцепления. (Больше газа — раньше/агрессивнее зацеп.)</summary>
+		public const float ThrottleEngagementOffsetRpm = 400f;
+		/// <summary>Диапазон оборотов, за который сцепление плавно доходит от «выжато» до «отпущено».</summary>
+		public const float EngagementRange = 400f;
+		/// <summary>Инерция дисков сцепления. (Влияет на плавность передачи крутящего момента.)</summary>
+		public const float Inertia = 0.02f;
+		/// <summary>
+		/// Имитация «ползучести» АКПП при почти разомкнутом сцеплении. В velox2114 <see cref="Clutch.ForwardStep"/> не вызывает ApplyCreepTorque —
+		/// при низком engagement <c>outputTorqueClamp</c> обнуляет момент и с места почти не тянет.
+		/// </summary>
+		public const float CreepTorqueNm = 50f;
+		/// <summary>Порог <see cref="Lada2108Base.TotalSpeed"/> (дюйм/с), ниже которого подмешивается creep.</summary>
+		public const float CreepSpeedLimitInchesPerSec = 150f;
+	}
+
+	// ========== Мелкие инерции узлов, которые создаются вместе с силовым агрегатом ==========
+	public static class PowertrainRuntime
+	{
+		/// <summary>Инерция «шестерёнки» у колеса в модели привода. (Обычно маленькое число.)</summary>
+		public const float WheelPowertrainInertia = 0.01f;
+		/// <summary>Инерция дифференциала. (Чуть тяжелее крутится вся ось в модели.)</summary>
+		public const float DifferentialInertia = 0.1f;
+	}
+
+	// ========== Колесо: размер, пружина, шина, сцепление (позиция колеса на машине — НЕ здесь, она в сцене на объекте) ==========
+	public static class Wheel
+	{
+		/// <summary>Радиус колеса в метрах (физика и цилиндр трасса). Подгоняй под модель; на «достать лучом до земли» влияет слабее, чем <see cref="RestLengthMeters"/>.</summary>
+		public const float RadiusMeters = 0.35f;
+		/// <summary>Ширина пятна контакта с землёй в метрах. (Шире — проще набирать сцепление, но это упрощённая модель.)</summary>
+		public const float WidthMeters = 0.1f;
+		/// <summary>Масса одного колеса вместе с подвеской «на пружине» в кг.</summary>
+		public const float MassKg = 5f;
+		/// <summary>
+		/// Длина луча подвески в покое, **метры** — от ступицы вниз до конца трассировки. **Главный рычаг «колёса достают до земли»:**
+		/// если шины висят в воздухе — **увеличивай** (например 0.22 → 0.28 → 0.35), пока в игре не появится стабильный контакт.
+		/// </summary>
+		public const float RestLengthMeters = 0.22f;
+		/// <summary>
+		/// Доп. длина луча вниз: <c>max(0, V·down) * dt * scale</c>, не больше <see cref="TraceExtraReachMaxMeters"/>.
+		/// Снижает потерю контакта при падении/ударе, когда за шаг кузов уезжает дальше, чем <see cref="RestLengthMeters"/>.
+		/// </summary>
+		public const float TraceExtraReachDownVelScale = 1.65f;
+		/// <summary>Потолок добавки к длине луча (м), чтобы не раздувать трассу бесконечно.</summary>
+		public const float TraceExtraReachMaxMeters = 0.55f;
+		/// <summary>
+		/// В воздухе ступица движется к полному разжатию с этой скоростью (м/с), а не мгновенно.
+		/// Поставь 80–200, если нужно почти как раньше (один кадр ≈ полный ход).
+		/// </summary>
+		public const float AirborneHubDroopMetersPerSecond = 0.85f;
+		/// <summary>
+		/// Нижняя граница силы пружины+демпфера в точке контакта (Н) перед суммированием по сэмплам.
+		/// 0 = только в сторону дороги (старое). Отрицательное = разрешить «подтягивание» к кузову на отбое (может дёргать машину — крути осторожно).
+		/// </summary>
+		public const float WheelNormalForceFloorN = 0f;
+		/// <summary>
+		/// Если все сэмплы колеса промахнулись, но луч от шасси вниз всё ещё видит землю (хаб «под» полом после туннеля),
+		/// подставить контакт по плоскости этого удара — как в отладочных логах <c>chassisRay</c> vs <c>hubRay</c>.
+		/// </summary>
+		public const bool UseChassisGroundWheelFallback = true;
+		/// <summary>Длина луча вниз от <see cref="Lada2108Base.WorldPosition"/> для запасного контакта (м).</summary>
+		public const float ChassisGroundProbeLengthMeters = 10f;
+		/// <summary>Мин. глубина за плоскость шасси (дюймы), если в прошлом кадре колесо ещё считалось на земле.</summary>
+		public const float ChassisFallbackMinPenetrationInches = 0.25f;
+		/// <summary>
+		/// Если колесо уже кадр «в воздухе» без реального hit, но хаб всё ещё глубоко за плоскостью — всё равно толкаем (два провалившихся колеса и т.п.).
+		/// </summary>
+		public const float ChassisFallbackDeepPenetrationInches = 2f;
+		/// <summary>При recover без <c>hadGround</c>: луч шасси до удара не дальше (м), иначе не считаем «у земли».</summary>
+		public const float ChassisFallbackMaxProbeDistMetersWithoutHadGround = 2f;
+		/// <summary>Нормаль удара шасси должна быть достаточно «вверх», иначе не подставляем (косые/инверсные хиты).</summary>
+		public const float ChassisFallbackMinNormalUpDot = 0.2f;
+		/// <summary>Опорная масса для масштаба fallback (как типичный кузов 2114 / <see cref="Chassis.MassKg"/>).</summary>
+		public const float ChassisFallbackMassReferenceKg = 900f;
+		/// <summary>Потолок нормальной силы fallback при массе <see cref="ChassisFallbackMassReferenceKg"/> (Н). Для 1800 kg станет ×3.</summary>
+		public const float ChassisFallbackMaxFzNAtReferenceMass = 120_000f;
+		/// <summary>Множитель к пружине+демпферу в fallback: × sqrt(m / опора) — тяжелее кузов, сильнее отбой из-под пола.</summary>
+		public const float ChassisFallbackSpringMassScalePower = 0.5f;
+		/// <summary>Минимум Fz в fallback: доля m·g (одно колесо «держит» заметный кусок веса, иначе тяжёлая тачка снова давит сквозь потолок).</summary>
+		public const float ChassisFallbackMinSupportFractionOfWeight = 0.24f;
+		/// <summary>
+		/// Опускает старт луча вдоль локального Down **кузова** (метры → дюймы на колесе = <c>LengthOffset</c>), как в cars <c>VeloXWheel</c>. Длина луча только <see cref="RestLengthMeters"/>.
+		/// </summary>
+		public const float TraceHubDropMeters = 0f;
+		/// <summary>Жёсткость пружины. (Больше — жёстче машина, сильнее отскоки.)</summary>
+		public const float SpringStiffness = 20000f;
+		/// <summary>Демпфер когда подвеска разжимается (отбой).</summary>
+		public const float ReboundStiffness = 2200f;
+		/// <summary>Демпфер когда подвеска сжимается (на кочку).</summary>
+		public const float CompressionStiffness = 2400f;
+		/// <summary>
+		/// Инерция колеса при вращении вокруг своей оси.
+		/// (Простыми словами: насколько колесо «тяжело раскрутить»; больше — медленнее набирает обороты при газе.)
+		/// </summary>
+		public const float InertiaOverride = 1.5f;
+		/// <summary>Множитель к жёсткости пружины. (1 = как в SpringStiffness; чуть больше/меньше — подкрутить без смены большого числа.)</summary>
+		public const float StiffnessOffset = 1f;
+		/// <summary>Насколько дорога «липкая» для этой шины. (1 = норма, меньше — как лёд, больше — как наклейка.)</summary>
+		public const float SurfaceGrip = 1f;
+		/// <summary>Доп. сопротивление качению от типа покрытия.</summary>
+		public const float SurfaceResistance = 0.05f;
+		/// <summary>Общий множитель к силам сцепления шины. (Грубо: сильнее/слабее цепляется за асфальт.)</summary>
+		public const float GripMult = 1f;
+		/// <summary>На какую вертикальную нагрузку в ньютонах рассчитана шина в модели. (Влияет на кривые трения.)</summary>
+		public const float LoadRating = 5400f;
+		/// <summary>Сопротивление качению как маленький постоянный тормоз. (Больше — чуть сильнее тормозит сама дорога.)</summary>
+		public const float RollingResistanceTorque = 48f;
+		/// <summary>Потолок силы разгона/торможения вдоль дороги до «шина сдалась». (Больше — можно сильнее тянуть без пробуксовки в модели.)</summary>
+		public const float PeakForwardFriction = 11000f;
+		/// <summary>Потолок боковой силы (повороты, занос). (Больше — круче влезает в поворот до срыва.)</summary>
+		public const float PeakSideFriction = 18000f;
+	}
+
+	// ========== Порядок колёс: кто передний левый и т.д. ==========
+	public static class WheelOrder
+	{
+		/// <summary>
+		/// Раскладывает колёса в порядок: переднее левое, переднее правое, заднее левое, заднее правое.
+		/// (Смотрит на позицию колеса относительно машины: у кого X больше — тот ближе к переду, у кого Y больше — тот левее.)
+		/// </summary>
+		public static List<Lada2108Wheel> SortFlFrRlRr( IEnumerable<Lada2108Wheel> wheels )
+		{
+			return wheels
+				.Where( w => w is not null && w.IsValid() )
+				.OrderByDescending( w => w.LocalPosition.x )
+				.ThenByDescending( w => w.LocalPosition.y )
+				.ToList();
+		}
+	}
+}
+
+/// <summary>
+/// Один набор настроек для одного колеса. (Позиция колеса на машине сюда не входит — только «как оно крутится и цепляется».)
+/// На шасси: по умолчанию одна переменная WheelTuneAll копируется на все четыре колеса.
+/// </summary>
+[Serializable]
+public sealed class Lada2108WheelTuneData
+{
+	/// <summary>Радиус в метрах. (Размер колеса.)</summary>
+	[Property, Group( "Suspension" )] public float Radius { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
+	/// <summary>Ширина контакта. (Пятно на дороге.)</summary>
+	[Property, Group( "Suspension" )] public float Width { get; set; } = Lada2108Tune.Wheel.WidthMeters;
+	/// <summary>Масса колеса в кг.</summary>
+	[Property] public float Mass { get; set; } = Lada2108Tune.Wheel.MassKg;
+	/// <summary>Длина луча подвески (м): **крути в первую очередь**, если колёса не цепляют землю.</summary>
+	[Property, Group( "Suspension" )] public float RestLength { get; set; } = Lada2108Tune.Wheel.RestLengthMeters;
+	/// <summary>Старт луча ниже по локальному Down кузова (м → дюймы на колесе), как <c>LengthOffset</c> в cars.</summary>
+	[Property, Group( "Suspension" )] public float TraceHubDropMeters { get; set; } = Lada2108Tune.Wheel.TraceHubDropMeters;
+	/// <summary>Жёсткость пружины. (Мягче/жёстче подвеска.)</summary>
+	[Property, Group( "Suspension" )] public float SpringStiffness { get; set; } = Lada2108Tune.Wheel.SpringStiffness;
+	/// <summary>Отбой амортизатора. (Как гасится разжатие.)</summary>
+	[Property, Group( "Suspension" )] public float ReboundStiffness { get; set; } = Lada2108Tune.Wheel.ReboundStiffness;
+	/// <summary>Сжатие амортизатора. (Как гасится наезд на кочку.)</summary>
+	[Property, Group( "Suspension" )] public float CompressionStiffness { get; set; } = Lada2108Tune.Wheel.CompressionStiffness;
+	/// <summary>См. <see cref="Lada2108Tune.Wheel.TraceExtraReachDownVelScale"/>.</summary>
+	[Property, Group( "Suspension" )] public float TraceExtraReachDownVelScale { get; set; } = Lada2108Tune.Wheel.TraceExtraReachDownVelScale;
+	/// <summary>См. <see cref="Lada2108Tune.Wheel.TraceExtraReachMaxMeters"/>.</summary>
+	[Property, Group( "Suspension" )] public float TraceExtraReachMaxMeters { get; set; } = Lada2108Tune.Wheel.TraceExtraReachMaxMeters;
+	/// <summary>См. <see cref="Lada2108Tune.Wheel.AirborneHubDroopMetersPerSecond"/>.</summary>
+	[Property, Group( "Suspension" )] public float AirborneHubDroopMetersPerSecond { get; set; } = Lada2108Tune.Wheel.AirborneHubDroopMetersPerSecond;
+	/// <summary>См. <see cref="Lada2108Tune.Wheel.WheelNormalForceFloorN"/>.</summary>
+	[Property, Group( "Suspension" )] public float WheelNormalForceFloorN { get; set; } = Lada2108Tune.Wheel.WheelNormalForceFloorN;
+	/// <summary>Инерция вращения колеса. (Тяжело/легко раскручивается.)</summary>
+	[Property] public float Inertia { get; set; } = Lada2108Tune.Wheel.InertiaOverride;
+	/// <summary>Множитель жёсткости пружины. (Тонкая подстройка.)</summary>
+	[Property, Range( 0.95f, 1.08f )] public float StiffnessOffset { get; set; } = Lada2108Tune.Wheel.StiffnessOffset;
+
+	/// <summary>Пресет шины. (Если пусто — при применении на колесо старый пресет не затираем.)</summary>
+	[Property, Group( "Traction" )] public TirePreset Tire { get; set; }
+	/// <summary>Липкость дороги для этой шины.</summary>
+	[Property, Group( "Traction" )] public float SurfaceGrip { get; set; } = Lada2108Tune.Wheel.SurfaceGrip;
+	/// <summary>Доп. сопротивление качению.</summary>
+	[Property, Group( "Traction" )] public float SurfaceResistance { get; set; } = Lada2108Tune.Wheel.SurfaceResistance;
+	/// <summary>Насколько сильно шина вцепляется в расчёте.</summary>
+	[Property, Group( "Traction" )] public float GripMult { get; set; } = Lada2108Tune.Wheel.GripMult;
+	/// <summary>Номинальная нагрузка на шину (ньютоны).</summary>
+	[Property, Group( "Traction" )] public float LoadRating { get; set; } = Lada2108Tune.Wheel.LoadRating;
+	/// <summary>Сопротивление качению (как маленький тормоз).</summary>
+	[Property, Group( "Traction" )] public float RollingResistanceTorque { get; set; } = Lada2108Tune.Wheel.RollingResistanceTorque;
+
+	/// <summary>Лимит силы вперёд-назад (газ/тормоз). (Выше — сильнее можно тянуть вдоль дороги в модели.)</summary>
+	[Property, Group( "Friction model" )] public float PeakForwardFriction { get; set; } = Lada2108Tune.Wheel.PeakForwardFriction;
+	/// <summary>Лимит силы вбок (поворот). (Выше — круче поворот до срыва.)</summary>
+	[Property, Group( "Friction model" )] public float PeakSideFriction { get; set; } = Lada2108Tune.Wheel.PeakSideFriction;
+
+	/// <summary>Насколько это колесо слушается руля. (Перед обычно 1, зад обычно 0 — зад не поворачивает рулём.)</summary>
+	[Property] public float SteerMultiplier { get; set; }
+
+	public void ApplyTo( Lada2108Wheel w, bool applySteerMultiplier = true )
+	{
+		if ( w is null || !w.IsValid() )
+			return;
+
+		w.Radius = Radius;
+		w.Width = Width;
+		w.Mass = Mass;
+		w.RestLength = RestLength;
+		w.LengthOffset = TraceHubDropMeters.MeterToInch();
+		w.SpringStiffness = SpringStiffness;
+		w.ReboundStiffness = ReboundStiffness;
+		w.CompressionStiffness = CompressionStiffness;
+		w.TraceExtraReachDownVelScale = TraceExtraReachDownVelScale;
+		w.TraceExtraReachMaxMeters = TraceExtraReachMaxMeters;
+		w.AirborneHubDroopMetersPerSecond = AirborneHubDroopMetersPerSecond;
+		w.WheelNormalForceFloorN = WheelNormalForceFloorN;
+		w.Inertia = Inertia;
+		w.StiffnessOffset = StiffnessOffset;
+		w.SurfaceGrip = SurfaceGrip;
+		w.SurfaceResistance = SurfaceResistance;
+		w.GripMult = GripMult;
+		w.LoadRating = LoadRating;
+		w.RollingResistanceTorque = RollingResistanceTorque;
+		w.PeakForwardFriction = PeakForwardFriction;
+		w.PeakSideFriction = PeakSideFriction;
+		if ( applySteerMultiplier )
+			w.SteerMultiplier = SteerMultiplier;
+
+		if ( Tire is not null )
+			w.Tire = Tire;
+	}
+}
+
+/// <summary>
+/// Настройки колёс на шасси. (Всё описано в Lada2108Tune.cs; здесь только «когда применить» и какие пакеты взять.)
+/// </summary>
+public partial class Lada2108Chassis
+{
+	/// <summary>Включить копирование настроек на колёса при старте. (Выключи, если хочешь крутить только на самих объектах колёс.)</summary>
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public bool ApplyWheelTuneOnStart { get; set; } = true;
+
+	/// <summary>
+	/// Выкл = все четыре колеса берут настройки только из WheelTuneAll.
+	/// Вкл = каждое угловое колесо берёт свой блок (FL/FR/RL/RR).
+	/// </summary>
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public bool WheelsUsePerCornerTune { get; set; }
+
+	/// <summary>Один набор на все колёса, пока не включён режим по углам.</summary>
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public Lada2108WheelTuneData WheelTuneAll { get; set; } = new();
+
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public Lada2108WheelTuneData WheelTuneFL { get; set; } = new();
+
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public Lada2108WheelTuneData WheelTuneFR { get; set; } = new();
+
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public Lada2108WheelTuneData WheelTuneRL { get; set; } = new();
+
+	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
+	public Lada2108WheelTuneData WheelTuneRR { get; set; } = new();
+
+	/// <summary>Повторно применить <see cref="WheelTuneAll"/> / per-corner к колёсам (после правок из HUD и т.п.).</summary>
+	public void ApplyWheelTuneFromInspector()
+	{
+		if ( !ApplyWheelTuneOnStart || Wheels is null || Wheels.Count == 0 )
+			return;
+
+		var ordered = Lada2108Tune.WheelOrder.SortFlFrRlRr( Wheels );
+		if ( ordered.Count != 4 )
+		{
+			foreach ( var w in Wheels )
+				WheelTuneAll.ApplyTo( w, applySteerMultiplier: false );
+			return;
+		}
+
+		if ( !WheelsUsePerCornerTune )
+		{
+			// Общий WheelTuneAll по умолчанию имеет SteerMultiplier=0 — не затираем углы руля с префаба (перед/зад).
+			foreach ( var w in ordered )
+				WheelTuneAll.ApplyTo( w, applySteerMultiplier: false );
+		}
+		else
+		{
+			WheelTuneFL.ApplyTo( ordered[0] );
+			WheelTuneFR.ApplyTo( ordered[1] );
+			WheelTuneRL.ApplyTo( ordered[2] );
+			WheelTuneRR.ApplyTo( ordered[3] );
+		}
+	}
+}

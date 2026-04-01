@@ -31,7 +31,7 @@
 				"__guid": "9e18406d-84dc-408b-8b7d-4fce5f65f2df",
 				"__version": 1,
 				"Flags": 0,
-				"Name": "Sprite",
+				"Name": "Visual",
 				"Position": "0,0,8.813476",
 				"Rotation": "0,0,0,1",
 				"Scale": "2,2,2",
@@ -43,73 +43,30 @@
 				"OwnerTransfer": 1,
 				"Components": [
 					{
-						"__type": "Sandbox.SpriteRenderer",
+						"__type": "Sandbox.ModelRenderer",
 						"__guid": "539d7313-cf55-41fa-b31d-bae125a080c6",
 						"__enabled": true,
-						"__version": 2,
-						"Additive": true,
-						"Billboard": "YOnly",
-						"Color": "1,1,1,1",
-						"DepthFeather": 1,
-						"FlipHorizontal": false,
-						"FlipVertical": false,
-						"FogStrength": 1,
-						"IsSorted": false,
-						"Lighting": false,
+						"BodyGroups": 18446744073709551615,
+						"CreateAttachments": false,
+						"LodOverride": null,
+						"MaterialGroup": null,
+						"MaterialOverride": null,
+						"Materials": null,
+						"Model": "models/dev/box.vmdl",
 						"OnComponentDestroy": null,
 						"OnComponentDisabled": null,
 						"OnComponentEnabled": null,
 						"OnComponentFixedUpdate": null,
 						"OnComponentStart": null,
 						"OnComponentUpdate": null,
-						"Opaque": false,
-						"PlaybackSpeed": 1,
 						"RenderOptions": {
 							"GameLayer": true,
 							"OverlayLayer": false,
 							"BloomLayer": false,
 							"AfterUILayer": false
 						},
-						"Shadows": false,
-						"Size": "10,10",
-						"Sprite": {
-							"$compiler": "embed",
-							"$source": null,
-							"data": {
-								"Animations": [
-									{
-										"Name": "Default",
-										"FrameRate": 15,
-										"Origin": "0.5,0.5",
-										"LoopMode": "Loop",
-										"Frames": [
-											{
-												"Texture": {
-													"$compiler": "texture",
-													"$source": "svgsource",
-													"data": {
-														"Size": "256,256",
-														"Source": "<svg viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><g id=\"SVGRepo_bgCarrier\" stroke-width=\"0\"></g><g id=\"SVGRepo_tracerCarrier\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></g><g id=\"SVGRepo_iconCarrier\"> <path opacity=\"0.5\" d=\"M22 16.0003V15.0003C22 12.1718 21.9998 10.7581 21.1211 9.8794C20.2424 9.00072 18.8282 9.00072 15.9998 9.00072H7.99977C5.17135 9.00072 3.75713 9.00072 2.87845 9.8794C2 10.7579 2 12.1711 2 14.9981V15.0003V16.0003C2 18.8287 2 20.2429 2.87868 21.1216C3.75736 22.0003 5.17157 22.0003 8 22.0003H16H16C18.8284 22.0003 20.2426 22.0003 21.1213 21.1216C22 20.2429 22 18.8287 22 16.0003Z\" fill=\"#1a90ea\"></path> <path fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M12 1.25C11.5858 1.25 11.25 1.58579 11.25 2L11.25 12.9726L9.56943 11.0119C9.29986 10.6974 8.82639 10.661 8.51189 10.9306C8.1974 11.2001 8.16098 11.6736 8.43054 11.9881L11.4305 15.4881C11.573 15.6543 11.781 15.75 12 15.75C12.2189 15.75 12.4269 15.6543 12.5694 15.4881L15.5694 11.9881C15.839 11.6736 15.8026 11.2001 15.4881 10.9306C15.1736 10.661 14.7001 10.6974 14.4305 11.0119L12.75 12.9726L12.75 2C12.75 1.58579 12.4142 1.25 12 1.25Z\" fill=\"#1a90ea\"></path> </g></svg>",
-														"Colorize": false,
-														"TargetColor": "1,1,1,1",
-														"Scale": 1,
-														"Offset": "0,0",
-														"Rotate": 0,
-														"FlipVertical": false,
-														"FlipHorizontal": false
-													},
-													"compiled": "textures/generated/svgsource/1b54f2adce496d3e.vtex"
-												}
-											}
-										]
-									}
-								],
-								"__references": null
-							},
-							"compiled": null
-						},
-						"StartingAnimationName": "Default",
-						"TextureFilter": "Anisotropic"
+						"RenderType": "On",
+						"Tint": "0.102,0.565,0.918,0.95"
 					}
 				],
 				"Children": []

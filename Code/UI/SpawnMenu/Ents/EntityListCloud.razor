@@ -1,65 +1,139 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using System.Threading;
 @inherits Panel
 @namespace Sandbox
-
-
-@if ( LastResult is null )
-{
-    // loading
-    return;
-}
-
-@if ( LastResult.Packages.Count() == 0 )
-{
-    <p>No entities found.</p>
-    return;
-}
-
-
 
 <SpawnMenuContent>
 
     <Header>
-        <SpawnMenuToolbar></SpawnMenuToolbar>
+        <SpawnMenuToolbar>
+            <Left>
+                <TextEntry Placeholder="Search…" class="filter" Value:bind=@SearchFilter />
+            </Left>
+        </SpawnMenuToolbar>
     </Header>
 
     <Body>
-        <VirtualGrid Items=@(LastResult.Packages) ItemSize=@(160)>
-            <Item Context="item">
-                @if (item is Package entry)
-                {
-                    <SpawnMenuIcon Type="@entry.TypeName" Title=@entry.Title Path=@entry.FullIdent></SpawnMenuIcon>
-                }
-            </Item>
-        </VirtualGrid>
+        @if ( _busy && Packages.Count == 0 )
+        {
+            <p>Loading…</p>
+        }
+        else if ( !_busy && Packages.Count == 0 )
+        {
+            <p>No entities found.</p>
+        }
+        else
+        {
+            <VirtualGrid Items=@Packages ItemSize=@(160) OnLastCell="@OnLastCell">
+                <Item Context="item">
+                    @if (item is Package entry)
+                    {
+                        <SpawnMenuIcon Type="@entry.TypeName" Title=@entry.Title Path=@entry.FullIdent></SpawnMenuIcon>
+                    }
+                </Item>
+            </VirtualGrid>
+        }
     </Body>
 
 </SpawnMenuContent>
 
 @code
 {
-    public string Query { get; set; } = "";
+	const int PageSize = 128;
 
-    void Spawn( Package package )
-    {
-        GameManager.Spawn( package.FullIdent );
-    }
+	public string Query { get; set; } = "";
 
-    protected override void OnParametersSet()
-    {
-        base.OnParametersSet();
+	private string SearchFilter
+	{
+		get;
+		set { field = value; _ = RestartQueryAsync(); }
+	}
 
-        _ = Rebuild();
-    }
+	readonly List<Package> Packages = new();
+	int _skip;
+	bool _reachedEnd;
+	bool _busy;
+	CancellationTokenSource _cts;
 
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		_ = RestartQueryAsync();
+	}
 
-    Package.FindResult LastResult;
+	void OnLastCell()
+	{
+		_ = FetchNextPageAsync();
+	}
 
-    async Task Rebuild()
-    {
-        LastResult = await Package.FindAsync($"type:sent {Query}");
-        StateHasChanged();
-    }
-    
+	string BuildQuery()
+	{
+		var q = $"type:sent {Query}";
+		if ( !string.IsNullOrWhiteSpace( SearchFilter ) )
+			q += $" {SearchFilter}";
+		return q.Trim();
+	}
+
+	async Task RestartQueryAsync()
+	{
+		_cts?.Cancel();
+		_cts = new CancellationTokenSource();
+		var token = _cts.Token;
+
+		Packages.Clear();
+		_skip = 0;
+		_reachedEnd = false;
+		_busy = true;
+		StateHasChanged();
+
+		try
+		{
+			await FetchPageAsync( token );
+		}
+		finally
+		{
+			_busy = false;
+			StateHasChanged();
+		}
+	}
+
+	async Task FetchNextPageAsync()
+	{
+		if ( _busy || _reachedEnd )
+			return;
+
+		_busy = true;
+		StateHasChanged();
+
+		try
+		{
+			await FetchPageAsync( _cts?.Token ?? default );
+		}
+		finally
+		{
+			_busy = false;
+			StateHasChanged();
+		}
+	}
+
+	async Task FetchPageAsync( CancellationToken token )
+	{
+		var query = BuildQuery();
+		var found = await Package.FindAsync( query, PageSize, _skip, token );
+
+		if ( token.IsCancellationRequested || !IsValid )
+			return;
+
+		var batch = found?.Packages;
+		if ( batch is null || batch.Length == 0 )
+		{
+			_reachedEnd = true;
+			return;
+		}
+
+		Packages.AddRange( batch );
+		_skip += batch.Length;
+		_reachedEnd = batch.Length < PageSize;
+	}
 }

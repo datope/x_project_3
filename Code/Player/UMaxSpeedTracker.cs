@@ -37,9 +37,6 @@ public sealed class UMaxSpeedTracker : Component
 	/// <summary> Host-only: applied after Rpc validation from owner client (server sim often has wrong velocity). </summary>
 	internal void ApplySpeedFromTrustedOwner( float speedKmh )
 	{
-		if ( speedKmh > PlayerStatsHttp.MaxLegitSpeedKmh )
-			return;
-
 		if ( speedKmh <= MaxSpeedKmh )
 			return;
 
@@ -52,18 +49,22 @@ public sealed class UMaxSpeedTracker : Component
 
 	private async Task PullInitialFromCloudAsync()
 	{
-		if ( !PlayerData.IsValid() || PlayerData.SteamId <= 0 )
-			return;
-
 		try
 		{
+			var pd = Components.Get<PlayerData>();
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+				return;
+
 			var snap = await PlayerStatsHttp.GetSnapshotAsync();
-			if ( snap.TryGetValue( PlayerData.SteamId, out var row ) && row is not null )
+			if ( snap is null )
+				return;
+			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+				return;
+			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
 			{
-				var k = row.MaxSpeedKmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : row.MaxSpeedKmh;
-				MaxSpeedKmh = Math.Max( MaxSpeedKmh, k );
-				if ( PlayerData.IsValid() )
-					PlayerData.MaxSpeedKmhRecord = MaxSpeedKmh;
+				MaxSpeedKmh = Math.Max( MaxSpeedKmh, row.MaxSpeedKmh );
+				if ( pd.IsValid() )
+					pd.MaxSpeedKmhRecord = MaxSpeedKmh;
 			}
 		}
 		catch ( Exception e )

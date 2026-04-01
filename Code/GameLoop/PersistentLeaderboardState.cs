@@ -28,8 +28,6 @@ public sealed class PersistentLeaderboardState : Component
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
-	private static float ClampLbSpeed( float kmh ) => kmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : kmh;
-
 	protected override void OnStart()
 	{
 		if ( IsOfflineOrHost )
@@ -72,7 +70,7 @@ public sealed class PersistentLeaderboardState : Component
 
 		foreach ( var pd in PlayerData.All )
 		{
-			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				continue;
 			pd.LeaderboardPlaytimePlace = steamToPlace.TryGetValue( pd.SteamId, out var p ) ? p : 0;
 		}
@@ -89,7 +87,7 @@ public sealed class PersistentLeaderboardState : Component
 
 		foreach ( var pd in PlayerData.All )
 		{
-			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				continue;
 			pd.LeaderboardSpeedPlace = steamToPlace.TryGetValue( pd.SteamId, out var p ) ? p : 0;
 		}
@@ -106,7 +104,7 @@ public sealed class PersistentLeaderboardState : Component
 
 		foreach ( var pd in PlayerData.All )
 		{
-			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				continue;
 			pd.LeaderboardMoneyPlace = steamToPlace.TryGetValue( pd.SteamId, out var p ) ? p : 0;
 		}
@@ -126,7 +124,7 @@ public sealed class PersistentLeaderboardState : Component
 		{
 			var sid = kv.Key;
 			var data = kv.Value;
-			if ( sid <= 0 || data is null )
+			if ( !SteamIdRules.IsUsableSteam64Id( sid ) || data is null )
 				continue;
 
 			bySteam[sid] = new LeaderboardWireRow
@@ -134,14 +132,14 @@ public sealed class PersistentLeaderboardState : Component
 				SteamId = sid,
 				DisplayName = $"#{sid}",
 				TotalTime = data.TotalTime,
-				MaxSpeedKmh = data.MaxSpeedKmh > PlayerStatsHttp.MaxLegitSpeedKmh ? 0f : data.MaxSpeedKmh,
+				MaxSpeedKmh = data.MaxSpeedKmh,
 				Money = data.Money
 			};
 		}
 
 		void EnsureRow( long steamId )
 		{
-			if ( steamId <= 0 )
+			if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
 				return;
 			if ( !bySteam.ContainsKey( steamId ) )
 				bySteam[steamId] = new LeaderboardWireRow { SteamId = steamId, DisplayName = $"#{steamId}" };
@@ -149,7 +147,7 @@ public sealed class PersistentLeaderboardState : Component
 
 		foreach ( var pd in PlayerData.All )
 		{
-			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				continue;
 			EnsureRow( pd.SteamId );
 			var row = bySteam[pd.SteamId];
@@ -159,10 +157,10 @@ public sealed class PersistentLeaderboardState : Component
 			if ( ut.IsValid() )
 				row.TotalTime = Math.Max( row.TotalTime, ut.TotalTime );
 
-			row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, ClampLbSpeed( pd.MaxSpeedKmhRecord ) );
+			row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, pd.MaxSpeedKmhRecord );
 			var mx = pd.Components.Get<UMaxSpeedTracker>();
 			if ( mx.IsValid() )
-				row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, ClampLbSpeed( mx.MaxSpeedKmh ) );
+				row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, mx.MaxSpeedKmh );
 
 			row.Money = Math.Max( row.Money, pd.Money );
 		}

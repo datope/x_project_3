@@ -10,8 +10,6 @@ using System.Threading.Tasks;
 /// </summary>
 public static class PlayerStatsHttp
 {
-	public const float MaxLegitSpeedKmh = 1000f;
-
 	/// <summary> Matches f4menu-web default <c>money</c> for new rows. </summary>
 	public const long DefaultStartingMoney = 5000L;
 
@@ -43,30 +41,40 @@ public static class PlayerStatsHttp
 	{
 		LastSnapshot.Clear();
 		foreach ( var kv in next )
+		{
+			if ( !SteamIdRules.IsUsableSteam64Id( kv.Key ) )
+				continue;
 			LastSnapshot[kv.Key] = kv.Value;
+		}
 	}
 
 	public static async Task<Dictionary<long, PlayerLocalStatsData>> GetSnapshotAsync()
 	{
-		var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats";
-		var json = await Http.RequestStringAsync( url );
-		if ( string.IsNullOrWhiteSpace( json ) )
-			return new Dictionary<long, PlayerLocalStatsData>();
-
-		var doc = JsonSerializer.Deserialize<VaultDto>( json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
 		var dict = new Dictionary<long, PlayerLocalStatsData>();
-		if ( doc?.Players is null )
-			return dict;
-
-		foreach ( var kv in doc.Players )
+		try
 		{
-			if ( !long.TryParse( kv.Key, out var sid ) || sid <= 0 )
-				continue;
-			if ( kv.Value is null )
-				continue;
-			kv.Value.SteamId = sid;
-			kv.Value.MaxSpeedKmh = kv.Value.MaxSpeedKmh > MaxLegitSpeedKmh ? 0f : kv.Value.MaxSpeedKmh;
-			dict[sid] = kv.Value;
+			var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats";
+			var json = await Http.RequestStringAsync( url );
+			if ( string.IsNullOrWhiteSpace( json ) )
+				return dict;
+
+			var doc = JsonSerializer.Deserialize<VaultDto>( json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
+			if ( doc?.Players is null )
+				return dict;
+
+			foreach ( var kv in doc.Players )
+			{
+				if ( !long.TryParse( kv.Key, out var sid ) || !SteamIdRules.IsUsableSteam64Id( sid ) )
+					continue;
+				if ( kv.Value is null )
+					continue;
+				kv.Value.SteamId = sid;
+				dict[sid] = kv.Value;
+			}
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( $"PlayerStatsHttp: GET snapshot failed: {e.Message}" );
 		}
 
 		return dict;
@@ -79,7 +87,7 @@ public static class PlayerStatsHttp
 		var payload = new VaultDto { Players = new Dictionary<string, PlayerLocalStatsData>( StringComparer.Ordinal ) };
 		foreach ( var kv in batch )
 		{
-			if ( kv.Key <= 0 )
+			if ( !SteamIdRules.IsUsableSteam64Id( kv.Key ) )
 				continue;
 			payload.Players[kv.Key.ToString()] = kv.Value;
 		}

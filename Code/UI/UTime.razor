@@ -62,6 +62,8 @@
 
     protected override void OnUpdate()
     {
+        SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+
         var localPlayer = Player.FindLocalPlayer();
         
         // 1. Поиск цели

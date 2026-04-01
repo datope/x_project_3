@@ -10,6 +10,9 @@ public sealed class PlayerMaxSpeedRecord : Component
 {
 	[RequireComponent] public Player Player { get; set; }
 
+	/// <summary> Last frame’s sampled speed (km/h); used by HUD / scoreboard. </summary>
+	public float LastSampledSpeedKmh { get; private set; }
+
 	private Vector3 _lastSeatPos;
 	private bool _hadSeat;
 
@@ -55,6 +58,8 @@ public sealed class PlayerMaxSpeedRecord : Component
 			_hadSeat = false;
 			speedKmh = MathX.InchToMeter( controller.Velocity.Length ) * 3.6f;
 		}
+
+		LastSampledSpeedKmh = speedKmh;
 
 		var offlineOrHost = !Networking.IsActive || Networking.IsHost;
 		if ( offlineOrHost )

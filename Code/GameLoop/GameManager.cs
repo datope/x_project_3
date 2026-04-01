@@ -29,32 +29,58 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			Networking.CreateLobby( config );
 			
 			Log.Info( $"Lobby created: {config.Name} (Max Players: {config.MaxPlayers})" );
-			ScheduleBuildVersionBannerAfterLobby();
+
+			_ = LogServerVersionStampAfterLobbyAsyncSafe();
 		}
 	}
 
-	static void ScheduleBuildVersionBannerAfterLobby()
+	/// <summary>
+	/// After lobby exists, wait so the line stays visible in the console, then log build stamp from ProjectSettings (see ServerVersion.txt / Networking.config).
+	/// </summary>
+	private static async Task LogServerVersionStampAfterLobbyAsyncSafe()
 	{
-		GameTask.RunInThreadAsync( async () =>
+		try
 		{
 			await GameTask.DelayRealtimeSeconds( 15f );
 			await GameTask.MainThread();
-			Log.Info( $"[SERVER] {GetBuildVersionLabel()} (package Updated / engine VersionDate)" );
-		} );
+			var stamp = GetServerVersionStamp();
+			Log.Info( $"ver.{stamp}" );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "LogServerVersionStampAfterLobby failed" );
+		}
 	}
 
-	static string GetBuildVersionLabel()
+	/// <summary>
+	/// <c>ProjectSettings/ServerVersion.txt</c>: first line <c>auto</c> or empty → use CRC32 (lower half of CRC64) of <c>Networking.config</c> via mounted filesystem (whitelist-safe); otherwise that line (e.g. <c>2103-1749</c>).
+	/// </summary>
+	private static string GetServerVersionStamp()
 	{
-		const string gameIdent = "teamx.xproject";
-		if ( Package.TryGetCached( gameIdent, out var pkg, false ) )
+		const string versionFile = "ProjectSettings/ServerVersion.txt";
+		const string networkingFile = "ProjectSettings/Networking.config";
+
+		var raw = FileSystem.Mounted.ReadAllText( versionFile );
+		if ( !string.IsNullOrWhiteSpace( raw ) )
 		{
-			var u = pkg.Updated;
-			if ( u != default )
-				return $"ver.{u:dd}{u:MM}-{u:HHmm}";
+			var line = raw.Split( new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries ).FirstOrDefault()?.Trim();
+			if ( !string.IsNullOrEmpty( line )
+				&& !line.Equals( "auto", StringComparison.OrdinalIgnoreCase ) )
+			{
+				if ( line.StartsWith( "ver.", StringComparison.OrdinalIgnoreCase ) )
+					line = line[4..];
+				return line;
+			}
 		}
 
-		var vd = Application.VersionDate;
-		return $"ver.{vd:dd}{vd:MM}-{vd:HHmm}";
+		// Whitelist blocks System.IO.File.* — use mounted FS + content CRC as a fingerprint when ServerVersion is auto/empty.
+		if ( FileSystem.Mounted.FileExists( networkingFile ) )
+		{
+			var crc = FileSystem.Mounted.GetCrc( networkingFile );
+			return (crc & 0xFFFFFFFFUL).ToString( "X8" );
+		}
+
+		return DateTime.Now.ToString( "ddMM-HHmm" );
 	}
 
 	void Component.INetworkListener.OnActive( Connection channel )
@@ -63,6 +89,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		var net = ProjectSettings.Networking;
 		channel.CanSpawnObjects = net.ClientsCanSpawnObjects;
 		channel.CanRefreshObjects = net.ClientsCanRefreshObjects;
+		channel.CanDestroyObjects = net.ClientsCanDestroyObjects;
 
 		var playerData = CreatePlayerInfo( channel );
 		SpawnPlayer( playerData );
@@ -80,9 +107,11 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		}
 	}
 
-	private PlayerData CreatePlayerInfo( Connection channel )
+	private PlayerData CreatePlayerInfo( Connection channel, GameObject parent = null )
 	{
 		var go = new GameObject( true, $"PlayerInfo - {channel.DisplayName}" );
+		if ( parent.IsValid() ) go.SetParent( parent );
+
 		var data = go.AddComponent<PlayerData>();
 		data.SteamId = (long)channel.SteamId;
 		data.PlayerId = channel.Id;
@@ -100,7 +129,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		return data;
 	}
 
-	public void SpawnPlayer( Connection connection ) => SpawnPlayer( PlayerData.For( connection ) );
+	public void SpawnPlayer( Connection connection ) => SpawnPlayer( PlayerData.For( connection ) ?? CreatePlayerInfo( connection ) );
 
 	public void SpawnPlayer( PlayerData playerData )
 	{
@@ -116,6 +145,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 		// Spawn this object and make the client the owner
 		var playerGo = GameObject.Clone( "prefabs/engine/player.prefab", new CloneConfig { Name = playerData.DisplayName, StartEnabled = false, Transform = startLocation } );
+
+		// Parent the player info to the player object as requested
+		if ( playerData.GameObject.IsValid() )
+		{
+			playerData.GameObject.SetParent( playerGo );
+		}
 
 		var player = playerGo.Components.Get<Player>( true );
 		player.PlayerData = playerData;
@@ -134,10 +169,17 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		GameTask.RunInThreadAsync( async () =>
 		{
-			await Task.Delay( 4000 );
-			await GameTask.MainThread();
-			if ( Current is not null )
-				Current.SpawnPlayer( playerData );
+			try
+			{
+				await Task.Delay( 4000 );
+				await GameTask.MainThread();
+				if ( Current is not null && playerData.IsValid() )
+					Current.SpawnPlayer( playerData );
+			}
+			catch ( Exception e )
+			{
+				Log.Warning( e, "SpawnPlayerDelayed failed" );
+			}
 		} );
 	}
 
@@ -270,6 +312,10 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		Spawn( path_or_ident );
 	}
 
+	/// <summary>
+	/// Cloud/model spawn path matches <see href="https://github.com/Softsplit/sandbox-plus-plus">Softsplit sandbox-plus-plus</see>:
+	/// stats + sound only for <see cref="Connection.Local"/> caller; only the host resolves packages and spawns.
+	/// </summary>
 	[Rpc.Broadcast]
 	public static async void Spawn( string path_or_ident )
 	{
@@ -287,11 +333,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		if ( !Networking.IsHost )
 			return;
 
-		// Capture before any await — Rpc.Caller is not reliable after yield.
-		var spawner = Rpc.Caller;
-
-		var player = Player.FindForConnection( spawner );
-		if ( player is null ) return;
+		var player = Player.FindForConnection( Rpc.Caller );
+		if ( player is null )
+			return;
 
 		// store off their eye transform
 		var eyes = player.EyeTransform;
@@ -314,21 +358,19 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		using var spawnInfo = new SpawnConfig();
 		spawnInfo.Location = new Transform( trace.EndPosition, facingAngle );
 		spawnInfo.Path = path_or_ident;
-		spawnInfo.SpawnerConnection = spawner;
-
-		// TODO - can this user spawn this package?
+		spawnInfo.SpawnerConnection = Rpc.Caller;
 
 		// we're a model
 		if ( await FindModelPath( spawnInfo ) is Model model )
 		{
-			SpawnModel( model, spawnTransform, player, spawner );
+			SpawnModel( model, spawnTransform, player, Rpc.Caller );
 			return;
 		}
 
 		// we're a model
 		if ( await FindEntityPath( spawnInfo ) is ScriptedEntity entity )
 		{
-			SpawnEntity( entity, spawnTransform, player, spawner );
+			SpawnEntity( entity, spawnTransform, player, Rpc.Caller );
 			return;
 		}
 

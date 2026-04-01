@@ -28,9 +28,6 @@ public sealed class PlayerInventory : Component, IPlayerEvent
 
 	public bool Pickup( string prefabName, bool notice = true )
 	{
-		if ( !Networking.IsHost )
-			return false;
-
 		var prefab = GameObject.GetPrefab( prefabName );
 		if ( prefab is null )
 		{
@@ -62,9 +59,6 @@ public sealed class PlayerInventory : Component, IPlayerEvent
 
 	public bool Pickup( GameObject prefab, bool notice = true )
 	{
-		if ( !Networking.IsHost )
-			return false;
-
 		var baseCarry = prefab.Components.Get<BaseCarryable>( true );
 		if ( baseCarry is null )
 			return false;

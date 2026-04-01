@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace Sandbox.UI
@@ -24,10 +23,9 @@ namespace Sandbox.UI
 		{
 			PropertyNamingPolicy = JsonNamingPolicy.CamelCase
 		};
-		private static readonly Regex AvatarMediumRegex = new( "<avatarMedium>\\s*<!\\[CDATA\\[(.*?)\\]\\]>\\s*</avatarMedium>", RegexOptions.IgnoreCase | RegexOptions.Singleline );
-
-		[ConCmd( "fmenu" )]
-		public static void FMenuCommand( int state = 1 )
+		/// <summary> Web F4 panel (Railway). <see cref="F4MenuRazor"/> owns <c>fmenu</c> for the Razor UI. </summary>
+		[ConCmd( "fmenu_web" )]
+		public static void FMenuWebCommand( int state = 1 )
 		{
 			var handler = Scene.All
 				.SelectMany( scene => scene.GetAllComponents<F4MenuHandler>() )
@@ -80,7 +78,7 @@ namespace Sandbox.UI
 			if ( _panel != null )
 			{
 				_panel.Style.Display = DisplayMode.None;
-				_ = RefreshMenuUrlAsync();
+				// Do not call RefreshMenuUrlAsync here: menu is closed; building the URL would JsonSerializer.Serialize for no effect and can spam hotload/GameMenu JsonTypeInfo warnings.
 			}
 		}
 
@@ -133,6 +131,9 @@ namespace Sandbox.UI
 
 		private async Task RefreshMenuUrlAsync()
 		{
+			if ( _panel == null || !_isOpen )
+				return;
+
 			var payload = new MenuPayload
 			{
 				User = await CreateUserSummaryAsync(),
@@ -220,9 +221,8 @@ namespace Sandbox.UI
 
 			try
 			{
-				var profileXml = await Http.RequestStringAsync( $"https://steamcommunity.com/profiles/{steamId}/?xml=1" );
-				var match = AvatarMediumRegex.Match( profileXml ?? string.Empty );
-				var avatarUrl = match.Success ? match.Groups[1].Value.Trim() : string.Empty;
+				var profileXml = await Http.RequestStringAsync( SteamCommunityProfileXml.ProfileXmlUrl( steamId ) );
+				var avatarUrl = SteamCommunityProfileXml.TryParseAvatarMediumUrlFromXml( profileXml, out var u ) ? u : string.Empty;
 				_avatarUrlCache[cacheKey] = avatarUrl;
 				return avatarUrl;
 			}

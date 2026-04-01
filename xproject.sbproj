@@ -5,7 +5,7 @@
   "Ident": "xproject",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "ui/f4/**\nui/f4\nui/inventory/**\nui/inventory",
+  "Resources": "/**",
   "PackageReferences": [],
   "EditorReferences": null,
   "Mounts": [
@@ -33,7 +33,7 @@
       "VR": false,
       "Gamepad": true
     },
-    "LaunchMode": "DedicatedServerOnly",
+    "LaunchMode": "QuickPlay",
     "MapStartupScene": "scenes/racing.scene",
     "DedicatedServerStartupScene": "scenes/racing.scene",
     "SystemScene": "scenes/system.scene"

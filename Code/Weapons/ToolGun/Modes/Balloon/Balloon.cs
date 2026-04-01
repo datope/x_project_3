@@ -37,12 +37,12 @@ public class Balloon : ToolMode
 
 		if ( Input.Pressed( "attack1" ) )
 		{
-			Spawn( select, thrusterDef.Prefab, placementTx, true );
+			Spawn( select, thrusterDef.Prefab, placementTx, true, Force, Length, Rigid, Tint );
 			ShootEffects( select );
 		}
 		else if ( Input.Pressed( "attack2" ) )
 		{
-			Spawn( select, thrusterDef.Prefab, placementTx, false );
+			Spawn( select, thrusterDef.Prefab, placementTx, false, Force, Length, Rigid, Tint );
 			ShootEffects( select );
 		}
 
@@ -50,15 +50,15 @@ public class Balloon : ToolMode
 	}
 
 	[Rpc.Host]
-	public void Spawn( SelectionPoint point, PrefabFile thrusterPrefab, Transform tx, bool withRope )
+	public void Spawn( SelectionPoint point, PrefabFile thrusterPrefab, Transform tx, bool withRope, float force, float length, bool rigid, Color tint )
 	{
 		var go = thrusterPrefab.GetScene().Clone( global::Transform.Zero, startEnabled: false );
 		go.Tags.Add( "removable" );
-		go.WorldTransform = Rigid && withRope ? tx.WithPosition( tx.Position + Vector3.Up * Length ) : tx;
+		go.WorldTransform = rigid && withRope ? tx.WithPosition( tx.Position + Vector3.Up * length ) : tx;
 
 		foreach ( var c in go.GetComponentsInChildren<Prop>( true ) )
 		{
-			c.Tint = Tint;
+			c.Tint = tint;
 			c.Health = 1;
 		}
 
@@ -70,9 +70,9 @@ public class Balloon : ToolMode
 
 			var joint = go.AddComponent<SpringJoint>();
 			joint.Body = anchor;
-			joint.MinLength = Rigid ? Length : 0;
-			joint.MaxLength = Length;
-			joint.RestLength = Length;
+			joint.MinLength = rigid ? length : 0;
+			joint.MaxLength = length;
+			joint.RestLength = length;
 			joint.Frequency = 0;
 			joint.Damping = 0;
 			joint.EnableCollision = true;
@@ -82,13 +82,13 @@ public class Balloon : ToolMode
 
 			const float ropeWidth = 0.4f;
 			var splineInterpolation = 0;
-			if ( !Rigid )
+			if ( !rigid )
 			{
 				var vertletRope = go.AddComponent<VerletRope>();
 				vertletRope.Attachment = anchor;
 
 				const int maxSegmentCount = 48;
-				int segmentCount = Math.Min( maxSegmentCount, MathX.CeilToInt( Length / 16.0f ) );
+				int segmentCount = Math.Min( maxSegmentCount, MathX.CeilToInt( length / 16.0f ) );
 
 				vertletRope.SegmentCount = segmentCount;
 				vertletRope.Radius = ropeWidth;
@@ -112,8 +112,10 @@ public class Balloon : ToolMode
 
 		foreach ( var c in go.GetComponentsInChildren<Rigidbody>( true ) )
 		{
-			c.GravityScale = Force;
+			c.GravityScale = force;
 		}
+
+		go.Network.Refresh();
 
 		var prop = go.GetComponent<Prop>();
 		if ( prop.IsValid() )

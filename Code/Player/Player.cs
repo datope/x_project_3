@@ -37,9 +37,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		}
 	}
 	public bool IsLocalPlayer => !IsProxy;
-	public Guid PlayerId => PlayerData.PlayerId;
-	public long SteamId => PlayerData.SteamId;
-	public string DisplayName => PlayerData.DisplayName;
+	public Guid PlayerId => PlayerData?.PlayerId ?? default;
+	public long SteamId => PlayerData?.SteamId ?? 0;
+	public string DisplayName => PlayerData?.DisplayName ?? "";
 
 	/// <summary>
 	/// True if the player wants the HUD not to draw right now
@@ -65,6 +65,15 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		foreach ( var t in targets )
 		{
 			t.GameObject.Destroy();
+		}
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( Networking.IsHost && PlayerData.IsValid() && PlayerData.GameObject.IsValid() )
+		{
+			// Unparent before we are destroyed so it lives on for the next spawn
+			PlayerData.GameObject.SetParent( null );
 		}
 	}
 
@@ -221,16 +230,12 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 		if ( Input.Pressed( "die" ) )
 		{
-			if ( !XAdmin.IsSuperAdmin( Connection.Local ) ) return;
-
 			KillSelf();
 			return;
 		}
 
 		if ( Input.Pressed( "noclip" ) )
 		{
-			if ( !XAdmin.IsSuperAdmin( Connection.Local ) ) return;
-
 			if ( GetComponent<NoclipMoveMode>( true ) is { } noclip )
 			{
 				noclip.Enabled = !noclip.Enabled;
@@ -482,9 +487,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 				speedKmh = MathX.InchToMeter( dist / Time.Delta ) * 3.6f;
 			}
 
-			// Считываем ввод только когда сидим (проверяем разные названия кнопок)
-			var isForward = Input.Down( "forward" ) || Input.Down( "moveforward" );
-			var isBackward = Input.Down( "back" ) || Input.Down( "backward" ) || Input.Down( "moveback" );
+			// Считываем ввод только когда сидим (имена из Input.config + старые алиасы)
+			var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
+			var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
 
 			var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
 			var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );

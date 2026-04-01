@@ -32,7 +32,7 @@
 						"prefab": "weapons/camera/camera.prefab"
 					}
 				],
-				"PickupSound": "sounds/weapons/gun_pickup.sound",
+				"PickupSound": null,
 				"RespawnTimer": 30,
 				"ShouldRespawn": true
 			}

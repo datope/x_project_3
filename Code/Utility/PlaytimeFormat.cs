@@ -75,4 +75,19 @@ public static class PlaytimeFormat
 			parts.Add( $"{minutes} minute{(minutes == 1 ? "" : "s")}" );
 		return string.Join( " ", parts );
 	}
+
+	/// <summary>
+	/// Scoreboard single-line timer: <c>3d:22:33:44</c> if ≥24h; otherwise <c>05:30:19</c> (no <c>0d:</c>).
+	/// </summary>
+	public static string FormatScoreboardTimeline( float totalTimeSeconds )
+	{
+		var s = Math.Max( 0, (int)Math.Floor( totalTimeSeconds ) );
+		var days = s / 86400;
+		var h = (s % 86400) / 3600;
+		var m = (s % 3600) / 60;
+		var sec = s % 60;
+		if ( days > 0 )
+			return $"{days}d:{h:D2}:{m:D2}:{sec:D2}";
+		return $"{h:D2}:{m:D2}:{sec:D2}";
+	}
 }

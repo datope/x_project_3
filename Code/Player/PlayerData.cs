@@ -100,7 +100,12 @@ public sealed partial class PlayerData : Component
 	/// </summary>
 	/// <param name="connection"></param>
 	/// <returns></returns>
-	public static PlayerData For( Connection connection ) => connection == null ? default : For( connection.Id );
+	public static PlayerData For( Connection connection )
+	{
+		if ( connection == null ) return null;
+		// Try matching by connection ID first, then fallback to SteamId for persistence across reconnects
+		return All.FirstOrDefault( x => x.PlayerId == connection.Id || (x.SteamId > 0 && x.SteamId == (long)connection.SteamId) );
+	}
 
 	/// <summary>
 	/// Get player data for a player's id
@@ -110,6 +115,11 @@ public sealed partial class PlayerData : Component
 	public static PlayerData For( Guid playerId )
 	{
 		return All.FirstOrDefault( x => x.PlayerId == playerId );
+	}
+
+	public static PlayerData For( long steamId )
+	{
+		return All.FirstOrDefault( x => x.SteamId == steamId );
 	}
 
 	/// <summary> Owner client → host: server pawn velocity is often wrong; host merges into <see cref="UMaxSpeedTracker"/>. </summary>
@@ -168,10 +178,10 @@ public sealed partial class PlayerData : Component
 		}
 	}
 
-	[Rpc.Broadcast]
-	public async void GiveRating( string ratingType )
+	/// <summary> Called from <see cref="ScoreboardHandler.RpcGiveRating"/> (Rpc.Caller valid there; pass voter explicitly). </summary>
+	public void ApplyRatingToggle( string ratingType, long voterSteamId )
 	{
-		var voterId = (long)Rpc.Caller.SteamId;
+		var voterId = voterSteamId;
 		var voteKey = $"{voterId}:{ratingType}";
 		bool alreadyVoted = Voters.Contains( voteKey );
 
@@ -202,9 +212,14 @@ public sealed partial class PlayerData : Component
 			Voters.Add( voteKey );
 		}
 
-		if ( !Networking.IsHost ) return;
+		if ( !Networking.IsHost )
+			return;
 
-		// Save to web DB on host
+		_ = SaveRatingToWebAsync( ratingType, voterId );
+	}
+
+	private async Task SaveRatingToWebAsync( string ratingType, long voterId )
+	{
 		try
 		{
 			var payload = JsonSerializer.Serialize( new { type = ratingType, voterId = voterId.ToString() } );

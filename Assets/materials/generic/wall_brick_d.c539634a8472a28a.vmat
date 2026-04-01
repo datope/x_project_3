@@ -1,0 +1,52 @@
+// THIS FILE IS AUTO-GENERATED
+
+Layer0
+{
+	shader "shaders/blendable.shader"
+
+	F_MULTIBLEND 2 // 3 Layers
+
+	//---- Fog ----
+	g_bFogEnabled "1"
+
+	//---- Material A ----
+	g_flTintColorA "[1.000000 1.000000 1.000000 0.000000]"
+	TextureAmbientOcclusionA "materials/generic/wall_brick_d_ao.tga"
+	TextureBlendMaskA "materials/generic/wall_brick_d_dirty_blend.tga"
+	TextureColorA "materials/generic/wall_brick_d_color.tga"
+	TextureMetalnessA "materials/default/default_metal.tga"
+	TextureNormalA "materials/generic/wall_brick_d_normal.tga"
+	TextureRoughnessA "materials/generic/wall_brick_d_rough.tga"
+	TextureTintMaskA "[0.000000 0.000000 0.000000 0.000000]"
+
+	//---- Material B ----
+	g_flBlendSoftnessB "0.100"
+	g_flTintColorB "[1.000000 1.000000 1.000000 0.000000]"
+	g_vTexCoordScale2 "[1.000 1.000]"
+	TextureAmbientOcclusionB "materials/generic/wall_brick_d_dirty_ao.tga"
+	TextureBlendMaskB "materials/generic/wall_brick_d_dirty_blend.tga"
+	TextureColorB "materials/generic/wall_brick_d_dirty_color.tga"
+	TextureMetalnessB "materials/default/default_metal.tga"
+	TextureNormalB "materials/generic/wall_brick_d_dirty_normal.tga"
+	TextureRoughnessB "materials/generic/wall_brick_d_dirty_rough.tga"
+	TextureTintMaskB "[0.000000 0.000000 0.000000 0.000000]"
+
+	//---- Material C ----
+	g_flBlendSoftnessC "0.100"
+	g_flTintColorC "[1.000000 1.000000 1.000000 0.000000]"
+	g_vTexCoordScale3 "[1.000 1.000]"
+	TextureAmbientOcclusionC "materials/plaster/wall/plaster_d_ao.tga"
+	TextureBlendMaskC "materials/generic/wall_brick_d_blend.tga"
+	TextureColorC "materials/plaster/wall/plaster_d_color.tga"
+	TextureMetalnessC "materials/default/default_metal.tga"
+	TextureNormalC "materials/plaster/wall/plaster_d_normal.tga"
+	TextureRoughnessC "materials/plaster/wall/plaster_d_rough.tga"
+	TextureTintMaskC "materials/default/default.tga"
+
+	SystemAttributes
+	{
+		WorldMappingWidth "128"
+		WorldMappingHeight "128"
+		PhysicsSurfaceProperties "brick"
+	}
+}

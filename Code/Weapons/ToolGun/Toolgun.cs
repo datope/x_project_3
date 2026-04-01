@@ -15,12 +15,6 @@ public partial class Toolgun : BaseCarryable
 
 	public void CreateToolComponents()
 	{
-		if ( !Networking.IsHost )
-		{
-			Log.Warning( "CreateToolComponents should be called on the host" );
-			return;
-		}
-
 		bool enabled = true;
 
 		// create every available mode, but disabled

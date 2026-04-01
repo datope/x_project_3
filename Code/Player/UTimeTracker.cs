@@ -41,13 +41,18 @@ public sealed class UTimeTracker : Component
 
 	private async Task PullInitialFromCloudAsync()
 	{
-		if ( !PlayerData.IsValid() || PlayerData.SteamId <= 0 )
-			return;
-
 		try
 		{
+			var pd = Components.Get<PlayerData>();
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+				return;
+
 			var snap = await PlayerStatsHttp.GetSnapshotAsync();
-			if ( snap.TryGetValue( PlayerData.SteamId, out var row ) && row is not null )
+			if ( snap is null )
+				return;
+			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+				return;
+			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
 				TotalTime = Math.Max( TotalTime, row.TotalTime );
 		}
 		catch ( Exception e )

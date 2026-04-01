@@ -2,11 +2,17 @@ public class ControlSystem : GameObjectSystem<ControlSystem>
 {
 	public ControlSystem( Scene scene ) : base( scene )
 	{
-		Listen( Stage.StartFixedUpdate, 10, OnTick, "ControlSystem" );
+		// Run before component OnFixedUpdate for controllables that apply forces in FixedUpdate.
+		Listen( Stage.StartFixedUpdate, -100, OnTick, "ControlSystem" );
 	}
 
 	void OnTick()
 	{
+		// Physics (WheelJoint motors, etc.) simulates on the host. Clients writing joints is ignored / overwritten,
+		// so wheels look dead on the ground while "working" only from local glitches or air behavior.
+		if ( Networking.IsActive && !Networking.IsHost )
+			return;
+
 		// TODO this should be more generic, some kind of interface?
 		foreach ( var chair in Scene.GetAll<BaseChair>() )
 		{
@@ -22,20 +28,15 @@ public class ControlSystem : GameObjectSystem<ControlSystem>
 		var player = chair.GetOccupant();
 		if ( !player.IsValid() ) return;
 
-		var builder = new LinkedGameObjectBuilder();
-		builder.AddConnected( chair.GameObject );
-
 		using var scope = ClientInput.PushScope( player );
 
-		foreach ( var o in builder.Objects )
+		// LinkedGameObjectBuilder only follows Joint links from Rigidbody/Collider; WheelJoint on a child
+		// (e.g. wheel axis) often never appears in that graph, so WheelEntity.OnControl never ran.
+		var root = chair.GameObject.Root;
+		foreach ( var controllable in root.GetComponentsInChildren<IPlayerControllable>( true ) )
 		{
-			foreach ( var controllable in o.GetComponentsInChildren<IPlayerControllable>() )
-			{
-				if ( controllable is null ) continue;
-
-				controllable.OnControl();
-			}
+			if ( controllable is null ) continue;
+			controllable.OnControl();
 		}
-
 	}
 }

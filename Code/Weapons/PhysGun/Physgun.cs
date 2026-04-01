@@ -454,10 +454,7 @@ public partial class Physgun : BaseCarryable
 
 		if ( body.IsProxy ) return;
 
-		if ( Networking.IsHost )
-		{
-			body.MotionEnabled = false;
-		}
+		body.MotionEnabled = false;
 	}
 
 	[Rpc.Host]

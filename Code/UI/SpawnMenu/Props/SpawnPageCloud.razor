@@ -1,14 +1,9 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using System.Threading;
 
 @inherits Panel
 @namespace Sandbox
-
-@if ( LastResult is null )
-{
-    // loading
-    return;
-}
 
 <SpawnMenuContent>
 
@@ -25,49 +20,131 @@
     </Header>
 
     <Body>
-<VirtualGrid Items=@( LastResult.Packages ) ItemSize=@(120)>
-    <Item Context="item">
-        @if (item is Package entry)
+        @if ( _busy && Packages.Count == 0 )
         {
-            <SpawnMenuIcon Type="@entry.TypeName" Path="@entry.FullIdent" Title="@entry.Title"></SpawnMenuIcon>
+            <p>Loading…</p>
         }
-    </Item>
-</VirtualGrid>
+        else if ( !_busy && Packages.Count == 0 )
+        {
+            <p>No models found.</p>
+        }
+        else
+        {
+            <VirtualGrid Items=@Packages ItemSize=@(120) OnLastCell="@OnLastCell">
+                <Item Context="item">
+                    @if (item is Package entry)
+                    {
+                        <SpawnMenuIcon Type="@entry.TypeName" Path="@entry.FullIdent" Title="@entry.Title"></SpawnMenuIcon>
+                    }
+                </Item>
+            </VirtualGrid>
+        }
     </Body>
 
 </SpawnMenuContent>
 
 @code
 {
-    public string Category { get; set; } = "";
+	const int PageSize = 128;
 
-    private string Filter
-    {
-        get;
-        set { field = value; Rebuild(); }
-    }
+	public string Category { get; set; } = "";
 
-    public PackageSortMode SortOrder
-    {
-        get;
-        set { field = value; Rebuild(); }
-    }
+	public PackageSortMode SortOrder
+	{
+		get;
+		set { field = value; _ = RestartQueryAsync(); }
+	} = PackageSortMode.Newest;
 
-    protected override void OnParametersSet()
-    {
-        SortOrder = PackageSortMode.Newest;
-        Rebuild();
-    }
+	private string Filter
+	{
+		get;
+		set { field = value; _ = RestartQueryAsync(); }
+	}
 
-    Package.FindResult LastResult;
+	readonly List<Package> Packages = new();
+	int _skip;
+	bool _reachedEnd;
+	bool _busy;
+	CancellationTokenSource _cts;
 
-    async void Rebuild()
-    {
-        var query = $"sort:{SortOrder.ToIdentifier()} type:model";
-        if ( !string.IsNullOrEmpty( Filter ) ) query += $" {Filter} ";
-        if ( !string.IsNullOrEmpty( Category ) ) query += $" category:{Category}";
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+		_ = RestartQueryAsync();
+	}
 
-        LastResult = await Package.FindAsync( query );
-        StateHasChanged();
-    }
+	void OnLastCell()
+	{
+		_ = FetchNextPageAsync();
+	}
+
+	string BuildQuery()
+	{
+		var query = $"sort:{SortOrder.ToIdentifier()} type:model";
+		if ( !string.IsNullOrEmpty( Filter ) ) query += $" {Filter} ";
+		if ( !string.IsNullOrEmpty( Category ) ) query += $" category:{Category}";
+		return query.Trim();
+	}
+
+	async Task RestartQueryAsync()
+	{
+		_cts?.Cancel();
+		_cts = new CancellationTokenSource();
+		var token = _cts.Token;
+
+		Packages.Clear();
+		_skip = 0;
+		_reachedEnd = false;
+		_busy = true;
+		StateHasChanged();
+
+		try
+		{
+			await FetchPageAsync( token );
+		}
+		finally
+		{
+			_busy = false;
+			StateHasChanged();
+		}
+	}
+
+	async Task FetchNextPageAsync()
+	{
+		if ( _busy || _reachedEnd )
+			return;
+
+		_busy = true;
+		StateHasChanged();
+
+		try
+		{
+			await FetchPageAsync( _cts?.Token ?? default );
+		}
+		finally
+		{
+			_busy = false;
+			StateHasChanged();
+		}
+	}
+
+	async Task FetchPageAsync( CancellationToken token )
+	{
+		var query = BuildQuery();
+		var found = await Package.FindAsync( query, PageSize, _skip, token );
+
+		if ( token.IsCancellationRequested || !IsValid )
+			return;
+
+		var batch = found?.Packages;
+		if ( batch is null || batch.Length == 0 )
+		{
+			_reachedEnd = true;
+			return;
+		}
+
+		Packages.AddRange( batch );
+		_skip += batch.Length;
+		_reachedEnd = batch.Length < PageSize;
+	}
 }

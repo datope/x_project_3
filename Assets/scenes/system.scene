@@ -97,6 +97,46 @@
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
               "OnComponentUpdate": null
+            },
+            {
+              "__type": "Sandbox.HighlightOutline",
+              "__guid": "34021a93-84eb-408b-8e23-e2389a58a083",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "4.7,10.1,30.6,1",
+              "InsideColor": "0,0,0,0",
+              "InsideObscuredColor": "0,0,0,0",
+              "Material": null,
+              "ObscuredColor": "2.2,2.3,2.9,0.1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "OverrideTargets": true,
+              "Targets": [],
+              "Width": 0.2
+            },
+            {
+              "__type": "Sandbox.HighlightOutline",
+              "__guid": "8a9739f7-257b-49b0-a3e6-ac9adfe4f1dc",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "2.6,2,0.2,1",
+              "InsideColor": "0,0,0,0",
+              "InsideObscuredColor": "0,0,0,0",
+              "Material": null,
+              "ObscuredColor": "2.6,2,0.2,0.1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "OverrideTargets": true,
+              "Targets": [],
+              "Width": 0.2
             }
           ],
           "Children": []
@@ -159,7 +199,20 @@
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
               "OnComponentUpdate": null,
+              "UseWebScoreboard": false,
               "WebUrl": "https://f4menu-web-production.up.railway.app?mode=scoreboard"
+            },
+            {
+              "__type": "Sandbox.UI.ScoreboardRazor",
+              "__guid": "7c4f8a22-91e3-4f1b-9c0d-8e7f6a5b4c3d",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
             }
           ],
           "Children": []
@@ -369,6 +422,37 @@
           "Children": []
         },
         {
+          "__guid": "c7a1b2c3-d4e5-4f6a-8b9c-0d1e2f3a4b5c",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Lada2108TuneHud",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.Lada2108DriveTuneHud",
+              "__guid": "c7a1b2c3-d4e5-4f6a-8b9c-0d1e2f3a4b5d",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "b2d1e0f0-0001-4000-8000-000000000001",
           "__version": 2,
           "Flags": 0,
@@ -394,10 +478,7 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null,
-              "PlaytimeJson": null,
-              "Revision": 0,
-              "SpeedJson": null
+              "OnComponentUpdate": null
             }
           ],
           "Children": []
@@ -423,13 +504,13 @@
               "__guid": "b2d1e0f0-0004-4000-8000-000000000011",
               "__enabled": true,
               "Flags": 0,
+              "ApiBaseUrl": "https://f4menu-web-production.up.railway.app",
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
               "OnComponentUpdate": null,
-              "ApiBaseUrl": "https://f4menu-web-production.up.railway.app",
               "SharedSecret": ""
             }
           ],
@@ -552,8 +633,8 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Camera",
-      "Position": "-267.452,-379.653,297.7903",
-      "Rotation": "-0.1448582,0.2860239,0.4279631,0.8450171",
+      "Position": "-18130.16,119164.1,87.84155",
+      "Rotation": "-0.000002859746,-0.0001117081,-0.02559178,0.9996725",
       "Scale": "1,1,1",
       "Tags": "",
       "Enabled": true,
@@ -571,8 +652,8 @@
           "BackgroundColor": "0.33333,0.46275,0.52157,1",
           "ClearFlags": "All",
           "EnablePostProcessing": true,
-          "FieldOfView": 60,
-          "FovAxis": "Horizontal",
+          "FieldOfView": 70,
+          "FovAxis": "Vertical",
           "IsMainCamera": true,
           "OnComponentDestroy": null,
           "OnComponentDisabled": null,
@@ -584,7 +665,7 @@
           "OrthographicHeight": 1204,
           "PostProcessAnchor": null,
           "Priority": 1,
-          "RenderExcludeTags": "",
+          "RenderExcludeTags": "viewer",
           "RenderTags": "",
           "RenderTexture": null,
           "TargetEye": "None",
@@ -732,7 +813,7 @@
       "Enabled": false,
       "IncludeStaticBodies": true,
       "IncludeKeyframedBodies": true,
-      "EditorAutoUpdate": true,
+      "EditorAutoUpdate": false,
       "AgentHeight": 64,
       "AgentRadius": 16,
       "AgentStepSize": 18,
@@ -744,7 +825,7 @@
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
-          "$blob": "54fad989-7006-49e8-9e3a-bd9f60e300fd"
+          "$blob": "38c32db0-d9ed-433c-93c1-e8b0f41e4627"
         }
       }
     }

@@ -1,0 +1,203 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc30:version{8c2d7a91-9c42-4bf0-883a-5a3b1762d4f1} -->
+{
+	rootNode = 
+	{
+		_class = "RootNode"
+		children = 
+		[
+			{
+				_class = "MaterialGroupList"
+				children = 
+				[
+					{
+						_class = "DefaultMaterialGroup"
+						remaps = [  ]
+						use_global_default = true
+						global_default_material = "materials/default.vmat"
+					},
+				]
+			},
+			{
+				_class = "RenderMeshList"
+				children = 
+				[
+					{
+						_class = "RenderMeshFile"
+						filename = "xcars/univ.fbx"
+						import_translation = [ 0.0, 0.0, 0.0 ]
+						import_rotation = [ 0.0, 0.0, 0.0 ]
+						import_scale = 1.0
+						align_origin_x_type = "None"
+						align_origin_y_type = "None"
+						align_origin_z_type = "None"
+						parent_bone = ""
+						import_filter = 
+						{
+							exclude_by_default = true
+							exception_list = 
+							[
+								"1",
+								"Glass008",
+								"Glass009",
+								"Glass011",
+								"Glass1",
+								"Glass2",
+								"Glass3",
+								"1241",
+								"1245234",
+								"1345345345",
+								"135151",
+								"1351531",
+								"15135",
+								"2113",
+								"2124",
+								"216",
+								"2354",
+								"242",
+								"2424",
+								"242453",
+								"243",
+								"24532453",
+								"424523",
+								"4523453",
+								"45242",
+								"453245345",
+								"45345",
+								"453453",
+								"4534534",
+								"4536453",
+								"454534",
+								"51351351",
+								"5151",
+								"541515",
+								"5432453",
+								"545",
+								"B003",
+								"B007",
+								"B008",
+								"B009",
+								"B010",
+								"B011",
+								"B012",
+								"B013",
+								"B014",
+								"B015",
+								"B016",
+								"B017",
+								"B018",
+								"B019",
+								"B020",
+								"B021",
+								"B022",
+								"B023",
+								"B1",
+								"B2",
+								"B3",
+								"B4",
+								"B5",
+								"B6",
+								"BF2",
+								"BL",
+								"BL001",
+								"BLackPlasitc1",
+								"Bfl15135",
+								"BlackLE1",
+								"BlackPartRearDoor",
+								"BlackPlastic",
+								"BlackRF1",
+								"BlackTopGlass",
+								"BlackTopGlass001",
+								"Body1",
+								"Body2",
+								"Body3",
+								"Body5",
+								"Body53_SUB1",
+								"Body53_SUB0",
+								"Body6",
+								"Body8",
+								"Camera",
+								"ChangAnAutoLogo",
+								"Chrome",
+								"Chrome3",
+								"DP005",
+								"DP1",
+								"DP3",
+								"DP4",
+								"DPP1",
+								"FB1",
+								"FGLass",
+								"FGLass001",
+								"FGlassBlack",
+								"FL",
+								"FL001",
+								"Fender1",
+								"FrontLight",
+								"Glass005",
+								"Glass006",
+								"Glass007",
+								"Glass010",
+								"Glass012",
+								"Glass013",
+								"Glass014",
+								"Glass4",
+								"Hood",
+								"L_001_001",
+								"L_X2",
+								"L_x_high",
+								"Light2",
+								"LightWhite",
+								"Logo",
+								"M_001_001",
+								"M_x_high",
+								"M_x_low",
+								"MirrorL1",
+								"MirrorTurnL",
+								"OP003",
+								"OP2",
+								"OP4",
+								"OP5",
+								"OP6",
+								"OP7",
+								"OP9",
+								"OPP7",
+								"OrangePart",
+								"Paiqi",
+								"Plane006",
+								"Plasitc_meiyouqi",
+								"Plate2",
+								"RIM008",
+								"RL1",
+								"RL2",
+								"ReadGlass1",
+								"RearGlass2",
+								"RearLight2",
+								"RearLight3",
+								"RedPart2",
+								"RedRearLight",
+								"Steer",
+								"TexIP",
+								"TexRoof",
+								"TexRoof001",
+								"Tex_SeatX",
+								"W",
+								"W_ani",
+								"Wiper",
+								"wheel_plastic001",
+								"logo2",
+								"logo3",
+								"menbashou",
+								"menbashou001",
+								"Plate_LODR",
+								"Plate_LODA_002",
+							]
+						}
+					},
+				]
+			},
+		]
+		model_archetype = ""
+		primary_associated_entity = ""
+		anim_graph_name = ""
+		base_model_name = ""
+	}
+}

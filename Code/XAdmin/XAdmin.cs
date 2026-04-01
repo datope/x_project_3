@@ -12,33 +12,11 @@ public sealed class XAdmin : GameObjectSystem<XAdmin>
 
 	public static long SuperAdminSteamId => 76561198089429852;
 
-	public static bool IsAdmin( Connection channel )
-	{
-		if ( channel is null ) return false;
-		if ( channel.SteamId.Value == SuperAdminSteamId ) return true;
-		
-		var pd = PlayerData.For( channel );
-		if ( pd is not null )
-		{
-			return pd.Rank == "admin" || pd.Rank == "superadmin";
-		}
-		
-		return false;
-	}
+	/// <summary> Trust-server mode: any connected player passes admin checks (same effective power as rank-based admin). </summary>
+	public static bool IsAdmin( Connection channel ) => channel is not null;
 
-	public static bool IsSuperAdmin( Connection channel )
-	{
-		if ( channel is null ) return false;
-		if ( channel.SteamId.Value == SuperAdminSteamId ) return true;
-		
-		var pd = PlayerData.For( channel );
-		if ( pd is not null )
-		{
-			return pd.Rank == "superadmin";
-		}
-		
-		return false;
-	}
+	/// <summary> Trust-server mode: any connected player passes superadmin checks. </summary>
+	public static bool IsSuperAdmin( Connection channel ) => channel is not null;
 
 	[ConCmd( "xadmin" )]
 	public static void XAdminCommand( string arg1 = "" )

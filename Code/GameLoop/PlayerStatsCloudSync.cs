@@ -78,7 +78,7 @@ public sealed class PlayerStatsCloudSync : Component
 
 		foreach ( var pd in PlayerData.All )
 		{
-			if ( pd is null || !pd.IsValid() || pd.SteamId <= 0 )
+			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				continue;
 
 			var ut = pd.Components.Get<UTimeTracker>();
