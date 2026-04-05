@@ -5,14 +5,14 @@ using Lada2108.Audio;
 namespace Lada2108;
 
 [AssetType( Name = "Engine Stream", Extension = "engstr", Category = "Lada2108" )]
-public sealed class EngineStream
+public sealed class EngineStream : GameResource
 {
 	public sealed class Layer
 	{
 		[Property,
 		 Title( "Sound File" ),
 		 Description( "Sound asset for this layer" )]
-		public SoundFile AudioPath { get; set; }
+		public string AudioPath { get; set; }
 
 		[Property, Title( "Use Redline Effect" ),
 		 Description( "Enable RPM-based vibration effect" )]

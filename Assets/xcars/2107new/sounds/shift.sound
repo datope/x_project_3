@@ -1,0 +1,17 @@
+{
+	"UI": false,
+	"Volume": "0.6",
+	"Pitch": "1",
+	"Decibels": 70,
+	"SelectionMode": "Random",
+	"Sounds": [
+		"xcars/2107new/sounds/shift.mp3"
+	],
+	"Occlusion": true,
+	"AirAbsorption": false,
+	"Transmission": false,
+	"DistanceAttenuation": true,
+	"Distance": 1500,
+	"__references": [],
+	"__version": 1
+}

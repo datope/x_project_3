@@ -1,0 +1,21 @@
+{
+	"Parameters": {
+		"Pitch": 1.0,
+		"Volume": 1.0,
+		"RedlineFrequency": 55.0,
+		"RedlineStrength": 0.2,
+		"WobbleFrequency": 25.0,
+		"WobbleStrength": 0.13
+	},
+	"Layers": {
+		"rev": {
+			"AudioPath": "xcars/2107new/sounds/rev_lim.mp3",
+			"UseRedline": false,
+			"Controllers": [
+				["RpmFraction", 0.0, 1.0, "Pitch", 0.85, 1.3]
+			],
+			"IsMuted": false
+		}
+	},
+	"__version": 1
+}

@@ -23,6 +23,7 @@ public abstract partial class Lada2108Base : Component, IGameObjectNetworkEvents
 			EngineIgnition = false;
 			Handbrake = 1;
 		}
+
 	}
 	private void OnEngineIgnitionChange( bool oldvalue, bool newvalue )
 	{

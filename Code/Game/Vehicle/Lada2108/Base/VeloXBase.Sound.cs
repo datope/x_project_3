@@ -2,7 +2,6 @@ using System;
 
 namespace Lada2108;
 
-
 public abstract partial class Lada2108Base : Component, Component.ICollisionListener
 {
 
@@ -24,8 +23,92 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 	[Property, Feature( "Effects" ), Group( "Sound" )]
 	public SoundEvent VehicleScrapeSound { get; protected set; } = ResourceLibrary.Get<SoundEvent>( "sounds/collisions/metal_scrape.sound" );
 
+	[Property, Feature( "Effects" ), Group( "Sound" )]
+	public SoundEvent EngineStartSound { get; protected set; } = ResourceLibrary.Get<SoundEvent>( "xcars/2107new/sounds/zazhiganie.sound" );
+
+	[Property, Feature( "Effects" ), Group( "Sound" )]
+	public SoundEvent GearShiftSound { get; protected set; } = ResourceLibrary.Get<SoundEvent>( "xcars/2107new/sounds/shift.sound" );
+
+	[Property, Feature( "Effects" ), Group( "Sound" ), ResourceType( "mp3" )]
+	public string HornSoundPath { get; protected set; } = "xcars/2107new/sounds/horn.mp3";
+
 	[Property, Feature( "Effects" ), Group( "Particle" )]
 	public GameObject MetalImpactEffect { get; protected set; } = GameObject.GetPrefab( "effects/metal_impact.prefab" );
+
+	private bool _lastIgnition;
+	private int _lastGear;
+	private SoundHandle _hornHandle;
+
+	[Rpc.Broadcast]
+	private void StartHorn()
+	{
+		if ( Application.IsHeadless ) return;
+
+		if ( !_hornHandle.IsValid() )
+		{
+			var sf = SoundFile.Load( HornSoundPath );
+			if ( sf.IsValid() )
+				_hornHandle = Sound.PlayFile( sf );
+		}
+
+		if ( _hornHandle.IsValid() )
+		{
+			_hornHandle.Parent = GameObject;
+			_hornHandle.FollowParent = true;
+			_hornHandle.Position = WorldPosition;
+		}
+	}
+
+	[Rpc.Broadcast]
+	private void StopHorn()
+	{
+		if ( Application.IsHeadless ) return;
+		if ( _hornHandle.IsValid() ) _hornHandle.Stop();
+	}
+
+	private void UpdateHorn()
+	{
+		// Sandbox.Input.Keyboard — прямая проверка клавиши без регистрации action
+		if ( Sandbox.Input.Keyboard.Pressed( "f" ) )
+			StartHorn();
+		else if ( _hornHandle.IsValid() && Sandbox.Input.Keyboard.Released( "f" ) )
+			StopHorn();
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( Application.IsHeadless )
+			return;
+
+		// Клаксон — только у владельца машины (как meteorlab IsOwner)
+		if ( !IsProxy )
+		{
+			UpdateHorn();
+		}
+
+		// Запуск двигателя
+		if ( EngineIgnition && !_lastIgnition )
+		{
+			if ( EngineStartSound is not null && EngineStartSound.IsValid() )
+				Sound.Play( EngineStartSound, WorldPosition );
+		}
+		_lastIgnition = EngineIgnition;
+
+		// Переключение передачи
+		if ( Transmission.IsValid() && Transmission.Gear != _lastGear )
+		{
+			if ( _lastGear != 0 && GearShiftSound is not null && GearShiftSound.IsValid() )
+				Sound.Play( GearShiftSound, WorldPosition );
+			_lastGear = Transmission.Gear;
+		}
+	}
+
+	protected override void OnDestroy()
+	{
+		base.OnDestroy();
+		if ( _hornHandle.IsValid() ) _hornHandle.Stop();
+	}
+
 	void ICollisionListener.OnCollisionStart( Collision collision )
 	{
 

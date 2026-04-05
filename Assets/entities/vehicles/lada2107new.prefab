@@ -156,6 +156,7 @@
                 "__guid": "e2207000-0000-4000-8000-000000000030",
                 "__enabled": true,
                 "Flags": 0,
+                "BrakeLightMaterial": "xcars/2107new/materials_from_gltf/stopari_act.vmat",
                 "GlassTint": "0.02,0.02,0.02,0.7",
                 "Health": 400,
                 "OnComponentDestroy": null,
@@ -252,6 +253,7 @@
                                     "go": "e2207e03-0000-4000-8000-000000000001",
                                     "component_type": "Lada2108.Clutch"
                                 },
+                                "Stream": "xcars/2107new/sounds/2107engine.engstr",
                                 "Type": "ICE"
                             }
                         ],

@@ -666,10 +666,14 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		{
 			EngineSounds.TryGetValue( layer, out var channel );
 
-			if ( !channel.IsValid() )
+			if ( !channel.IsValid() && !string.IsNullOrEmpty( layer.AudioPath ) )
 			{
-				channel = Sound.PlayFile( layer.AudioPath );
-				EngineSounds[layer] = channel;
+				var sf = SoundFile.Load( layer.AudioPath );
+				if ( sf.IsValid() )
+				{
+					channel = Sound.PlayFile( sf );
+					EngineSounds[layer] = channel;
+				}
 			}
 
 			if ( channel.Paused && EngineSoundPaused )
@@ -713,7 +717,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 			layerPitch *= globalPitch;
 			// Update audio channel
 			channel.Pitch = layerPitch;
-			channel.Volume = layerVolume * Stream.Parameters.Volume * 0.1f;
+			channel.Volume = layerVolume * Stream.Parameters.Volume;
 			channel.Position = position;
 			channel.ListenLocal = isLocal;
 			channel.Paused = EngineSoundPaused;

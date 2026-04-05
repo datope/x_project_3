@@ -6,11 +6,14 @@ public partial class Lada2108Vehicle
 	[Property, FeatureEnabled( "Light", Icon = "light_mode", Description = "Light controls. Used to toggle headlights, manage reverse lights & brake lights." )]
 	public bool HasLight { get; set; } = false;
 	[Property, Feature( "Light" )] public List<Light> Frontlights { get; set; }
+	[Property] public Material BrakeLightMaterial { get; set; }
 
 	[ClientEditable, Change( nameof( OnHeadlightStateChanged ) ), Property( Title = "Lights" )]
 	public LightState CurrentHeadlightState { get; set; } = LightState.Off;
 	public LightState LastHeadlightState { get; set; } = LightState.Off;
 	[ClientEditable] public BlinkersState Blinkers { get; set; }
+
+	private bool _lastBrakingState = false;
 
 
 	private IEnumerable<LightController> _lightControllers => Components.GetAll<LightController>( FindMode.EverythingInDescendants );
@@ -41,6 +44,16 @@ public partial class Lada2108Vehicle
 			renderer.Attributes.Set( "BrakeLight", (float)((CurrentHeadlightState != LightState.Off ? 0.1f : 0.0f) + Math.Sign( brakes ) * 100.0f) );
 			renderer.Attributes.Set( "LeftSignal", Blinkers.HasFlag( BlinkersState.Left ) ? 100f : 0f );
 			renderer.Attributes.Set( "RightSignal", Blinkers.HasFlag( BlinkersState.Right ) ? 100f : 0f );
+
+			if ( BrakeLightMaterial is not null )
+			{
+				bool isBraking = Math.Sign( brakes ) > 0 || rev;
+				if ( isBraking != _lastBrakingState )
+				{
+					_lastBrakingState = isBraking;
+					renderer.MaterialGroup = isBraking ? "BrakeLights" : "default";
+				}
+			}
 		}
 
 		// Управление передними фарами с учётом готовности всех контроллеров

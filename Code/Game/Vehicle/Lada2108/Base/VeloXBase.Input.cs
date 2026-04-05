@@ -119,6 +119,7 @@ public abstract partial class Lada2108Base
 			Handbrake = Driver.Down( "Jump" ) ? 1 : 0;
 
 			SteeringAngle = (Driver.Down( "Left" ) ? 1 : 0) - (Driver.Down( "Right" ) ? 1 : 0);
+
 		}
 		else
 		{

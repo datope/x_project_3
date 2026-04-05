@@ -1,0 +1,17 @@
+{
+	"UI": false,
+	"Volume": "0.9",
+	"Pitch": "1",
+	"Decibels": 80,
+	"SelectionMode": "Random",
+	"Sounds": [
+		"xcars/2107new/sounds/zazhiganie.mp3"
+	],
+	"Occlusion": true,
+	"AirAbsorption": false,
+	"Transmission": false,
+	"DistanceAttenuation": true,
+	"Distance": 2500,
+	"__references": [],
+	"__version": 1
+}

@@ -27,7 +27,7 @@
 							},
 							{
 								from = "indicator.vmat"
-								to = "xcars/2107new/materials_from_gltf/indicator.vmat"
+								to = "xcars/2107new/materials_from_gltf/povorotniki.vmat"
 							},
 							{
 								from = "obshivka.vmat"
@@ -67,7 +67,7 @@
 							},
 							{
 								from = "g.vmat"
-								to = "xcars/2107new/materials_from_gltf/material.vmat"
+								to = "xcars/2107new/materials_from_gltf/svet.vmat"
 							},
 							{
 								from = "k.vmat"
@@ -76,6 +76,17 @@
 						]
 						use_global_default = false
 						global_default_material = "materials/default.vmat"
+					},
+					{
+						_class = "MaterialGroup"
+						name = "BrakeLights"
+						remaps = 
+						[
+							{
+								from = "xcars/2107new/materials_from_gltf/stopari.vmat"
+								to = "xcars/2107new/materials_from_gltf/stopari_act.vmat"
+							},
+						]
 					},
 				]
 			},
@@ -125,7 +136,6 @@
 						collision_tags = "solid"
 						faceMergeAngle = 20.0
 						maxHullVertices = 32
-						hull_mode = "SingleHull"
 					},
 				]
 			},

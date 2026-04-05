@@ -1,0 +1,17 @@
+{
+	"UI": false,
+	"Volume": "1.0",
+	"Pitch": "1",
+	"Decibels": 85,
+	"SelectionMode": "Random",
+	"Sounds": [
+		"xcars/2107new/sounds/horn.mp3"
+	],
+	"Occlusion": true,
+	"AirAbsorption": false,
+	"Transmission": false,
+	"DistanceAttenuation": true,
+	"Distance": 4000,
+	"__references": [],
+	"__version": 1
+}

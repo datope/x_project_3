@@ -1,7 +1,9 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace Lada2108.Audio;
 
+[JsonConverter( typeof( ControllerConverter ) )]
 public sealed class Controller
 {
 	public enum InputTypes
