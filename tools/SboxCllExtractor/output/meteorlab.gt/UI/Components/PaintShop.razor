@@ -1,0 +1,347 @@
+@using Sandbox;
+@using Sandbox.Driving;
+@using Sandbox.UI;
+@using static Sandbox.Component
+@inherits PanelComponent
+@namespace Sandbox
+
+@implements ITimeListener
+@implements ISceneStage
+
+
+<root>
+	<ControlSheet Target="@Properties"></ControlSheet>
+
+	<Button class="@BuyButtonClass" onclick="@TryBuy">
+		Paint for $@GetCurrentPrice()
+	</Button>
+	<Button class="exit" onclick="@Close">Exit</Button>
+</root>
+
+@code {
+	private List<SerializedProperty> Properties = new();
+	private List<object> OriginalValues = new();
+
+	private bool _canAfford;
+	private bool _purchased;
+	public Car SelectedCar;
+	private SerializedObject Object => TypeLibrary.GetSerializedObject(SelectedCar);
+
+	private string BuyButtonClass => _canAfford && GetCurrentPrice() > 0 ? "buy" : "buy disabled";
+
+	protected override void OnUpdate()
+	{
+		_canAfford = PlayerData.Local != null && PlayerData.Local.WalletBalance >= GetCurrentPrice();
+
+		Input.Suppressed = false;
+
+		if (Input.EscapePressed)
+		{
+			Input.EscapePressed = false;
+
+			Exit();
+		}
+
+		Input.Suppressed = true;
+
+
+		UpdateCamera();
+	}
+
+	void CollectProperties(Component[] components)
+	{
+		var firstComponent = components.First();
+
+		var tl = TypeLibrary.GetType(firstComponent.GetType());
+		if (tl is null) return;
+
+		var so = new MultiSerializedObject();
+		// so.OnPropertyChanged = PropertyChanged;
+
+		foreach (var component in components)
+		{
+			so.Add(TypeLibrary.GetSerializedObject(component));
+		}
+
+		so.Rebuild();
+
+		foreach (var prop in tl.Properties)
+		{
+			if (!prop.HasAttribute<PaintingAttribute>()) continue;
+			Properties.Add(so.GetProperty(prop.Name));
+		}
+	}
+
+
+	void PropertyChanged(SerializedProperty prop)
+	{
+		// Get the key for this property (component type + property name)
+		var componentType = prop.Parent.Targets.First().GetType().FullName;
+		var key = $"{componentType}.{prop.Name}";
+		var currentValue = prop.GetValue<object>();
+
+	}
+
+	public void Exit()
+	{
+		ModalRequest.Create("Paint Shop", "Exit Shop?", [
+			new() { Title = "Buy And Exit", Action = () => {
+						if(!_canAfford)
+						{
+							Notification.Push("No Money", null, NotificationType.Error);
+							return;
+						}
+
+						TryBuy();
+
+					}
+				},
+				new() { Title = "Cancel and Exit", Action = () => {
+						Close();
+					}
+				},
+
+				new() { Title = "Close" },
+	]);
+	}
+
+	private ulong GetCurrentPrice()
+	{
+		if (SelectedCar == null) return 0;
+
+		var local = PlayerData.Local;
+		if (local == null) return 0;
+
+		var data = local.Inventory.FirstOrDefault(x => x.Id == SelectedCar.InventoryId);
+		if (data == null) return 0;
+
+
+		ulong price = 0;
+
+		if (SelectedCar.Tint != data.Tint)
+			price += 4000;
+
+		if (SelectedCar.GlassTint != data.GlassTint)
+			price += 5000;
+
+		if (SelectedCar.WheelsTint != data.WheelsTint)
+			price += 2000;
+
+		if (SelectedCar.Material != data.Material)
+			price += 10000;
+
+		return price;
+	}
+
+	private void TryBuy()
+	{
+		if (!_canAfford) return;
+
+		ulong price = GetCurrentPrice();
+		if (price == 0) return;
+
+		Services.Achievements.Unlock("repaint");
+		_purchased = true;
+
+		VehicleManager.ApplyPaint(SelectedCar);
+
+		var data = PlayerData.Local.FindVehicle(SelectedCar.InventoryId);
+
+		AssetPreviewRender.ForceRender(data);
+		Close();
+	}
+
+	private void Close()
+	{
+		Popup.CloseAll();
+
+		// Revert only if the user did not purchase
+		if (!_purchased && SelectedCar.IsValid())
+		{
+			for (int i = 0; i < Properties.Count; i++)
+			{
+				Properties[i].SetValue(OriginalValues[i]);
+			}
+		}
+		// Clean up
+		SelectedCar = null;
+		Properties.Clear();
+		OriginalValues.Clear();
+		_purchased = false;
+		GameObject.Root.Destroy();
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine(_canAfford);
+	}
+
+	private Transform EnterTransform;
+
+	protected override void OnStart()
+	{
+
+		if (!Player.Local.IsValid())
+			return;
+
+		var veh = Player.Local.NearestVehicle;
+		if (!veh.IsValid()) return;
+
+		using (Rpc.FilterExclude(Connection.Local))
+			veh.Hide();
+
+		EnterTransform = veh.WorldTransform;
+		veh.GameObject.SetParent(GameObject.Root);
+		veh.LocalTransform = global::Transform.Zero.Add(veh.Bounds.Mins.z * Vector3.Down, true);
+
+		veh.Controller.Body.Locking = new()
+		{
+			X = true,
+			Y = true,
+			Roll = true,
+		};
+
+
+
+		SelectedCar = veh;
+
+		Properties = new();
+		foreach (var c in SelectedCar.Components.GetAll().Distinct().GroupBy(x => x.GetType()))
+		{
+			CollectProperties(c.ToArray());
+		}
+		OriginalValues = Properties.Select(p => p.GetValue<object>()).ToList();
+
+		Player.Local.Controller.UseCameraControls = false;
+		UI.Hud.Singleton.GameObject.Enabled = false;
+		UI.Hud.Visible = false;
+	}
+
+	public override void OnParentDestroy()
+	{
+
+		if (UI.Hud.Singleton.IsValid())
+		{
+			UI.Hud.Singleton.GameObject.Enabled = true;
+			UI.Hud.Visible = true;
+		}
+
+		if (!Player.Local.IsValid())
+			return;
+
+		Player.Local.Controller.UseCameraControls = true;
+		var veh = Player.Local.NearestVehicle;
+		if (!veh.IsValid()) return;
+
+		veh.Transform.ClearInterpolation();
+		veh.GameObject.SetParent(null);
+		veh.Controller.Body.Locking = new();
+		veh.WorldTransform = EnterTransform;
+		veh.Tags.Add("no_triggers");
+		veh.Invoke(0.1f, () =>
+		{
+			if (veh.IsValid())
+				veh.Tags.Remove("no_triggers");
+		});
+
+		veh.Transform.ClearInterpolation();
+		
+		using (Rpc.FilterExclude(Connection.Local))
+			veh.Unhide();
+	}
+
+
+	void ISceneStage.Start()
+	{
+		Input.Suppressed = true;
+	}
+
+	void ISceneStage.End()
+	{
+		Input.Suppressed = false;
+
+		SetClass("hidden", Input.Down("Attack2"));
+		UpdateInputs();
+	}
+
+	void ITimeListener.PostSunAltitude(ref float altitude)
+	{
+		altitude = 90;
+	}
+
+	private void ResetCamera()
+	{
+		smoothAngles = Rotation.From(15, 135, 0);
+		angles = Rotation.From(15, 135, 0);
+	}
+
+	Vector3 position;
+	Vector3 smoothPosition;
+
+	Angles angles;
+	Angles smoothAngles;
+	float fov = 80;
+	float smoothFov = 80;
+
+	private void UpdateInputs()
+	{
+
+		if (Input.Pressed("Attack2"))
+		{
+			smoothPosition = Scene.Camera.WorldPosition;
+			position = smoothPosition + Scene.Camera.WorldRotation.Backward * 50;
+			angles = smoothAngles = Scene.Camera.WorldRotation;
+			smoothFov = fov = Scene.Camera.FieldOfView;
+			Popup.CloseAll();
+		}
+
+		fov -= Input.MouseWheel.y;
+		fov = fov.Clamp(5, 60);
+		smoothFov = smoothFov.LerpTo(fov, RealTime.SmoothDelta * 20.0f);
+
+		angles += Input.AnalogLook * fov.Remap(5, 60, 0.1f, 1);
+		angles.pitch = MathX.Clamp(angles.pitch, -15, 89);
+		smoothAngles = smoothAngles.LerpTo(angles, RealTime.SmoothDelta * 5.0f);
+
+	}
+	private float _cameraDistance = 20f;
+
+	private void UpdateCamera()
+	{
+		var vehicle = SelectedCar;
+		if (!vehicle.IsValid()) return;
+
+		var camera = Scene.Camera;
+		if (camera is null) return;
+
+		camera.WorldRotation = smoothAngles;
+
+		if (vehicle.BodyRenderer?.Model is null) return;
+		var bounds = vehicle.BodyRenderer.Model.Bounds;
+		var from = vehicle.WorldPosition + Vector3.Up * bounds.Maxs.z / 2;
+		Vector3 vector = camera.WorldRotation.Backward * 300;
+
+		SceneTraceResult sceneTraceResult = Scene.Trace.FromTo(from, from + vector)
+			.IgnoreGameObjectHierarchy(vehicle.GameObject)
+			.Radius(2f)
+			.Run();
+
+		if (sceneTraceResult.StartedSolid)
+		{
+			_cameraDistance = _cameraDistance.LerpTo(vector.Length, Time.Delta * 100f);
+		}
+		else if (sceneTraceResult.Distance < _cameraDistance)
+		{
+			_cameraDistance = _cameraDistance.LerpTo(sceneTraceResult.Distance, Time.Delta * 200f);
+		}
+		else
+		{
+			_cameraDistance = _cameraDistance.LerpTo(sceneTraceResult.Distance, Time.Delta * 2f);
+		}
+
+		from += vector.Normal * _cameraDistance;
+		camera.WorldPosition = from;
+		camera.FieldOfView = smoothFov;
+	}
+
+}

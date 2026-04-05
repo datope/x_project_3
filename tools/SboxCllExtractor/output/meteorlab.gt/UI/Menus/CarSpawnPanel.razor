@@ -1,0 +1,179 @@
+@using Sandbox.Database.Dto
+@using Sandbox.UI
+@using Sandbox
+@namespace Sandbox.UI
+
+@inherits Panel
+<root>
+	<CloseButton onclick="@Close" />
+	<div class="left">
+		<div class="header">
+			<TextEntry Placeholder="🔍︎ Search..." Value:bind="@_searchBind" />
+			<div class="filter-container">
+				<div class="filter" tooltip="All" onclick="@(() => SetFilter(CarsFilter.None))">ALL</div>
+				<div class="filter" tooltip="Favorites" onclick="@(() => SetFilter(CarsFilter.Favorites))"><Image src="ui/svg/favorite_star.svg" style="background-image-tint: #ffE500;" /></div>
+			</div>
+		</div>
+
+		<div class="body">
+			<VirtualGrid Items=@FilteredCars ItemSize=@(new Vector2(282, 148))>
+				<Item Context="item">
+					@if (item is VehicleDto entry)
+					{
+						<CarButton tooltip="@GetTooltip(entry)" Icon="@GetIcon(entry)" Action="@(() => SelectCar(entry))" RightClickAction="@(() => StartRename(entry))" Entry=@entry />
+					}
+				</Item>
+			</VirtualGrid>
+		</div>
+	</div>
+
+	<div class="right">
+		@if (SelectedCar is not null)
+		{
+			<div class="selected-name">@GetTooltip(SelectedCar)</div>
+			<div class="selected-car"><Image Texture="@GetIcon(SelectedCar)" /></div>
+			<div class="selected-info">
+				<div>Horsepower: @(GetTotalPower()) HP</div>
+			</div>
+			<div class="actions">
+				<div class="button" onclick="@SpawnCar">Spawn</div>
+				<div class="button" onclick="@RemoveCar">Remove</div>
+			</div>
+		}
+		else
+		{
+			<div>Select car!</div>
+		}
+	</div>
+
+	@if (_renamingCar is not null)
+	{
+		<div class="rename-overlay">
+			<div class="rename-dialog">
+				<div class="rename-title">Rename Car</div>
+				<TextEntry Placeholder="Enter new name..." Value:bind="@_renameText" />
+				<div class="rename-actions">
+					<div class="button" onclick="@ConfirmRename">Save</div>
+					<div class="button" onclick="@ResetName">Reset</div>
+					<div class="button" onclick="@CancelRename">Cancel</div>
+				</div>
+			</div>
+		</div>
+	}
+
+</root>
+
+
+@code {
+
+	private enum CarsFilter
+	{
+		None = 0 << 0,
+		Favorites = 1 << 0,
+	}
+	private void Close()
+	{
+		Delete();
+	}
+
+	private string _searchBind;
+	private static CarsFilter Filter = CarsFilter.None;
+	private IEnumerable<VehicleDto> FilteredCars => PlayerData.Local.Inventory.Where(SolveFilter).Where(x => GetTooltip(x).Contains(_searchBind, StringComparison.OrdinalIgnoreCase));
+	private int GetTotalPower() => (int)GameObject.GetPrefab(SelectedCar.PrefabPath).Components.Get<VeloX.VeloXBase>().Engine.MaxPowerHP;
+
+
+	private string GetTooltip(VehicleDto car)
+	{
+		if (car is null)
+			return "";
+
+		if (!string.IsNullOrEmpty(car.CustomName))
+			return car.CustomName;
+
+		var res = VehicleManager.FindResource(car.PrefabPath);
+		return res?.Name ?? "";
+	}
+
+	private Texture GetIcon(VehicleDto car)
+	{
+		return AssetPreviewRender.GetIcon(car);
+	}
+
+	public static VehicleDto SelectedCar;
+
+	void SelectCar(VehicleDto car)
+	{
+		SelectedCar = car;
+	}
+
+	void RemoveCar()
+	{
+		if (SelectedCar is null)
+			return;
+
+		VehicleManager.RemoveCar();
+	}
+	void SpawnCar()
+	{
+		if (SelectedCar is null)
+			return;
+
+		VehicleManager.SpawnCar(SelectedCar);
+	}
+
+	private void SetFilter(CarsFilter filter)
+	{
+		Filter = filter;
+	}
+	private bool SolveFilter(VehicleDto dto)
+	{
+		if (!GameObject.GetPrefab(dto.PrefabPath).IsValid())
+			return false;
+
+		switch (Filter)
+		{
+			case CarsFilter.None:
+				return true;
+			case CarsFilter.Favorites:
+				return CarButton.Favourites.Contains(dto.Id);
+		}
+		return true;
+	}
+
+	private VehicleDto _renamingCar;
+	private string _renameText;
+
+	private void StartRename(VehicleDto car)
+	{
+		_renamingCar = car;
+		_renameText = car.CustomName ?? "";
+	}
+
+	private void ConfirmRename()
+	{
+		if (_renamingCar is null)
+			return;
+
+		_renamingCar.CustomName = string.IsNullOrWhiteSpace(_renameText) ? null : _renameText.Trim();
+		PlayerData.Local.Save();
+		_renamingCar = null;
+	}
+
+	private void ResetName()
+	{
+		if (_renamingCar is null)
+			return;
+
+		_renamingCar.CustomName = null;
+		PlayerData.Local.Save();
+		_renamingCar = null;
+	}
+
+	private void CancelRename()
+	{
+		_renamingCar = null;
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine(SelectedCar, Filter, _renamingCar);
+
+}

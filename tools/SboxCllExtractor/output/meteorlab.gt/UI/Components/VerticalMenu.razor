@@ -1,0 +1,14 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+
+<root class="VerticalMenu">
+    @Options
+</root>
+
+@code {
+    public RenderFragment Options { get; set; }
+
+    public object Value { get; set; }
+
+}

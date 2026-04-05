@@ -1,0 +1,38 @@
+@using Sandbox
+@namespace Sandbox.UI
+@inherits Panel
+
+<root>
+	<div class="list">
+		<div class="title">Settings</div>
+
+		<ControlSheet PropertyFilter="@FilterProperties" Target="@Settings.Current"></ControlSheet>
+		<div class="control">
+			<div class="button" onclick="@(SettingsProvider.SaveSettings)">Save</div>
+			<div class="button" onclick="@(SettingsProvider.ResetToDefault)">Default</div>
+			<div class="button" onclick="@OpenSboxSettings">s&box</div>
+			<div class="button" onclick="@CloseSettings">Back</div>
+		</div>
+	</div>
+</root>
+
+@code {
+
+	bool FilterProperties(SerializedProperty o)
+	{
+		if (o.PropertyType is null) return false;
+
+		if (!o.HasAttribute<PropertyAttribute>()) return false;
+
+		return true;
+	}
+
+	void CloseSettings()
+	{
+		Delete();
+	}
+	private void OpenSboxSettings()
+	{
+		Game.Overlay.ShowSettingsModal();
+	}
+}

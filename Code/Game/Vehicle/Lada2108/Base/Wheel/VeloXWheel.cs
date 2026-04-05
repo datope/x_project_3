@@ -4,14 +4,15 @@ using System;
 
 namespace Lada2108;
 
-// Подвеска StepPhys/TraceWheel — как cars/Base/Wheel/VeloXWheel.cs. UpdateVisuals в OnUpdate — как cars.
+// Подвеска StepPhys / TraceWheel — как meteorlab.gt Base/Wheel/VeloXWheel.cs (цилиндр, проекция длины, сжатие 0…RestLength, демпфер у конца хода, Ackermann *15).
+// Сохранено: Lada2108Base, ResolveVehicleReference, lada2108_wheel_phys_debug, DebugLastAppliedForce, HUD-поля UpdateVisuals.
 
 [Group( "Lada2108" )]
 [Title( "Lada 2108 - Wheel" )]
 public partial class Lada2108Wheel : Component
 {
-	/// <summary>0 = выкл. 1 = HUD + краткий лог при потере контакта. 2 = + лог FzPoint≤floor при hit. 3 = развёрнутый лог contact lost (все сэмплы, кузов, зонд вниз).</summary>
-	[ConVar( "lada2108_wheel_phys_debug", Help = "0=off, 1=HUD+contact lost, 2=+Fz≤floor, 3=verbose contact lost" )]
+	/// <summary>0 = выкл. 1 = HUD + краткий лог при потере контакта. 2 = + лог FzPoint≤0 при hit. 3 = развёрнутый лог contact lost (все сэмплы, кузов, зонд вниз).</summary>
+	[ConVar( "lada2108_wheel_phys_debug", Help = "0=off, 1=HUD+contact lost, 2=+Fz≤0 on hit, 3=verbose contact lost" )]
 	public static int WheelPhysDebug { get; set; }
 	[Property, Group( "Suspension" )] public float Radius { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
 	[Property, Group( "Suspension" )] public float Width { get; set; } = Lada2108Tune.Wheel.WidthMeters;
@@ -20,14 +21,6 @@ public partial class Lada2108Wheel : Component
 	[Property, Group( "Suspension" )] public float SpringStiffness { get; set; } = Lada2108Tune.Wheel.SpringStiffness;
 	[Property, Group( "Suspension" )] public float ReboundStiffness { get; set; } = Lada2108Tune.Wheel.ReboundStiffness;
 	[Property, Group( "Suspension" )] public float CompressionStiffness { get; set; } = Lada2108Tune.Wheel.CompressionStiffness;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.TraceExtraReachDownVelScale"/>.</summary>
-	[Property, Group( "Suspension" )] public float TraceExtraReachDownVelScale { get; set; } = Lada2108Tune.Wheel.TraceExtraReachDownVelScale;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.TraceExtraReachMaxMeters"/>.</summary>
-	[Property, Group( "Suspension" )] public float TraceExtraReachMaxMeters { get; set; } = Lada2108Tune.Wheel.TraceExtraReachMaxMeters;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.AirborneHubDroopMetersPerSecond"/>.</summary>
-	[Property, Group( "Suspension" )] public float AirborneHubDroopMetersPerSecond { get; set; } = Lada2108Tune.Wheel.AirborneHubDroopMetersPerSecond;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.WheelNormalForceFloorN"/>.</summary>
-	[Property, Group( "Suspension" )] public float WheelNormalForceFloorN { get; set; } = Lada2108Tune.Wheel.WheelNormalForceFloorN;
 
 	[Property, Group( "Traction" )] public TirePreset Tire { get; set; }
 	[Property, Group( "Traction" )] public float SurfaceGrip { get; set; } = Lada2108Tune.Wheel.SurfaceGrip;
@@ -83,8 +76,9 @@ public partial class Lada2108Wheel : Component
 	[Property, Group( "Friction model" )] public float PeakForwardFriction { get; set; } = Lada2108Tune.Wheel.PeakForwardFriction;
 	[Property, Group( "Friction model" )] public float PeakSideFriction { get; set; } = Lada2108Tune.Wheel.PeakSideFriction;
 
-	public float Compression { get; protected set; } // meters
-	/// <summary>Как <c>cars/Base/Wheel/VeloXWheel.cs</c> — сглаживание по сети.</summary>
+	private float _compression;
+	public float Compression => _compression;
+
 	[Sync( SyncFlags.Interpolate )] public float LastLength { get; protected set; } // meters
 	public float Fz { get; protected set; }           // N
 	public float AngularVelocity { get; protected set; } // rad/s
@@ -105,21 +99,23 @@ public partial class Lada2108Wheel : Component
 	/// <summary><c>wheel_visual</c> world rot после обновления ступицы.</summary>
 	public Rotation DebugWheelVisualWorldRotation { get; private set; }
 	public bool DebugUpdateVisualsSkipped { get; private set; }
-	/// <summary>Аргументы <see cref="Rotation.From"/> для HUD (как в velox2114 <c>VeloXWheel</c>).</summary>
+	/// <summary>Аргументы <see cref="Rotation.From"/> для HUD (как meteorlab.gt <c>VeloXWheel</c>).</summary>
 	public float DebugSteerFromPitch { get; private set; }
 	public float DebugSteerFromYaw { get; private set; }
 	public float DebugSteerFromRoll { get; private set; }
 
 	[Sync] public Vector3 ContactNormal { get; protected set; }
 	[Sync] public Vector3 ContactPosition { get; protected set; }
-	public float Caster => (Vehicle as Lada2108Chassis)?.Caster ?? 25f;
+	public Surface ContactSurface { get; protected set; }
 
-	// Как в cars/velox2114 Base/Wheel/VeloXWheel.cs (в т.ч. целочисленное 7/2 → 3).
+	public float Caster => (Vehicle as Lada2108Chassis).Caster;
+
+	// meteorlab.gt VeloXWheel.TransformRotationSteer (Ackermann *15, не 25).
 	Rotation TransformRotationSteer => Vehicle.WorldTransform.RotationToWorld(
 		Rotation.From(
 			Vehicle.SteerAngle.pitch,
-			(Vehicle.SteerAngle.yaw + MathF.Pow( MathF.Sin( Vehicle.SteerAngle.yaw.DegreeToRadian() ), 2 ) * 25f * Math.Sign( LocalPosition.y )) * SteerMultiplier,
-			Vehicle.SteerAngle.roll * Math.Sign( LocalPosition.y ) - Vehicle.SteerAngle.yaw / 270f * Caster * SteerMultiplier + (7 / 2 - (LastLength / RestLength) * 7) * Math.Sign( LocalPosition.y ) ) );
+			(Vehicle.SteerAngle.yaw + MathF.Pow( MathF.Sin( Vehicle.SteerAngle.yaw.DegreeToRadian() ), 2 ) * 15 * Math.Sign( LocalPosition.y )) * SteerMultiplier,
+			Vehicle.SteerAngle.roll * Math.Sign( LocalPosition.y ) - Vehicle.SteerAngle.yaw / 270 * Caster * SteerMultiplier + (7 / 2 - (LastLength / RestLength) * 7) * Math.Sign( LocalPosition.y ) ) );
 
 	protected override void OnAwake()
 	{
@@ -145,13 +141,9 @@ public partial class Lada2108Wheel : Component
 			}
 		}
 
-		// VeloXWheel.Smoke — инициализация дыма (partial)
 		InitWheelSmoke();
 	}
 
-	/// <summary>
-	/// Сначала предки (норма: колесо — потомок объекта с шасси). Иначе ищем шасси под общим <see cref="GameObject.Root"/> (колесо и кузов — соседи под одним корнем).
-	/// </summary>
 	private void ResolveVehicleReference()
 	{
 		Vehicle = Components.Get<Lada2108Base>( FindMode.EverythingInSelfAndAncestors );
@@ -175,12 +167,11 @@ public partial class Lada2108Wheel : Component
 		DebugChassisSteerAngle = Vehicle.SteerAngle;
 		var sy = Math.Sign( LocalPosition.y );
 		DebugSteerFromPitch = Vehicle.SteerAngle.pitch;
-		DebugSteerFromYaw = (Vehicle.SteerAngle.yaw + MathF.Pow( MathF.Sin( Vehicle.SteerAngle.yaw.DegreeToRadian() ), 2 ) * 25f * sy) * SteerMultiplier;
+		DebugSteerFromYaw = (Vehicle.SteerAngle.yaw + MathF.Pow( MathF.Sin( Vehicle.SteerAngle.yaw.DegreeToRadian() ), 2 ) * 15f * sy) * SteerMultiplier;
 		DebugSteerFromRoll = Vehicle.SteerAngle.roll * sy - Vehicle.SteerAngle.yaw / 270f * Caster * SteerMultiplier + (7 / 2 - (LastLength / RestLength) * 7) * sy;
 		DebugSteerLocalRotation = Rotation.From( DebugSteerFromPitch, DebugSteerFromYaw, DebugSteerFromRoll );
 		var basis = TransformRotationSteer;
 		DebugSteerBasisRotation = basis;
-		// После сетевого snapshot трансформ дочерних wheel_* часто сбрасывается после OnUpdate — ставим ориентацию перед кадром отрисовки.
 		WorldRotation = basis.RotateAroundAxis( Vector3.Right, -RollAngle );
 		LocalPosition = StartPos + Vector3.Down * LastLength.MeterToInch() + Vector3.Down * LengthOffset;
 		DebugHubWorldRotation = WorldRotation;
@@ -262,7 +253,9 @@ public partial class Lada2108Wheel : Component
 		internal Vector3 ContactPosition;
 		internal float Compression;
 		internal float Force;
+		internal Surface Surface;
 	}
+
 	public void UpdateForce()
 	{
 		var applied = FrictionForce + ContactNormal * Fz.MeterToInch();
@@ -271,90 +264,11 @@ public partial class Lada2108Wheel : Component
 		FrictionForce = 0;
 	}
 
-	private float GetTraceReachMeters( Lada2108Base vehicle, in float dt )
-	{
-		if ( vehicle.Body is null || !vehicle.Body.IsValid() )
-			return RestLength;
-		float down = vehicle.Body.Velocity.Dot( vehicle.WorldRotation.Down );
-		float extra = Math.Max( 0f, down ) * dt * TraceExtraReachDownVelScale;
-		return RestLength + Math.Min( extra, TraceExtraReachMaxMeters );
-	}
-
-	/// <summary>
-	/// Шасси всё ещё «видит» пол лучом вниз, а цилиндры колеса — нет: подставляем контакт по плоскости удара шасси (см. логи hub vs chassisRay).
-	/// </summary>
-	private bool TryApplyChassisGroundFallback( Lada2108Base vehicle, in float dt, bool hadGround )
-	{
-		if ( !vehicle.UseChassisGroundWheelFallback || !Lada2108Tune.Wheel.UseChassisGroundWheelFallback )
-			return false;
-		if ( !vehicle.ChassisGroundProbeValid )
-			return false;
-
-		Vector3 n = vehicle.ChassisGroundProbeNormal;
-		if ( n.Dot( Vector3.Up ) < Lada2108Tune.Wheel.ChassisFallbackMinNormalUpDot )
-			return false;
-
-		Vector3 hub = vehicle.WorldTransform.PointToWorld( StartPos + Vector3.Down * LengthOffset );
-		Vector3 p = vehicle.ChassisGroundProbeSurfacePoint;
-		float sepIn = (hub - p).Dot( n );
-
-		float minShallow = Lada2108Tune.Wheel.ChassisFallbackMinPenetrationInches;
-		float minDeep = Lada2108Tune.Wheel.ChassisFallbackDeepPenetrationInches;
-		if ( hadGround )
-		{
-			if ( sepIn >= -minShallow )
-				return false;
-		}
-		else
-		{
-			if ( sepIn >= -minDeep )
-				return false;
-			if ( vehicle.ChassisGroundProbeDistanceM > Lada2108Tune.Wheel.ChassisFallbackMaxProbeDistMetersWithoutHadGround )
-				return false;
-		}
-
-		float penM = (-sepIn).InchToMeter();
-		penM = Math.Min( penM, RestLength * 3f );
-
-		float massKg = vehicle.Mass;
-		if ( vehicle.Body is not null && vehicle.Body.IsValid() && vehicle.Body.PhysicsBody is not null && vehicle.Body.PhysicsBody.IsValid() && vehicle.Body.PhysicsBody.Mass > 1f )
-			massKg = vehicle.Body.PhysicsBody.Mass;
-
-		float refKg = Lada2108Tune.Wheel.ChassisFallbackMassReferenceKg;
-		float massRatio = Math.Clamp( massKg / refKg, 0.35f, 12f );
-		float springMassScale = MathF.Pow( massRatio, Lada2108Tune.Wheel.ChassisFallbackSpringMassScalePower );
-
-		float compression = Math.Clamp( penM, 0f, RestLength * 2f );
-		float currentLength = Math.Max( 0.0001f, RestLength - compression );
-		float springForce = (SpringStiffness * StiffnessOffset) * compression * (1f + 2f * compression / RestLength );
-		float damperVelocity = (LastLength - currentLength) / dt;
-		float damperForce = damperVelocity > 0 ? damperVelocity * ReboundStiffness : damperVelocity * CompressionStiffness;
-		float fz = (springForce + damperForce) * springMassScale;
-		fz = Math.Max( WheelNormalForceFloorN, fz );
-		float minFromWeight = massKg * 9.81f * Lada2108Tune.Wheel.ChassisFallbackMinSupportFractionOfWeight;
-		fz = Math.Max( fz, minFromWeight );
-		float maxFz = Lada2108Tune.Wheel.ChassisFallbackMaxFzNAtReferenceMass * massRatio;
-		fz = Math.Min( fz, maxFz );
-
-		IsOnGround = true;
-		Fz = fz;
-		Compression = compression;
-		ContactNormal = n;
-		ContactPosition = hub;
-		LastLength = currentLength;
-
-		UpdateHitVariables();
-		UpdateFriction( dt );
-		return true;
-	}
-
 	internal void StepPhys( Lada2108Base vehicle, in float dt )
 	{
 		var dbg = WheelPhysDebug > 0;
 		var hadGround = IsOnGround;
 		var snapStart = dbg ? WheelPhysSnapshot.Capture( this ) : default;
-
-		float traceReachM = GetTraceReachMeters( vehicle, dt );
 
 		const int numSamples = 3;
 		float halfWidth = Width.MeterToInch() * 0.5f;
@@ -366,8 +280,8 @@ public partial class Lada2108Wheel : Component
 			float t = (float)i / (numSamples - 1);
 			float offset = MathX.Lerp( -halfWidth, halfWidth, t );
 			Vector3 start = vehicle.WorldTransform.PointToWorld( StartPos + Vector3.Right * offset + Vector3.Down * LengthOffset );
-			Vector3 end = start + vehicle.WorldRotation.Down * traceReachM.MeterToInch();
-			if ( TraceWheel( vehicle, ref wheelTraceData, start, end, Width.MeterToInch() / numSamples, dt, dbg && i == 1, traceReachM, useCylinderPath: hadGround && vehicle.TotalSpeed < 550 ) )
+			Vector3 end = start + vehicle.WorldRotation.Down * RestLength.MeterToInch();
+			if ( TraceWheel( vehicle, ref wheelTraceData, start, end, Width.MeterToInch() / numSamples, dt, dbg && i == 1 ) )
 				hitCount++;
 		}
 
@@ -376,90 +290,65 @@ public partial class Lada2108Wheel : Component
 
 		if ( hitCount > 0 )
 		{
-
 			IsOnGround = true;
 
-			Fz = wheelTraceData.Force / hitCount;
-			Compression = wheelTraceData.Compression / hitCount;
+			Fz = Math.Max( wheelTraceData.Force / hitCount, 0f );
+			_compression = wheelTraceData.Compression / hitCount;
 			ContactNormal = (wheelTraceData.ContactNormal / hitCount).Normal;
 			ContactPosition = wheelTraceData.ContactPosition / hitCount;
-			LastLength = RestLength - Compression;
+			ContactSurface = wheelTraceData.Surface;
+			LastLength = RestLength - _compression;
 
 			UpdateHitVariables();
 			UpdateFriction( dt );
 		}
 		else
 		{
-			if ( TryApplyChassisGroundFallback( vehicle, dt, hadGround ) )
+			IsOnGround = false;
+			_compression = 0f;
+			Fz = 0f;
+			ContactNormal = Vector3.Up;
+			ContactPosition = WorldPosition;
+			LastLength = RestLength;
+
+			UpdateHitVariables();
+			UpdateFriction( dt );
+
+			if ( dbg && hadGround )
 			{
-				if ( dbg )
-					DebugPhysHitCount = 1;
+				if ( WheelPhysDebug >= 3 )
+					LogContactLostVerbose( vehicle, dt, RestLength, snapStart );
+				else
+					Log.Warning( $"[Lada2108Wheel] contact lost '{GameObject.Name}' | {snapStart}" );
 			}
-			else
-			{
-				IsOnGround = false;
-				Compression = 0f;
-				Fz = 0f;
-				ContactNormal = Vector3.Up;
-				ContactPosition = WorldPosition;
-				LastLength = Math.Min( RestLength, LastLength + AirborneHubDroopMetersPerSecond * dt );
-
-				UpdateHitVariables();
-				UpdateFriction( dt );
-
-				if ( dbg && hadGround )
-				{
-					if ( WheelPhysDebug >= 3 )
-						LogContactLostVerbose( vehicle, dt, traceReachM, snapStart, hadGround );
-					else
-						Log.Warning( $"[Lada2108Wheel] contact lost '{GameObject.Name}' | {snapStart}" );
-				}
-			}
-		}
-
-	}
-
-	/// <summary>Пер-трасса геометрии колеса (без пружины). <paramref name="useCylinderPath"/> = как в начале <see cref="StepPhys"/> (цилиндр vs луч).</summary>
-	private void RunWheelGeometryTrace( Lada2108Base vehicle, Vector3 start, Vector3 end, float width, bool useCylinderPath, out SceneTraceResult trace, out bool usedCylinder )
-	{
-		usedCylinder = useCylinderPath;
-		if ( useCylinderPath )
-		{
-			trace = Scene.Trace
-						   .FromTo( start, end )
-						   .Cylinder( width, Radius.MeterToInch() )
-						   .Rotated( TransformRotationSteer * CylinderOffset )
-						   .UseHitPosition( false )
-						   .IgnoreGameObjectHierarchy( Vehicle.GameObject )
-						   .WithCollisionRules( Vehicle.GameObject.Tags )
-						   .Run();
-
-			if ( trace.StartedSolid )
-			{
-				trace = Scene.Trace
-								.FromTo( start, end + Vehicle.WorldRotation.Down * Radius.MeterToInch() )
-								.UseHitPosition( false )
-								.IgnoreGameObjectHierarchy( Vehicle.GameObject )
-								.WithCollisionRules( Vehicle.GameObject.Tags )
-								.Run();
-				trace.EndPosition += Vehicle.WorldRotation.Up * Math.Min( Radius.MeterToInch(), trace.Distance );
-			}
-		}
-		else
-		{
-			trace = Scene.Trace
-						  .FromTo( start, end + Vehicle.WorldRotation.Down * Radius.MeterToInch() )
-						  .UseHitPosition( false )
-						  .IgnoreGameObjectHierarchy( Vehicle.GameObject )
-						  .WithCollisionRules( Vehicle.GameObject.Tags )
-						  .Run();
-			trace.EndPosition += Vehicle.WorldRotation.Up * Math.Min( Radius.MeterToInch(), trace.Distance );
 		}
 	}
 
-	private void LogContactLostVerbose( Lada2108Base vehicle, in float dt, float traceReachM, WheelPhysSnapshot snapStart, bool hadGroundBeforeStep )
+	private static void RunCylinderWheelTrace( Lada2108Wheel wheel, Lada2108Base vehicle, Vector3 start, Vector3 end, float width, out SceneTraceResult trace )
 	{
-		bool replayCylinder = hadGroundBeforeStep && vehicle.TotalSpeed < 550;
+		trace = wheel.Scene.Trace
+					   .FromTo( start, end )
+					   .Cylinder( width, wheel.Radius.MeterToInch() )
+					   .Rotated( wheel.TransformRotationSteer * CylinderOffset )
+					   .UseHitPosition( false )
+					   .IgnoreGameObjectHierarchy( vehicle.GameObject )
+					   .WithCollisionRules( vehicle.GameObject.Tags )
+					   .Run();
+
+		if ( trace.StartedSolid )
+		{
+			trace = wheel.Scene.Trace
+							.FromTo( start, end + vehicle.WorldRotation.Down * wheel.Radius.MeterToInch() )
+							.UseHitPosition( false )
+							.IgnoreGameObjectHierarchy( vehicle.GameObject )
+							.WithCollisionRules( vehicle.GameObject.Tags )
+							.Run();
+			trace.EndPosition += vehicle.WorldRotation.Up * Math.Min( wheel.Radius.MeterToInch(), trace.Distance );
+		}
+	}
+
+	private void LogContactLostVerbose( Lada2108Base vehicle, in float dt, float traceReachM, WheelPhysSnapshot snapStart )
+	{
 		var sb = new System.Text.StringBuilder( 896 );
 		sb.Append( "[Lada2108Wheel] contact lost verbose '" ).Append( GameObject.Name ).Append( "' | prev=" ).Append( snapStart.ToString() );
 
@@ -500,7 +389,7 @@ public partial class Lada2108Wheel : Component
 		float hubVehHorizIn = (hubCenter - vehicle.WorldPosition).WithZ( 0 ).Length;
 		sb.Append( " hubVehHorizM=" ).Append( hubVehHorizIn.InchToMeter().ToString( "0.###" ) );
 		sb.Append( " hubVehDeltaZIn=" ).Append( (hubCenter.z - vehicle.WorldPosition.z).ToString( "0.##" ) );
-		sb.Append( " replayCyl=" ).Append( replayCylinder ? "1" : "0" );
+		sb.Append( " trace=cyl(gt)" );
 
 		var hubWorldDownEnd = hubCenter + Vector3.Down * traceReachM.MeterToInch();
 		var hubWorldDn = Scene.Trace
@@ -561,11 +450,11 @@ public partial class Lada2108Wheel : Component
 			float offset = MathX.Lerp( -halfWidth, halfWidth, t );
 			Vector3 start = vehicle.WorldTransform.PointToWorld( StartPos + Vector3.Right * offset + Vector3.Down * LengthOffset );
 			Vector3 end = start + vehicle.WorldRotation.Down * traceReachM.MeterToInch();
-			RunWheelGeometryTrace( vehicle, start, end, Width.MeterToInch() / numSamples, replayCylinder, out var tr, out var cyl );
+			RunCylinderWheelTrace( this, vehicle, start, end, Width.MeterToInch() / numSamples, out var tr );
 			float distM = tr.Hit ? tr.Distance.InchToMeter() : -1f;
 			sb.Append( " | s" ).Append( i ).Append( ":hit=" ).Append( tr.Hit ? "1" : "0" );
 			sb.Append( " solid=" ).Append( tr.StartedSolid ? "1" : "0" );
-			sb.Append( " cyl=" ).Append( cyl ? "1" : "0" );
+			sb.Append( " cyl=1" );
 			if ( tr.Hit )
 				sb.Append( " distM=" ).Append( distM.ToString( "0.###" ) );
 			if ( tr.Hit && tr.GameObject.IsValid() )
@@ -575,17 +464,16 @@ public partial class Lada2108Wheel : Component
 		Log.Warning( sb.ToString() );
 	}
 
-
-	// Трасса и силы — как cars/Base/Wheel/VeloXWheel.cs (последний bool только для lada2108_wheel_phys_debug).
-	private bool TraceWheel( Lada2108Base vehicle, ref WheelTraceData wheelTraceData, Vector3 start, Vector3 end, float width, in float dt, bool recordCenterSample, float traceReachMeters, bool useCylinderPath )
+	// meteorlab.gt VeloXWheel.TraceWheel — всегда цилиндр; длина по проекции на ось стойки.
+	private bool TraceWheel( Lada2108Base vehicle, ref WheelTraceData wheelTraceData, Vector3 start, Vector3 end, float width, in float dt, bool recordCenterSample )
 	{
-		RunWheelGeometryTrace( vehicle, start, end, width, useCylinderPath, out var trace, out var usedCylinderForCenter );
+		RunCylinderWheelTrace( this, vehicle, start, end, width, out var trace );
 
 		if ( recordCenterSample && WheelPhysDebug > 0 )
 		{
-			DebugPhysUsedCylinder = usedCylinderForCenter;
+			DebugPhysUsedCylinder = true;
 			DebugPhysTraceSpeed = vehicle.TotalSpeed;
-			DebugPhysRayReachM = traceReachMeters;
+			DebugPhysRayReachM = RestLength;
 			DebugPhysTraceHit = trace.Hit;
 			DebugPhysStartedSolid = trace.StartedSolid;
 			if ( !trace.Hit )
@@ -601,21 +489,29 @@ public partial class Lada2108Wheel : Component
 			}
 		}
 
-		//DebugOverlay.Trace( trace, overlay: true );
 		if ( trace.Hit )
 		{
-
 			Vector3 contactPos = trace.EndPosition;
 			Vector3 contactNormal = trace.Normal;
-			float currentLength = trace.Distance.InchToMeter();
-			float compression = (RestLength - currentLength).Clamp( -RestLength, RestLength );
+			Vector3 suspDir = end - start;
+			float suspDirLen = suspDir.Length;
+			float currentLength = suspDirLen > 0f
+				? Math.Max( 0f, Vector3.Dot( contactPos - start, suspDir / suspDirLen ) ).InchToMeter()
+				: trace.Distance.InchToMeter();
+			float compression = Math.Clamp( RestLength - currentLength, 0f, RestLength );
 
-			// Nonlinear spring
-			float springForce = (SpringStiffness * StiffnessOffset) * compression * (1f + 2f * compression / RestLength);
+			float springForce = (SpringStiffness * StiffnessOffset) * compression * (1f + 2f * compression / RestLength );
 
-			// Damping
+			float compressionRatio = RestLength > 0f ? compression / RestLength : 0f;
+
 			float damperVelocity = (LastLength - currentLength) / dt;
 			float damperForce = damperVelocity > 0 ? damperVelocity * ReboundStiffness : damperVelocity * CompressionStiffness;
+
+			if ( compressionRatio > 0.85f && damperVelocity > 0f )
+			{
+				float t = (compressionRatio - 0.85f) / 0.15f;
+				damperForce += damperVelocity * CompressionStiffness * t * 2f;
+			}
 
 			float FzPoint = springForce + damperForce;
 
@@ -628,20 +524,21 @@ public partial class Lada2108Wheel : Component
 				DebugPhysSpringN = springForce;
 				DebugPhysDamperN = damperForce;
 				DebugPhysFzPointN = FzPoint;
-				DebugPhysFzAfterMaxN = Math.Max( WheelNormalForceFloorN, FzPoint );
+				DebugPhysFzAfterMaxN = Math.Max( 0f, FzPoint );
 				DebugPhysDamperVelMs = damperVelocity;
 			}
 
-			if ( recordCenterSample && WheelPhysDebug >= 2 && FzPoint <= WheelNormalForceFloorN )
+			if ( recordCenterSample && WheelPhysDebug >= 2 && FzPoint <= 0f )
 			{
 				var rawComp = RestLength - currentLength;
-				Log.Warning( $"[Lada2108Wheel] FzPoint<=floor '{GameObject.Name}' cyl={(useCylinderPath ? 1 : 0)} spd={vehicle.TotalSpeed:0} len={currentLength:0.###} rawComp={rawComp:0.###} comp={compression:0.###} spring={springForce:0} damp={damperForce:0} FzPt={FzPoint:0} floor={WheelNormalForceFloorN:0}" );
+				Log.Warning( $"[Lada2108Wheel] FzPoint<=0 '{GameObject.Name}' cyl=1 spd={vehicle.TotalSpeed:0} len={currentLength:0.###} rawComp={rawComp:0.###} comp={compression:0.###} spring={springForce:0} damp={damperForce:0} FzPt={FzPoint:0}" );
 			}
 
 			wheelTraceData.ContactNormal += contactNormal;
+			wheelTraceData.Surface = trace.Surface;
 			wheelTraceData.ContactPosition += contactPos;
 			wheelTraceData.Compression += compression;
-			wheelTraceData.Force += Math.Max( WheelNormalForceFloorN, FzPoint );
+			wheelTraceData.Force += Math.Max( 0, FzPoint );
 
 			return true;
 		}
@@ -667,9 +564,9 @@ public partial class Lada2108Wheel : Component
 
 	protected override void OnFixedUpdate()
 	{
-
 		UpdateSmoke();
 	}
+
 	protected override void OnUpdate()
 	{
 		UpdateVisuals();

@@ -123,10 +123,8 @@ public abstract partial class Lada2108Base
 		else
 		{
 			ResetInput();
-		}
-
-		if ( TotalSpeed < 150 && Driver is null )
 			Handbrake = 1;
+		}
 
 	}
 

@@ -1,0 +1,157 @@
+@using Sandbox
+@using Sandbox.Driving
+@using Sandbox.UI
+@using System
+@namespace Sandbox.UI
+
+@inherits PanelComponent
+@implements IRaceListener
+
+<root class="@(isActive ? "active" : "")">
+	@if (isActive)
+	{
+		<div class="race-info">
+			@if (raceMode == RaceTrack.RaceMode.TimeTrial)
+			{
+				<div class="time-display">
+					<div class="current-time">@FormatTime(currentTime)</div>
+				</div>
+			}
+			else
+			{
+				<div class="drift-score">
+					<div class="points">@driftPoints</div>
+					<div class="label">Drift Points</div>
+				</div>
+			}
+		</div>
+
+		@if (showFinishMessage)
+		{
+			<div class="finish-message @(isNewRecord ? "new-record" : "")">
+				@if (raceMode == RaceTrack.RaceMode.TimeTrial)
+				{
+					<label class="finish-title">@(isNewRecord ? "NEW RECORD" : "Race Finished")</label>
+					<label class="finish-time">@FormatTime(finishTime)</label>
+					@if (!isNewRecord && bestTime > 0)
+					{
+						<div class="best-time-label">Best <label class="time">@FormatTime(bestTime)</label></div>
+					}
+				}
+				else
+				{
+					<label class="finish-title">Drift Race Finished</label>
+					<label class="finish-points">@finishDriftPoints points</label>
+				}
+			</div>
+		}
+	}
+</root>
+
+@code
+{
+	private RaceTrack currentRace;
+	private bool isActive = false;
+	private string trackName = "";
+	private RaceTrack.RaceMode raceMode = RaceTrack.RaceMode.TimeTrial;
+	private float currentTime = 0f;
+	private float bestTime = 0f;
+	private int currentCheckpoint = 0;
+	private int totalCheckpoints = 0;
+	private int driftPoints = 0;
+	private bool showFinishMessage = false;
+	private bool isNewRecord = false;
+	private float finishTime = 0f;
+	private int finishDriftPoints = 0;
+	private TimeUntil hideFinishMessage = 0f;
+
+	protected override void OnFixedUpdate()
+	{
+		if (hideFinishMessage && showFinishMessage)
+		{
+			showFinishMessage = false;
+			isActive = false;
+			StateHasChanged();
+		}
+
+		UpdateRaceInfo();
+	}
+
+	void IRaceListener.OnStartRace(RaceTrack track)
+	{
+		currentRace = track;
+		isActive = true;
+		showFinishMessage = false;
+		trackName = track.TrackName;
+		raceMode = track.Mode;
+		bestTime = (float)track.BestTime.TotalSeconds;
+		totalCheckpoints = track.TotalCheckpoints;
+		currentCheckpoint = 0;
+		driftPoints = 0;
+		currentTime = 0f;
+		StateHasChanged();
+	}
+
+	void IRaceListener.OnFinishRace(RaceTrack _)
+	{
+		if (currentRace == null) return;
+
+		if (raceMode == RaceTrack.RaceMode.TimeTrial)
+		{
+			showFinishMessage = true;
+			finishTime = currentTime;
+			isNewRecord = currentTime < bestTime || bestTime == 0f;
+			if (isNewRecord)
+			{
+				bestTime = currentTime;
+			}
+		}
+		else
+		{
+			showFinishMessage = true;
+			finishDriftPoints = driftPoints;
+		}
+		hideFinishMessage = 5f;
+
+		StateHasChanged();
+	}
+
+	void IRaceListener.OnFailRace()
+	{
+		isActive = false;
+		showFinishMessage = false;
+		currentRace = null;
+		StateHasChanged();
+	}
+
+	private void UpdateRaceInfo()
+	{
+		if (currentRace == null || !currentRace.IsValid())
+		{
+			isActive = false;
+			return;
+		}
+
+		currentTime = (float)currentRace.CurrentTime.TotalSeconds;
+		currentCheckpoint = currentRace.CurrentCheckpoint;
+		totalCheckpoints = currentRace.TotalCheckpoints;
+		if (raceMode == RaceTrack.RaceMode.DriftRace)
+		{
+			driftPoints = currentRace.CurrentDriftPoints;
+		}
+	}
+
+	private string FormatTime(float seconds)
+	{
+		return TimeSpan.FromSeconds(seconds).ToString("m\\:ss\\.fff");
+	}
+
+	protected override int BuildHash() => HashCode.Combine(
+		isActive,
+		currentTime,
+		currentCheckpoint,
+		totalCheckpoints,
+		driftPoints,
+		showFinishMessage
+	);
+}

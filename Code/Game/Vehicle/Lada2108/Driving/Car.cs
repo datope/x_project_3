@@ -31,10 +31,7 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 		base.OnFixedUpdate();
 
 		if ( !IsProxy && Controller is { IsValid: true } && Controller.Driver is null )
-		{
-			Controller.Handbrake = 1;
 			return;
-		}
 
 		// Only the host should push gearbox state over the network; offline / no lobby still needs automatic.
 		if ( Networking.IsActive && !Networking.IsHost )

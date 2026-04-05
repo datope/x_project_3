@@ -10,7 +10,9 @@
       "IncludeSourceFiles": false,
       "Resources": null,
       "PackageReferences": null,
-      "EditorReferences": [],
+      "EditorReferences": [
+        "facepunch.v_usp#110418"
+      ],
       "Mounts": null,
       "IsStandaloneOnly": false,
       "Metadata": {

@@ -1,0 +1,276 @@
+@using System;
+@using Sandbox.UI;
+@using VeloX
+
+@inherits PanelComponentSingleton<Minimap>
+
+@if (!Player.Local.IsValid())
+	return;
+
+<root class=@(Visible ? "" : "hidden")>
+
+	<div class="min">
+		<div class="time"><label class="icon">calendar_month</label>@WorldTimeManager.CurrentGameTime</div>
+		<div class="map">
+			<div class="minimap-root radar">
+				<div style="@MapRot()">
+
+					<div class="map-parent">
+
+						<div style="@MapTransform()">
+							<div class="minimap" style="background-image: url(@MapImagePath)"></div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+
+			<div class="minimap-markers">
+
+				<div class="markers">
+					@if (IMinimapElement.Solo.IsValid())
+					{
+						var element = IMinimapElement.Solo;
+						if (element.IsVisible())
+						{
+							if (element is IMinimapIcon icon && !string.IsNullOrEmpty(icon.IconPath))
+							{
+								string style = WorldToMap(icon.WorldPosition);
+								<div class="marker" style="background-image: url(@icon.IconPath); background-image-tint: @icon.Color.Hex; @style"></div>
+							}
+
+							if (element is IMinimapLabel label)
+							{
+								string style = WorldToMap(label.WorldPosition) + LabelStyles(label);
+								<div class="label" style="@style">@label.Label</div>
+								
+							}
+						}
+					}
+					else
+					{
+						foreach (var element in IMinimapElement.All)
+						{
+							if (!element.IsValid() || !element.IsVisible())
+								continue;
+
+							if (element is IMinimapIcon icon && !string.IsNullOrEmpty(icon.IconPath))
+							{
+								float opacity = icon.IgnoreOpacity ? 1 : GetMinimapOpacity(icon.WorldPosition);
+								if (opacity > 0)
+								{
+									string style = WorldToMap(icon.WorldPosition) + $" opacity: {opacity:F2};";
+									<div class="marker" style="background-image: url(@icon.IconPath); background-image-tint: @icon.Color.Hex; @style"></div>
+								}
+							}
+
+							if (element is IMinimapLabel label)
+							{
+								float opacity = label.IgnoreOpacity ? 1 : GetMinimapOpacity(label.WorldPosition);
+								if (opacity > 0)
+								{
+									string style = WorldToMap(label.WorldPosition) + $" opacity: {opacity:F2};" + LabelStyles(label);
+									<div class="label" style="@style">@label.Label</div>
+								}
+							}
+						}
+					}
+
+					<div class="marker viewer" style="@WorldToMap(ViewPos) @RotationToMap()"></div>
+				</div>
+
+			</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	public static bool Visible => Hud.Visible;
+	private float zoom = 9.0f;
+	private Vector3 ViewPos => Player.Local?.WorldPosition ?? Vector3.Zero;
+	private float ViewYaw => Scene.Camera?.WorldRotation.Yaw() ?? 0.0f;
+
+	private bool Bigmap => Input.Down("Bigmap");
+
+
+	[Property] private float DefaultZoom { get; set; } = 10.0f;
+	[Property] private float BigmapZoom { get; set; } = 2.5f;
+	[Property] private float SmoothZoomMultiplier { get; set; } = 4.0f;
+
+	public Vector2 Size = 250000;
+	public string MapImagePath = "minimap/miami.png";
+	public const float MapWidth = 320.0f;
+	public const float MapHeight = 220.0f;
+	private float AspectRatio => MapHeight / MapWidth;
+	private float TotalSpeed
+	{
+		get
+		{
+			if (Player.Local.IsValid() && Player.Local.CurrentVehicle.IsValid())
+				return Player.Local.CurrentVehicle.Controller.TotalSpeed;
+
+			return 0;
+		}
+	}
+
+
+	protected override void OnUpdate()
+	{
+		float targetZoom = Bigmap ? BigmapZoom : DefaultZoom;
+
+		zoom = float.Lerp(zoom, Bigmap ? targetZoom : MathX.Remap(TotalSpeed, 0, 2000, targetZoom, 4), Time.Delta * SmoothZoomMultiplier);
+		zoom = zoom.Clamp(DefaultZoom, BigmapZoom);
+	}
+
+	private Vector2 FromWorld(Vector3 worldPos)
+	{
+		// Define the center position and half size of the minimap area
+		Vector3 origin = WorldPosition;
+
+		// Calculate the bounding box min and max coordinates
+		float minX = origin.x - Size.x * 0.5f;
+		float maxX = origin.x + Size.x * 0.5f;
+		float minY = origin.y - Size.y * 0.5f;
+		float maxY = origin.y + Size.y * 0.5f;
+
+		// Normalize the world position within the bounding box
+		float normalizedX = (worldPos.x - minX) / (maxX - minX);
+		float normalizedY = (worldPos.y - minY) / (maxY - minY);
+
+		// Map normalized coordinates to the minimap image resolution
+		float minimapX = (1 - normalizedX).Clamp(0.0f, 1.0f);
+		float minimapY = (1 - normalizedY).Clamp(0.0f, 1.0f); // Invert Y to match top-left origin
+
+		// Return the mapped coordinates
+		return new Vector2(minimapY, minimapX);
+	}
+
+
+
+	private Vector2 FromWorldRadar(Vector3 pos, Vector3 playerPos, float yaw, float zoom)
+	{
+		// Get relative world position
+		Vector2 dir = (playerPos - pos);
+
+		// Scale to minimap space
+		dir /= (Size / 2) / zoom;
+
+		// Apply look rotation
+		float radYaw = yaw.DegreeToRadian();
+		float cosYaw = float.Cos(-radYaw);
+		float sinYaw = float.Sin(-radYaw);
+
+		Vector2 rotatedDirection = new Vector2
+		(
+			dir.x * sinYaw + dir.y * cosYaw,
+			dir.x * cosYaw - dir.y * sinYaw
+		);
+
+		rotatedDirection.x = rotatedDirection.x.Clamp(-1.1f, 1.1f);
+		rotatedDirection.y = rotatedDirection.y.Clamp(-AspectRatio * 1.1f, AspectRatio * 1.1f);
+
+		return rotatedDirection;
+	}
+
+
+	private string WorldToMap(Vector3 pos)
+	{
+		Vector2 position = FromWorldRadar(pos, ViewPos, ViewYaw, zoom);
+
+		return $"left: {Length.Fraction(position.x)}; top: {Length.Fraction(position.y)};";
+	}
+
+
+
+	private string LabelStyles(IMinimapLabel label)
+	{
+		return $"color: {label.LabelColor.Rgba}; font-size: {label.Size};";
+	}
+
+
+
+	private string GetBox(IMinimapVolume volume)
+	{
+		Vector2 min = FromWorld(volume.WorldPosition + (volume.Size / 2));
+		Vector2 max = FromWorld(volume.WorldPosition - (volume.Size / 2));
+		Vector2 remappedSize = max - min;
+		const float yaw = 0.0f;
+
+		return $"left: {Length.Fraction(min.x)}; top: {Length.Fraction(min.y)}; width:{Length.Fraction(remappedSize.x)}; height:{Length.Fraction(remappedSize.y)};transform: rotateZ({yaw}deg);";
+	}
+
+
+
+	private string GetBoxStyles(IMinimapVolume _Volume)
+	{
+		return $"background-color: darken({_Volume.Color.Rgba}, 0.05); border: 1px solid {_Volume.Color.Rgba};";
+	}
+
+
+
+	private string GetLineStyles(IMinimapVolume _Volume)
+	{
+		return $"background-color: {_Volume.LineColor.Rgba};";
+	}
+
+
+
+	private string RotationToMap()
+	{
+		float playerYaw = Player.Local.Controller.Renderer.WorldRotation.Yaw();
+		if (!Player.Local.GameObject.Parent.IsValid())
+			playerYaw = Player.Local.Controller.WorldRotation.Yaw();
+
+
+		return $"transform: translateX(-50%) translateY(-50%) rotate({ViewYaw - playerYaw}deg);";
+	}
+
+
+
+	private string MapTransform()
+	{
+		Vector3 position = -FromWorld(ViewPos) * zoom;
+
+		return $"position: absolute; left: {Length.Fraction(position.x)}; top: {Length.Fraction(position.y)}; width: {zoom * 100.0f}%; height: {zoom * 100.0f}%";
+	}
+
+
+
+	private string MapRot()
+	{
+		return $"transform-origin: center center; transform: rotate({ViewYaw}deg);";
+	}
+
+	// Blink Cars hint when player has no cars (newbie)
+	private bool ShouldBlinkCars()
+	{
+		var pd = PlayerData.Local;
+		if (!pd.IsValid()) return false;
+		return pd.Inventory == null || pd.Inventory.Count == 0;
+	}
+
+	private bool IsOnMinimap(Vector3 pos)
+	{
+		Vector2 position = FromWorldRadar(pos, ViewPos, ViewYaw, zoom);
+		return position.x >= -1.1f && position.x <= 1.1f && position.y >= -AspectRatio * 1.1f && position.y <= AspectRatio * 1.1f;
+	}
+
+
+	private float GetMinimapOpacity(Vector3 pos)
+	{
+		Vector2 position = FromWorldRadar(pos, ViewPos, ViewYaw, zoom);
+		float xAbs = MathF.Abs(position.x);
+		float yAbs = MathF.Abs(position.y);
+		float xAlpha = 1f;
+		float yAlpha = 1f;
+		if (xAbs > 1f)
+			xAlpha = 1f - ((xAbs - 1f) / 0.1f).Clamp(0, 1);
+		if (yAbs > AspectRatio)
+			yAlpha = 1f - ((yAbs - AspectRatio) / (AspectRatio * 0.1f)).Clamp(0, 1);
+		return MathF.Min(xAlpha, yAlpha);
+	}
+
+
+	protected override int BuildHash() => HashCode.Combine(Time.Now);
+}

@@ -43,5 +43,13 @@ public partial class Lada2108Chassis
 
 		currentSteerAngle = ExpDecay( currentSteerAngle, targetSteerAngle, lerpSpeed, Time.Delta );
 		SteerAngle = new( 0, Math.Clamp( currentSteerAngle + targetAngle, -maxsteer, maxsteer ), 0 );
+
+		// Без зажигания нет момента с мотора на колёса — подвеска и шум скорости крутят SteerAngle/LastLength в петлю
+		// («руль дёргается» на пустой машине). На стоянке жёстко обнуляем.
+		if ( !EngineIgnition && TotalSpeed < 300f )
+		{
+			currentSteerAngle = 0f;
+			SteerAngle = default;
+		}
 	}
 }

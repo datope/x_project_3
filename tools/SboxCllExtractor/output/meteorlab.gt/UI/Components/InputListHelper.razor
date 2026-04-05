@@ -1,0 +1,63 @@
+@using Sandbox
+@using Sandbox.UI
+@using Sandbox.Database.Dto
+@using System
+@using static Sandbox.Component
+@namespace Sandbox
+@inherits Panel
+
+<root>
+	@* <div class="daily-hint @(CanClaimDaily ? "blink" : "") @(HasAvailableDaily ? "available" : "")" onclick="@OpenDailyRewards">
+		<label class="daily-icon">🎁</label>
+		<label class="daily-label">Daily Rewards</label>
+	</div> *@
+	<InputHint class="@DailyHintClass" Action="Drop" Label="Daily Rewards" />
+	<InputHint Action="Menu" Label="Cars" />
+	<InputHint Action="Score" Label="Teleports" />
+	<InputHint Action="Open Map" Label="Map" />
+	<InputHint Action="View" Label="View" />
+	@if (CarVisible)
+	{
+		<InputHint Action="Use" Label="Sit" />
+		<InputHint Action="Reload" Label="Car Menu" />
+	}
+</root>
+
+@code {
+	private bool CarVisible => Player.Local?.NearestVehicle.IsValid() ?? false;
+
+	private string DailyHintClass => CanClaimDaily ? "blink" : HasAvailableDaily ? "available" : "";
+
+	private bool HasAvailableDaily
+	{
+		get
+		{
+			var pData = PlayerData.Local;
+			if (!pData.IsValid()) return false;
+			return DailyRewardManager.GetNextDay(pData.DailyReward ??= new()) > 0;
+		}
+	}
+
+	private bool CanClaimDaily
+	{
+		get
+		{
+			var pData = PlayerData.Local;
+			if (!pData.IsValid()) return false;
+			return DailyRewardManager.CanClaim(pData.DailyReward ??= new());
+		}
+	}
+
+	private void OpenDailyRewards()
+	{
+		ConsoleSystem.Run("daily_rewards");
+	}
+
+	protected override int BuildHash()
+	{
+		var pData = PlayerData.Local;
+		var dto = pData?.DailyReward;
+		return HashCode.Combine(CarVisible, dto?.StreakDay, dto?.LastClaimDate, dto?.MissionCompleted,
+			DailyMissionTracker.RacesFinished, DailyMissionTracker.DriftPointsEarned, (int)DailyMissionTracker.PlayTimeMinutes);
+	}
+}

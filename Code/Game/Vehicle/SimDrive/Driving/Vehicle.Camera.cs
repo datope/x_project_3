@@ -71,7 +71,6 @@ public partial class Vehicle : Component.ICollisionListener
 
 	protected virtual Transform CameraUpdate( PlayerController controller )
 	{
-		controller.ThirdPerson = true;
 		UpdateCameraAngles( controller );
 
 		float speed = Controller.Velocity.Length;

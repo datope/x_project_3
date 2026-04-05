@@ -7,7 +7,7 @@ using Sandbox.Network;
 public sealed partial class GameManager
 {
 	private const string Lada2108PrefabPath = "entities/vehicles/lada2108.prefab";
-	private const string Lada2107PrefabPath = "entities/vehicles/lada2107.prefab";
+	private const string Lada2107PrefabPath = "entities/vehicles/lada2107new.prefab";
 
 	[ConCmd( "xcarbb", Help = "Spawn dev vehicle. Usage: xcarbb 2 (Lada 2108), xcarbb 3 (Lada 2107)" )]
 	private static void XCarBenchCommand( int slot )

@@ -1,0 +1,124 @@
+@using Sandbox;
+@using Sandbox.Driving;
+@using Sandbox.UI;
+@using System.Threading
+@inherits PanelComponent
+@namespace Sandbox
+
+@implements Component.ITriggerListener
+
+<root class="@(_visible ? "" : "hidden")">
+	<div class="inner">
+		<CloseButton onclick="@Close" />
+
+		<div class="material-picker">
+			@foreach (var material in VehicleManager.Horns)
+			{
+				<div class="material-option @(material.Equals(SelectedHorn) ? "active" : "")"
+					 onclick="@(() => OnHornChanged(material))">
+					<div class="material-name">@material.Title</div>
+				</div>
+			}
+		</div>
+
+		<div class="control">
+			<div class="button @(_canAfford ? "" : "disabled")" onclick="@TryBuy">
+				Buy for $@GetCurrentPrice()
+			</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	public struct HornEntry
+	{
+		public string Title { get; set; }
+		public string Path { get; set; }
+		public ulong Price { get; set; }
+	}
+
+	private bool _visible;
+	private bool _canAfford;
+	public Car SelectedCar;
+	public HornEntry SelectedHorn;
+	private HornEntry _startHorn;
+	private SoundHandle handle;
+	private CancellationTokenSource _cts;
+
+	protected override void OnUpdate()
+	{
+		_canAfford = _visible && PlayerData.Local.WalletBalance >= GetCurrentPrice();
+	}
+
+	private void OnHornChanged(HornEntry material)
+	{
+		SelectedHorn = material;
+		_cts?.Cancel();
+		_cts = new();
+		handle?.Stop();
+		handle = Sound.PlayFile(SoundFile.Load(material.Path));
+		handle.TargetMixer = Audio.Mixer.FindMixerByName("Car");
+		handle.ListenLocal = true;
+		Invoke(0.5f, () =>
+		{
+			handle?.Stop();
+		}, _cts.Token);
+	}
+
+	private void TryBuy()
+	{
+		if (!_canAfford)
+			return;
+		VehicleManager.BuyHorn(SelectedCar, SelectedHorn);
+		Services.Achievements.Unlock("changehorn");
+		SelectedCar = null;
+		Close();
+	}
+
+	private ulong GetCurrentPrice() => VehicleManager.GetHornPrice(SelectedHorn);
+
+
+	void ITriggerListener.OnTriggerEnter(GameObject other)
+	{
+		if (other.IsProxy)
+			return;
+		if (!other.Components.TryGet<Car>(out var veh))
+			return;
+		if (veh.Driver is null)
+			return;
+		if (!veh.IsOwner)
+		{
+			Notification.Push("It's not your car!", "", NotificationType.Error);
+			return;
+		}
+
+		_visible = true;
+		SelectedCar = veh;
+		SelectedHorn = VehicleManager.Horns.FirstOrDefault(x => x.Path == veh.HornSound, VehicleManager.Horns[9]);
+		_startHorn = SelectedHorn;
+	}
+
+	void ITriggerListener.OnTriggerExit(GameObject other)
+	{
+		if (other.IsProxy)
+			return;
+		if (!other.Components.TryGet<Car>(out var veh))
+			return;
+		if (veh.Driver is null)
+			return;
+
+		Close();
+	}
+
+
+	private void Close()
+	{
+		_visible = false;
+		if (!SelectedCar.IsValid())
+			return;
+		SelectedCar = null;
+		handle?.Stop();
+	}
+	protected override int BuildHash() => System.HashCode.Combine(_visible, SelectedHorn, _canAfford);
+}

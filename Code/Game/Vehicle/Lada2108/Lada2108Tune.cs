@@ -192,48 +192,6 @@ public static class Lada2108Tune
 		/// </summary>
 		public const float RestLengthMeters = 0.22f;
 		/// <summary>
-		/// Доп. длина луча вниз: <c>max(0, V·down) * dt * scale</c>, не больше <see cref="TraceExtraReachMaxMeters"/>.
-		/// Снижает потерю контакта при падении/ударе, когда за шаг кузов уезжает дальше, чем <see cref="RestLengthMeters"/>.
-		/// </summary>
-		public const float TraceExtraReachDownVelScale = 1.65f;
-		/// <summary>Потолок добавки к длине луча (м), чтобы не раздувать трассу бесконечно.</summary>
-		public const float TraceExtraReachMaxMeters = 0.55f;
-		/// <summary>
-		/// В воздухе ступица движется к полному разжатию с этой скоростью (м/с), а не мгновенно.
-		/// Поставь 80–200, если нужно почти как раньше (один кадр ≈ полный ход).
-		/// </summary>
-		public const float AirborneHubDroopMetersPerSecond = 0.85f;
-		/// <summary>
-		/// Нижняя граница силы пружины+демпфера в точке контакта (Н) перед суммированием по сэмплам.
-		/// 0 = только в сторону дороги (старое). Отрицательное = разрешить «подтягивание» к кузову на отбое (может дёргать машину — крути осторожно).
-		/// </summary>
-		public const float WheelNormalForceFloorN = 0f;
-		/// <summary>
-		/// Если все сэмплы колеса промахнулись, но луч от шасси вниз всё ещё видит землю (хаб «под» полом после туннеля),
-		/// подставить контакт по плоскости этого удара — как в отладочных логах <c>chassisRay</c> vs <c>hubRay</c>.
-		/// </summary>
-		public const bool UseChassisGroundWheelFallback = true;
-		/// <summary>Длина луча вниз от <see cref="Lada2108Base.WorldPosition"/> для запасного контакта (м).</summary>
-		public const float ChassisGroundProbeLengthMeters = 10f;
-		/// <summary>Мин. глубина за плоскость шасси (дюймы), если в прошлом кадре колесо ещё считалось на земле.</summary>
-		public const float ChassisFallbackMinPenetrationInches = 0.25f;
-		/// <summary>
-		/// Если колесо уже кадр «в воздухе» без реального hit, но хаб всё ещё глубоко за плоскостью — всё равно толкаем (два провалившихся колеса и т.п.).
-		/// </summary>
-		public const float ChassisFallbackDeepPenetrationInches = 2f;
-		/// <summary>При recover без <c>hadGround</c>: луч шасси до удара не дальше (м), иначе не считаем «у земли».</summary>
-		public const float ChassisFallbackMaxProbeDistMetersWithoutHadGround = 2f;
-		/// <summary>Нормаль удара шасси должна быть достаточно «вверх», иначе не подставляем (косые/инверсные хиты).</summary>
-		public const float ChassisFallbackMinNormalUpDot = 0.2f;
-		/// <summary>Опорная масса для масштаба fallback (как типичный кузов 2114 / <see cref="Chassis.MassKg"/>).</summary>
-		public const float ChassisFallbackMassReferenceKg = 900f;
-		/// <summary>Потолок нормальной силы fallback при массе <see cref="ChassisFallbackMassReferenceKg"/> (Н). Для 1800 kg станет ×3.</summary>
-		public const float ChassisFallbackMaxFzNAtReferenceMass = 120_000f;
-		/// <summary>Множитель к пружине+демпферу в fallback: × sqrt(m / опора) — тяжелее кузов, сильнее отбой из-под пола.</summary>
-		public const float ChassisFallbackSpringMassScalePower = 0.5f;
-		/// <summary>Минимум Fz в fallback: доля m·g (одно колесо «держит» заметный кусок веса, иначе тяжёлая тачка снова давит сквозь потолок).</summary>
-		public const float ChassisFallbackMinSupportFractionOfWeight = 0.24f;
-		/// <summary>
 		/// Опускает старт луча вдоль локального Down **кузова** (метры → дюймы на колесе = <c>LengthOffset</c>), как в cars <c>VeloXWheel</c>. Длина луча только <see cref="RestLengthMeters"/>.
 		/// </summary>
 		public const float TraceHubDropMeters = 0f;
@@ -243,6 +201,7 @@ public static class Lada2108Tune
 		public const float ReboundStiffness = 2200f;
 		/// <summary>Демпфер когда подвеска сжимается (на кочку).</summary>
 		public const float CompressionStiffness = 2400f;
+
 		/// <summary>
 		/// Инерция колеса при вращении вокруг своей оси.
 		/// (Простыми словами: насколько колесо «тяжело раскрутить»; больше — медленнее набирает обороты при газе.)
@@ -307,14 +266,6 @@ public sealed class Lada2108WheelTuneData
 	[Property, Group( "Suspension" )] public float ReboundStiffness { get; set; } = Lada2108Tune.Wheel.ReboundStiffness;
 	/// <summary>Сжатие амортизатора. (Как гасится наезд на кочку.)</summary>
 	[Property, Group( "Suspension" )] public float CompressionStiffness { get; set; } = Lada2108Tune.Wheel.CompressionStiffness;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.TraceExtraReachDownVelScale"/>.</summary>
-	[Property, Group( "Suspension" )] public float TraceExtraReachDownVelScale { get; set; } = Lada2108Tune.Wheel.TraceExtraReachDownVelScale;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.TraceExtraReachMaxMeters"/>.</summary>
-	[Property, Group( "Suspension" )] public float TraceExtraReachMaxMeters { get; set; } = Lada2108Tune.Wheel.TraceExtraReachMaxMeters;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.AirborneHubDroopMetersPerSecond"/>.</summary>
-	[Property, Group( "Suspension" )] public float AirborneHubDroopMetersPerSecond { get; set; } = Lada2108Tune.Wheel.AirborneHubDroopMetersPerSecond;
-	/// <summary>См. <see cref="Lada2108Tune.Wheel.WheelNormalForceFloorN"/>.</summary>
-	[Property, Group( "Suspension" )] public float WheelNormalForceFloorN { get; set; } = Lada2108Tune.Wheel.WheelNormalForceFloorN;
 	/// <summary>Инерция вращения колеса. (Тяжело/легко раскручивается.)</summary>
 	[Property] public float Inertia { get; set; } = Lada2108Tune.Wheel.InertiaOverride;
 	/// <summary>Множитель жёсткости пружины. (Тонкая подстройка.)</summary>
@@ -354,10 +305,6 @@ public sealed class Lada2108WheelTuneData
 		w.SpringStiffness = SpringStiffness;
 		w.ReboundStiffness = ReboundStiffness;
 		w.CompressionStiffness = CompressionStiffness;
-		w.TraceExtraReachDownVelScale = TraceExtraReachDownVelScale;
-		w.TraceExtraReachMaxMeters = TraceExtraReachMaxMeters;
-		w.AirborneHubDroopMetersPerSecond = AirborneHubDroopMetersPerSecond;
-		w.WheelNormalForceFloorN = WheelNormalForceFloorN;
 		w.Inertia = Inertia;
 		w.StiffnessOffset = StiffnessOffset;
 		w.SurfaceGrip = SurfaceGrip;

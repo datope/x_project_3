@@ -413,8 +413,11 @@
     "GameObjectSystems": {
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
-          "$blob": "aa54f1d5-fcd3-45ba-b34b-f67ce5a2531a"
+          "$blob": "e44ab6bb-c3af-4a9b-8111-3e69e52c83ff"
         }
+      },
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
       }
     }
   },

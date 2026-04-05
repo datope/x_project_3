@@ -71,7 +71,6 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 
 	protected virtual Transform CameraUpdate( PlayerController controller )
 	{
-		controller.ThirdPerson = true;
 		UpdateCameraAngles( controller );
 
 		float speed = Controller.Velocity.Length;
@@ -115,7 +114,10 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 		);
 
 		Rotation totalRotation = Rotation.From( finalAngles );
-		var pos = WorldPosition + totalRotation.Up * CameraOffset.z +
+		var driverSeat = Seats?.Find( s => s.IsValid() && s.IsDriver );
+		var eyeGo = driverSeat?.EyePosition;
+		var basePos = eyeGo.IsValid() ? eyeGo.WorldPosition : WorldPosition + WorldRotation.Up * CameraOffset.z;
+		var pos = basePos +
 		  totalRotation.Right * shakeOffset.y +
 		  totalRotation.Up * shakeOffset.z;
 

@@ -15,6 +15,12 @@ public abstract partial class DriveChassisBase : Component, IGameObjectNetworkEv
 			return;
 		Body.InertiaTensor = new Vector3( 800000, 6000000, 4000000 );
 		Collider.Friction = 0.3f;
+
+		if ( !IsProxy )
+		{
+			EngineIgnition = false;
+			Handbrake = 1;
+		}
 	}
 	private void OnEngineIgnitionChange( bool oldvalue, bool newvalue )
 	{

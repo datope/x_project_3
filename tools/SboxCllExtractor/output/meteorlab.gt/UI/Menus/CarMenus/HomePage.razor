@@ -1,0 +1,60 @@
+@using Sandbox
+@using Sandbox.Driving
+@namespace Sandbox.UI
+@inherits Panel
+@page "/home"
+
+<root class="root">
+	<Button class="item" Href="/radio">Radio</Button>
+	<ControlSheet Target="@Properties"></ControlSheet>
+
+</root>
+
+@code {
+	private List<SerializedProperty> Properties = new();
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+	}
+
+	protected override void OnVisibilityChanged()
+	{
+		base.OnVisibilityChanged();
+
+		Properties = new();
+		if (!Player.Local?.NearestVehicle.IsValid() ?? false)
+			return;
+
+		foreach (var c in Player.Local?.NearestVehicle.Components.GetAll().Distinct().GroupBy(x => x.GetType()))
+		{
+			CollectProperties(c.ToArray());
+		}
+	}
+	
+	void CollectProperties(Component[] components)
+	{
+		var firstComponent = components.First();
+
+		var tl = TypeLibrary.GetType(firstComponent.GetType());
+		if (tl is null) return;
+
+		var so = new MultiSerializedObject();
+		// so.OnPropertyChanged = PropertyChanged;
+
+		foreach (var component in components)
+		{
+			so.Add(TypeLibrary.GetSerializedObject(component));
+		}
+
+		so.Rebuild();
+
+		foreach (var prop in tl.Properties)
+		{
+			if (!prop.HasAttribute<MenuEditableAttribute>()) continue;
+			Properties.Add(so.GetProperty(prop.Name));
+		}
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine(Player.Local?.NearestVehicle?.Id, Properties.Select(x => x.GetValue(x.GetType())));
+
+}

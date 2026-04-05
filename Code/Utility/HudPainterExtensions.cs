@@ -70,7 +70,7 @@ public static class HudPainterExtensions
 		hud.DrawText( valueScope, valueRect, TextFlag.RightCenter );
 	}
 
-	public static void DrawSpeed( this HudPainter hud, int speed, Vector2 position, float? throttle = null, float? brake = null )
+	public static void DrawSpeed( this HudPainter hud, int speed, Vector2 position, float? throttle = null, float? brake = null, float extraTopGap = 0f )
 	{
 		float scale = Hud.Scale;
 		var hudColor = HudColor;
@@ -95,6 +95,9 @@ public static class HudPainterExtensions
 			DrawMeter( hud, "GAS", throttle.Value, hudColor, currentPos, panelWidth, meterH );
 			currentPos.y -= (meterH + gapHud);
 		}
+
+		// Дополнительный зазор между GAS и SPEED (например, для строки GEAR/RPM)
+		currentPos.y -= extraTopGap;
 
 		// Основная панель скорости
 		var panelRect = new Rect( currentPos.x - panelWidth, currentPos.y - panelHeight, panelWidth, panelHeight );
@@ -129,9 +132,9 @@ public static class HudPainterExtensions
 
 	/// <summary>
 	/// Bottom-right corner of the main SPEED panel (same math as <see cref="DrawSpeed"/> after GAS/BRAKE meters).
-	/// Pass the same <paramref name="bottomRightAnchor"/>, <paramref name="throttle"/>, and <paramref name="brake"/> as <see cref="DrawSpeed"/>.
+	/// Pass the same <paramref name="bottomRightAnchor"/>, <paramref name="throttle"/>, <paramref name="brake"/> and <paramref name="extraTopGap"/> as <see cref="DrawSpeed"/>.
 	/// </summary>
-	public static Vector2 GetSpeedMainPanelBottomRight( Vector2 bottomRightAnchor, float? throttle, float? brake )
+	public static Vector2 GetSpeedMainPanelBottomRight( Vector2 bottomRightAnchor, float? throttle, float? brake, float extraTopGap = 0f )
 	{
 		float scale = Hud.Scale;
 		float gapHud = 4f * scale;
@@ -141,6 +144,7 @@ public static class HudPainterExtensions
 			currentPos.y -= meterH + gapHud;
 		if ( throttle.HasValue )
 			currentPos.y -= meterH + gapHud;
+		currentPos.y -= extraTopGap;
 		return currentPos;
 	}
 
@@ -176,7 +180,6 @@ public static class HudPainterExtensions
 		float gapHud = 4f * scale;
 
 		const float moneyLabelFont = 18f;
-		const float moneyUnitFont = 18f;
 		const float jobLabelFont = 18f;
 		const float professionNameFont = 14f;
 
@@ -202,13 +205,14 @@ public static class HudPainterExtensions
 		valueScope.FontName = "Poppins";
 		valueScope.FontWeight = 700;
 
-		var valueRect = new Rect( moneyRect.Right - 160f * scale, moneyRect.Top, 100f * scale, panelHalfH );
+		float moneyValueLeft = moneyRect.Left + 16f * scale + 80f * scale;
+		var valueRect = new Rect( moneyValueLeft, moneyRect.Top, moneyRect.Right - moneyValueLeft - 30f * scale, panelHalfH );
 		hud.DrawText( valueScope, valueRect, TextFlag.RightCenter );
 
-		var unitScope = new TextRendering.Scope( "$", hudColor.WithAlpha( 0.4f ), moneyUnitFont * scale );
+		var unitScope = new TextRendering.Scope( "$", hudColor.WithAlpha( 0.4f ), 14f * scale );
 		unitScope.FontName = "Poppins";
 		unitScope.FontWeight = 700;
-		var unitRect = new Rect( moneyRect.Right - 55f * scale, moneyRect.Top + 3f * scale, 50f * scale, panelHalfH );
+		var unitRect = new Rect( moneyRect.Right - 28f * scale, moneyRect.Top + 3f * scale, 20f * scale, panelHalfH );
 		hud.DrawText( unitScope, unitRect, TextFlag.LeftCenter );
 
 		float yJobBottom = yMoneyBottom + gapHud + panelHalfH;
@@ -283,6 +287,74 @@ public static class HudPainterExtensions
 		// Заполнение
 		var fillRect = new Rect( barRect.Left, barRect.Top, barRect.Width * fraction, barRect.Height );
 		hud.DrawRect( fillRect, color.WithAlpha( 0.8f ), 2f * scale );
+	}
+
+	/// <summary>
+	/// Returns the top Y of the SPEED panel so elements above it can be positioned correctly.
+	/// </summary>
+	public static float GetSpeedPanelTopY( Vector2 bottomRightAnchor, float? throttle, float? brake )
+	{
+		float scale = Hud.Scale;
+		float gapHud = 4f * scale;
+		float meterH = 24f * scale;
+		float panelHeight = 80f * scale;
+		float currentY = bottomRightAnchor.y;
+		if ( brake.HasValue ) currentY -= meterH + gapHud;
+		if ( throttle.HasValue ) currentY -= meterH + gapHud;
+		return currentY - panelHeight;
+	}
+
+	/// <summary>
+	/// Draws GEAR (left half) and RPM (right half) in a single half-height row.
+	/// <paramref name="position"/> is the bottom-right anchor of the row (same convention as DrawSpeed).
+	/// </summary>
+	public static void DrawGearAndRpm( this HudPainter hud, string gear, int rpm, Vector2 position )
+	{
+		float scale = Hud.Scale;
+		var hudColor = HudColor;
+
+		float panelWidth = 250f * scale;
+		float panelHeight = 40f * scale;
+		float innerGap = 6f * scale;
+		float halfW = (panelWidth - innerGap) / 2f;
+
+		var leftRect = new Rect( position.x - panelWidth, position.y - panelHeight, halfW, panelHeight );
+		var rightRect = new Rect( position.x - panelWidth + halfW + innerGap, position.y - panelHeight, halfW, panelHeight );
+
+		hud.DrawBackground( leftRect );
+		hud.DrawBackground( rightRect );
+
+		hud.SetBlendMode( BlendMode.Lighten );
+
+		const float labelFont = 18f;
+
+		// GEAR — left half
+		var gearLabelScope = new TextRendering.Scope( "GEAR", hudColor, labelFont * scale );
+		gearLabelScope.FontName = "Poppins";
+		gearLabelScope.FontWeight = 700;
+		var gearLabelRect = new Rect( leftRect.Left + 12f * scale, leftRect.Top, 50f * scale, panelHeight );
+		hud.DrawText( gearLabelScope, gearLabelRect, TextFlag.LeftCenter );
+
+		var gearValueScope = new TextRendering.Scope( gear, hudColor.WithAlpha( 0.8f ), labelFont * scale );
+		gearValueScope.FontName = "Poppins";
+		gearValueScope.FontWeight = 700;
+		float gearValueLeft = leftRect.Left + 12f * scale + 50f * scale;
+		var gearValueRect = new Rect( gearValueLeft, leftRect.Top, leftRect.Right - gearValueLeft - 8f * scale, panelHeight );
+		hud.DrawText( gearValueScope, gearValueRect, TextFlag.RightCenter );
+
+		// RPM — right half
+		var rpmLabelScope = new TextRendering.Scope( "RPM", hudColor, labelFont * scale );
+		rpmLabelScope.FontName = "Poppins";
+		rpmLabelScope.FontWeight = 700;
+		var rpmLabelRect = new Rect( rightRect.Left + 12f * scale, rightRect.Top, 50f * scale, panelHeight );
+		hud.DrawText( rpmLabelScope, rpmLabelRect, TextFlag.LeftCenter );
+
+		var rpmValueScope = new TextRendering.Scope( rpm.ToString(), hudColor.WithAlpha( 0.8f ), labelFont * scale );
+		rpmValueScope.FontName = "Poppins";
+		rpmValueScope.FontWeight = 600;
+		float rpmValueLeft = rightRect.Left + 12f * scale + 50f * scale;
+		var rpmValueRect = new Rect( rpmValueLeft, rightRect.Top, rightRect.Right - rpmValueLeft - 8f * scale, panelHeight );
+		hud.DrawText( rpmValueScope, rpmValueRect, TextFlag.RightCenter );
 	}
 
 	public static void DrawAmmo( this HudPainter hud, int clipAmmo, int reserveAmmo, Vector2 position, bool usesClips = true )

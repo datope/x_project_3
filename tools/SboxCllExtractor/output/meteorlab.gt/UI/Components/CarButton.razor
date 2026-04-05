@@ -1,0 +1,67 @@
+@using Sandbox;
+@using Sandbox.Database.Dto
+@using Sandbox.UI;
+@using System;
+@namespace Sandbox.UI
+@inherits Panel
+
+
+<root onclick="@Action" class="@(CarSpawnPanel.SelectedCar == Entry ? "selected" : "")">
+
+	<Image class="icon" Texture="@Icon" />
+	<div class="name">
+		@Name
+	</div>
+	<div class="favorite" onclick="@ToggleFavourite">
+		<Image @key=IsFavourite style="@(IsFavourite ? "background-image-tint: #ffE500;" : "background-image-tint: #808080;")" src="ui/svg/favorite_star.svg" />
+	</div>
+
+</root>
+
+@code
+{
+	private static HashSet<Guid> _favourites = [];
+	public static IReadOnlySet<Guid> Favourites => _favourites;
+	public VehicleDto Entry { get; set; }
+	public Texture Icon { get; set; } = Texture.Invalid;
+	public Action Action { get; set; }
+	public Action RightClickAction { get; set; }
+	private string Name => string.IsNullOrEmpty(Entry.CustomName) ? Resource?.Name ?? "" : Entry.CustomName;
+	private CarResource Resource => VehicleManager.FindResource(Entry.PrefabPath);
+	public bool IsNew => Resource?.IsNew ?? false;
+	public bool IsFavourite => _favourites.Contains(Entry.Id);
+	public bool Selected { get; set; }
+
+	protected override void InitializeEvents()
+	{
+		base.InitializeEvents();
+
+		try
+		{
+			_favourites = FileSystem.Data.ReadJson<HashSet<Guid>>("favourites", []);
+		}
+		catch (Exception err)
+		{
+			Log.Warning($"Favourites can't load: {err}");
+		}
+	}
+
+	private void ToggleFavourite()
+	{
+		var path = Entry.Id;
+		if (_favourites.Contains(path))
+			_favourites.Remove(path);
+		else
+			_favourites.Add(path);
+
+		FileSystem.Data.WriteJson("favourites", Favourites);
+	}
+
+	protected override void OnRightClick(MousePanelEvent e)
+	{
+		base.OnRightClick(e);
+		RightClickAction?.Invoke();
+	}
+
+	protected override int BuildHash() => HashCode.Combine(Entry, Entry?.CustomName, IsFavourite, CarSpawnPanel.SelectedCar == Entry);
+}

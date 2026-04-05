@@ -1,0 +1,141 @@
+@using Sandbox.Database.Dto
+@using Sandbox.UI
+@using System
+@using Sandbox
+@using Sandbox.Driving;
+
+@inherits PanelComponent
+@namespace Sandbox
+@implements Component.ITriggerListener
+
+<root class="@(_visible ? "" : "hidden")">
+	<div class="inner">
+		<CloseButton onclick="@Close" />
+
+		@if (SelectedCar.IsValid())
+		{
+			<div class="shop-title">Tire Shop</div>
+			<div class="current-tire">
+				<span class="current-label">Equipped:</span>
+				<span class="current-value">@GetTireName(SelectedCar.EquippedTire)</span>
+			</div>
+			<div class="tire-list">
+				@foreach (var tire in AllTireTypes)
+				{
+					var equipped = SelectedCar.EquippedTire == tire;
+					var price = VehicleManager.GetTirePrice(SelectedCar.Price, tire);
+					var canAfford = PlayerData.Local.WalletBalance >= price;
+
+					<div class="tire-item @(equipped ? "equipped" : "")">
+						<div class="tire-info">
+							<div class="tire-name">@GetTireName(tire)</div>
+							<div class="tire-desc">@GetTireDescription(tire)</div>
+						</div>
+						<div class="tire-action">
+							@if (equipped)
+							{
+								<div class="tire-button equipped">Equipped</div>
+							}
+							else if (price == 0)
+							{
+								<div class="tire-button free" onclick="@(() => BuyTire(tire))">Free</div>
+							}
+							else if (canAfford)
+							{
+								<div class="tire-button buy" onclick="@(() => BuyTire(tire))">$@price</div>
+							}
+							else
+							{
+								<div class="tire-button disabled">$@price</div>
+							}
+						</div>
+					</div>
+				}
+			</div>
+		}
+		else
+		{
+			<div class="no-car-message">
+				<div class="message-icon">🚗</div>
+				<div class="message-text">No owned car selected.</div>
+				<div class="message-subtext">Drive your car here to change tires.</div>
+			</div>
+		}
+	</div>
+</root>
+
+@code
+{
+	private bool _visible;
+	public Car SelectedCar;
+
+	private static readonly TireType[] AllTireTypes = Enum.GetValues<TireType>();
+
+	private void Close()
+	{
+		_visible = false;
+	}
+
+	private void BuyTire(TireType type)
+	{
+		if (!SelectedCar.IsValid()) return;
+		VehicleManager.BuyTires(SelectedCar, type);
+	}
+
+	private static string GetTireName(TireType type) => type switch
+	{
+		TireType.Default => "Default",
+		TireType.Sport => "Sport",
+		TireType.Performance => "Performance",
+		TireType.Drift => "Drift",
+		TireType.Comfort => "Comfort",
+		TireType.OffRoad => "Off-Road",
+		TireType.AllTerrain => "All-Terrain",
+		TireType.Economy => "Economy",
+		_ => type.ToString()
+	};
+
+	private static string GetTireDescription(TireType type) => type switch
+	{
+		TireType.Default => "Balanced all-around tires.",
+		TireType.Sport => "Better grip for spirited driving.",
+		TireType.Performance => "Maximum grip for racing.",
+		TireType.Drift => "Low grip, wide slip angle. Built for drifting.",
+		TireType.Comfort => "Soft compound for a smooth ride.",
+		TireType.OffRoad => "High traction on dirt and gravel.",
+		TireType.AllTerrain => "Versatile grip on any surface.",
+		TireType.Economy => "Budget tires with basic grip.",
+		_ => ""
+	};
+
+	protected override int BuildHash() => System.HashCode.Combine(_visible, SelectedCar, SelectedCar.IsValid() ? SelectedCar.EquippedTire : TireType.Default);
+
+	void ITriggerListener.OnTriggerEnter(GameObject other)
+	{
+		if (other.IsProxy)
+			return;
+		if (!other.Components.TryGet<Car>(out var veh))
+			return;
+		if (veh.Driver is null)
+			return;
+		if (!veh.IsOwner)
+		{
+			Notification.Push("It's not your car!", "", NotificationType.Error);
+			return;
+		}
+		_visible = true;
+		SelectedCar = veh;
+	}
+
+	void ITriggerListener.OnTriggerExit(GameObject other)
+	{
+		if (other.IsProxy)
+			return;
+		if (!other.Components.TryGet<Car>(out var veh))
+			return;
+		if (veh.Driver is null)
+			return;
+
+		Close();
+	}
+}

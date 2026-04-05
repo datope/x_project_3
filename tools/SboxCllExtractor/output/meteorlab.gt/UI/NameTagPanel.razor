@@ -1,0 +1,126 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@implements Chat.IMessageListener
+
+@if (IsProxy)
+{
+	<root>
+		<div class="message" style="animation: fadeOut @(DisplayDuration)s backwards;">
+			@if (ShowMessage && !string.IsNullOrEmpty(LastMessage))
+			{
+				@LastMessage
+			}
+		</div>
+
+		<div class="card">
+			<label class="name">@PlayerName</label>
+			<label class="controller">@ControllerLabel</label>
+			@if (IsVoicePlaying)
+			{
+				<div class="voice">volume_up</div>
+			}
+		</div>
+	</root>
+}
+
+@code {
+	private string PlayerName;
+	[Sync] bool UsingController { get; set; }
+
+	Sandbox.Voice voiceComponent;
+
+	public bool IsVoicePlaying
+	{
+		get
+		{
+			if (voiceComponent is null) return false;
+			return voiceComponent.LastPlayed < 0.5f;
+		}
+	}
+	
+
+	protected override void OnEnabled()
+	{
+		base.OnEnabled();
+		voiceComponent = GameObject.Root.Components.GetInDescendantsOrSelf<Voice>();
+	}
+
+	private bool ShowMessage;
+	private TimeSince MessageTime;
+	private float DisplayDuration;
+
+	string LastMessage
+	{
+		get;
+		set
+		{
+			MessageTime = 0;
+			ShowMessage = true;
+			DisplayDuration = CalculateDisplayDuration(value);
+			field = value;
+			StateHasChanged();
+		}
+	}
+
+	private string ControllerLabel => UsingController ? "gamepad" : "keyboard";
+
+	protected override void OnStart()
+	{
+		PlayerName = Network?.Owner?.DisplayName;
+	}
+	[Rpc.Broadcast(NetFlags.OwnerOnly)]
+	private void SetMessage(string message)
+	{
+		LastMessage = message;
+	}
+
+	void Chat.IMessageListener.OnMessageSend(string message) => SetMessage(message);
+
+	protected override void OnFixedUpdate()
+	{
+		if (UsingController != Input.UsingController)
+			UsingController = Input.UsingController;
+
+
+		var time = MessageTime;
+		var rend = GameObject.Parent.Components.Get<SkinnedModelRenderer>(FindMode.EnabledInSelfAndChildren);
+
+		if (rend.IsValid())
+		{
+			if (MessageTime < 1)
+			{
+				rend.Parameters.Set("holdtype", 4);
+				rend.Parameters.Set("holdtype_pose", 4.5f + MathF.Sin(MessageTime * 20) * 0.5f);
+			}
+			else if (ShowMessage && MessageTime >= 1)
+			{
+				rend.Parameters.Set("holdtype", 0);
+				rend.Parameters.Set("holdtype_pose", 0);
+			}
+		}
+
+		if (ShowMessage && MessageTime >= 5)
+		{
+			ShowMessage = false;
+			rend.Parameters.Set("holdtype", 0);
+			rend.Parameters.Set("holdtype_pose", 0);
+			StateHasChanged();
+		}
+	}
+
+	private float CalculateDisplayDuration(string message)
+	{
+		if (string.IsNullOrEmpty(message))
+			return 0;
+
+		float duration = 2f + message.Length * 0.05f;
+
+		return Math.Clamp(duration, 2f, 10f);
+	}
+
+
+
+	protected override int BuildHash()
+		=> System.HashCode.Combine(PlayerName, ControllerLabel, ShowMessage, LastMessage, DisplayDuration, IsVoicePlaying);
+}

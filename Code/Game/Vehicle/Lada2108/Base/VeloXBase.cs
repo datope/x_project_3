@@ -17,6 +17,12 @@ public abstract partial class Lada2108Base : Component, IGameObjectNetworkEvents
 		Body.EnhancedCcd = true;
 		if ( Body.PhysicsBody is not null && Body.PhysicsBody.IsValid() )
 			Body.PhysicsBody.EnhancedCcd = true;
+
+		if ( !IsProxy )
+		{
+			EngineIgnition = false;
+			Handbrake = 1;
+		}
 	}
 	private void OnEngineIgnitionChange( bool oldvalue, bool newvalue )
 	{
@@ -30,8 +36,6 @@ public abstract partial class Lada2108Base : Component, IGameObjectNetworkEvents
 	[Property] public Vector3 AngularDrag { get; set; } = Lada2108Tune.Chassis.AngularDrag;
 	[Property] public float Mass { get; set; } = Lada2108Tune.Chassis.MassKg;
 	[Property] public float GripOffset { get; set; }
-	/// <summary>Запасной контакт колеса по лучу шасси вниз, если цилиндр не цепляет землю (туннель / хаб под полом).</summary>
-	[Property, Group( "Physics" )] public bool UseChassisGroundWheelFallback { get; set; } = Lada2108Tune.Wheel.UseChassisGroundWheelFallback;
 	[Property, Group( "Components" )] public Rigidbody Body { get; protected set; }
 	[Property, Group( "Components" )] public Collider Collider { get; protected set; }
 
@@ -43,12 +47,6 @@ public abstract partial class Lada2108Base : Component, IGameObjectNetworkEvents
 	public float ForwardSpeed;
 	public float TotalSpeed;
 	public Vector3 InitMassCenter { get; private set; }
-
-	/// <summary>Один луч вниз от шасси за физшаг — для <see cref="Lada2108Wheel"/> fallback после туннеля.</summary>
-	internal bool ChassisGroundProbeValid;
-	internal Vector3 ChassisGroundProbeSurfacePoint;
-	internal Vector3 ChassisGroundProbeNormal;
-	internal float ChassisGroundProbeDistanceM;
 
 	protected override void OnAwake()
 	{

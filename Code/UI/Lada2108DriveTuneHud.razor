@@ -76,6 +76,8 @@
 						<div class="label-row edit-row"><label class="text">Луч подвески м (RestLength)</label><TextEntry class="lada-tune-field" Value:bind=@EditRestLength /></div>
 						<div class="label-row edit-row"><label class="text">Опуск старта луча м (hub drop)</label><TextEntry class="lada-tune-field" Value:bind=@EditTraceHubDrop /></div>
 						<div class="label-row edit-row"><label class="text">Пружина</label><TextEntry class="lada-tune-field" Value:bind=@EditSpring /></div>
+						<div class="label-row edit-row"><label class="text">Отбой (Rebound)</label><TextEntry class="lada-tune-field" Value:bind=@EditRebound /></div>
+						<div class="label-row edit-row"><label class="text">Сжатие (Compression)</label><TextEntry class="lada-tune-field" Value:bind=@EditCompression /></div>
 						<div class="label-row edit-row"><label class="text">Grip mult</label><TextEntry class="lada-tune-field" Value:bind=@EditGrip /></div>
 						<div class="label-row edit-row"><label class="text">Peak F</label><TextEntry class="lada-tune-field" Value:bind=@EditPeakF /></div>
 						<div class="label-row edit-row"><label class="text">Peak S</label><TextEntry class="lada-tune-field" Value:bind=@EditPeakS /></div>
@@ -90,7 +92,7 @@
 						<div class="ref-line">Пик момента (мотор): @StEngPeakTorque</div>
 						<div class="ref-line">Коробка: @StFinal · @StShift</div>
 						<div class="ref-line">Колесо луч м: @StRestLenTune / @StRestLenLive · опуск старта @StHubDrop</div>
-						<div class="ref-line">Колесо: @StSpring · grip @StGrip · @StPeak</div>
+						<div class="ref-line">Колесо: @StSpring · демпфер @StDamper · grip @StGrip · @StPeak</div>
 						<div class="ref-line">Форс DriveTorque (тест): @StDebugDrive</div>
 					</div>
 					<div class="lada-tune-actions">

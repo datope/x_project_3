@@ -247,9 +247,23 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			ConsoleSystem.Run( "undo" );
 		}
 
-		GetComponent<PlayerInventory>()?.OnControl();
+		var inSeat = Scene.GetAll<BaseChair>().Any( x => x.IsOccupied && x.GetOccupant() == Controller );
 
-		Scene.Get<Inventory>()?.HandleInput();
+		if ( inSeat != _wasInSeat )
+		{
+			var inventory = GetComponent<PlayerInventory>();
+			if ( inSeat )
+				inventory?.SwitchWeapon( null );
+			else
+				inventory?.SwitchWeapon( inventory.GetBestWeapon() );
+			_wasInSeat = inSeat;
+		}
+
+		if ( !inSeat )
+		{
+			GetComponent<PlayerInventory>()?.OnControl();
+			Scene.Get<Inventory>()?.HandleInput();
+		}
 
 		if ( Scene.Camera.RenderExcludeTags.Contains( "ui" ) )
 			return;
@@ -461,12 +475,15 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	private bool _hasSeatPos;
 	private float _visualThrottle;
 	private float _visualBrake;
+	private bool _wasInSeat;
 
 	public void DrawSpeed( HudPainter hud, float jobRowBottomY )
 	{
 		float speedKmh = 0f;
 		float? throttle = null;
 		float? brake = null;
+		string vehicleGear = null;
+		int vehicleRpm = 0;
 
 		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == Controller );
 
@@ -500,6 +517,30 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 			throttle = _visualThrottle;
 			brake = _visualBrake;
+
+			// Ищем chassis в иерархии кресла — сначала SimDrive, потом Lada2108
+			for ( var go = chair.GameObject; go.IsValid(); go = go.Parent )
+			{
+				if ( go.Components.TryGet<SimDrive.DriveChassisBase>( out var simCh ) && simCh.IsValid() )
+				{
+					if ( simCh.Engine is { IsValid: true } se && simCh.Transmission is { IsValid: true } st )
+					{
+						vehicleGear = st.GearName;
+						vehicleRpm = (int)se.OutputRPM;
+					}
+					break;
+				}
+
+				if ( go.Components.TryGet<Lada2108.Lada2108Base>( out var ladaCh ) && ladaCh.IsValid() )
+				{
+					if ( ladaCh.Engine is { IsValid: true } le && ladaCh.Transmission is { IsValid: true } lt )
+					{
+						vehicleGear = lt.GearName;
+						vehicleRpm = (int)le.OutputRPM;
+					}
+					break;
+				}
+			}
 		}
 		else
 		{
@@ -513,11 +554,23 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		float anchorY = HudPainterExtensions.GetRightHudColumnAnchorYForJobBottomAligned( jobRowBottomY, throttle, brake );
 		var bottomright = new Vector2( Screen.Size.x - 32f * scale, anchorY );
 
-		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake );
+		// Если знаем передачу/RPM — сдвигаем SPEED вверх на высоту строки GEAR/RPM
+		float gearRpmRowH = vehicleGear != null ? (40f * scale + 4f * scale) : 0f;
+
+		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake, gearRpmRowH );
 
 		var money = PlayerData?.Money ?? 0;
 		var job = PlayerData?.JobTitle ?? "";
 		hud.DrawMoneyAndProfession( money, job, bottomright );
+
+		// Передача и RPM — между SPEED и GAS
+		if ( vehicleGear != null )
+		{
+			float gapHud = 4f * scale;
+			float panelHalfH = 40f * scale;
+			var speedBottom = HudPainterExtensions.GetSpeedMainPanelBottomRight( bottomright, throttle, brake, gearRpmRowH );
+			hud.DrawGearAndRpm( vehicleGear, vehicleRpm, new Vector2( bottomright.x, speedBottom.y + gapHud + panelHalfH ) );
+		}
 	}
 
 	public T GetWeapon<T>() where T : BaseCarryable

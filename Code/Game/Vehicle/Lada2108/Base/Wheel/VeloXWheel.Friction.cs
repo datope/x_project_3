@@ -77,7 +77,7 @@ public partial class Lada2108Wheel
 	{
 		if ( IsOnGround )
 		{
-			hitContactVelocity = Vehicle.Body.GetVelocityAtPoint( ContactPosition + Vehicle.Body.MassCenter );
+			hitContactVelocity = Vehicle.Body.GetVelocityAtPoint( ContactPosition );
 
 			hitForwardDirection = ContactNormal.Cross( TransformRotationSteer.Right ).Normal;
 			hitSidewaysDirection = Rotation.FromAxis( ContactNormal, 90f ) * hitForwardDirection;
@@ -212,14 +212,7 @@ public partial class Lada2108Wheel
 
 		if ( IsOnGround && absForwardSpeed < 0.12f && absSideSpeed < 0.12f )
 		{
-			float verticalOffset = RestLength + mRadius;
-			var transformPosition = WorldPosition;
-
-			var transformUp = TransformRotationSteer.Up;
-
-			currentPosition.x = transformPosition.x - transformUp.x * verticalOffset;
-			currentPosition.y = transformPosition.y - transformUp.y * verticalOffset;
-			currentPosition.z = transformPosition.z - transformUp.z * verticalOffset;
+			currentPosition = ContactPosition;
 
 			if ( !lowSpeedReferenceIsSet )
 			{

@@ -22,10 +22,12 @@ public abstract partial class Lada2108Base
 		if ( Wheels is null || Wheels.Count == 0 )
 			return;
 
-		UpdateChassisGroundProbe();
-
+		// Как meteorlab.s_2114_4k Base/VeloXBase.Phys.cs (стоп кроллингу без ввода).
 		if ( TotalSpeed < 10 && !AnyInput )
+		{
 			Body.Velocity = 0;
+			Body.AngularVelocity = Vector3.Zero;
+		}
 
 		CombinedLoad = 0;
 
@@ -37,28 +39,6 @@ public abstract partial class Lada2108Base
 		Engine?.UpdateEngine( _timeDelta );
 		foreach ( var v in Wheels )
 			v.UpdateForce();
-	}
-
-	private void UpdateChassisGroundProbe()
-	{
-		ChassisGroundProbeValid = false;
-		if ( GameObject is null || !GameObject.IsValid() )
-			return;
-
-		var tr = Scene.Trace
-			.Ray( WorldPosition, WorldPosition + Vector3.Down * Lada2108Tune.Wheel.ChassisGroundProbeLengthMeters.MeterToInch() )
-			.UseHitPosition( false )
-			.IgnoreGameObjectHierarchy( GameObject )
-			.WithCollisionRules( GameObject.Tags )
-			.Run();
-
-		if ( !tr.Hit )
-			return;
-
-		ChassisGroundProbeValid = true;
-		ChassisGroundProbeSurfacePoint = tr.EndPosition;
-		ChassisGroundProbeNormal = tr.Normal.Normal;
-		ChassisGroundProbeDistanceM = tr.Distance.InchToMeter();
 	}
 
 	private void UpdateWheel( Lada2108Wheel wheel )
@@ -76,6 +56,7 @@ public abstract partial class Lada2108Base
 			wheel.GripOffset = -GripOffset;
 		}
 
+		// s_2114_4k: удержание на месте без газа/тормоза на малой скорости.
 		if ( TotalSpeed < 25 && !AnyInput )
 		{
 			wheel.BrakeTorque = HandbrakeForce;

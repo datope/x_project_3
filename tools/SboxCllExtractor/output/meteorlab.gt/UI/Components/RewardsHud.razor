@@ -1,0 +1,59 @@
+@using System;
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox
+
+@inherits Panel
+
+<root>
+	@foreach (var reward in Rewards)
+	{
+		<div class="reward">
+			<label class="title">@reward.Name</label>
+			<label class="progress">@reward.GetProgressString()</label>
+		</div>
+	}
+</root>
+
+@code
+{
+	internal class Reward
+	{
+		internal enum RewardType
+		{
+			Manual,
+			SessionTime,
+			TotalTime
+		}
+
+		public string Name { get; set; }
+		public RewardType Type { get; set; }
+		public Action<Reward> Update { get; set; }
+		public float Value { get; set; } // Time in minutes or other metric
+		public float RequiredValue { get; set; } // Time in minutes or other metric
+
+		public string GetProgressString()
+		{
+			Update?.Invoke(this);
+			return $"{Value.Floor()}/{RequiredValue.CeilToInt()}";
+		}
+	}
+
+	[Parameter]
+	internal List<Reward> Rewards { get; set; }
+
+
+	Package game;
+
+
+
+	protected override async Task OnParametersSetAsync()
+	{
+		if (!game.IsRemote)
+		{
+			var ident = game.FullIdent.Split('#')[0];
+			game = await Package.FetchAsync(ident, false) ?? game;
+			StateHasChanged();
+		}
+	}
+}

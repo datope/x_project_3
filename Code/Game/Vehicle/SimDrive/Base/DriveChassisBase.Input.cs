@@ -139,7 +139,7 @@ public abstract partial class DriveChassisBase
 			ResetInput();
 		}
 
-		if ( TotalSpeed < 150 && Driver is null )
+		if ( DriverId == Guid.Empty )
 			Handbrake = 1;
 
 	}

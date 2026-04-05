@@ -85,10 +85,18 @@ public partial class Vehicle : Component, Component.IPressable, PlayerController
 			sceneModel.SetAnimParameter( "ik." + name + ".enabled", value: false );
 		}
 
+		private PlayerController _lastOccupant;
 		public override Transform CalculateEyeTransform( PlayerController controller )
 		{
 			if ( !controller.IsProxy )
+			{
+				if ( _lastOccupant != controller )
+				{
+					controller.ThirdPerson = true;
+					_lastOccupant = controller;
+				}
 				return Vehicle.CameraUpdate( controller );
+			}
 
 			return base.CalculateEyeTransform( controller );
 		}

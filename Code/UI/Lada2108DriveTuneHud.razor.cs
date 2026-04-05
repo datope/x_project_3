@@ -44,6 +44,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public string EditRestLength { get; set; } = "";
 	public string EditTraceHubDrop { get; set; } = "";
 	public string EditSpring { get; set; } = "";
+	public string EditRebound { get; set; } = "";
+	public string EditCompression { get; set; } = "";
 	public string EditGrip { get; set; } = "";
 	public string EditPeakF { get; set; } = "";
 	public string EditPeakS { get; set; } = "";
@@ -116,6 +118,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			EditRestLength = w.RestLength.ToString( CultureInfo.InvariantCulture );
 			EditTraceHubDrop = w.TraceHubDropMeters.ToString( CultureInfo.InvariantCulture );
 			EditSpring = w.SpringStiffness.ToString( CultureInfo.InvariantCulture );
+			EditRebound = w.ReboundStiffness.ToString( CultureInfo.InvariantCulture );
+			EditCompression = w.CompressionStiffness.ToString( CultureInfo.InvariantCulture );
 			EditGrip = w.GripMult.ToString( CultureInfo.InvariantCulture );
 			EditPeakF = w.PeakForwardFriction.ToString( CultureInfo.InvariantCulture );
 			EditPeakS = w.PeakSideFriction.ToString( CultureInfo.InvariantCulture );
@@ -135,6 +139,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			EditRestLength = Lada2108Tune.Wheel.RestLengthMeters.ToString( CultureInfo.InvariantCulture );
 			EditTraceHubDrop = Lada2108Tune.Wheel.TraceHubDropMeters.ToString( CultureInfo.InvariantCulture );
 			EditSpring = Lada2108Tune.Wheel.SpringStiffness.ToString( CultureInfo.InvariantCulture );
+			EditRebound = Lada2108Tune.Wheel.ReboundStiffness.ToString( CultureInfo.InvariantCulture );
+			EditCompression = Lada2108Tune.Wheel.CompressionStiffness.ToString( CultureInfo.InvariantCulture );
 			EditGrip = Lada2108Tune.Wheel.GripMult.ToString( CultureInfo.InvariantCulture );
 			EditPeakF = Lada2108Tune.Wheel.PeakForwardFriction.ToString( CultureInfo.InvariantCulture );
 			EditPeakS = Lada2108Tune.Wheel.PeakSideFriction.ToString( CultureInfo.InvariantCulture );
@@ -186,6 +192,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			c.WheelTuneAll.TraceHubDropMeters = hd;
 		if ( F( EditSpring, out var sp ) && sp > 0f )
 			c.WheelTuneAll.SpringStiffness = sp;
+		if ( F( EditRebound, out var rb ) && rb > 0f )
+			c.WheelTuneAll.ReboundStiffness = rb;
+		if ( F( EditCompression, out var cs ) && cs > 0f )
+			c.WheelTuneAll.CompressionStiffness = cs;
 		if ( F( EditGrip, out var g ) && g > 0f )
 			c.WheelTuneAll.GripMult = g;
 		if ( F( EditPeakF, out var pf ) && pf > 0f )
@@ -571,6 +581,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public string StFinal { get; private set; } = "";
 	public string StShift { get; private set; } = "";
 	public string StSpring { get; private set; } = "";
+	public string StDamper { get; private set; } = "";
 	public string StGrip { get; private set; } = "";
 	public string StPeak { get; private set; } = "";
 	public string StEngPeakTorque { get; private set; } = "—";
@@ -589,6 +600,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		StFinal = $"{Lada2108Tune.Gearbox.FinalGearRatio:0.###}";
 		StShift = $"{Lada2108Tune.Gearbox.UpshiftRpm:0} / {Lada2108Tune.Gearbox.DownshiftRpm:0}";
 		StSpring = $"{Lada2108Tune.Wheel.SpringStiffness:0}";
+		StDamper = $"{Lada2108Tune.Wheel.ReboundStiffness:0} / {Lada2108Tune.Wheel.CompressionStiffness:0}";
 		StGrip = $"{Lada2108Tune.Wheel.GripMult:0.###}";
 		StPeak = $"{Lada2108Tune.Wheel.PeakForwardFriction:0} / {Lada2108Tune.Wheel.PeakSideFriction:0}";
 		StRestLenTune = $"{Lada2108Tune.Wheel.RestLengthMeters:0.###}";
@@ -712,10 +724,14 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		var hWheel = HashCode.Combine( hubYaw, hubPitch, localSteerY, wSkip, physWheelH );
 		var wtRl = 0;
 		var wtHd = 0;
+		var wtRb = 0;
+		var wtCs = 0;
 		if ( c.WheelTuneAll is { } wta )
 		{
 			wtRl = (int)(wta.RestLength * 1000f );
 			wtHd = (int)(wta.TraceHubDropMeters * 1000f );
+			wtRb = (int)wta.ReboundStiffness;
+			wtCs = (int)wta.CompressionStiffness;
 		}
 
 		var h2 = HashCode.Combine(
@@ -725,7 +741,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			StSteerLive.GetHashCode(),
 			HashCode.Combine( hSteer, hWheel ),
 			wtRl,
-			wtHd );
+			HashCode.Combine( wtHd, wtRb, wtCs ) );
 
 		var chainH = 0;
 		if ( c.Wheels is not null )

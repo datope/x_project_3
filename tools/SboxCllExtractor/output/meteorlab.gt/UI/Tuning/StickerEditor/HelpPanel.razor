@@ -1,0 +1,66 @@
+@using Sandbox;
+@using System;
+@using Sandbox.UI
+@namespace Sandbox
+
+@inherits Panel
+
+<root>
+	@if (Stage == StickerEditor.StickerApplicationStage.Overview)
+	{
+		<InputHint Action="Enter" />
+		<InputHint Action="Sticker Left" Label="Swith Side" />
+		<InputHint Action="Sticker Right" Label="Swith Side" />
+		<InputHint Action="Toggle Help" />
+	}
+	else if (Stage == StickerEditor.StickerApplicationStage.Selection)
+	{
+		<InputHint Action="Add Sticker" />
+		<InputHint Action="Remove sticker" />
+		<InputHint Action="Clone sticker" />
+		<InputHint Action="Move" />
+		<InputHint Action="Scale" />
+		<InputHint Action="Rotate" />
+		<InputHint Action="Color" />
+		<InputHint Action="Flip X" />
+		<InputHint Action="Flip Y" />
+		<InputHint Action="Mask" />
+		<InputHint Label="Mirror Side" Action="Headlights" />
+		@* <InputHint Action="Add Text" /> *@
+		<InputHint Action="Previous Sticker" />
+		<InputHint Action="Next Sticker" />
+		<InputHint Action="Previous Layer" />
+		<InputHint Action="Next Layer" />
+		<InputHint Action="Return" />
+		<InputHint Action="Toggle Help" />
+	}
+	else if (Stage == StickerEditor.StickerApplicationStage.Positioning)
+	{
+		<InputHint Action="Sticker Left" Label="Left" />
+		<InputHint Action="Sticker Forward" Label="Forward" />
+		<InputHint Action="Sticker Backward" Label="Backward" />
+		<InputHint Action="Sticker Right" Label="Right" />
+		<InputHint Action="Enter" />
+		<InputHint Action="Slower" />
+		<InputHint Action="Faster" />
+		<InputHint Action="Toggle Help" />
+	}
+	else if (Stage == StickerEditor.StickerApplicationStage.Scaling)
+	{
+		<InputHint Action="Sticker Left" Label="Left" />
+		<InputHint Action="Sticker Right" Label="Right" />
+		<InputHint Action="Sticker Forward" Label="Forward" />
+		<InputHint Action="Sticker Backward" Label="Backward" />
+		<InputHint Action="One Axis" />
+	}
+</root>
+
+@code {
+	public StickerEditor.StickerApplicationStage Stage { get; set; }
+
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine(Stage);
+	}
+}

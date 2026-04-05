@@ -1,0 +1,399 @@
+@using System
+@using Sandbox.Database.Dto
+@using Sandbox.Driving
+@using Sandbox.UI
+@using Sandbox
+@using Sandbox.Dealership
+@using VeloX
+@using static Sandbox.Component
+@namespace Sandbox.Dealership
+@inherits PanelComponent
+@implements ITimeListener
+@implements ISceneStage
+<root>
+
+	<div class="panel-left">
+		<TextEntry Placeholder="🔍︎ Search..." Value:bind="@_searchBind" />
+		<div class="sort-bar">
+			<div class="sort-btn @(_sortMode == SortMode.Price ? "active" : "")" onclick="@(() => ToggleSort(SortMode.Price))">
+				Price @SortArrow(SortMode.Price)
+			</div>
+			<div class="sort-btn @(_sortMode == SortMode.Horsepower ? "active" : "")" onclick="@(() => ToggleSort(SortMode.Horsepower))">
+				HP @SortArrow(SortMode.Horsepower)
+			</div>
+		</div>
+		<VirtualList class="car-list" Items="@CarListItems" ItemHeight="@(42)">
+			<Item Context="item">
+				@if (item is CarListEntry e)
+				{
+					<div class="car-entry @(e.Selected ? "selected" : "")" onclick="@(() => SelectCar(e.Resource))">
+						<div class="car-entry-name">@e.Resource.Name</div>
+						<div class="car-entry-price">$@($"{e.Resource.Price:N0}")</div>
+						@if (e.Resource.IsNew)
+						{
+							<div class="new-badge">NEW</div>
+						}
+					</div>
+				}
+			</Item>
+		</VirtualList>
+		<div class="exit-btn" onclick="@Exit">Exit</div>
+	</div>
+
+	<div class="panel-center">
+		<div class="camera-hint">Hold RMB to rotate camera</div>
+	</div>
+
+	@if (SelectedResource is not null)
+	{
+		<div class="panel-right">
+			<div class="car-name">@SelectedResource.Name</div>
+			<div class="car-hp">@(SelectedResource.Horsepower) HP</div>
+
+			<div class="right-spacer"></div>
+
+			<div class="color-grid">
+				@foreach (var preset in ColorPresets)
+				{
+					<div class="color-swatch @(_selectedTint == preset.Color ? "selected" : "")"
+						 style="background-color: @preset.Color.Hex"
+						 tooltip="@preset.Name"
+						 onclick="@(() => SelectColor(preset.Color))" />
+				}
+			</div>
+
+			@if (CanAfford)
+			{
+				<div class="buy-btn" onclick="@BuyCar">Buy — $@($"{SelectedResource.Price:N0}")</div>
+			}
+			else
+			{
+				<div class="buy-btn disabled">Not enough money</div>
+			}
+		</div>
+	}
+
+</root>
+
+@code {
+	public record struct ColorPreset(string Name, Color Color);
+
+	public static readonly ColorPreset[] ColorPresets =
+	[
+		new("White", Color.White),
+		new("Black", new Color(0.05f, 0.05f, 0.05f)),
+		new("Silver", new Color(0.75f, 0.75f, 0.76f)),
+		new("Gray", new Color(0.35f, 0.35f, 0.36f)),
+		new("Red", new Color(0.72f, 0.07f, 0.07f)),
+		new("Dark Red", new Color(0.45f, 0.04f, 0.04f)),
+		new("Blue", new Color(0.1f, 0.2f, 0.65f)),
+		new("Dark Blue", new Color(0.05f, 0.08f, 0.35f)),
+		new("Green", new Color(0.05f, 0.4f, 0.1f)),
+		new("Dark Green", new Color(0.02f, 0.22f, 0.06f)),
+		new("Yellow", new Color(0.9f, 0.8f, 0.05f)),
+		new("Orange", new Color(0.85f, 0.4f, 0.02f)),
+		new("Purple", new Color(0.35f, 0.05f, 0.55f)),
+		new("Pink", new Color(0.85f, 0.3f, 0.5f)),
+		new("Brown", new Color(0.35f, 0.2f, 0.1f)),
+		new("Beige", new Color(0.82f, 0.76f, 0.62f)),
+		new("Cyan", new Color(0.05f, 0.7f, 0.75f)),
+		new("Gold", new Color(0.75f, 0.6f, 0.15f)),
+		new("Lime", new Color(0.55f, 0.85f, 0.08f)),
+		new("Lavender", new Color(0.58f, 0.44f, 0.86f)),
+		new("Midnight", new Color(0.06f, 0.06f, 0.20f)),
+	];
+
+	public record CarListEntry(CarResource Resource, bool Selected);
+
+	public enum SortMode { Price, Horsepower }
+
+	public static GameObject PreviewObject { get; set; }
+
+	private string _searchBind;
+	private CarResource SelectedResource;
+	private Color _selectedTint = Color.White;
+
+	private float _cameraDistance = 20f;
+
+	private SortMode _sortMode = SortMode.Price;
+	private bool _sortDescending;
+
+	private Vector3 _parentPos;
+	private BBox _previewBounds;
+
+	private bool CanAfford => SelectedResource is not null
+		&& PlayerData.Local.WalletBalance >= (ulong)SelectedResource.Price;
+
+	private object[] CarListItems => FilteredCars
+		.Select(x => (object)new CarListEntry(x, x == SelectedResource))
+		.ToArray();
+
+	public IEnumerable<CarResource> FilteredCars
+	{
+		get
+		{
+			var cars = VehicleManager.CarResources.Where(x => x.CanBuy)
+				.Where(x => string.IsNullOrEmpty(_searchBind) || x.Name.Contains(_searchBind, StringComparison.OrdinalIgnoreCase));
+
+			cars = _sortMode switch
+			{
+				SortMode.Price => _sortDescending ? cars.OrderByDescending(x => x.Price) : cars.OrderBy(x => x.Price),
+				SortMode.Horsepower => _sortDescending ? cars.OrderByDescending(x => x.Horsepower) : cars.OrderBy(x => x.Horsepower),
+				_ => cars
+			};
+
+			return cars;
+		}
+	}
+
+
+	private void ToggleSort(SortMode mode)
+	{
+		if (_sortMode == mode)
+		{
+			_sortDescending ^= true;
+		}
+		else
+		{
+			_sortMode = mode;
+			_sortDescending = false;
+		}
+	}
+
+	private string SortArrow(SortMode mode)
+	{
+		if (_sortMode != mode) return "";
+		return _sortDescending ? "▼" : "▲";
+	}
+
+	protected override void OnStart()
+	{
+		var car = FilteredCars.FirstOrDefault();
+		if (car is not null)
+			SelectCar(car);
+		Tags.Add("ui");
+		ResetCamera();
+
+		// Initialize camera parent position immediately
+		_parentPos = PreviewObject.WorldPosition + Vector3.Up * _previewBounds.Center.z;
+		smoothPosition = _parentPos;
+		position = _parentPos;
+	}
+
+	public override void OnParentDestroy()
+	{
+		DestroyPreview();
+		UI.Hud.Singleton.GameObject.Enabled = true;
+		UI.Hud.Visible = true;
+
+		if (Player.Local.IsValid())
+			Player.Local.GameObject.Enabled = true;
+	}
+
+	public void Exit()
+	{
+		DestroyPreview();
+		DealershipTrigger.LeaveDealership();
+	}
+
+	void SelectCar(CarResource res)
+	{
+		SelectedResource = res;
+		_selectedTint = Color.White;
+		SpawnPreview();
+	}
+
+	private void SelectColor(Color color)
+	{
+		_selectedTint = color;
+		ApplyPreviewColor();
+	}
+
+	private void SpawnPreview()
+	{
+		DestroyPreview();
+
+		if (SelectedResource?.PrefabPath is null)
+			return;
+
+		var prefab = GameObject.GetPrefab(SelectedResource.PrefabPath);
+		if (!prefab.IsValid())
+			return;
+
+		var dealershipRoot = GameObject.Root;
+		if (!dealershipRoot.IsValid())
+			return;
+
+		var preview = prefab.Clone();
+		preview.SetParent(dealershipRoot, false);
+		preview.BreakFromPrefab();
+		preview.Tags.Add("dealership_preview");
+		preview.Tags.Add("vehicle");
+
+		if (preview.Components.TryGet<VeloXBase>(out var controller))
+			controller.UseUserInput = false;
+
+		if (preview.Components.TryGet<Rigidbody>(out var rb))
+		{
+			rb.Locking = new()
+			{
+				// X = true,
+				// Y = true,
+				// Yaw = true,
+				// Roll = true
+			};
+		}
+
+		PreviewObject = preview;
+		_previewBounds = prefab.GetBounds();
+		ApplyPreviewColor();
+	}
+
+	private void ApplyPreviewColor()
+	{
+		if (!PreviewObject.IsValid())
+			return;
+
+		if (PreviewObject.Components.TryGet<Car>(out var car))
+		{
+			car.SetTint(_selectedTint);
+		}
+	}
+
+	public static void DestroyPreview()
+	{
+		if (PreviewObject.IsValid())
+		{
+			PreviewObject.Destroy();
+			PreviewObject = null;
+		}
+	}
+
+	void BuyCar()
+	{
+		if (SelectedResource is null || !CanAfford)
+			return;
+
+		var dto = new VehicleDto
+		{
+			PrefabPath = SelectedResource.PrefabPath,
+			Tint = _selectedTint
+		};
+
+		VehicleManager.BuyCar(dto);
+
+		DestroyPreview();
+		DealershipTrigger.LeaveDealership();
+		Notification.Sound($"Purchased {SelectedResource.Name}!", "", NotificationType.Success);
+	}
+
+
+	void ISceneStage.Start()
+	{
+		Input.Suppressed = true;
+	}
+
+	void ISceneStage.End()
+	{
+		Input.Suppressed = false;
+
+		SetClass("hidden", Input.Down("Attack2"));
+		UpdateInputs();
+	}
+
+	void ITimeListener.PostSunAltitude(ref float altitude)
+	{
+		altitude = 90;
+	}
+
+	private void ResetCamera()
+	{
+		smoothAngles = Rotation.From(5, 145, 0);
+		angles = Rotation.From(5, 145, 0);
+	}
+
+	Vector3 position;
+	Vector3 smoothPosition;
+
+	Angles angles;
+	Angles smoothAngles;
+	float fov = 80;
+	float smoothFov = 80;
+
+	protected override void OnUpdate()
+	{
+		Input.Suppressed = false;
+
+		if (Input.EscapePressed)
+		{
+			Input.EscapePressed = false;
+			Exit();
+		}
+
+		Input.Suppressed = true;
+
+		UpdateCamera();
+	}
+
+	private void UpdateInputs()
+	{
+		if (Input.Pressed("Attack2"))
+		{
+			smoothPosition = Scene.Camera.WorldPosition;
+			position = smoothPosition + Scene.Camera.WorldRotation.Backward * 50;
+			angles = smoothAngles = Scene.Camera.WorldRotation;
+			smoothFov = fov = Scene.Camera.FieldOfView;
+		}
+
+		fov -= Input.MouseWheel.y;
+		fov = fov.Clamp(5, 60);
+		smoothFov = smoothFov.LerpTo(fov, RealTime.SmoothDelta * 20.0f);
+
+		angles += Input.AnalogLook * fov.Remap(5, 60, 0.1f, 1);
+		angles.pitch = MathX.Clamp(angles.pitch, -15, 89);
+		smoothAngles = smoothAngles.LerpTo(angles, RealTime.SmoothDelta * 5.0f);
+	}
+
+	private void UpdateCamera()
+	{
+		if (!PreviewObject.IsValid())
+		{
+			var camera = Scene.Camera;
+			camera.WorldPosition = GameObject.Root.WorldPosition + Vector3.Up * 100;
+			camera.WorldRotation = smoothAngles;
+			camera.FieldOfView = smoothFov;
+			return;
+		}
+
+		var cam = Scene.Camera;
+		cam.WorldRotation = smoothAngles;
+		_parentPos = _parentPos.LerpTo(GameObject.Root.WorldPosition + Vector3.Up * _previewBounds.Center.z, Time.Delta);
+		var from = _parentPos;
+		Vector3 vector = cam.WorldRotation.Backward * 300;
+
+		SceneTraceResult sceneTraceResult = Scene.Trace.FromTo(from, from + vector)
+			.IgnoreGameObjectHierarchy(PreviewObject)
+			.Radius(2f)
+			.Run();
+
+		if (sceneTraceResult.StartedSolid)
+		{
+			_cameraDistance = _cameraDistance.LerpTo(vector.Length, Time.Delta * 100f);
+		}
+		else if (sceneTraceResult.Distance < _cameraDistance)
+		{
+			_cameraDistance = _cameraDistance.LerpTo(sceneTraceResult.Distance, Time.Delta * 200f);
+		}
+		else
+		{
+			_cameraDistance = _cameraDistance.LerpTo(sceneTraceResult.Distance, Time.Delta * 2f);
+		}
+
+		from += vector.Normal * _cameraDistance;
+		cam.WorldPosition = from;
+		cam.FieldOfView = smoothFov;
+
+	}
+
+	protected override int BuildHash() => System.HashCode.Combine(SelectedResource, _selectedTint, PreviewObject.IsValid(), CanAfford, _sortMode, _sortDescending);
+}

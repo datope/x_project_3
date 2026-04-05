@@ -1,0 +1,67 @@
+using Sandbox;
+using System;
+using System.Collections.Generic;
+
+namespace VeloX;
+
+public partial class VeloXCar
+{
+
+	private class DownforcePoint
+	{
+		[KeyProperty] public float MaxForce { get; set; }
+		[KeyProperty] public Vector3 Position { get; set; }
+	}
+	public const float RHO = 1.225f;
+
+	[Feature( "Aerodinamics" ), Button( "Set by bounds" )]
+	internal void SetDimensionsByBounds()
+	{
+		Dimensions = GameObject.GetBounds().Size * 0.0254f;
+	}
+
+	[Property, Feature( "Aerodinamics" )] public float FrontalCd { get; set; } = 0.35f;
+	[Property, Feature( "Aerodinamics" )] public float SideCd { get; set; } = 1.05f;
+	[Property, Feature( "Aerodinamics" )] public float MaxDownforceSpeed { get; set; } = 80f;
+	[Property, Feature( "Aerodinamics" )] private List<DownforcePoint> DownforcePoints { get; set; } = [];
+
+	private float _forwardSpeed;
+	private float _frontalArea;
+
+	private float _sideArea;
+	private float _sideSpeed;
+	private float lateralDragForce;
+	private float longitudinalDragForce;
+
+	private void SimulateAerodinamics( float dt )
+	{
+		if ( TotalSpeed < 1f )
+		{
+			longitudinalDragForce = 0;
+			lateralDragForce = 0;
+			return;
+		}
+
+		_frontalArea = Dimensions.y * Dimensions.z;
+		_sideArea = Dimensions.x * Dimensions.z;
+		_forwardSpeed = LocalVelocity.x.InchToMeter();
+		_sideSpeed = LocalVelocity.y.InchToMeter();
+
+		longitudinalDragForce = 2 * RHO * _frontalArea * FrontalCd * (_forwardSpeed * _forwardSpeed) * (_forwardSpeed > 0 ? -1f : 1f);
+		lateralDragForce = 2 * RHO * _sideArea * SideCd * (_sideSpeed * _sideSpeed) * (_sideSpeed > 0 ? -1f : 1f);
+		var force = new Vector3( longitudinalDragForce.MeterToInch(), lateralDragForce.MeterToInch(), 0 ).RotateAround( Vector3.Zero, WorldRotation );
+		Body.ApplyForce( force );
+
+		float speedPercent = TotalSpeed / MaxDownforceSpeed;
+		float forceCoeff = 1f - (1f - MathF.Pow( speedPercent, 2f ));
+
+		foreach ( DownforcePoint dp in DownforcePoints )
+			Body.ApplyForceAt( Transform.World.PointToWorld( dp.Position ), forceCoeff.MeterToInch() * dp.MaxForce.MeterToInch() * -WorldRotation.Up );
+	}
+
+	protected override void DrawGizmos()
+	{
+
+		Gizmo.Draw.LineBBox( BBox.FromPositionAndSize( 0, Dimensions ) );
+	}
+}

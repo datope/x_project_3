@@ -1,0 +1,181 @@
+@using Sandbox;
+@using Sandbox.Driving;
+@using Sandbox.UI;
+@using VeloX;
+@using System;
+@namespace Sandbox
+
+@inherits Panel
+
+<root class="@(driftPoints > 0 ? "active" : "")">
+	<div class="drift-panel">
+		<div class="points">@driftPoints</div>
+		<div class="multiplier">x<div>@pointsMultiplier</div></div>
+	</div>
+</root>
+
+@code
+{
+	private const float MIN_DRIFT_POINTS = 2;
+	private const float MIN_DRIFT_ANGLE = 20;
+	private const float MIN_DRIFT_SPEED = 500f;
+	private const float MAX_DRIFT_SPEED = 1000f;
+	private const float LONG_DRIFT_TIME = 5;
+	private const float MAX_NON_DRIFT_TIME = 3;
+
+	private const int MAX_MULTIPLIER = 10;
+
+	private const float DIRECTION_CHANGE_POINTS = 300;
+	private const float DIRECTION_CHANGE_MAX_TIME = 1.25f;
+
+	private const float MIN_COLLISION_FORCE = 50;
+	private const float MIN_DIRECTION_DRIFT_TIME = 1.5f;
+	private const float DRIFT_RESTRICT_TIME = 1;
+
+	private void DetectDrift()
+	{
+		drift = 0;
+		isDrifting = false;
+		direction = 0;
+		if (Controller.TotalSpeed < MIN_DRIFT_SPEED)
+			return;
+
+		var dir = Controller.WorldRotation.Forward;
+		var vel = Controller.Body.Velocity.Normal;
+
+		var dot = dir.x * vel.x + dir.y * vel.y;
+		var det = dir.x * vel.y - dir.y * vel.x;
+
+		drift = MathX.RadianToDegree(MathF.Atan2(det, dot));
+
+		direction = Math.Sign(drift);
+		drift = Math.Abs(drift);
+		if (drift > MIN_DRIFT_ANGLE && drift < 90)
+		{
+			isPreventedByCollision = false;
+			isDrifting = true;
+		}
+	}
+
+	private void finishDrift()
+	{
+		PlayerData.Local.WalletBalance += (ulong)(driftPoints / 10);
+		Services.Stats.Increment("total_drift_points", driftPoints);
+		Services.Stats.Increment("total_drift_time", driftTimer);
+
+		DailyMissionTracker.OnDriftFinished(driftPoints);
+
+		var activeTrack = Scene.GetAllComponents<RaceTrack>()
+			.FirstOrDefault(t => t.IsActive && t.Mode == RaceTrack.RaceMode.DriftRace);
+		if (activeTrack != null)
+		{
+			activeTrack.AddDriftPoints(driftPoints);
+		}
+		ResetDrift();
+	}
+
+	private void failDrift()
+	{
+		ResetDrift();
+	}
+
+	private void ResetDrift()
+	{
+		driftPoints = 0;
+		pointsMultiplier = 1;
+		driftTimer = 0;
+		directionDriftTimer = 0;
+		lastDriftDirection = 0;
+	}
+
+	public static Car Car => Player.Local?.CurrentVehicle;
+	private VeloXCar Controller => Car?.Controller;
+	private float drift;
+	private int direction;
+	private int lastDriftDirection;
+	private bool isDrifting;
+	private bool isPreventedByCollision;
+	private int driftPoints;
+	private int pointsMultiplier = 1;
+	private float driftTimer;
+	private float directionDriftTimer;
+	private float nonDriftTimer;
+
+	public override void Tick()
+	{
+		if (!Car.IsValid())
+		{
+			failDrift();
+			return;
+		}
+
+		if (Car.IsProxy)
+			return;
+
+		var Controller = this.Controller;
+
+		if (!Controller.IsOnGround)
+			return;
+
+		DetectDrift();
+		var speedMultiplier = MathF.Min(1, Controller.TotalSpeed / MAX_DRIFT_SPEED);
+		float dt = Time.Delta;
+
+		if (isDrifting)
+		{
+			if (lastDriftDirection != 0 && direction != lastDriftDirection)
+			{
+				if (directionDriftTimer >= MIN_DIRECTION_DRIFT_TIME)
+				{
+					var changePoints = (int)MathF.Floor(DIRECTION_CHANGE_POINTS * MathF.Min(1, directionDriftTimer / 3) / 5 * speedMultiplier) * 5;
+					driftPoints += changePoints;
+				}
+
+				directionDriftTimer = 0;
+			}
+
+			lastDriftDirection = direction;
+
+			var points = (int)MathF.Ceiling(MIN_DRIFT_POINTS * speedMultiplier * pointsMultiplier * dt * 0.05f);
+			driftPoints += points;
+			driftTimer += dt;
+			directionDriftTimer += dt;
+			nonDriftTimer = 0;
+
+		}
+		else
+		{
+			nonDriftTimer += dt;
+
+			if (nonDriftTimer > MAX_NON_DRIFT_TIME)
+			{
+				finishDrift();
+			}
+			return;
+		}
+
+		if (driftTimer > LONG_DRIFT_TIME)
+		{
+			driftTimer = 0;
+			pointsMultiplier++;
+			if (pointsMultiplier > MAX_MULTIPLIER)
+			{
+				pointsMultiplier = MAX_MULTIPLIER;
+			}
+		}
+	}
+
+	public void OnCollision(Collision collision)
+	{
+		if (!isDrifting || isPreventedByCollision)
+			return;
+
+		if (collision.Contact.NormalSpeed > MIN_COLLISION_FORCE)
+		{
+			isPreventedByCollision = true;
+			failDrift();
+		}
+	}
+
+	protected override int BuildHash() => HashCode.Combine(driftPoints, pointsMultiplier, (int)(driftTimer * 100));
+}

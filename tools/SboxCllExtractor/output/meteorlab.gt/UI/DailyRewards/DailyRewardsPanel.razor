@@ -1,0 +1,211 @@
+@using System
+@using Sandbox.Database.Dto
+@using Sandbox.UI
+@using Sandbox
+@namespace Sandbox
+
+@inherits Panel
+
+<root>
+	<div class="overlay" onclick="@(() => Delete())"></div>
+	<div class="daily-panel">
+		<div class="daily-header">
+			<label class="daily-title">Daily Rewards</label>
+			<label class="daily-subtitle">Log in every day to earn rewards!</label>
+		</div>
+
+		@{
+			var week = CurrentWeek;
+			var weekStart = week * DailyRewardManager.DaysPerWeek;
+			var totalWeeks = DailyRewardManager.TotalDays / DailyRewardManager.DaysPerWeek;
+		}
+		<label class="week-label">Week @(week + 1) / @totalWeeks</label>
+		<div class="days-row">
+			@for ( int i = weekStart; i < weekStart + DailyRewardManager.DaysPerWeek; i++ )
+			{
+				var day = i + 1;
+				var reward = DailyRewardManager.Rewards[i];
+				var state = GetDayState( day );
+				var idx = i;
+				<div class="day-card @state @(reward.IsCar ? "car-day" : "")" onclick="@(() => TryClaim( day ))">
+					<label class="day-number">Day @day</label>
+					<div class="day-icon">
+						@if ( reward.IsCar )
+						{
+							<Image class="car-preview" Texture="@GetCarPreview(idx)" />
+							<label class="money-icon">Exclusive car!</label>
+						}
+						else
+						{
+							<label class="money-icon">$@($"{reward.Money:N0}")</label>
+						}
+					</div>
+					@if ( reward.Car is { } car )
+					{
+						<label class="day-reward car-name">@car.DisplayName</label>
+					}
+					@if ( state == "claimed" )
+					{
+						@* <label class="day-status">✔</label> *@
+					}
+					else if ( state == "available" )
+					{
+						<label class="day-status claim">Claim!</label>
+					}
+					else if ( state == "mission" )
+					{
+						<label class="day-status mission-status">⏳</label>
+					}
+				</div>
+			}
+		</div>
+
+		@{
+			var nextDay = GetNextDayToClaim();
+			var nextReward = nextDay > 0 ? DailyRewardManager.Rewards[nextDay - 1] : null;
+		}
+		@if (nextReward is not null && !nextReward.IsFree)
+		{
+			<div class="mission-bar">
+				@foreach (var mission in nextReward.Missions)
+				{
+					var progress = mission.GetProgress();
+					<div class="mission-item">
+						<label class="mission-desc">@mission.MissionDesc</label>
+						@if (progress is not null)
+						{
+							<label class="mission-progress @(mission.IsFulfilled() ? "done" : "")">@progress</label>
+						}
+						@if (mission.IsFulfilled())
+						{
+							<label class="mission-check">✔</label>
+						}
+						else
+						{
+							<label class="mission-pending">○</label>
+						}
+					</div>
+				}
+			</div>
+		}
+
+		<div class="daily-footer">
+			@if (CanClaim)
+			{
+				<div class="claim-btn" onclick="@ClaimReward">Claim Reward</div>
+			}
+			else if (nextReward is not null)
+			{
+				<label class="next-info">Complete the mission to claim!</label>
+			}
+			else
+			{
+				<label class="next-info">Come back tomorrow!</label>
+			}
+		</div>
+	</div>
+</root>
+
+@code
+{
+
+	private readonly Dictionary<int, Texture> _carPreviews = new();
+
+	private Texture GetCarPreview( int dayIndex )
+	{
+		if ( !_carPreviews.TryGetValue( dayIndex, out var tex ) )
+		{
+			tex = DailyRewardManager.GetCarPreview( dayIndex );
+			if ( tex is not null )
+				_carPreviews[dayIndex] = tex;
+		}
+		return tex;
+	}
+
+	private bool CanClaim
+	{
+		get
+		{
+			var pData = PlayerData.Local;
+			if (!pData.IsValid()) return false;
+			return DailyRewardManager.CanClaim(pData.DailyReward ??= new());
+		}
+	}
+
+	private int CurrentDay
+	{
+		get
+		{
+			var pData = PlayerData.Local;
+			if (!pData.IsValid()) return 0;
+			return DailyRewardManager.GetCurrentDay(pData.DailyReward ??= new());
+		}
+	}
+
+	private int CurrentWeek
+	{
+		get
+		{
+			var pData = PlayerData.Local;
+			if (!pData.IsValid()) return 0;
+			return DailyRewardManager.GetCurrentWeek(pData.DailyReward ??= new());
+		}
+	}
+
+	private int GetNextDayToClaim()
+	{
+		var pData = PlayerData.Local;
+		if (!pData.IsValid()) return 0;
+		return DailyRewardManager.GetNextDay(pData.DailyReward ??= new());
+	}
+
+	private string GetDayState(int day)
+	{
+		var pData = PlayerData.Local;
+		if (!pData.IsValid()) return "locked";
+
+		var dto = pData.DailyReward;
+		if (dto is null) return day == 1 ? "available" : "locked";
+
+		var streakDay = CurrentDay;
+		int nextDay = GetNextDayToClaim();
+
+		if (day <= streakDay)
+			return "claimed";
+
+		if (day == nextDay)
+		{
+			if (CanClaim)
+				return "available";
+			var reward = DailyRewardManager.Rewards[day - 1];
+			if (!reward.IsFree)
+				return "mission";
+			return "available";
+		}
+
+		return "locked";
+	}
+
+	private void TryClaim(int day)
+	{
+		if (!CanClaim) return;
+		int nextDay = GetNextDayToClaim();
+		if (day != nextDay) return;
+		ClaimReward();
+	}
+
+	private void ClaimReward()
+	{
+		var pData = PlayerData.Local;
+		if (!pData.IsValid()) return;
+
+		DailyRewardManager.Claim(pData);
+	}
+
+	protected override int BuildHash()
+	{
+		var pData = PlayerData.Local;
+		var dto = pData?.DailyReward;
+		return HashCode.Combine(dto?.StreakDay, dto?.LastClaimDate, dto?.MissionCompleted, DailyMissionTracker.RacesFinished, DailyMissionTracker.DriftPointsEarned, (int)DailyMissionTracker.PlayTimeMinutes);
+	}
+}

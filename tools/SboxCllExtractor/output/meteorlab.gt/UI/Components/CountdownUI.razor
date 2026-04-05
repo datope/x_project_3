@@ -1,0 +1,130 @@
+@using Sandbox.UI
+@using System
+@namespace Sandbox.UI
+
+@inherits PanelComponent
+
+<root class="@(isVisible ? "visible" : "")">
+	<div class="countdown-text">@countdownText</div>
+</root>
+
+@code
+{
+	private bool isVisible = false;
+	private string countdownText = "";
+	public static CountdownUI Instance;
+	private Func<bool> validationCheck;
+
+	protected override void OnDestroy()
+	{
+		DestroyGameObject();
+	}
+
+	public CountdownUI()
+	{
+		Instance = this;
+	}
+
+	public static void ShowCountdown(int startFrom, Action onComplete, Func<bool> validation = null)
+	{
+		if (Instance == null || !Instance.IsValid())
+		{
+			var obj = new GameObject();
+			obj.Flags = obj.Flags.WithFlag(GameObjectFlags.NotNetworked, true);
+			var panel = obj.AddComponent<ScreenPanel>();
+			var countdown = obj.AddComponent<CountdownUI>();
+			Instance = countdown;
+		}
+
+		if (Instance != null && Instance.IsValid())
+		{
+			Instance.StartCountdown(startFrom, onComplete, validation);
+		}
+	}
+
+	public static void CancelCountdown()
+	{
+		if (Instance != null && Instance.IsValid())
+		{
+			Instance.StopCountdown();
+		}
+	}
+
+	private Action onCompleteCallback;
+	private bool countdownActive = false;
+
+	private async void StartCountdown(int startFrom, Action callback, Func<bool> validation)
+	{
+		onCompleteCallback = callback;
+		validationCheck = validation;
+		isVisible = true;
+		countdownActive = true;
+		StateHasChanged();
+
+		for (int i = startFrom; i > 0 && countdownActive; i--)
+		{
+			// Проверяем валидность на каждой итерации
+			if (validationCheck != null && !validationCheck())
+			{
+				StopCountdown();
+				return;
+			}
+
+			countdownText = i.ToString();
+			StateHasChanged();
+			await Task.DelayRealtimeSeconds(1);
+
+			// Проверяем еще раз после задержки
+			if (!countdownActive)
+				return;
+
+			if (validationCheck != null && !validationCheck())
+			{
+				StopCountdown();
+				return;
+			}
+		}
+
+		if (!countdownActive)
+			return;
+
+		// Финальная проверка перед GO
+		if (validationCheck != null && !validationCheck())
+		{
+			StopCountdown();
+			return;
+		}
+
+		countdownText = "GO!";
+		StateHasChanged();
+		await Task.DelayRealtimeSeconds(1);
+
+		if (!countdownActive)
+			return;
+
+		isVisible = false;
+		countdownText = "";
+		countdownActive = false;
+		StateHasChanged();
+
+		onCompleteCallback?.Invoke();
+		onCompleteCallback = null;
+		validationCheck = null;
+
+		DestroyGameObject();
+	}
+
+	private void StopCountdown()
+	{
+		countdownActive = false;
+		isVisible = false;
+		countdownText = "";
+		onCompleteCallback = null;
+		validationCheck = null;
+		StateHasChanged();
+		DestroyGameObject();
+	}
+
+	protected override int BuildHash() => HashCode.Combine(isVisible, countdownText);
+}
+
