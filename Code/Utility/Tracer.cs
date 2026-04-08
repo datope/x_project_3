@@ -93,7 +93,9 @@ public sealed class Tracer : Renderer, Component.ExecuteInEditor, Component.ITem
 
 		if ( EnableLight )
 		{
+#pragma warning disable CS0618
 			_light ??= new SceneLight( Scene.SceneWorld );
+#pragma warning restore CS0618
 			_light.Transform = Transform.World;
 			_light.QuadraticAttenuation = 10;
 			_light.LightColor = LightColor.Evaluate( delta );

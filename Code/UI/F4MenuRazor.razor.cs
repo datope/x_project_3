@@ -743,6 +743,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		ActiveTab = tab;
 		if ( tab == "leaderboards" && IsClientNotHost )
 			_clientLbSinceFetch = 999f;
+		if ( tab == "settings" )
+			SyncMusicPlaylistDraftFromPlayer();
 		StateHasChanged();
 	}
 
@@ -773,6 +775,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			Mouse.Visibility = MouseVisibility.Visible;
 			Panel.AcceptsFocus = true;
+			if ( ActiveTab == "settings" )
+				SyncMusicPlaylistDraftFromPlayer();
 		}
 		else
 		{
@@ -822,6 +826,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	protected override int BuildHash()
 	{
 		var user = GetLocalUser();
+		var musicPlaylist = GetLocalPlayerMusicPlaylistUrl();
 		var ptHash = 0;
 		var spHash = 0;
 
@@ -851,7 +856,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var core = HashCode.Combine(
 			HashCode.Combine( HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ), mhHash ),
 			_steamNameRevision );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), _clientLbRevision );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "" ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Rank, string Stat );
@@ -887,6 +892,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string SettingsTitle { get; init; }
 		public string LanguageTitle { get; init; }
 		public string LanguageDescription { get; init; }
+		public string MusicPlaylistTitle { get; init; }
+		public string MusicPlaylistDescription { get; init; }
+		public string MusicPlaylistPlaceholder { get; init; }
+		public string MusicPlaylistSave { get; init; }
+		public string MusicPlaylistReset { get; init; }
 		public string PremiumTitle { get; init; }
 		public string PremiumPlan { get; init; }
 		public string PremiumDescription { get; init; }
@@ -930,6 +940,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SettingsTitle = "Настройки",
 			LanguageTitle = "Язык интерфейса",
 			LanguageDescription = "Выбери язык для всех надписей в F4 menu.",
+			MusicPlaylistTitle = "Плейлист SoundCloud",
+			MusicPlaylistDescription = "Вставь ссылку на плейлист или embed SoundCloud. Пустое поле вернет стандартный плейлист сервера.",
+			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
+			MusicPlaylistSave = "Сохранить",
+			MusicPlaylistReset = "Сбросить",
 			PremiumTitle = "Премиум статус",
 			PremiumPlan = "ПРЕМИУМ АККАУНТ",
 			PremiumDescription = "Эксклюзивные VIP работы, двойные ежедневные награды и специальный значок в чате!",
@@ -967,6 +982,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SettingsTitle = "Settings",
 			LanguageTitle = "Interface Language",
 			LanguageDescription = "Choose the language for all F4 menu labels.",
+			MusicPlaylistTitle = "SoundCloud Playlist",
+			MusicPlaylistDescription = "Paste a SoundCloud playlist link or embed. Leave it empty to use the server default playlist.",
+			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
+			MusicPlaylistSave = "Save",
+			MusicPlaylistReset = "Reset",
 			PremiumTitle = "Premium Status",
 			PremiumPlan = "PREMIUM MEMBER",
 			PremiumDescription = "Exclusive VIP jobs, double daily rewards, and a special chat badge!",
@@ -1004,6 +1024,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SettingsTitle = "Parametres",
 			LanguageTitle = "Langue de l interface",
 			LanguageDescription = "Choisis la langue de toutes les inscriptions du menu F4.",
+			MusicPlaylistTitle = "Playlist SoundCloud",
+			MusicPlaylistDescription = "Colle un lien de playlist SoundCloud ou un embed. Laisse vide pour utiliser la playlist par defaut du serveur.",
+			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
+			MusicPlaylistSave = "Enregistrer",
+			MusicPlaylistReset = "Reinitialiser",
 			PremiumTitle = "Statut Premium",
 			PremiumPlan = "MEMBRE PREMIUM",
 			PremiumDescription = "Metiers VIP exclusifs, recompenses quotidiennes doublees et badge special dans le chat !",

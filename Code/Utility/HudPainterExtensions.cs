@@ -292,7 +292,7 @@ public static class HudPainterExtensions
 	/// <summary>
 	/// Returns the top Y of the SPEED panel so elements above it can be positioned correctly.
 	/// </summary>
-	public static float GetSpeedPanelTopY( Vector2 bottomRightAnchor, float? throttle, float? brake )
+	public static float GetSpeedPanelTopY( Vector2 bottomRightAnchor, float? throttle, float? brake, float extraTopGap = 0f )
 	{
 		float scale = Hud.Scale;
 		float gapHud = 4f * scale;
@@ -301,6 +301,7 @@ public static class HudPainterExtensions
 		float currentY = bottomRightAnchor.y;
 		if ( brake.HasValue ) currentY -= meterH + gapHud;
 		if ( throttle.HasValue ) currentY -= meterH + gapHud;
+		currentY -= extraTopGap;
 		return currentY - panelHeight;
 	}
 

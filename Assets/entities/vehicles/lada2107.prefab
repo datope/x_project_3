@@ -244,6 +244,7 @@
                                     "go": "e2107e03-0000-4000-8000-000000000001",
                                     "component_type": "Lada2108.Clutch"
                                 },
+                                "Stream": "xcars/2107new/sounds/2107engine.engstr",
                                 "Type": "ICE"
                             }
                         ],

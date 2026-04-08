@@ -134,8 +134,9 @@
 						parent_bone = ""
 						surface_prop = "metal"
 						collision_tags = "solid"
-						faceMergeAngle = 20.0
-						maxHullVertices = 32
+						faceMergeAngle = 5.0
+						maxHullVertices = 51
+						hull_mode = "SingleHull"
 					},
 				]
 			},

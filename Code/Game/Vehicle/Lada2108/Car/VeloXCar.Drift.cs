@@ -27,8 +27,6 @@ public partial class Lada2108Chassis
 	}
 
 	private SoundHandle _skidHandle;
-	private float targetPitch;
-	private float targetVolume;
 	public float GetDriftAngle()
 	{
 		if ( !IsOnGround )
@@ -60,36 +58,10 @@ public partial class Lada2108Chassis
 
 	protected virtual void UpdateDrift( float dt )
 	{
-		if ( Wheels is null || Wheels.Count == 0 )
-			return;
-
-		var avgslip = 0f;
-		foreach ( var item in Wheels )
-			avgslip += item.NormalizedLongitudinalSlip + item.NormalizedLateralSlip;
-
-		float mul = Math.Clamp( avgslip / Wheels.Count, 0, 2 );
-
-		targetVolume = mul;
-		targetPitch = 0.75f + 0.25f * mul;
-
-		if ( mul > 0.1f && !_skidHandle.IsValid() )
+		if ( _skidHandle.IsValid() )
 		{
-			var sf = GetSkidSound();
-			if ( sf is not null && sf.IsLoaded )
-			{
-				_skidHandle = Sound.PlayFile( sf );
-				if ( _skidHandle.IsValid() )
-				{
-					_skidHandle.Volume = 0.1f;
-					_skidHandle.TargetMixer = Mixer.Default;
-				}
-			}
+			_skidHandle.Stop();
+			_skidHandle = default;
 		}
-
-		if ( !_skidHandle.IsValid() )
-			return;
-		_skidHandle.Pitch += (targetPitch - _skidHandle.Pitch) * dt * 5f;
-		_skidHandle.Volume += (targetVolume - _skidHandle.Volume) * dt * 10f;
-		_skidHandle.Position = WorldPosition;
 	}
 }

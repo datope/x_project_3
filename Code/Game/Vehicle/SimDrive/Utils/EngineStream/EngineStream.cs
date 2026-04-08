@@ -4,7 +4,7 @@ using SimDrive.Audio;
 
 namespace SimDrive;
 
-[AssetType( Name = "Engine Stream", Extension = "engstr", Category = "VehicleSim" )]
+[AssetType( Name = "Engine Stream", Extension = "simengstr", Category = "VehicleSim" )]
 public sealed class EngineStream
 {
 	public sealed class Layer

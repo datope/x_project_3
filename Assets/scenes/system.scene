@@ -579,6 +579,37 @@
           "Children": []
         },
         {
+          "__guid": "b6c7d8e9-f001-4abc-9def-1234567890ab",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "VehicleMusicPanel",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.VehicleMusicPanel",
+              "__guid": "b6c7d8e9-f002-4abc-9def-1234567890ac",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "71348637-8898-4824-8142-615a2060759c",
           "__version": 2,
           "Flags": 0,

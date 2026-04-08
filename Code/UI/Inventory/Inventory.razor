@@ -30,6 +30,14 @@
     protected override void OnUpdate()
     {
         inventory = Game.ActiveScene.GetAllComponents<PlayerInventory>().Where(x => x.Network.IsOwner).FirstOrDefault();
+
+        var localController = Game.ActiveScene.GetAllComponents<PlayerController>().Where(x => !x.IsProxy).FirstOrDefault();
+        var inSeat = localController.IsValid() && Game.ActiveScene.GetAll<BaseChair>().Any(x => x.IsOccupied && x.GetOccupant() == localController);
+        if (inSeat)
+        {
+            Panel.SetClass("hidden", true);
+            Panel.Style.Opacity = 0;
+        }
     }
 
     RealTimeSince timeSinceInteraction;

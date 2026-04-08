@@ -2,12 +2,87 @@ using Sandbox;
 using Sandbox.Audio;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Lada2108.Utils;
 using static Sandbox.VertexLayout;
 using static Lada2108.EngineStream;
 
 namespace Lada2108;
+
+internal static class XCarSoundDebug
+{
+	[ConVar( "xcar_sound_d", Help = "1=verbose xcar sound debug logging" )]
+	public static int EnabledLevel { get; set; }
+
+	public static bool Enabled => EnabledLevel > 0;
+
+	public static void Info( string message )
+	{
+		if ( Enabled )
+			Log.Info( $"[xcar_sound] {message}" );
+	}
+
+	public static void Warn( string message )
+	{
+		if ( Enabled )
+			Log.Warning( $"[xcar_sound] {message}" );
+	}
+
+	public static bool TryGetDuration( SoundFile file, out float duration, string context, bool logFailure = true )
+	{
+		duration = 0f;
+
+		if ( file is null || !file.IsValid() )
+			return false;
+
+		try
+		{
+			duration = file.Duration;
+			return duration > 0f;
+		}
+		catch ( Exception ex )
+		{
+			if ( logFailure )
+				Warn( $"{context}: failed to read SoundFile.Duration ({ex.GetType().Name}: {ex.Message})" );
+			return false;
+		}
+	}
+
+	public static ulong GetMountedFileCrc( string path )
+	{
+		if ( string.IsNullOrWhiteSpace( path ) )
+			return 0;
+
+		string normalizedPath = path.Replace( '\\', '/' );
+		if ( !FileSystem.Mounted.FileExists( normalizedPath ) )
+			return 0;
+
+		return (ulong)FileSystem.Mounted.GetCrc( normalizedPath );
+	}
+
+	public static SoundFile LoadPreferredFile( string path, out string resolvedPath )
+	{
+		resolvedPath = path;
+		if ( string.IsNullOrWhiteSpace( path ) )
+			return default;
+
+		string extension = Path.GetExtension( path );
+		if ( extension.Equals( ".wav", StringComparison.OrdinalIgnoreCase ) ||
+			 extension.Equals( ".mp3", StringComparison.OrdinalIgnoreCase ) )
+		{
+			string vsndPath = Path.ChangeExtension( path, ".vsnd" ).Replace( '\\', '/' );
+			var vsndFile = SoundFile.Load( vsndPath );
+			if ( vsndFile is not null && vsndFile.IsValid() )
+			{
+				resolvedPath = vsndPath;
+				return vsndFile;
+			}
+		}
+
+		return SoundFile.Load( path );
+	}
+}
 
 public class Engine : PowertrainComponent, IScenePhysicsEvents
 {
@@ -624,23 +699,110 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 	[Property] public EngineStream Stream { get; set; }
 
+	/// <summary>Внешний множитель громкости всего стрима (decel/reverse задают из VeloXBase.Sound).</summary>
+	public float ExternalVolumeMult { get; set; } = 1.0f;
 
 	public bool EngineSoundPaused => !IsRunning;
+	private const float EngineLoopPrewarmSeconds = 0.06f;
+	private const float EngineLoopCrossfadeSeconds = 0.008f;
+	private const float RevThrottleThreshold = 0.05f;
 	private float _wobbleTime;
+	private bool _loggedMissingStream;
+	private const float HolostieLoopEnd = 2.000f;
+	private const float LowRevLoopEnd = 2.000f;
+	private const float MidRevLoopEnd = 1.000f;
+	private const float HighRevLoopEnd = 5.000f;
 
-	private readonly Dictionary<Layer, SoundHandle> EngineSounds = [];
+	private sealed class LayerLoopState
+	{
+		public string LoadedPath { get; set; }
+		public ulong LoadedCrc { get; set; }
+		public SoundFile File { get; set; }
+		public SoundHandle Current { get; set; }
+		public SoundHandle Next { get; set; }
+		public bool LoggedDurationFailure { get; set; }
+
+		public void StopAll()
+		{
+			if ( Current.IsValid() ) Current.Stop();
+			if ( Next.IsValid() ) Next.Stop();
+			Current = default;
+			Next = default;
+		}
+	}
+
+	private readonly Dictionary<string, LayerLoopState> EngineSounds = [];
 
 	protected override void OnDestroy()
 	{
 		base.OnDestroy();
 
 		foreach ( var item in EngineSounds.Values )
-			item.Dispose();
+			item.StopAll();
 	}
+
+	private static void UpdateLayerHandle( SoundHandle handle, Vector3 position, bool isLocal, float volume, float pitch, bool paused )
+	{
+		if ( !handle.IsValid() )
+			return;
+
+		handle.Pitch = pitch;
+		handle.Volume = volume;
+		handle.Position = position;
+		handle.ListenLocal = isLocal;
+		handle.Paused = paused;
+		handle.TargetMixer = Mixer.Default;
+	}
+
+	private static float LayerFade( float from, float to, float val ) =>
+		Math.Clamp( (val - from) / (to - from), 0f, 1f );
+
+	private float GetCrossfadeVolume( string id )
+	{
+		var f0 = LayerFade( 0.10f, 0.22f, RPMPercent ); // holostie → low_rev
+		var f1 = LayerFade( 0.38f, 0.52f, RPMPercent ); // low_rev  → mid_rev
+		var f2 = LayerFade( 0.62f, 0.76f, RPMPercent ); // mid_rev  → high_rev
+
+		return id switch
+		{
+			"holostie" => 1f - f0,
+			"low_rev"  => f0 * (1f - f1),
+			"mid_rev"  => f1 * (1f - f2),
+			"high_rev" => f2,
+			_          => 1f
+		};
+	}
+
+	private static bool TryGetManualLoopEnd( string id, out float loopEndTime )
+	{
+		loopEndTime = id switch
+		{
+			"holostie" => HolostieLoopEnd,
+			"low_rev"  => LowRevLoopEnd,
+			"mid_rev"  => MidRevLoopEnd,
+			"high_rev" => HighRevLoopEnd,
+			_          => 0f
+		};
+
+		return loopEndTime > 0f;
+	}
+
 	public void StreamEngineUpdate( float deltaTime, Vector3 position, bool isLocal = false )
 	{
 		if ( Stream is null || Stream.Parameters is null || Stream.Layers is null )
+		{
+			if ( !_loggedMissingStream )
+			{
+				XCarSoundDebug.Warn( $"{GameObject.Name}: EngineStream is not assigned or incomplete" );
+				_loggedMissingStream = true;
+			}
 			return;
+		}
+
+		_loggedMissingStream = false;
+
+		// Не завязываем звук только на IsRunning: при стартере/ignition звук тоже должен жить.
+		bool engineAudioActive = Ignition || StarterActive || IsRunning;
 
 		var globalPitch = 1.0f;
 
@@ -664,19 +826,46 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		// Process layers
 		foreach ( var (id, layer) in Stream.Layers )
 		{
-			EngineSounds.TryGetValue( layer, out var channel );
-
-			if ( !channel.IsValid() && !string.IsNullOrEmpty( layer.AudioPath ) )
+			if ( !EngineSounds.TryGetValue( id, out var state ) )
 			{
-				var sf = SoundFile.Load( layer.AudioPath );
-				if ( sf.IsValid() )
+				state = new LayerLoopState();
+				EngineSounds[id] = state;
+			}
+
+			ulong sourceCrc = XCarSoundDebug.GetMountedFileCrc( layer.AudioPath );
+			bool pathChanged = !string.Equals( state.LoadedPath, layer.AudioPath, StringComparison.OrdinalIgnoreCase );
+			bool fileChanged = sourceCrc != 0 && sourceCrc != state.LoadedCrc;
+			if ( pathChanged || fileChanged || state.File is null || !state.File.IsValid() )
+			{
+				state.StopAll();
+				state.File = default;
+				state.LoadedPath = layer.AudioPath;
+				state.LoadedCrc = sourceCrc;
+				state.LoggedDurationFailure = false;
+
+				if ( !string.IsNullOrEmpty( layer.AudioPath ) )
 				{
-					channel = Sound.PlayFile( sf );
-					EngineSounds[layer] = channel;
+					state.File = SoundFile.Load( layer.AudioPath );
+					if ( state.File is null || !state.File.IsValid() )
+						XCarSoundDebug.Warn( $"{GameObject.Name}:{id}: failed to load '{layer.AudioPath}'" );
+					else
+						XCarSoundDebug.Info( $"{GameObject.Name}:{id}: loaded '{layer.AudioPath}'" );
 				}
 			}
 
-			if ( channel.Paused && EngineSoundPaused )
+			bool fullyFadedOut = !engineAudioActive;
+
+			if ( state.File is null || !state.File.IsValid() )
+				continue;
+
+			if ( !state.Current.IsValid() && state.File is not null && state.File.IsValid() )
+			{
+				state.Current = Sound.PlayFile( state.File );
+				if ( state.Current.IsValid() )
+					XCarSoundDebug.Info( $"{GameObject.Name}:{id}: started current loop" );
+			}
+
+			if ( !state.Current.IsValid() )
 				continue;
 
 			// Reset controller outputs
@@ -714,14 +903,76 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 			// Apply redline effect if needed
 			layerVolume *= layer.UseRedline ? redlineVolume : 1.0f;
+
+			// 5-слойный кроссфейд по RPM
+			layerVolume *= GetCrossfadeVolume( id );
+
+			// Рев-слои звучат только когда нажата кнопка газа.
+			if ( id != "holostie" && _userThrottleInput <= RevThrottleThreshold )
+				layerVolume = 0f;
+
+			// Внешний множитель (decel / reverse глушат engine stream)
+			layerVolume *= ExternalVolumeMult;
+
 			layerPitch *= globalPitch;
-			// Update audio channel
-			channel.Pitch = layerPitch;
-			channel.Volume = layerVolume * Stream.Parameters.Volume;
-			channel.Position = position;
-			channel.ListenLocal = isLocal;
-			channel.Paused = EngineSoundPaused;
-			channel.TargetMixer = Mixer.Default;
+
+			float finalVolume = layerVolume * Stream.Parameters.Volume;
+			float currentGain = 1f;
+			float nextGain = 0f;
+			bool canLoopBlend = TryGetManualLoopEnd( id, out float fileDuration );
+
+			if ( !canLoopBlend )
+			{
+				canLoopBlend = XCarSoundDebug.TryGetDuration(
+					state.File,
+					out fileDuration,
+					$"{GameObject.Name}:{id}",
+					!state.LoggedDurationFailure
+				);
+				state.LoggedDurationFailure = !canLoopBlend;
+			}
+			else
+			{
+				state.LoggedDurationFailure = false;
+			}
+
+			if ( canLoopBlend && !state.Next.IsValid() )
+			{
+				float preloadStartTime = Math.Max( 0f, fileDuration - EngineLoopPrewarmSeconds );
+				if ( state.Current.Time >= preloadStartTime )
+				{
+					state.Next = Sound.PlayFile( state.File );
+					UpdateLayerHandle( state.Next, position, isLocal, 0f, layerPitch, fullyFadedOut );
+					if ( state.Next.IsValid() )
+						XCarSoundDebug.Info( $"{GameObject.Name}:{id}: prewarmed next loop at {state.Current.Time:0.000}/{fileDuration:0.000}s" );
+				}
+			}
+
+			if ( canLoopBlend && state.Next.IsValid() )
+			{
+				float crossfadeStartTime = Math.Max( 0f, fileDuration - EngineLoopCrossfadeSeconds );
+				if ( state.Current.Time >= crossfadeStartTime )
+				{
+					float crossfadeProgress = Math.Clamp(
+						(state.Current.Time - crossfadeStartTime) / EngineLoopCrossfadeSeconds,
+						0f,
+						1f
+					);
+					currentGain = 1f - crossfadeProgress;
+					nextGain = crossfadeProgress;
+				}
+			}
+
+			UpdateLayerHandle( state.Current, position, isLocal, finalVolume * currentGain, layerPitch, fullyFadedOut );
+			UpdateLayerHandle( state.Next, position, isLocal, finalVolume * nextGain, layerPitch, fullyFadedOut );
+
+			if ( state.Next.IsValid() && nextGain >= 0.999f )
+			{
+				if ( state.Current.IsValid() ) state.Current.Stop();
+				state.Current = state.Next;
+				state.Next = default;
+				XCarSoundDebug.Info( $"{GameObject.Name}:{id}: loop handoff completed" );
+			}
 
 		}
 	}

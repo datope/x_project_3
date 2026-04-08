@@ -214,6 +214,7 @@
                             <div class="f4-page f4-page--settings">
                                 <div class="f4-section-title center">@T.SettingsTitle</div>
                                 <div class="f4-settings-inner">
+                                    <div class="f4-settings-stack">
                                     <div class="f4-settings-card">
                                         <div class="f4-settings-h">@T.LanguageTitle</div>
                                         <div class="f4-settings-hint dim">@T.LanguageDescription</div>
@@ -230,6 +231,16 @@
                                             <Image class="f4-lang-flag" Texture=@TexFlagFr />
                                             <span>FR</span>
                                         </button>
+                                    </div>
+                                    </div>
+                                    <div class="f4-settings-card">
+                                        <div class="f4-settings-h">@T.MusicPlaylistTitle</div>
+                                        <div class="f4-settings-hint dim">@T.MusicPlaylistDescription</div>
+                                        <TextEntry class="f4-settings-input" Value:bind=@MusicPlaylistInput placeholder="@T.MusicPlaylistPlaceholder"></TextEntry>
+                                        <div class="f4-settings-actions">
+                                            <button class="f4-settings-btn f4-settings-btn--primary" @onclick=@SaveMusicPlaylist>@T.MusicPlaylistSave</button>
+                                            <button class="f4-settings-btn" @onclick=@ResetMusicPlaylist>@T.MusicPlaylistReset</button>
+                                        </div>
                                     </div>
                                     </div>
                                 </div>
