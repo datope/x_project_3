@@ -1,0 +1,164 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+/**
+ * SoundCloud Widget API. https://developers.soundcloud.com/docs/api/html5-widget
+ * — next()/prev() для плейлиста; skip(index) — прыжок на трек по индексу (не «следующий»).
+ */
+type ScWidget = {
+  bind: (event: unknown, listener: () => void) => void;
+  toggle: () => void;
+  play: () => void;
+  pause: () => void;
+  next: () => void;
+  prev: () => void;
+};
+
+type ScWidgetFactory = ((el: HTMLIFrameElement) => ScWidget) & {
+  Events: { READY: string; [k: string]: string };
+};
+
+declare global {
+  interface Window {
+    SC?: { Widget: ScWidgetFactory };
+  }
+}
+
+const SC_API = 'https://w.soundcloud.com/player/api.js';
+
+function loadScApi(): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (window.SC?.Widget) {
+      resolve();
+      return;
+    }
+    const existing = document.querySelector<HTMLScriptElement>('script[data-sc-widget-api]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve());
+      existing.addEventListener('error', () => reject(new Error('SoundCloud api.js failed')));
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = SC_API;
+    script.async = true;
+    script.setAttribute('data-sc-widget-api', '1');
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('SoundCloud api.js failed'));
+    document.body.appendChild(script);
+  });
+}
+
+/**
+ * Обертка для WebPanel в s&box: iframe + Widget API + хоткеи.
+ * URL: ?mode=soundcloud&player=<urlencode полного w.soundcloud.com/player/?...>
+ */
+export default function SoundCloudPlayer() {
+  const params = new URLSearchParams(window.location.search);
+  const playerUrl = params.get('player')?.trim() ?? '';
+
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const widgetRef = useRef<ScWidget | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const bindWidget = useCallback(async () => {
+    const el = iframeRef.current;
+    if (!el || !playerUrl) return;
+    try {
+      await loadScApi();
+      if (!window.SC?.Widget) {
+        setError('SC.Widget not available');
+        return;
+      }
+      const factory = window.SC.Widget;
+      const widget = factory(el);
+      widget.bind(factory.Events.READY, () => {
+        widgetRef.current = widget;
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }, [playerUrl]);
+
+  useEffect(() => {
+    if (!playerUrl) {
+      setError('Missing ?player= URL (encoded w.soundcloud.com/player/...)');
+      return;
+    }
+    setError(null);
+  }, [playerUrl]);
+
+  useEffect(() => {
+    if (!playerUrl) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const w = widgetRef.current;
+      if (!w) return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        try {
+          w.toggle();
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+
+      if (e.code === 'ArrowRight' || e.code === 'KeyN') {
+        e.preventDefault();
+        try {
+          w.next();
+        } catch {
+          /* next only works for multi-sound widgets */
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [playerUrl]);
+
+  if (!playerUrl) {
+    return (
+      <div style={{ padding: 12, color: '#f66', font: '12px sans-serif' }}>
+        {error ?? 'No ?player= URL'}
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', position: 'relative' }}>
+      <iframe
+        ref={iframeRef}
+        id="sc-widget-embed"
+        title="SoundCloud"
+        src={playerUrl}
+        allow="autoplay"
+        style={{
+          border: 0,
+          display: 'block',
+          width: '100%',
+          height: '100%',
+          boxSizing: 'border-box',
+        }}
+        scrolling="no"
+        onLoad={() => void bindWidget()}
+      />
+      {error ? (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 4,
+            left: 4,
+            right: 4,
+            color: '#fa0',
+            font: '11px sans-serif',
+            pointerEvents: 'none',
+          }}
+        >
+          {error}
+        </div>
+      ) : null}
+    </div>
+  );
+}

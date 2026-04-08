@@ -4,6 +4,29 @@ public static class HudPainterExtensions
 {
 	public static Color HudColor => "#07de20";
 
+	/// <summary> Ширина панели SPEED / правого столбца HUD в «юнитах»: в коде умножается на <see cref="Hud.Scale"/>. </summary>
+	public const float RightHudPanelWidthUnits = 250f;
+
+	/// <summary> Отступ правого края столбца от края экрана (юниты × <see cref="Hud.Scale"/>), как в <c>Player.DrawSpeed</c>. </summary>
+	public const float RightHudPanelRightInsetUnits = 32f;
+
+	/// <summary> Вертикальный зазор между блоками столбца (как <c>gapHud</c> между SPEED и GEAR/RPM). </summary>
+	public const float HudStackGapUnits = 4f;
+
+	/// <summary> Высота основной панели SPEED (юниты × <see cref="Hud.Scale"/>). </summary>
+	public const float SpeedMainPanelHeightUnits = 80f;
+
+	/// <summary> Нижний край экрана строки HEALTH/MONEY (как <c>Player.DrawSpeed</c>: <c>Screen.Size.y - 32×scale</c>). </summary>
+	public static float GetDefaultJobRowBottomScreenY() => Screen.Size.y - RightHudPanelRightInsetUnits * Hud.Scale;
+
+	/// <summary> Y верхнего края панели SPEED (экранные пиксели), та же геометрия что <see cref="DrawSpeed"/>. </summary>
+	public static float GetSpeedMainPanelTopScreenY( Vector2 speedHudBottomRightAnchor, float? throttle, float? brake, float extraTopGap = 0f )
+	{
+		float scale = Hud.Scale;
+		var bottomRight = GetSpeedMainPanelBottomRight( speedHudBottomRightAnchor, throttle, brake, extraTopGap );
+		return bottomRight.y - SpeedMainPanelHeightUnits * scale;
+	}
+
 	public static void DrawHudElement( this HudPainter hud, string text, Vector2 position, Texture icon = null, float iconSize = 32f, TextFlag flags = TextFlag.LeftCenter )
 	{
 		var textScope = new TextRendering.Scope( text, Color.White, 32 * Hud.Scale );
@@ -75,7 +98,7 @@ public static class HudPainterExtensions
 		float scale = Hud.Scale;
 		var hudColor = HudColor;
 
-		float panelWidth = 250f * scale;
+		float panelWidth = RightHudPanelWidthUnits * scale;
 		float panelHeight = 80f * scale;
 		float gapHud = 4f * scale;
 		float meterH = 24f * scale;
@@ -175,7 +198,7 @@ public static class HudPainterExtensions
 		float scale = Hud.Scale;
 		var hudColor = HudColor;
 
-		float panelWidth = 250f * scale;
+		float panelWidth = RightHudPanelWidthUnits * scale;
 		float panelHalfH = 40f * scale;
 		float gapHud = 4f * scale;
 
@@ -314,7 +337,7 @@ public static class HudPainterExtensions
 		float scale = Hud.Scale;
 		var hudColor = HudColor;
 
-		float panelWidth = 250f * scale;
+		float panelWidth = RightHudPanelWidthUnits * scale;
 		float panelHeight = 40f * scale;
 		float innerGap = 6f * scale;
 		float halfW = (panelWidth - innerGap) / 2f;

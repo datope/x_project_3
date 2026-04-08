@@ -1,280 +1,279 @@
-using System;
 using System.Linq;
 using Sandbox;
 using Sandbox.UI;
 
 namespace Sandbox.UI;
 
-[Title( "Vehicle Music Panel" )]
+/// <summary>
+/// Плеер над панелью SPEED: прямой w.soundcloud.com или f4menu-web (<c>?mode=soundcloud</c>) — одно и то же место и размер.
+/// </summary>
+[Title( "SoundCloud HUD" )]
 [Category( "UI" )]
 [Icon( "music_note" )]
 public sealed class VehicleMusicPanel : Component
 {
-	[Group( "SoundCloud Widget" )]
-	[Property, Description( "Дефолтный плейлист сервера. Если игрок не указал свой URL в F4, используется он." )]
-	public string SoundCloudEmbedUrl { get; set; } = SoundCloudPlaylistHelper.DefaultPlaylistUrl;
+	[Property] public string DefaultPlaylistUrl { get; set; } = SoundCloudPlaylistHelper.DefaultPlaylistUrl;
 
-	[Group( "SoundCloud Widget" )]
-	[Property, Description( "Кнопка для включения мышки и управления плеером" )]
-	public string ToggleKey { get; set; } = "M";
+	/// <summary>
+	/// Базовый URL f4menu-web (без хвоста). Если задан — плеер грузится как <c>?mode=soundcloud&amp;player=...</c> (iframe + хоткеи на сайте).
+	/// Пусто — прямой URL w.soundcloud.com в WebPanel.
+	/// </summary>
+	[Property] public string WebPlayerBaseUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
 
-	[Group( "Widget Size & Position" )]
-	[Property] public float WidgetWidth { get; set; } = 250f;
-	[Group( "Widget Size & Position" )]
-	[Property] public float WidgetHeight { get; set; } = 350f;
-	[Group( "Widget Size & Position" )]
-	[Property, Description( "Отступ от левого края экрана" )]
-	public float LeftOffset { get; set; } = 24f;
-	[Group( "Widget Size & Position" )]
-	[Property, Description( "Отступ от верхнего края экрана" )]
-	public float TopOffset { get; set; } = 24f;
-	[Group( "Widget Size & Position" )]
-	[Property, Description( "Сколько пикселей плеера остается видно после сворачивания" )]
-	public float CollapsedPeekWidth { get; set; } = 20f;
+	[Property] public string ToggleKey { get; set; } = "M";
 
-	[Group( "Widget Visuals" )]
-	[Property, Description( "Непрозрачность когда мышка отключена (чтобы не мешало обзору)" )]
-	public float InactiveOpacity { get; set; } = 0.6f;
+	[Property] public float WidthHudUnits { get; set; } = HudPainterExtensions.RightHudPanelWidthUnits;
 
-	private Panel _container;
-	private WebPanel _panel;
-	private ClickPanel _collapseHandle;
-	private Label _collapseHandleLabel;
-	private bool _isVisible;
-	private bool _isInteractive;
-	private bool _isCollapsed;
-	private bool _forcedMouse;
-	private string _currentEmbedUrl;
+	/// <summary> Высота (юниты HUD), когда плеер не в фокусе (M не нажат, клик по плееру выкл). </summary>
+	[Property] public float HeightHudUnitsCollapsed { get; set; } = 120f;
 
-	private const float CollapseHandleWidth = 20f;
-	private const float CollapseHandleHeight = 56f;
+	/// <summary> Высота (юниты HUD), когда плеер активен и в фокусе (после M). </summary>
+	[Property] public float HeightHudUnitsFocused { get; set; } = 500f;
+
+	[Property] public float RightEdgeInsetHudUnits { get; set; } = HudPainterExtensions.RightHudPanelRightInsetUnits;
+
+	/// <summary> Доп. сдвиг вверх (+) или вниз (−) в юнитах HUD. </summary>
+	[Property] public float ExtraVerticalOffsetHudUnits { get; set; } = 0f;
+
+	[Property] public float InactiveOpacity { get; set; } = 0.9f;
+
+	private WebPanel _web;
+	private bool _visible;
+	private bool _interactive;
+	private bool _mouseHeld;
+	private string _loadedUrl;
+
+	protected override void OnStart()
+	{
+		if ( Scene.IsEditor )
+			return;
+		EnsureWeb();
+	}
 
 	protected override void OnUpdate()
 	{
 		if ( Scene.IsEditor )
 			return;
 
-		var shouldShow = IsLocalPlayerInSeat();
+		EnsureWeb();
+		if ( _web is null || !_web.IsValid() )
+			return;
 
-		if ( shouldShow || _container != null || _panel != null )
+		var inVehicle = IsLocalInVehicleSeat();
+
+		if ( !inVehicle )
 		{
-			EnsurePanelCreated();
-			RefreshPlaylistUrl();
-		}
-
-		if ( !shouldShow )
-		{
-			if ( !_isVisible )
-				return;
-
-			TryPausePlayback();
-			_isVisible = false;
-			_isInteractive = false;
-			ReleaseMouseAndFocus();
-			HidePanel();
-			return;
-		}
-		if ( _container is null || _panel is null )
-			return;
-
-		if ( !_isVisible )
-		{
-			_isVisible = true;
-			ShowPanel();
-		}
-
-		if ( !string.IsNullOrWhiteSpace( ToggleKey ) && Input.Keyboard.Pressed( ToggleKey ) )
-		{
-			_isInteractive = !_isInteractive;
-			UpdateInteractionState();
-		}
-
-		LayoutPanel();
-	}
-
-	protected override void OnDestroy()
-	{
-		ReleaseMouseAndFocus();
-		_container?.Delete();
-		_collapseHandle?.Delete();
-		_container = null;
-		_panel = null;
-		_collapseHandle = null;
-		_collapseHandleLabel = null;
-		base.OnDestroy();
-	}
-
-	private void EnsurePanelCreated()
-	{
-		if ( _container != null && _panel != null && _panel.IsValid() )
-			return;
-
-		var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
-		if ( screenPanel is null )
-			return;
-
-		_container = new Panel();
-		_container.Parent = screenPanel.GetPanel();
-		_container.Style.Position = PositionMode.Absolute;
-		_container.Style.ZIndex = 150;
-
-		_panel = _container.AddChild<WebPanel>();
-		_panel.Style.Position = PositionMode.Absolute;
-		_panel.Style.Width = Length.Percent( 100 );
-		_panel.Style.Height = Length.Percent( 100 );
-		_currentEmbedUrl = GetDesiredWidgetUrl();
-		_panel.Url = _currentEmbedUrl;
-
-		_collapseHandle = new ClickPanel();
-		_collapseHandle.Parent = screenPanel.GetPanel();
-		_collapseHandle.Style.Position = PositionMode.Absolute;
-		_collapseHandle.Style.ZIndex = 151;
-		_collapseHandle.Style.BackgroundColor = new Color( 0.05f, 0.08f, 0.12f, 0.92f );
-		_collapseHandle.Style.BorderTopLeftRadius = 8f;
-		_collapseHandle.Style.BorderBottomLeftRadius = 8f;
-		_collapseHandle.Style.BorderTopRightRadius = 8f;
-		_collapseHandle.Style.BorderBottomRightRadius = 8f;
-		_collapseHandle.Style.PointerEvents = PointerEvents.All;
-		_collapseHandle.Clicked = ToggleCollapsed;
-
-		_collapseHandleLabel = _collapseHandle.AddChild<Label>();
-		_collapseHandleLabel.Text = "‹";
-		_collapseHandleLabel.Style.Position = PositionMode.Absolute;
-		_collapseHandleLabel.Style.Left = 6f;
-		_collapseHandleLabel.Style.Top = 18f;
-		_collapseHandleLabel.Style.FontColor = Color.White;
-
-		UpdateInteractionState();
-		_container.Style.Display = DisplayMode.None;
-		_collapseHandle.Style.Display = DisplayMode.None;
-	}
-
-	private void LayoutPanel()
-	{
-		if ( _container is null || _collapseHandle is null )
-			return;
-
-		float uiScale = _container.ScaleFromScreen;
-		float screenWidth = WidgetWidth;
-		float screenHeight = WidgetHeight;
-		float screenLeft = _isCollapsed
-			? -screenWidth + Math.Max( CollapsedPeekWidth, CollapseHandleWidth )
-			: LeftOffset;
-		float screenTop = TopOffset;
-
-		_container.Style.Left = screenLeft * uiScale;
-		_container.Style.Top = screenTop * uiScale;
-		_container.Style.Width = screenWidth * uiScale;
-		_container.Style.Height = screenHeight * uiScale;
-		_container.Style.Opacity = _isInteractive ? 1.0f : InactiveOpacity;
-
-		float handleWidth = CollapseHandleWidth * uiScale;
-		float handleHeight = CollapseHandleHeight * uiScale;
-		float handleLeft = (screenLeft + screenWidth - CollapseHandleWidth) * uiScale;
-		float handleTop = (screenTop + 10f) * uiScale;
-
-		_collapseHandle.Style.Left = handleLeft;
-		_collapseHandle.Style.Top = handleTop;
-		_collapseHandle.Style.Width = handleWidth;
-		_collapseHandle.Style.Height = handleHeight;
-		_collapseHandleLabel.Text = _isCollapsed ? "›" : "‹";
-	}
-
-	private bool IsLocalPlayerInSeat()
-	{
-		var activeScene = Game.ActiveScene;
-		if ( activeScene is null || !activeScene.IsValid() )
-			return false;
-
-		var localController = activeScene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
-		return localController.IsValid()
-			&& activeScene.GetAll<BaseChair>().Any( x => x.IsOccupied && x.GetOccupant() == localController );
-	}
-
-	private void ShowPanel()
-	{
-		if ( _container is null || _collapseHandle is null )
-			return;
-
-		_container.Style.Display = DisplayMode.Flex;
-		_collapseHandle.Style.Display = DisplayMode.Flex;
-	}
-
-	private void HidePanel()
-	{
-		if ( _container is null || _collapseHandle is null )
-			return;
-
-		_container.Style.Display = DisplayMode.None;
-		_collapseHandle.Style.Display = DisplayMode.None;
-	}
-
-	private void RefreshPlaylistUrl()
-	{
-		if ( _panel is null )
-			return;
-
-		var desiredUrl = GetDesiredWidgetUrl();
-		if ( string.Equals( desiredUrl, _currentEmbedUrl, StringComparison.Ordinal ) )
-			return;
-
-		_currentEmbedUrl = desiredUrl;
-		_panel.Url = desiredUrl;
-	}
-
-	private string GetDesiredWidgetUrl()
-	{
-		var playerData = PlayerData.For( Connection.Local );
-		var preferredUrl = playerData?.IsValid() == true && !string.IsNullOrWhiteSpace( playerData.SoundCloudPlaylistUrl )
-			? playerData.SoundCloudPlaylistUrl
-			: SoundCloudEmbedUrl;
-
-		return SoundCloudPlaylistHelper.BuildWidgetPageUrl( preferredUrl );
-	}
-
-	private void TryPausePlayback()
-	{
-		// TODO: pausing the SoundCloud widget without reloading it is possible,
-		// but needs proper widget control instead of the old TellKey(string) API.
-	}
-
-	private void UpdateInteractionState()
-	{
-		if ( _container is null || _panel is null || _collapseHandle is null )
-			return;
-
-		_collapseHandle.Style.PointerEvents = PointerEvents.All;
-		_collapseHandle.AcceptsFocus = false;
-
-		if ( _isInteractive )
-		{
-			_container.Style.PointerEvents = PointerEvents.All;
-			_panel.Style.PointerEvents = PointerEvents.All;
-			_container.AcceptsFocus = true;
-			_panel.AcceptsFocus = true;
-
-			if ( !_forcedMouse )
+			if ( _visible )
 			{
-				Mouse.Visibility = MouseVisibility.Visible;
-				_forcedMouse = true;
-				_panel.Focus();
+				_visible = false;
+				_interactive = false;
+				ReleaseMouse();
+				_web.Style.Display = DisplayMode.None;
+				ApplyPointer();
 			}
 			return;
 		}
 
-		_container.Style.PointerEvents = PointerEvents.None;
-		_panel.Style.PointerEvents = PointerEvents.None;
-		_container.AcceptsFocus = false;
-		_panel.AcceptsFocus = false;
-		ReleaseMouseAndFocus();
+		if ( !_visible )
+		{
+			_visible = true;
+			_web.Style.Display = DisplayMode.Flex;
+		}
+
+		RefreshUrl();
+
+		if ( !string.IsNullOrWhiteSpace( ToggleKey ) && Input.Keyboard.Pressed( ToggleKey ) )
+		{
+			_interactive = !_interactive;
+			ApplyPointer();
+		}
+
+		Layout();
 	}
 
-	private void ReleaseMouseAndFocus()
+	protected override void OnDestroy()
 	{
-		if ( !_forcedMouse )
+		ReleaseMouse();
+		_web?.Delete();
+		_web = null;
+		base.OnDestroy();
+	}
+
+	private void EnsureWeb()
+	{
+		if ( _web is not null && _web.IsValid() )
 			return;
 
-		_forcedMouse = false;
+		var screen = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
+		if ( screen is null )
+			return;
+
+		_web = new WebPanel();
+		_web.Parent = screen.GetPanel();
+		_web.Style.Position = PositionMode.Absolute;
+		_web.Style.ZIndex = 600;
+		_web.Style.Display = DisplayMode.None;
+		ApplyPointer();
+	}
+
+	private static bool IsLocalInVehicleSeat()
+	{
+		var scene = Game.ActiveScene;
+		if ( scene is null || !scene.IsValid() )
+			return false;
+
+		var pc = scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
+		if ( !pc.IsValid() )
+			return false;
+
+		return scene.GetAll<BaseChair>().Any( x => x.IsOccupied && x.GetOccupant() == pc );
+	}
+
+	private bool UsesWebWrapper => !string.IsNullOrWhiteSpace( WebPlayerBaseUrl );
+
+	private void Layout()
+	{
+		if ( _web is null )
+			return;
+
+		LayoutAboveSpeed();
+	}
+
+	/// <summary> Над панелью SPEED — и для прямого embed, и для f4menu-web. </summary>
+	private void LayoutAboveSpeed()
+	{
+		float s = _web.ScaleFromScreen;
+		if ( s <= 0f || float.IsNaN( s ) )
+			s = 1f;
+
+		_web.Style.ZIndex = 600;
+
+		float hudScale = Hud.Scale;
+		float widthPx = WidthHudUnits * hudScale;
+		float heightUnits = _interactive ? HeightHudUnitsFocused : HeightHudUnitsCollapsed;
+		float heightPx = heightUnits * hudScale;
+
+		GetSpeedHudAnchorInputs( out var throttle, out var brake, out var gearRpmRowH );
+
+		float jobRowBottomY = HudPainterExtensions.GetDefaultJobRowBottomScreenY();
+		float anchorY = HudPainterExtensions.GetRightHudColumnAnchorYForJobBottomAligned( jobRowBottomY, throttle, brake );
+		var bottomRight = new Vector2( Screen.Size.x - RightEdgeInsetHudUnits * hudScale, anchorY );
+
+		float speedTopY = HudPainterExtensions.GetSpeedMainPanelTopScreenY( bottomRight, throttle, brake, gearRpmRowH );
+		float gapPx = HudPainterExtensions.HudStackGapUnits * hudScale;
+		float extraPx = ExtraVerticalOffsetHudUnits * hudScale;
+
+		float musicBottomY = speedTopY - gapPx - extraPx;
+		float topPx = musicBottomY - heightPx;
+
+		var sz = Screen.Size;
+		float rightEdgePx = sz.x - RightEdgeInsetHudUnits * hudScale;
+		float leftPx = rightEdgePx - widthPx;
+
+		_web.Style.Left = leftPx * s;
+		_web.Style.Top = topPx * s;
+		_web.Style.Width = widthPx * s;
+		_web.Style.Height = heightPx * s;
+		_web.Style.Opacity = _interactive ? 1f : InactiveOpacity;
+	}
+
+	/// <summary> Те же входы, что <see cref="Player.DrawSpeed"/> для выравнивания столбца. </summary>
+	private void GetSpeedHudAnchorInputs( out float? throttle, out float? brake, out float gearRpmRowH )
+	{
+		throttle = null;
+		brake = null;
+		gearRpmRowH = 0f;
+
+		var scene = Game.ActiveScene;
+		if ( scene is null || !scene.IsValid() )
+			return;
+
+		var pc = scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
+		if ( !pc.IsValid() )
+			return;
+
+		var chair = scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == pc );
+		if ( !chair.IsValid() )
+			return;
+
+		var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
+		var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
+		throttle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
+		brake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
+
+		string vehicleGear = null;
+		for ( var go = chair.GameObject; go.IsValid(); go = go.Parent )
+		{
+			if ( go.Components.TryGet<SimDrive.DriveChassisBase>( out var simCh ) && simCh.IsValid() )
+			{
+				if ( simCh.Engine is { IsValid: true } && simCh.Transmission is { IsValid: true } )
+					vehicleGear = simCh.Transmission.GearName;
+				break;
+			}
+
+			if ( go.Components.TryGet<Lada2108.Lada2108Base>( out var ladaCh ) && ladaCh.IsValid() )
+			{
+				if ( ladaCh.Engine is { IsValid: true } && ladaCh.Transmission is { IsValid: true } )
+					vehicleGear = ladaCh.Transmission.GearName;
+				break;
+			}
+		}
+
+		float scale = Hud.Scale;
+		if ( vehicleGear != null )
+			gearRpmRowH = 40f * scale + 4f * scale;
+	}
+
+	private void RefreshUrl()
+	{
+		if ( _web is null )
+			return;
+
+		var pd = PlayerData.For( Connection.Local );
+		var raw = pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
+			? pd.SoundCloudPlaylistUrl
+			: DefaultPlaylistUrl;
+
+		var url = UsesWebWrapper
+			? SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw )
+			: SoundCloudPlaylistHelper.BuildPlayerUrl( raw );
+
+		if ( url == _loadedUrl )
+			return;
+
+		_loadedUrl = url;
+		_web.Url = url;
+	}
+
+	private void ApplyPointer()
+	{
+		if ( _web is null )
+			return;
+
+		if ( _interactive )
+		{
+			_web.Style.PointerEvents = PointerEvents.All;
+			_web.AcceptsFocus = true;
+			if ( !_mouseHeld )
+			{
+				Mouse.Visibility = MouseVisibility.Visible;
+				_mouseHeld = true;
+				_web.Focus();
+			}
+		}
+		else
+		{
+			_web.Style.PointerEvents = PointerEvents.None;
+			_web.AcceptsFocus = false;
+			ReleaseMouse();
+		}
+	}
+
+	private void ReleaseMouse()
+	{
+		if ( !_mouseHeld )
+			return;
+		_mouseHeld = false;
 		InputFocus.Clear();
 		if ( !OtherUiWantsMouse() )
 			Mouse.Visibility = MouseVisibility.Auto;
@@ -282,33 +281,13 @@ public sealed class VehicleMusicPanel : Component
 
 	private static bool OtherUiWantsMouse()
 	{
-		var activeScene = Game.ActiveScene;
-		if ( activeScene is null || !activeScene.IsValid() )
+		var scene = Game.ActiveScene;
+		if ( scene is null || !scene.IsValid() )
 			return false;
-
-		if ( activeScene.GetAllComponents<F4MenuHandler>().Any( x => x is { IsValid: true } && x._isOpen ) )
+		if ( scene.GetAllComponents<F4MenuHandler>().Any( x => x is { IsValid: true } && x._isOpen ) )
 			return true;
-
-		if ( activeScene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
+		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
 			return true;
-
 		return false;
-	}
-
-	private void ToggleCollapsed()
-	{
-		_isCollapsed = !_isCollapsed;
-		LayoutPanel();
-	}
-
-	private sealed class ClickPanel : Panel
-	{
-		public Action Clicked { get; set; }
-
-		protected override void OnMouseDown( MousePanelEvent e )
-		{
-			e.StopPropagation();
-			Clicked?.Invoke();
-		}
 	}
 }

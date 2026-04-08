@@ -1,4 +1,4 @@
-{
+﻿{
   "__guid": "2c6c7f19-bf01-4c03-9bc4-764e44c4862c",
   "GameObjects": [
     {
@@ -121,6 +121,46 @@
             {
               "__type": "Sandbox.HighlightOutline",
               "__guid": "8a9739f7-257b-49b0-a3e6-ac9adfe4f1dc",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "2.6,2,0.2,1",
+              "InsideColor": "0,0,0,0",
+              "InsideObscuredColor": "0,0,0,0",
+              "Material": null,
+              "ObscuredColor": "2.6,2,0.2,0.1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "OverrideTargets": true,
+              "Targets": [],
+              "Width": 0.2
+            },
+            {
+              "__type": "Sandbox.HighlightOutline",
+              "__guid": "2abf5656-aae7-4dee-8a62-a9ec1b9fea38",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "4.7,10.1,30.6,1",
+              "InsideColor": "0,0,0,0",
+              "InsideObscuredColor": "0,0,0,0",
+              "Material": null,
+              "ObscuredColor": "2.2,2.3,2.9,0.1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "OverrideTargets": true,
+              "Targets": [],
+              "Width": 0.2
+            },
+            {
+              "__type": "Sandbox.HighlightOutline",
+              "__guid": "31456c85-e34b-427e-a5d8-173b8978b3ed",
               "__enabled": true,
               "Flags": 0,
               "Color": "2.6,2,0.2,1",
@@ -599,12 +639,21 @@
               "__guid": "b6c7d8e9-f002-4abc-9def-1234567890ac",
               "__enabled": true,
               "Flags": 0,
+              "DefaultPlaylistUrl": "https://soundcloud.com/slicemane/sets/night-drive-phonk-2",
+              "ExtraVerticalOffsetHudUnits": 0,
+              "HeightHudUnitsCollapsed": 120,
+              "HeightHudUnitsFocused": 500,
+              "InactiveOpacity": 0.9,
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "RightEdgeInsetHudUnits": 32,
+              "ToggleKey": "M",
+              "WebPlayerBaseUrl": "https://f4menu-web-production.up.railway.app",
+              "WidthHudUnits": 250
             }
           ],
           "Children": []
@@ -664,8 +713,8 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Camera",
-      "Position": "-18130.16,119164.1,87.84155",
-      "Rotation": "-0.000002859746,-0.0001117081,-0.02559178,0.9996725",
+      "Position": "0,0,0",
+      "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "",
       "Enabled": true,
@@ -683,7 +732,7 @@
           "BackgroundColor": "0.33333,0.46275,0.52157,1",
           "ClearFlags": "All",
           "EnablePostProcessing": true,
-          "FieldOfView": 70,
+          "FieldOfView": 70.00002,
           "FovAxis": "Vertical",
           "IsMainCamera": true,
           "OnComponentDestroy": null,
@@ -853,13 +902,7 @@
       "IncludedBodies": "",
       "CustomBounds": false
     },
-    "GameObjectSystems": {
-      "Sandbox.Clutter.ClutterGridSystem": {
-        "Storage": {
-          "$blob": "38c32db0-d9ed-433c-93c1-e8b0f41e4627"
-        }
-      }
-    }
+    "GameObjectSystems": {}
   },
   "ResourceVersion": 3,
   "Title": null,

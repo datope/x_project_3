@@ -1,12 +1,15 @@
 using System;
-using System.Text;
 
+/// <summary>
+/// Ссылка на плейлист SoundCloud (страница, embed или <c>w.soundcloud.com/player/?...</c>) → URL для <see cref="Sandbox.UI.WebPanel"/>.
+/// </summary>
 public static class SoundCloudPlaylistHelper
 {
-	public const string DefaultPlaylistUrl = "https://soundcloud.com/slicemane/sets/night-drive-phonk";
+	public const string DefaultPlaylistUrl = "https://soundcloud.com/slicemane/sets/night-drive-phonk-2";
 
-	private const string DefaultEmbedOptions =
-		"&color=%23ff5500&auto_play=false&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true&visual=true";
+	/// <summary> Акцент плеера #07de20 (как спидометр). </summary>
+	private const string PlayerQuery =
+		"color=%2307de20&auto_play=true&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true";
 
 	public static string NormalizePlaylistInput( string value )
 	{
@@ -31,143 +34,54 @@ public static class SoundCloudPlaylistHelper
 		return uri.ToString();
 	}
 
-	public static string BuildEmbedUrl( string value )
+	/// <summary> Прямой HTTPS URL плеера для <see cref="Sandbox.UI.WebPanel.Url"/> (без data: HTML). </summary>
+	public static string BuildPlayerUrl( string playlistOrEmbedOrPlayerUrl )
 	{
-		var normalized = NormalizePlaylistInput( value );
+		var text = playlistOrEmbedOrPlayerUrl?.Trim() ?? "";
+
+		if ( text.StartsWith( "<iframe", StringComparison.OrdinalIgnoreCase ) )
+		{
+			var src = ExtractIframeSrc( text );
+			if ( !string.IsNullOrWhiteSpace( src ) )
+				text = src;
+		}
+
+		if ( Uri.TryCreate( text, UriKind.Absolute, out var direct ) )
+		{
+			if ( direct.Host.Contains( "soundcloud", StringComparison.OrdinalIgnoreCase )
+				&& text.Contains( "w.soundcloud.com/player/", StringComparison.OrdinalIgnoreCase ) )
+				return ApplyHudAccentColor( text );
+		}
+
+		var normalized = NormalizePlaylistInput( text );
 		if ( string.IsNullOrWhiteSpace( normalized ) )
 			normalized = DefaultPlaylistUrl;
 
 		if ( normalized.Contains( "w.soundcloud.com/player/", StringComparison.OrdinalIgnoreCase ) )
-			return normalized;
+			return ApplyHudAccentColor( normalized );
 
-		return $"https://w.soundcloud.com/player/?url={Uri.EscapeDataString( normalized )}{DefaultEmbedOptions}";
+		return $"https://w.soundcloud.com/player/?url={Uri.EscapeDataString( normalized )}&{PlayerQuery}";
 	}
 
-	public static string BuildWidgetPageUrl( string value )
+	/// <summary>
+	/// Страница f4menu-web: <c>?mode=soundcloud&amp;player=...</c> — iframe + Widget API + хоткеи (Space / → / N).
+	/// </summary>
+	public static string BuildWebWrapperUrl( string webBaseUrl, string playlistOrEmbedOrPlayerUrl )
 	{
-		var embedUrl = BuildEmbedUrl( value );
-		var html = $$"""
-<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-html,body{
-	margin:0;
-	padding:0;
-	width:100%;
-	height:100%;
-	background:transparent;
-	overflow:hidden;
-	font-family:Arial,sans-serif;
-}
-body{
-	display:flex;
-}
-.shell{
-	display:flex;
-	width:100%;
-	height:100%;
-	background:rgba(10,18,28,.94);
-	border:1px solid rgba(255,255,255,.08);
-	border-radius:10px;
-	overflow:hidden;
-	box-sizing:border-box;
-}
-.player-wrap{
-	flex:1 1 auto;
-	min-width:0;
-	height:100%;
-}
-#sc-widget{
-	width:100%;
-	height:100%;
-	border:0;
-	display:block;
-}
-.volume-wrap{
-	width:44px;
-	flex:0 0 44px;
-	border-left:1px solid rgba(255,255,255,.08);
-	background:rgba(0,0,0,.22);
-	display:flex;
-	align-items:center;
-	justify-content:center;
-}
-.volume-stack{
-	display:flex;
-	flex-direction:column;
-	align-items:center;
-	justify-content:center;
-	gap:10px;
-	height:100%;
-}
-.volume-label{
-	font-size:10px;
-	font-weight:700;
-	letter-spacing:1px;
-	color:#97a2ad;
-}
-.range-shell{
-	width:20px;
-	height:120px;
-	display:flex;
-	align-items:center;
-	justify-content:center;
-}
-#volume{
-	width:120px;
-	margin:0;
-	transform:rotate(-90deg);
-	accent-color:#ff5500;
-}
-</style>
-</head>
-<body>
-<div class="shell">
-	<div class="player-wrap">
-		<iframe id="sc-widget" scrolling="no" frameborder="no" allow="autoplay" src="{{embedUrl}}"></iframe>
-	</div>
-	<div class="volume-wrap">
-		<div class="volume-stack">
-			<div class="volume-label">VOL</div>
-			<div class="range-shell">
-				<input id="volume" type="range" min="0" max="100" step="1" value="65" />
-			</div>
-		</div>
-	</div>
-</div>
-<script src="https://w.soundcloud.com/player/api.js"></script>
-<script>
-const storageKey = "xproject.soundcloud.volume";
-const iframe = document.getElementById("sc-widget");
-const slider = document.getElementById("volume");
-const widget = SC.Widget(iframe);
-let lastVolume = parseInt(localStorage.getItem(storageKey) || "65", 10);
-if (Number.isNaN(lastVolume)) lastVolume = 65;
-slider.value = String(lastVolume);
-function applyVolume(){
-	const value = parseInt(slider.value || "65", 10);
-	if (Number.isNaN(value)) return;
-	try { widget.setVolume(value); } catch (e) {}
-}
-widget.bind(SC.Widget.Events.READY, function(){
-	applyVolume();
-});
-widget.bind(SC.Widget.Events.PLAY, function(){
-	applyVolume();
-});
-slider.addEventListener("input", function(){
-	localStorage.setItem(storageKey, slider.value);
-	applyVolume();
-});
-</script>
-</body>
-</html>
-""";
+		if ( string.IsNullOrWhiteSpace( webBaseUrl ) )
+			return BuildPlayerUrl( playlistOrEmbedOrPlayerUrl );
 
-		return $"data:text/html;base64,{Convert.ToBase64String( Encoding.UTF8.GetBytes( html ) )}";
+		var trimmed = webBaseUrl.TrimEnd( '/', '?' );
+		var playerUrl = BuildPlayerUrl( playlistOrEmbedOrPlayerUrl );
+		var sep = trimmed.Contains( '?' ) ? "&" : "?";
+		return $"{trimmed}{sep}mode=soundcloud&player={Uri.EscapeDataString( playerUrl )}";
+	}
+
+	private static string ApplyHudAccentColor( string playerUrl )
+	{
+		if ( string.IsNullOrEmpty( playerUrl ) )
+			return playerUrl;
+		return playerUrl.Replace( "color=%23ff5500", "color=%2307de20", StringComparison.OrdinalIgnoreCase );
 	}
 
 	private static bool IsSoundCloudHost( string host ) =>

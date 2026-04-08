@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import SoundCloudPlayer from './SoundCloudPlayer';
 // v1.0.3 - reactive ratings
 import {
   Text,
@@ -770,6 +771,10 @@ export default function App() {
 
   if (mode === 'scoreboard') {
     return <Scoreboard data={payload} />;
+  }
+
+  if (mode === 'soundcloud') {
+    return <SoundCloudPlayer />;
   }
 
   const userData = normalizeUser(payload.user);
