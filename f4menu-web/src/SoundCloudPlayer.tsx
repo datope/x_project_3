@@ -11,6 +11,7 @@ type ScWidget = {
   pause: () => void;
   next: () => void;
   prev: () => void;
+  setVolume: (volume: number) => void;
   /** Текущая позиция в мс (SoundCloud Widget API). */
   getPosition?: (callback: (positionMs: number) => void) => void;
   /** Позиция в мс — имя в API может быть seek или seekTo. */
@@ -63,6 +64,16 @@ export default function SoundCloudPlayer() {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const widgetRef = useRef<ScWidget | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const VOLUME_DEFAULT = 80;
+  const [volume, setVolume] = useState(VOLUME_DEFAULT);
+  const volumeRef = useRef(VOLUME_DEFAULT);
+
+  const applyVolume = useCallback((v: number) => {
+    const w = widgetRef.current;
+    if (!w) return;
+    try { w.setVolume(v); } catch { /* ignore */ }
+  }, []);
 
   const applyBridgeHashToggle = useCallback(() => {
     if (!window.location.hash.includes('sbox-sctoggle=')) return;
@@ -143,6 +154,29 @@ export default function SoundCloudPlayer() {
     finish();
   }, []);
 
+  /** Мост из s&box: #sbox-scvolume=N — выставить громкость 0-100. */
+  const applyBridgeHashVolume = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scvolume=')) return;
+    const finish = () => {
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, '', pathname + search);
+    };
+    const raw = window.location.hash.startsWith('#')
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    const p = new URLSearchParams(raw);
+    const volStr = p.get('sbox-scvolume');
+    if (volStr !== null) {
+      const v = Math.max(0, Math.min(100, parseInt(volStr, 10)));
+      if (!Number.isNaN(v)) {
+        volumeRef.current = v;
+        setVolume(v);
+        applyVolume(v);
+      }
+    }
+    finish();
+  }, [applyVolume]);
+
   /** Мост из s&box: #sbox-scseek=-500&n=… — сдвиг воспроизведения в мс (как TellKey влево/вправо). */
   const applyBridgeHashSeek = useCallback(() => {
     if (!window.location.hash.includes('sbox-scseek=')) return;
@@ -211,16 +245,18 @@ export default function SoundCloudPlayer() {
       const widget = factory(el);
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
+        try { widget.setVolume(volumeRef.current); } catch { /* ignore */ }
         applyBridgeHashToggle();
         applyBridgeHashPause();
         applyBridgeHashSeek();
         applyBridgeHashNext();
         applyBridgeHashPrev();
+        applyBridgeHashVolume();
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
 
   useEffect(() => {
     if (!playerUrl) {
@@ -239,10 +275,11 @@ export default function SoundCloudPlayer() {
       applyBridgeHashSeek();
       applyBridgeHashNext();
       applyBridgeHashPrev();
+      applyBridgeHashVolume();
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
 
   useEffect(() => {
     if (!playerUrl) return;
@@ -284,21 +321,31 @@ export default function SoundCloudPlayer() {
     );
   }
 
+  const handleWheel = (e: React.WheelEvent) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 5 : -5;
+    const next = Math.max(0, Math.min(100, volumeRef.current + delta));
+    volumeRef.current = next;
+    setVolume(next);
+    applyVolume(next);
+  };
+
   return (
-    <div style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', position: 'relative' }}>
+    <div style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+      {/* Volume bar — полоска над плеером, колесико мыши регулирует громкость */}
+      <div
+        onWheel={handleWheel}
+        style={{ width: '100%', height: 7, flexShrink: 0, background: 'rgba(0,0,0,0.55)', cursor: 'ns-resize' }}
+      >
+        <div style={{ height: '100%', width: `${volume}%`, background: '#07de20', transition: 'width 0.07s linear' }} />
+      </div>
       <iframe
         ref={iframeRef}
         id="sc-widget-embed"
         title="SoundCloud"
         src={playerUrl}
         allow="autoplay"
-        style={{
-          border: 0,
-          display: 'block',
-          width: '100%',
-          height: '100%',
-          boxSizing: 'border-box',
-        }}
+        style={{ border: 0, display: 'block', width: '100%', flex: 1, boxSizing: 'border-box' }}
         scrolling="no"
         onLoad={() => void bindWidget()}
       />
