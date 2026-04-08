@@ -9,7 +9,8 @@ public static class SoundCloudPlaylistHelper
 
 	/// <summary> Акцент плеера #07de20 (как спидометр). </summary>
 	private const string PlayerQuery =
-		"color=%2307de20&auto_play=true&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true";
+		"color=%2307de20&auto_play=true&hide_related=false&show_comments=true&show_user=true&show_reposts=false&show_teaser=true" +
+		"&buying=false&sharing=false&download=false&show_artwork=false&show_playcount=false";
 
 	public static string NormalizePlaylistInput( string value )
 	{

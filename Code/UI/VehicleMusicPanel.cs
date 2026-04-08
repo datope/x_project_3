@@ -38,22 +38,15 @@ public sealed class VehicleMusicPanel : Component
 	[Property] public float InactiveOpacity { get; set; } = 0.9f;
 
 	/// <summary>
-	/// В игре жмёшь стрелку вниз — в WebPanel уходит пробел (play/pause в SoundCloud), без фокуса на вебе.
-	/// Имя свойства оставлено BridgeRightArrow… для совместимости со сценами/ссылками; фактически обрабатывается DOWNARROW.
+	/// В игре жмёшь стрелку вниз — f4menu-web получает <c>#sbox-sctoggle=N</c> → <c>widget.toggle()</c> (play/pause).
 	/// </summary>
-	[Property] public bool BridgeRightArrowToSpaceInWeb { get; set; } = true;
+	[Property] public bool BridgeDownArrowToToggle { get; set; } = true;
 
-	/// <summary> Удержание LEFT/RIGHT в игре → серия коротких нажатий в WebPanel (частота — <see cref="ArrowBridgePulsesPerSecond"/>). </summary>
-	[Property] public bool BridgeArrowKeysHoldToWeb { get; set; } = true;
-
-	/// <summary> Сколько «нажатий» стрелки в секунду при удержании клавиши в игре. </summary>
-	[Property] public float ArrowBridgePulsesPerSecond { get; set; } = 20f;
+	/// <summary> LEFT/RIGHT в игре → <c>widget.prev()</c> / <c>widget.next()</c> через hash-мост. </summary>
+	[Property] public bool BridgeArrowKeysToNextPrev { get; set; } = true;
 
 	/// <summary> Если за это время не пришёл первый кадр текстуры — прогрев по таймеру (повторный показ панели без перезагрузки). </summary>
 	[Property] public float WebWarmupFallbackSeconds { get; set; } = 2f;
-
-	/// <summary> Сдвиг позиции в мс за один «импульс» моста влево/вправо (f4menu-web: hash sbox-scseek; прямой embed: TellKey). </summary>
-	[Property] public int ArrowSeekMsPerPulse { get; set; } = 500;
 
 	private WebPanel _web;
 	private bool _visible;
@@ -69,11 +62,6 @@ public sealed class VehicleMusicPanel : Component
 	private WebSurface _warmupTextureHookSurface;
 	private WebSurface.TextureChangedDelegate _warmupTextureDelegate;
 
-	private bool _arrowLeftHeld;
-	private bool _arrowRightHeld;
-	private TimeSince _timeSinceLastLeftPulse;
-	private TimeSince _timeSinceLastRightPulse;
-
 	private bool _wasInVehicleLastFrame;
 	private GameObject _chairGoWhenSeated;
 
@@ -82,10 +70,6 @@ public sealed class VehicleMusicPanel : Component
 	private bool _autoPlayCountdown;
 	private TimeSince _autoPlaySince;
 	private const float AutoPlayDelaySeconds = 3f;
-
-	// Windows virtual-key для TellKey → стрелки (как в редакторском WebWidget).
-	private const uint VkLeftArrow = 0x25;
-	private const uint VkRightArrow = 0x27;
 
 	protected override void OnStart()
 	{
@@ -119,7 +103,6 @@ public sealed class VehicleMusicPanel : Component
 			{
 				if ( wasInVehicle )
 					PauseMusicOnExitVehicle();
-				ResetArrowRepeatBridgeState();
 				_autoPlayArmed = false;
 				_autoPlayCountdown = false;
 				_visible = false;
@@ -160,18 +143,17 @@ public sealed class VehicleMusicPanel : Component
 		TickWebWarmup();
 		TickAutoPlay();
 
-		if ( BridgeRightArrowToSpaceInWeb && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
-			InjectSpaceIntoMusicWebSurface();
+		if ( BridgeDownArrowToToggle && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
+			BridgeToggle();
 
-		if ( BridgeArrowKeysHoldToWeb )
-			TickArrowRepeatBridge();
+		if ( BridgeArrowKeysToNextPrev )
+			TickArrowBridge();
 
 		Layout();
 	}
 
 	protected override void OnDestroy()
 	{
-		ResetArrowRepeatBridgeState();
 		UnsubscribeWarmupTextureHook();
 		ReleaseMouse();
 		_web?.Delete();
@@ -386,31 +368,16 @@ public sealed class VehicleMusicPanel : Component
 		return false;
 	}
 
-	/// <summary>
-	/// Без рефлексии (whitelist): f4menu-web — фрагмент URL; прямой embed — <see cref="WebSurface.TellChar"/>.
-	/// </summary>
-	private void InjectSpaceIntoMusicWebSurface()
+	/// <summary> f4menu-web: hash-мост → <c>widget.toggle()</c> (play/pause). </summary>
+	private void BridgeToggle()
 	{
 		if ( _web is null || !_web.IsValid() )
 			return;
-
-		if ( UsesWebWrapper )
-		{
-			if ( string.IsNullOrEmpty( _loadedUrl ) )
-				return;
-			var baseUrl = _loadedUrl.Split( '#' )[0];
-			_bridgeNonce++;
-			_web.Url = $"{baseUrl}#sbox-sctoggle={_bridgeNonce}";
+		if ( string.IsNullOrEmpty( _loadedUrl ) )
 			return;
-		}
-
-		var surface = _web.Surface;
-		if ( surface is null )
-			return;
-		// Выход из фона необходим — иначе TellChar игнорируется без ручного прогрева.
-		surface.InBackgroundMode = false;
-		// TellChar(uint codePoint, KeyboardModifiers) — пробел U+0020
-		surface.TellChar( 32u, KeyboardModifiers.None );
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-sctoggle={_bridgeNonce}";
 	}
 
 	private void ResetWebWarmupState()
@@ -532,12 +499,11 @@ public sealed class VehicleMusicPanel : Component
 			return;
 		_autoPlayCountdown = false;
 		Log.Info( $"[VehicleMusicPanel] Автозапуск через {AutoPlayDelaySeconds:0.#} с после прогрева" );
-		InjectSpaceIntoMusicWebSurface();
+		BridgeToggle();
 	}
 
 	private void TeardownWebPanelCompletely()
 	{
-		ResetArrowRepeatBridgeState();
 		UnsubscribeWarmupTextureHook();
 		ReleaseMouse();
 		_visible = false;
@@ -553,98 +519,33 @@ public sealed class VehicleMusicPanel : Component
 		_warmupPendingSince = 0;
 	}
 
-	/// <summary> f4menu-web: hash-мост как у старт-стоп (без TellKey). </summary>
-	private void InjectSeekDeltaMs( int deltaMs )
+	/// <summary> LEFT/RIGHT → <c>widget.prev()</c> / <c>widget.next()</c> (однократно по нажатию). </summary>
+	private void TickArrowBridge()
 	{
-		if ( _web is null || !_web.IsValid() )
+		if ( _web is null || !_web.IsValid() || OtherUiBlocksMusicBridge() )
 			return;
-		if ( string.IsNullOrEmpty( _loadedUrl ) )
+
+		if ( Input.Keyboard.Pressed( "LEFTARROW" ) )
+			BridgePrev();
+		else if ( Input.Keyboard.Pressed( "RIGHTARROW" ) )
+			BridgeNext();
+	}
+
+	private void BridgeNext()
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
-		_web.Url = $"{baseUrl}#sbox-scseek={deltaMs}&n={_bridgeNonce}";
+		_web.Url = $"{baseUrl}#sbox-scnext={_bridgeNonce}";
 	}
 
-	private void TickArrowRepeatBridge()
+	private void BridgePrev()
 	{
-		if ( _web is null || !_web.IsValid() )
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
-		var surface = _web.Surface;
-		if ( surface is null )
-			return;
-
-		var block = OtherUiBlocksMusicBridge();
-		var wantLeft = !block && Input.Keyboard.Down( "LEFTARROW" );
-		var wantRight = !block && Input.Keyboard.Down( "RIGHTARROW" );
-
-		if ( wantLeft && wantRight )
-			wantRight = false;
-
-		var interval = ArrowBridgePulsesPerSecond > 0f ? 1f / ArrowBridgePulsesPerSecond : 0.1f;
-		var seekMs = Math.Abs( ArrowSeekMsPerPulse );
-
-		if ( wantLeft )
-		{
-			if ( !_arrowLeftHeld )
-			{
-				if ( UsesWebWrapper )
-					InjectSeekDeltaMs( -seekMs );
-				else
-					PulseArrowKeyDirect( surface, VkLeftArrow );
-				_arrowLeftHeld = true;
-				_timeSinceLastLeftPulse = 0;
-			}
-			else if ( _timeSinceLastLeftPulse >= interval )
-			{
-				if ( UsesWebWrapper )
-					InjectSeekDeltaMs( -seekMs );
-				else
-					PulseArrowKeyDirect( surface, VkLeftArrow );
-				_timeSinceLastLeftPulse = 0;
-			}
-		}
-		else
-		{
-			_arrowLeftHeld = false;
-		}
-
-		if ( wantRight )
-		{
-			if ( !_arrowRightHeld )
-			{
-				if ( UsesWebWrapper )
-					InjectSeekDeltaMs( seekMs );
-				else
-					PulseArrowKeyDirect( surface, VkRightArrow );
-				_arrowRightHeld = true;
-				_timeSinceLastRightPulse = 0;
-			}
-			else if ( _timeSinceLastRightPulse >= interval )
-			{
-				if ( UsesWebWrapper )
-					InjectSeekDeltaMs( seekMs );
-				else
-					PulseArrowKeyDirect( surface, VkRightArrow );
-				_timeSinceLastRightPulse = 0;
-			}
-		}
-		else
-		{
-			_arrowRightHeld = false;
-		}
-	}
-
-	/// <summary> Прямой embed: TellKey + выход из фона (как надёжность для клавиатуры). </summary>
-	private static void PulseArrowKeyDirect( WebSurface surface, uint vk )
-	{
-		surface.InBackgroundMode = false;
-		surface.TellKey( vk, KeyboardModifiers.None, true );
-		surface.TellKey( vk, KeyboardModifiers.None, false );
-	}
-
-	private void ResetArrowRepeatBridgeState()
-	{
-		_arrowLeftHeld = false;
-		_arrowRightHeld = false;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scprev={_bridgeNonce}";
 	}
 }

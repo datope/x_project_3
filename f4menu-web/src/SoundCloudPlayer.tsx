@@ -115,6 +115,34 @@ export default function SoundCloudPlayer() {
     attempt(0);
   }, []);
 
+  /** Мост из s&box: #sbox-scnext=N — следующий трек. */
+  const applyBridgeHashNext = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scnext=')) return;
+    const finish = () => {
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, '', pathname + search);
+    };
+    const w = widgetRef.current;
+    if (w) {
+      try { w.next(); } catch { /* ignore */ }
+    }
+    finish();
+  }, []);
+
+  /** Мост из s&box: #sbox-scprev=N — предыдущий трек. */
+  const applyBridgeHashPrev = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scprev=')) return;
+    const finish = () => {
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, '', pathname + search);
+    };
+    const w = widgetRef.current;
+    if (w) {
+      try { w.prev(); } catch { /* ignore */ }
+    }
+    finish();
+  }, []);
+
   /** Мост из s&box: #sbox-scseek=-500&n=… — сдвиг воспроизведения в мс (как TellKey влево/вправо). */
   const applyBridgeHashSeek = useCallback(() => {
     if (!window.location.hash.includes('sbox-scseek=')) return;
@@ -186,11 +214,13 @@ export default function SoundCloudPlayer() {
         applyBridgeHashToggle();
         applyBridgeHashPause();
         applyBridgeHashSeek();
+        applyBridgeHashNext();
+        applyBridgeHashPrev();
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev]);
 
   useEffect(() => {
     if (!playerUrl) {
@@ -207,10 +237,12 @@ export default function SoundCloudPlayer() {
       applyBridgeHashToggle();
       applyBridgeHashPause();
       applyBridgeHashSeek();
+      applyBridgeHashNext();
+      applyBridgeHashPrev();
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev]);
 
   useEffect(() => {
     if (!playerUrl) return;
