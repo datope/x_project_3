@@ -22,6 +22,8 @@ public static class PlayerStatsHttp
 		public float TotalTime { get; set; }
 		public float MaxSpeedKmh { get; set; }
 		public long Money { get; set; }
+		/// <summary> SoundCloud playlist URL from F4; persisted in Supabase <c>player_stats.soundcloud_playlist_url</c>. </summary>
+		public string SoundCloudPlaylistUrl { get; set; } = "";
 	}
 
 	private sealed class VaultDto

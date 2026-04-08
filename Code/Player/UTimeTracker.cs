@@ -53,7 +53,15 @@ public sealed class UTimeTracker : Component
 			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				return;
 			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
+			{
 				TotalTime = Math.Max( TotalTime, row.TotalTime );
+				if ( !string.IsNullOrWhiteSpace( row.SoundCloudPlaylistUrl ) )
+				{
+					var norm = SoundCloudPlaylistHelper.NormalizePlaylistInput( row.SoundCloudPlaylistUrl );
+					if ( !string.IsNullOrWhiteSpace( norm ) && pd.IsValid() )
+						pd.SoundCloudPlaylistUrl = norm;
+				}
+			}
 		}
 		catch ( Exception e )
 		{

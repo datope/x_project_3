@@ -39,8 +39,21 @@ public sealed class VehicleMusicPanel : Component
 
 	/// <summary>
 	/// В игре жмёшь стрелку вниз — в WebPanel уходит пробел (play/pause в SoundCloud), без фокуса на вебе.
+	/// Имя свойства оставлено BridgeRightArrow… для совместимости со сценами/ссылками; фактически обрабатывается DOWNARROW.
 	/// </summary>
-	[Property] public bool BridgeDownArrowToSpaceInWeb { get; set; } = true;
+	[Property] public bool BridgeRightArrowToSpaceInWeb { get; set; } = true;
+
+	/// <summary> Удержание LEFT/RIGHT в игре → серия коротких нажатий в WebPanel (частота — <see cref="ArrowBridgePulsesPerSecond"/>). </summary>
+	[Property] public bool BridgeArrowKeysHoldToWeb { get; set; } = true;
+
+	/// <summary> Сколько «нажатий» стрелки в секунду при удержании клавиши в игре. </summary>
+	[Property] public float ArrowBridgePulsesPerSecond { get; set; } = 10f;
+
+	/// <summary> Если за это время не пришёл первый кадр текстуры — прогрев по таймеру (повторный показ панели без перезагрузки). </summary>
+	[Property] public float WebWarmupFallbackSeconds { get; set; } = 2f;
+
+	/// <summary> Сдвиг позиции в мс за один «импульс» моста влево/вправо (f4menu-web: hash sbox-scseek; прямой embed: TellKey). </summary>
+	[Property] public int ArrowSeekMsPerPulse { get; set; } = 500;
 
 	private WebPanel _web;
 	private bool _visible;
@@ -48,6 +61,25 @@ public sealed class VehicleMusicPanel : Component
 	private bool _mouseHeld;
 	private string _loadedUrl;
 	private long _bridgeNonce;
+
+	/// <summary> Прогрев WebSurface после первого кадра текстуры (или фолбэк по времени). </summary>
+	private bool _webWarmupDone;
+	private bool _warmupAwaitingTexture;
+	private TimeSince _warmupPendingSince;
+	private WebSurface _warmupTextureHookSurface;
+	private WebSurface.TextureChangedDelegate _warmupTextureDelegate;
+
+	private bool _arrowLeftHeld;
+	private bool _arrowRightHeld;
+	private TimeSince _timeSinceLastLeftPulse;
+	private TimeSince _timeSinceLastRightPulse;
+
+	private bool _wasInVehicleLastFrame;
+	private GameObject _chairGoWhenSeated;
+
+	// Windows virtual-key для TellKey → стрелки (как в редакторском WebWidget).
+	private const uint VkLeftArrow = 0x25;
+	private const uint VkRightArrow = 0x27;
 
 	protected override void OnStart()
 	{
@@ -65,25 +97,45 @@ public sealed class VehicleMusicPanel : Component
 		if ( _web is null || !_web.IsValid() )
 			return;
 
-		var inVehicle = IsLocalInVehicleSeat();
+		var inVehicle = TryGetLocalChair( out var chair );
+		var wasInVehicle = _wasInVehicleLastFrame;
 
 		if ( !inVehicle )
 		{
 			if ( _visible )
 			{
-				_visible = false;
-				_interactive = false;
-				ReleaseMouse();
-				_web.Style.Display = DisplayMode.None;
-				ApplyPointer();
+				var chairDestroyed = wasInVehicle && _chairGoWhenSeated is not null && !_chairGoWhenSeated.IsValid();
+				if ( chairDestroyed )
+				{
+					TeardownWebPanelCompletely();
+				}
+				else
+				{
+					if ( wasInVehicle )
+						PauseMusicOnExitVehicle();
+					ResetArrowRepeatBridgeState();
+					_visible = false;
+					_interactive = false;
+					ReleaseMouse();
+					_web.Style.Display = DisplayMode.None;
+					ApplyPointer();
+					ResetWebWarmupState();
+				}
 			}
+
+			_chairGoWhenSeated = null;
+			_wasInVehicleLastFrame = false;
 			return;
 		}
+
+		_chairGoWhenSeated = chair.GameObject;
+		_wasInVehicleLastFrame = true;
 
 		if ( !_visible )
 		{
 			_visible = true;
 			_web.Style.Display = DisplayMode.Flex;
+			RequestWarmupAfterWebLoad();
 		}
 
 		RefreshUrl();
@@ -94,14 +146,21 @@ public sealed class VehicleMusicPanel : Component
 			ApplyPointer();
 		}
 
-		if ( BridgeDownArrowToSpaceInWeb && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
+		TickWebWarmup();
+
+		if ( BridgeRightArrowToSpaceInWeb && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
 			InjectSpaceIntoMusicWebSurface();
+
+		if ( BridgeArrowKeysHoldToWeb )
+			TickArrowRepeatBridge();
 
 		Layout();
 	}
 
 	protected override void OnDestroy()
 	{
+		ResetArrowRepeatBridgeState();
+		UnsubscribeWarmupTextureHook();
 		ReleaseMouse();
 		_web?.Delete();
 		_web = null;
@@ -125,8 +184,9 @@ public sealed class VehicleMusicPanel : Component
 		ApplyPointer();
 	}
 
-	private static bool IsLocalInVehicleSeat()
+	private static bool TryGetLocalChair( out BaseChair chair )
 	{
+		chair = null;
 		var scene = Game.ActiveScene;
 		if ( scene is null || !scene.IsValid() )
 			return false;
@@ -135,7 +195,8 @@ public sealed class VehicleMusicPanel : Component
 		if ( !pc.IsValid() )
 			return false;
 
-		return scene.GetAll<BaseChair>().Any( x => x.IsOccupied && x.GetOccupant() == pc );
+		chair = scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == pc );
+		return chair is { IsValid: true };
 	}
 
 	private bool UsesWebWrapper => !string.IsNullOrWhiteSpace( WebPlayerBaseUrl );
@@ -252,6 +313,7 @@ public sealed class VehicleMusicPanel : Component
 
 		_loadedUrl = url;
 		_web.Url = url;
+		ResetWebWarmupState();
 	}
 
 	private void ApplyPointer()
@@ -335,5 +397,205 @@ public sealed class VehicleMusicPanel : Component
 			return;
 		// TellChar(uint codePoint, KeyboardModifiers) — пробел U+0020
 		surface.TellChar( 32u, KeyboardModifiers.None );
+	}
+
+	private void ResetWebWarmupState()
+	{
+		UnsubscribeWarmupTextureHook();
+		_webWarmupDone = false;
+		_warmupAwaitingTexture = true;
+		_warmupPendingSince = 0;
+	}
+
+	/// <summary> Показ панели без смены URL (после выхода из тачки warmup сброшен). </summary>
+	private void RequestWarmupAfterWebLoad()
+	{
+		if ( _webWarmupDone )
+			return;
+		_warmupAwaitingTexture = true;
+		_warmupPendingSince = 0;
+	}
+
+	private void UnsubscribeWarmupTextureHook()
+	{
+		if ( _warmupTextureHookSurface is not null && _warmupTextureDelegate is not null )
+			_warmupTextureHookSurface.OnTexture -= _warmupTextureDelegate;
+		_warmupTextureHookSurface = null;
+		_warmupTextureDelegate = null;
+	}
+
+	private void TickWebWarmup()
+	{
+		if ( _webWarmupDone || !_warmupAwaitingTexture || _web is null || !_web.IsValid() )
+			return;
+
+		var surface = _web.Surface;
+		if ( surface is null )
+			return;
+
+		TrySubscribeWarmupTextureHook( surface );
+
+		// OnTexture может вызваться синхронно при подписке — не дублировать прогрев таймером.
+		if ( _webWarmupDone )
+			return;
+
+		if ( _warmupPendingSince >= WebWarmupFallbackSeconds )
+		{
+			Log.Warning( $"[VehicleMusicPanel] Web-панелька: не пришёл OnTexture за {WebWarmupFallbackSeconds:0.##} с — прогрев по таймеру" );
+			RunWebWarmup( surface );
+		}
+	}
+
+	private void TrySubscribeWarmupTextureHook( WebSurface surface )
+	{
+		if ( _warmupTextureHookSurface == surface && _warmupTextureDelegate is not null )
+			return;
+		UnsubscribeWarmupTextureHook();
+		_warmupTextureHookSurface = surface;
+		// WebSurface.TextureChangedDelegate — два параметра (не Sandbox.Texture).
+		_warmupTextureDelegate = ( _, _ ) =>
+		{
+			if ( _webWarmupDone || !_warmupAwaitingTexture )
+				return;
+			var s = _web?.Surface;
+			if ( s is null || !_web.IsValid() )
+				return;
+
+			Log.Info( "[VehicleMusicPanel] Web-панелька прогрузилась (первый кадр текстуры) — делаю warmup" );
+			RunWebWarmup( s );
+		};
+		surface.OnTexture += _warmupTextureDelegate;
+	}
+
+	private void RunWebWarmup( WebSurface surface )
+	{
+		UnsubscribeWarmupTextureHook();
+		_warmupAwaitingTexture = false;
+		_webWarmupDone = true;
+
+		surface.InBackgroundMode = false;
+		surface.HasKeyFocus = true;
+		surface.HasKeyFocus = false;
+	}
+
+	private void PauseMusicOnExitVehicle()
+	{
+		if ( _web is null || !_web.IsValid() )
+			return;
+		var surface = _web.Surface;
+		if ( surface is null )
+			return;
+		surface.InBackgroundMode = true;
+	}
+
+	private void TeardownWebPanelCompletely()
+	{
+		ResetArrowRepeatBridgeState();
+		UnsubscribeWarmupTextureHook();
+		ReleaseMouse();
+		_visible = false;
+		_interactive = false;
+		_web?.Delete();
+		_web = null;
+		_loadedUrl = null;
+		_bridgeNonce = 0;
+		_webWarmupDone = false;
+		_warmupAwaitingTexture = false;
+		_warmupPendingSince = 0;
+	}
+
+	/// <summary> f4menu-web: hash-мост как у старт-стоп (без TellKey). </summary>
+	private void InjectSeekDeltaMs( int deltaMs )
+	{
+		if ( _web is null || !_web.IsValid() )
+			return;
+		if ( string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scseek={deltaMs}&n={_bridgeNonce}";
+	}
+
+	private void TickArrowRepeatBridge()
+	{
+		if ( _web is null || !_web.IsValid() )
+			return;
+		var surface = _web.Surface;
+		if ( surface is null )
+			return;
+
+		var block = OtherUiBlocksMusicBridge();
+		var wantLeft = !block && Input.Keyboard.Down( "LEFTARROW" );
+		var wantRight = !block && Input.Keyboard.Down( "RIGHTARROW" );
+
+		if ( wantLeft && wantRight )
+			wantRight = false;
+
+		var interval = ArrowBridgePulsesPerSecond > 0f ? 1f / ArrowBridgePulsesPerSecond : 0.1f;
+		var seekMs = Math.Abs( ArrowSeekMsPerPulse );
+
+		if ( wantLeft )
+		{
+			if ( !_arrowLeftHeld )
+			{
+				if ( UsesWebWrapper )
+					InjectSeekDeltaMs( -seekMs );
+				else
+					PulseArrowKeyDirect( surface, VkLeftArrow );
+				_arrowLeftHeld = true;
+				_timeSinceLastLeftPulse = 0;
+			}
+			else if ( _timeSinceLastLeftPulse >= interval )
+			{
+				if ( UsesWebWrapper )
+					InjectSeekDeltaMs( -seekMs );
+				else
+					PulseArrowKeyDirect( surface, VkLeftArrow );
+				_timeSinceLastLeftPulse = 0;
+			}
+		}
+		else
+		{
+			_arrowLeftHeld = false;
+		}
+
+		if ( wantRight )
+		{
+			if ( !_arrowRightHeld )
+			{
+				if ( UsesWebWrapper )
+					InjectSeekDeltaMs( seekMs );
+				else
+					PulseArrowKeyDirect( surface, VkRightArrow );
+				_arrowRightHeld = true;
+				_timeSinceLastRightPulse = 0;
+			}
+			else if ( _timeSinceLastRightPulse >= interval )
+			{
+				if ( UsesWebWrapper )
+					InjectSeekDeltaMs( seekMs );
+				else
+					PulseArrowKeyDirect( surface, VkRightArrow );
+				_timeSinceLastRightPulse = 0;
+			}
+		}
+		else
+		{
+			_arrowRightHeld = false;
+		}
+	}
+
+	/// <summary> Прямой embed: TellKey + выход из фона (как надёжность для клавиатуры). </summary>
+	private static void PulseArrowKeyDirect( WebSurface surface, uint vk )
+	{
+		surface.InBackgroundMode = false;
+		surface.TellKey( vk, KeyboardModifiers.None, true );
+		surface.TellKey( vk, KeyboardModifiers.None, false );
+	}
+
+	private void ResetArrowRepeatBridgeState()
+	{
+		_arrowLeftHeld = false;
+		_arrowRightHeld = false;
 	}
 }

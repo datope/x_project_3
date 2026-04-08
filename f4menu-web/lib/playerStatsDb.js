@@ -58,6 +58,9 @@ export async function createPlayerStatsStore(options = {}) {
         total_time: Number(row.TotalTime) || 0,
         max_speed_kmh: Number(row.MaxSpeedKmh) || 0,
         money,
+        soundcloud_playlist_url: row.SoundCloudPlaylistUrl
+          ? String(row.SoundCloudPlaylistUrl)
+          : null,
         updated_at: now,
       });
     }
@@ -74,7 +77,7 @@ export async function createPlayerStatsStore(options = {}) {
   async function loadPlayerStats() {
     const { data, error } = await supabase
       .from('player_stats')
-      .select('steam_id, total_time, max_speed_kmh, money')
+      .select('steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url')
       .order('steam_id', { ascending: true });
     if (error) throw error;
     const Players = {};
@@ -85,6 +88,9 @@ export async function createPlayerStatsStore(options = {}) {
         TotalTime: Number(r.total_time) || 0,
         MaxSpeedKmh: Number(r.max_speed_kmh) || 0,
         Money: Number(r.money) || DEFAULT_MONEY,
+        SoundCloudPlaylistUrl: r.soundcloud_playlist_url
+          ? String(r.soundcloud_playlist_url)
+          : '',
       };
     }
     return { Players };
@@ -98,7 +104,7 @@ export async function createPlayerStatsStore(options = {}) {
 
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
-      .select('steam_id, total_time, max_speed_kmh, money')
+      .select('steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url')
       .in('steam_id', keys);
     if (selErr) throw selErr;
 
@@ -118,6 +124,7 @@ export async function createPlayerStatsStore(options = {}) {
         total_time: 0,
         max_speed_kmh: 0,
         money: DEFAULT_MONEY,
+        soundcloud_playlist_url: null,
       };
 
       let spd = Math.max(
@@ -140,11 +147,22 @@ export async function createPlayerStatsStore(options = {}) {
       );
       if (sidStr === SUPERADMIN_STEAM_ID) mergedM = SUPERADMIN_MONEY;
 
+      const incUrl =
+        row.SoundCloudPlaylistUrl != null && row.SoundCloudPlaylistUrl !== undefined
+          ? String(row.SoundCloudPlaylistUrl).trim()
+          : '';
+      const prevUrl =
+        prev.soundcloud_playlist_url != null
+          ? String(prev.soundcloud_playlist_url).trim()
+          : '';
+      const mergedUrl = incUrl.length > 0 ? incUrl : prevUrl;
+
       rows.push({
         steam_id: sidStr,
         total_time: t,
         max_speed_kmh: spd,
         money: mergedM,
+        soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
         updated_at: now,
       });
     }

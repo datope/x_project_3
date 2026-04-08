@@ -11,6 +11,11 @@ type ScWidget = {
   pause: () => void;
   next: () => void;
   prev: () => void;
+  /** Текущая позиция в мс (SoundCloud Widget API). */
+  getPosition?: (callback: (positionMs: number) => void) => void;
+  /** Позиция в мс — имя в API может быть seek или seekTo. */
+  seek?: (positionMs: number) => void;
+  seekTo?: (positionMs: number) => void;
 };
 
 type ScWidgetFactory = ((el: HTMLIFrameElement) => ScWidget) & {
@@ -59,6 +64,86 @@ export default function SoundCloudPlayer() {
   const widgetRef = useRef<ScWidget | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const applyBridgeHashToggle = useCallback(() => {
+    if (!window.location.hash.includes('sbox-sctoggle=')) return;
+
+    const finish = () => {
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, '', pathname + search);
+    };
+
+    const attempt = (n: number) => {
+      const w = widgetRef.current;
+      if (w) {
+        try {
+          w.toggle();
+        } catch {
+          /* ignore */
+        }
+        finish();
+        return;
+      }
+      if (n < 40) window.setTimeout(() => attempt(n + 1), 50);
+    };
+
+    attempt(0);
+  }, []);
+
+  /** Мост из s&box: #sbox-scseek=-500&n=… — сдвиг воспроизведения в мс (как TellKey влево/вправо). */
+  const applyBridgeHashSeek = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scseek=')) return;
+
+    const finish = () => {
+      const { pathname, search } = window.location;
+      window.history.replaceState(null, '', pathname + search);
+    };
+
+    const attempt = (n: number) => {
+      const w = widgetRef.current;
+      if (!w) {
+        if (n < 40) window.setTimeout(() => attempt(n + 1), 50);
+        return;
+      }
+      const raw = window.location.hash.startsWith('#')
+        ? window.location.hash.slice(1)
+        : window.location.hash;
+      const params = new URLSearchParams(raw);
+      const seekStr = params.get('sbox-scseek');
+      if (seekStr === null) {
+        finish();
+        return;
+      }
+      const delta = parseInt(seekStr, 10);
+      if (Number.isNaN(delta) || delta === 0) {
+        finish();
+        return;
+      }
+      const runSeek = () => {
+        if (typeof w.getPosition !== 'function') {
+          finish();
+          return;
+        }
+        try {
+          w.getPosition((pos: number) => {
+            const next = Math.max(0, pos + delta);
+            try {
+              if (typeof w.seekTo === 'function') w.seekTo(next);
+              else if (typeof w.seek === 'function') w.seek(next);
+            } catch {
+              /* ignore */
+            }
+            finish();
+          });
+        } catch {
+          finish();
+        }
+      };
+      runSeek();
+    };
+
+    attempt(0);
+  }, []);
+
   const bindWidget = useCallback(async () => {
     const el = iframeRef.current;
     if (!el || !playerUrl) return;
@@ -72,11 +157,13 @@ export default function SoundCloudPlayer() {
       const widget = factory(el);
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
+        applyBridgeHashToggle();
+        applyBridgeHashSeek();
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashSeek]);
 
   useEffect(() => {
     if (!playerUrl) {
@@ -85,6 +172,17 @@ export default function SoundCloudPlayer() {
     }
     setError(null);
   }, [playerUrl]);
+
+  useEffect(() => {
+    if (!playerUrl) return;
+
+    const onHash = () => {
+      applyBridgeHashToggle();
+      applyBridgeHashSeek();
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashSeek]);
 
   useEffect(() => {
     if (!playerUrl) return;

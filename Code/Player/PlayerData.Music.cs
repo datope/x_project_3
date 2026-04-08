@@ -18,5 +18,7 @@ public sealed partial class PlayerData
 		SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( normalized )
 			? SoundCloudPlaylistHelper.DefaultPlaylistUrl
 			: normalized;
+
+		PlayerStatsCloudSync.RequestImmediateSyncFromScene( GameObject.Scene );
 	}
 }

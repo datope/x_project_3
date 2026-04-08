@@ -92,7 +92,10 @@ public sealed class PlayerStatsCloudSync : Component
 				SteamId = pd.SteamId,
 				TotalTime = t,
 				MaxSpeedKmh = k,
-				Money = pd.Money
+				Money = pd.Money,
+				SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
+					? SoundCloudPlaylistHelper.DefaultPlaylistUrl
+					: pd.SoundCloudPlaylistUrl.Trim()
 			};
 		}
 
