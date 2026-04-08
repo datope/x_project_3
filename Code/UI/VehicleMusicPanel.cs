@@ -37,11 +37,17 @@ public sealed class VehicleMusicPanel : Component
 
 	[Property] public float InactiveOpacity { get; set; } = 0.9f;
 
+	/// <summary>
+	/// В игре жмёшь стрелку вниз — в WebPanel уходит пробел (play/pause в SoundCloud), без фокуса на вебе.
+	/// </summary>
+	[Property] public bool BridgeDownArrowToSpaceInWeb { get; set; } = true;
+
 	private WebPanel _web;
 	private bool _visible;
 	private bool _interactive;
 	private bool _mouseHeld;
 	private string _loadedUrl;
+	private long _bridgeNonce;
 
 	protected override void OnStart()
 	{
@@ -87,6 +93,9 @@ public sealed class VehicleMusicPanel : Component
 			_interactive = !_interactive;
 			ApplyPointer();
 		}
+
+		if ( BridgeDownArrowToSpaceInWeb && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
+			InjectSpaceIntoMusicWebSurface();
 
 		Layout();
 	}
@@ -289,5 +298,42 @@ public sealed class VehicleMusicPanel : Component
 		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
 			return true;
 		return false;
+	}
+
+	private bool OtherUiBlocksMusicBridge()
+	{
+		var scene = Game.ActiveScene;
+		if ( scene is null || !scene.IsValid() )
+			return true;
+		if ( scene.GetAllComponents<F4MenuHandler>().Any( x => x is { IsValid: true } && x._isOpen ) )
+			return true;
+		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
+			return true;
+		return false;
+	}
+
+	/// <summary>
+	/// Без рефлексии (whitelist): f4menu-web — фрагмент URL; прямой embed — <see cref="WebSurface.TellChar"/>.
+	/// </summary>
+	private void InjectSpaceIntoMusicWebSurface()
+	{
+		if ( _web is null || !_web.IsValid() )
+			return;
+
+		if ( UsesWebWrapper )
+		{
+			if ( string.IsNullOrEmpty( _loadedUrl ) )
+				return;
+			var baseUrl = _loadedUrl.Split( '#' )[0];
+			_bridgeNonce++;
+			_web.Url = $"{baseUrl}#sbox-sctoggle={_bridgeNonce}";
+			return;
+		}
+
+		var surface = _web.Surface;
+		if ( surface is null )
+			return;
+		// TellChar(uint codePoint, KeyboardModifiers) — пробел U+0020
+		surface.TellChar( 32u, KeyboardModifiers.None );
 	}
 }
