@@ -45,6 +45,12 @@ public sealed class VehicleMusicPanel : Component
 	/// <summary> LEFT/RIGHT в игре → <c>widget.prev()</c> / <c>widget.next()</c> через hash-мост. </summary>
 	[Property] public bool BridgeArrowKeysToNextPrev { get; set; } = true;
 
+	/// <summary> Колесо мыши → <c>widget.setVolume(N)</c> через hash-мост (работает и без interactive mode). </summary>
+	[Property] public bool BridgeMouseWheelToVolume { get; set; } = true;
+
+	/// <summary> Шаг изменения громкости за один тик колеса (0-100). </summary>
+	[Property] public float VolumeWheelStep { get; set; } = 5f;
+
 	/// <summary> Если за это время не пришёл первый кадр текстуры — прогрев по таймеру (повторный показ панели без перезагрузки). </summary>
 	[Property] public float WebWarmupFallbackSeconds { get; set; } = 2f;
 
@@ -64,6 +70,8 @@ public sealed class VehicleMusicPanel : Component
 
 	private bool _wasInVehicleLastFrame;
 	private GameObject _chairGoWhenSeated;
+
+	private float _currentVolume = 80f;
 
 	// Автозапуск после прогрева: armed — игрок только сел; countdown — прогрев прошёл, ждём 3 сек.
 	private bool _autoPlayArmed;
@@ -148,6 +156,9 @@ public sealed class VehicleMusicPanel : Component
 
 		if ( BridgeArrowKeysToNextPrev )
 			TickArrowBridge();
+
+		if ( BridgeMouseWheelToVolume )
+			TickWheelVolumeBridge();
 
 		Layout();
 	}
@@ -547,5 +558,28 @@ public sealed class VehicleMusicPanel : Component
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scprev={_bridgeNonce}";
+	}
+
+	/// <summary> Колесо мыши в игре → <c>widget.setVolume(N)</c> через hash-мост. Работает без interactive mode. </summary>
+	private void TickWheelVolumeBridge()
+	{
+		if ( OtherUiBlocksMusicBridge() )
+			return;
+
+		var wheel = Input.MouseWheel;
+		if ( wheel == 0f )
+			return;
+
+		_currentVolume = Math.Clamp( _currentVolume + Math.Sign( wheel ) * VolumeWheelStep, 0f, 100f );
+		BridgeVolume( (int)_currentVolume );
+	}
+
+	private void BridgeVolume( int vol )
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";
 	}
 }
