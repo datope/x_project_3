@@ -79,6 +79,17 @@ public sealed class VehicleMusicPanel : Component
 	private TimeSince _autoPlaySince;
 	private const float AutoPlayDelaySeconds = 3f;
 
+	private static bool _scDebug;
+
+	[ConCmd( "scdebug" )]
+	public static void ConCmdScDebug( int level = 1 )
+	{
+		_scDebug = level > 0;
+		Log.Info( $"[SC] debug {(_scDebug ? "ON" : "OFF")}" );
+	}
+
+	private static void ScLog( string msg ) { if ( _scDebug ) Log.Info( $"[SC] {msg}" ); }
+
 	protected override void OnStart()
 	{
 		if ( Scene.IsEditor )
@@ -386,6 +397,7 @@ public sealed class VehicleMusicPanel : Component
 			return;
 		if ( string.IsNullOrEmpty( _loadedUrl ) )
 			return;
+		ScLog( "DOWNARROW pressed → sbox-sctoggle → widget.toggle()" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-sctoggle={_bridgeNonce}";
@@ -433,7 +445,7 @@ public sealed class VehicleMusicPanel : Component
 
 		if ( _warmupPendingSince >= WebWarmupFallbackSeconds )
 		{
-			Log.Warning( $"[VehicleMusicPanel] Web-панелька: не пришёл OnTexture за {WebWarmupFallbackSeconds:0.##} с — прогрев по таймеру" );
+			ScLog( $"OnTexture fallback: no texture after {WebWarmupFallbackSeconds:0.##}s — warmup by timer" );
 			RunWebWarmup( surface );
 		}
 	}
@@ -453,7 +465,7 @@ public sealed class VehicleMusicPanel : Component
 			if ( s is null || !_web.IsValid() )
 				return;
 
-			Log.Info( "[VehicleMusicPanel] Web-панелька прогрузилась (первый кадр текстуры) — делаю warmup" );
+			ScLog( "OnTexture fired (first texture frame) — running warmup" );
 			RunWebWarmup( s );
 		};
 		surface.OnTexture += _warmupTextureDelegate;
@@ -469,12 +481,15 @@ public sealed class VehicleMusicPanel : Component
 		surface.HasKeyFocus = true;
 		surface.HasKeyFocus = false;
 
+		ScLog( "warmup done (surface out of background, key focus pulsed)" );
+
 		// Запускаем 3-секундный отсчёт автозапуска, если игрок сидит в машине.
 		if ( _autoPlayArmed )
 		{
 			_autoPlayArmed = false;
 			_autoPlayCountdown = true;
 			_autoPlaySince = 0;
+			ScLog( $"autoplay armed → countdown {AutoPlayDelaySeconds:0.#}s" );
 		}
 	}
 
@@ -509,7 +524,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( _autoPlaySince < AutoPlayDelaySeconds )
 			return;
 		_autoPlayCountdown = false;
-		Log.Info( $"[VehicleMusicPanel] Автозапуск через {AutoPlayDelaySeconds:0.#} с после прогрева" );
+		ScLog( $"autoplay trigger after {AutoPlayDelaySeconds:0.#}s warmup → BridgeToggle()" );
 		BridgeToggle();
 	}
 
@@ -537,15 +552,22 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		if ( Input.Keyboard.Pressed( "LEFTARROW" ) )
+		{
+			ScLog( "LEFTARROW pressed → BridgePrev() → sbox-scprev" );
 			BridgePrev();
+		}
 		else if ( Input.Keyboard.Pressed( "RIGHTARROW" ) )
+		{
+			ScLog( "RIGHTARROW pressed → BridgeNext() → sbox-scnext" );
 			BridgeNext();
+		}
 	}
 
 	private void BridgeNext()
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
+		ScLog( "→ sbox-scnext → widget.next()" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scnext={_bridgeNonce}";
@@ -555,6 +577,7 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
+		ScLog( "→ sbox-scprev → widget.prev()" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scprev={_bridgeNonce}";
@@ -570,7 +593,9 @@ public sealed class VehicleMusicPanel : Component
 		if ( wheel == 0f )
 			return;
 
+		ScLog( $"MouseWheel={wheel:0.##} detected" );
 		_currentVolume = Math.Clamp( _currentVolume + Math.Sign( wheel ) * VolumeWheelStep, 0f, 100f );
+		ScLog( $"→ BridgeVolume({(int)_currentVolume}) → sbox-scvolume" );
 		BridgeVolume( (int)_currentVolume );
 	}
 
@@ -578,6 +603,7 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
+		ScLog( $"→ sbox-scvolume={vol} → widget.setVolume({vol})" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";

@@ -47,7 +47,10 @@ public sealed partial class F4MenuRazor
 
 	private void SyncMusicPlaylistDraftFromPlayer()
 	{
-		_musicPlaylistInput = DisplayedMusicPlaylistUrl;
+		// Сбрасываем черновик в null — getter покажет актуальное значение из PlayerData.
+		// Намеренно не читаем PlayerData здесь: данные могут ещё не загрузиться из БД,
+		// и установка черновика сейчас перезапишет уже загруженный URL после подгрузки.
+		_musicPlaylistInput = null;
 	}
 
 	private static string GetLocalPlayerMusicPlaylistUrl()
