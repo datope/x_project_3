@@ -47,7 +47,7 @@ public sealed class VehicleMusicPanel : Component
 	[Property] public bool BridgeArrowKeysHoldToWeb { get; set; } = true;
 
 	/// <summary> Сколько «нажатий» стрелки в секунду при удержании клавиши в игре. </summary>
-	[Property] public float ArrowBridgePulsesPerSecond { get; set; } = 10f;
+	[Property] public float ArrowBridgePulsesPerSecond { get; set; } = 20f;
 
 	/// <summary> Если за это время не пришёл первый кадр текстуры — прогрев по таймеру (повторный показ панели без перезагрузки). </summary>
 	[Property] public float WebWarmupFallbackSeconds { get; set; } = 2f;
@@ -76,6 +76,12 @@ public sealed class VehicleMusicPanel : Component
 
 	private bool _wasInVehicleLastFrame;
 	private GameObject _chairGoWhenSeated;
+
+	// Автозапуск после прогрева: armed — игрок только сел; countdown — прогрев прошёл, ждём 3 сек.
+	private bool _autoPlayArmed;
+	private bool _autoPlayCountdown;
+	private TimeSince _autoPlaySince;
+	private const float AutoPlayDelaySeconds = 3f;
 
 	// Windows virtual-key для TellKey → стрелки (как в редакторском WebWidget).
 	private const uint VkLeftArrow = 0x25;
@@ -109,18 +115,20 @@ public sealed class VehicleMusicPanel : Component
 				{
 					TeardownWebPanelCompletely();
 				}
-				else
-				{
-					if ( wasInVehicle )
-						PauseMusicOnExitVehicle();
-					ResetArrowRepeatBridgeState();
-					_visible = false;
-					_interactive = false;
-					ReleaseMouse();
-					_web.Style.Display = DisplayMode.None;
-					ApplyPointer();
-					ResetWebWarmupState();
-				}
+			else
+			{
+				if ( wasInVehicle )
+					PauseMusicOnExitVehicle();
+				ResetArrowRepeatBridgeState();
+				_autoPlayArmed = false;
+				_autoPlayCountdown = false;
+				_visible = false;
+				_interactive = false;
+				ReleaseMouse();
+				_web.Style.Display = DisplayMode.None;
+				ApplyPointer();
+				ResetWebWarmupState();
+			}
 			}
 
 			_chairGoWhenSeated = null;
@@ -136,6 +144,9 @@ public sealed class VehicleMusicPanel : Component
 			_visible = true;
 			_web.Style.Display = DisplayMode.Flex;
 			RequestWarmupAfterWebLoad();
+			// Армим автозапуск; отсчёт начнётся после RunWebWarmup.
+			_autoPlayArmed = true;
+			_autoPlayCountdown = false;
 		}
 
 		RefreshUrl();
@@ -147,6 +158,7 @@ public sealed class VehicleMusicPanel : Component
 		}
 
 		TickWebWarmup();
+		TickAutoPlay();
 
 		if ( BridgeRightArrowToSpaceInWeb && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
 			InjectSpaceIntoMusicWebSurface();
@@ -395,6 +407,8 @@ public sealed class VehicleMusicPanel : Component
 		var surface = _web.Surface;
 		if ( surface is null )
 			return;
+		// Выход из фона необходим — иначе TellChar игнорируется без ручного прогрева.
+		surface.InBackgroundMode = false;
 		// TellChar(uint codePoint, KeyboardModifiers) — пробел U+0020
 		surface.TellChar( 32u, KeyboardModifiers.None );
 	}
@@ -476,16 +490,49 @@ public sealed class VehicleMusicPanel : Component
 		surface.InBackgroundMode = false;
 		surface.HasKeyFocus = true;
 		surface.HasKeyFocus = false;
+
+		// Запускаем 3-секундный отсчёт автозапуска, если игрок сидит в машине.
+		if ( _autoPlayArmed )
+		{
+			_autoPlayArmed = false;
+			_autoPlayCountdown = true;
+			_autoPlaySince = 0;
+		}
 	}
 
 	private void PauseMusicOnExitVehicle()
 	{
 		if ( _web is null || !_web.IsValid() )
 			return;
+
+		if ( UsesWebWrapper )
+		{
+			if ( string.IsNullOrEmpty( _loadedUrl ) )
+				return;
+			var baseUrl = _loadedUrl.Split( '#' )[0];
+			_bridgeNonce++;
+			_web.Url = $"{baseUrl}#sbox-scpause={_bridgeNonce}";
+			return;
+		}
+
 		var surface = _web.Surface;
 		if ( surface is null )
 			return;
 		surface.InBackgroundMode = true;
+	}
+
+	/// <summary> Автозапуск музыки через <see cref="AutoPlayDelaySeconds"/> сек после прогрева. </summary>
+	private void TickAutoPlay()
+	{
+		if ( !_autoPlayCountdown )
+			return;
+		if ( OtherUiBlocksMusicBridge() )
+			return;
+		if ( _autoPlaySince < AutoPlayDelaySeconds )
+			return;
+		_autoPlayCountdown = false;
+		Log.Info( $"[VehicleMusicPanel] Автозапуск через {AutoPlayDelaySeconds:0.#} с после прогрева" );
+		InjectSpaceIntoMusicWebSurface();
 	}
 
 	private void TeardownWebPanelCompletely()
@@ -495,6 +542,8 @@ public sealed class VehicleMusicPanel : Component
 		ReleaseMouse();
 		_visible = false;
 		_interactive = false;
+		_autoPlayArmed = false;
+		_autoPlayCountdown = false;
 		_web?.Delete();
 		_web = null;
 		_loadedUrl = null;
