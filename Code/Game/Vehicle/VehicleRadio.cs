@@ -152,7 +152,7 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	{
 		if ( GameObject.Network.Owner != newOwner )
 		{
-			GameObject.Network.SetOwner( newOwner );
+			GameObject.Network.AssignOwnership( newOwner );
 			Log.Info( $"[VehicleRadio] Changed owner to {newOwner}" );
 		}
 	}
