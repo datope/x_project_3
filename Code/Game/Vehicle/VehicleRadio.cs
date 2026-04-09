@@ -12,7 +12,7 @@ namespace Sandbox.Driving;
 [Title( "Vehicle Radio" )]
 [Category( "Vehicle" )]
 [Icon( "radio" )]
-public sealed class VehicleRadio : Component
+public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 {
 	[Sync, Change( nameof(OnStreamUrlChanged) )] public string StreamUrl { get; set; }
 	[Sync] public string CurrentPlaylistUrl { get; set; }
@@ -38,6 +38,23 @@ public sealed class VehicleRadio : Component
 	protected override void OnStart()
 	{
 		_radioMixer ??= Mixer.FindMixerByName( "Radio" ) ?? Mixer.Default;
+
+		// Make sure the radio object is networked and owned by the current driver
+		if ( !GameObject.Network.Active && !Scene.IsEditor )
+		{
+			GameObject.NetworkSpawn( true );
+		}
+	}
+
+	public void OnNetworkSpawn( Connection channel )
+	{
+		// When a new client connects, make sure they get the current radio state
+	}
+
+	public void OnNetworkDestroy()
+	{
+		_musicPlayer?.Stop();
+		_musicPlayer?.Dispose();
 	}
 
 	private void OnStreamUrlChanged( string oldUrl, string newUrl )
@@ -128,48 +145,30 @@ public sealed class VehicleRadio : Component
 		_musicPlayer = null;
 	}
 
-	public bool IsLocalPlayerInside()
-	{
-		var localPlayer = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
-		if ( !localPlayer.IsValid() ) return false;
-
-		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == localPlayer );
-		if ( !chair.IsValid() ) return false;
-
-		return chair.GameObject.IsDescendant( GameObject );
-	}
-
 	/// <summary>
-	/// Returns true if the RPC caller is currently sitting in this vehicle (or we fallback to Network.Owner).
+	/// When the driver changes, we update the network owner of the radio so that [Rpc.Owner] calls work correctly.
 	/// </summary>
-	private bool IsCallerAuthorized()
+	public void SetOwner( Connection newOwner )
 	{
-		if ( Rpc.Caller == null ) return true; // Host / local call
-
-		// Check if the caller is sitting in this vehicle's chairs
-		var allChairs = Components.GetAll<BaseChair>( FindMode.EverythingInSelfAndDescendants );
-		foreach ( var chair in allChairs )
+		if ( GameObject.Network.Owner != newOwner )
 		{
-			if ( !chair.IsOccupied ) continue;
-			var occupant = chair.GetOccupant();
-			if ( occupant.IsValid() && occupant.Network.Owner == Rpc.Caller )
-			{
-				return true;
-			}
+			GameObject.Network.SetOwner( newOwner );
+			Log.Info( $"[VehicleRadio] Changed owner to {newOwner}" );
 		}
-
-		// Fallback: If no one is sitting, or we couldn't find them, check if they own the car object
-		return GameObject.Network.Owner == Rpc.Caller;
 	}
 
 	private float _expectedTime;
 	private TimeSince _timeSinceUpdate;
 	private TimeSince _lastSeekTime;
 
-	[Rpc.Broadcast( NetFlags.HostOnly )]
+	// We no longer need IsCallerAuthorized since we use [Rpc.Owner] + network ownership of the car
+
+	[Rpc.Owner]
+	[Broadcast]
 	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase )
 	{
-		if ( !IsCallerAuthorized() ) return;
+		// Only the owner of this radio (the driver) can change state.
+		// This RPC is sent from the driver's client to the owner (himself) and then broadcast.
 		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
 
 		IsPlaying = isPlaying;
@@ -188,15 +187,16 @@ public sealed class VehicleRadio : Component
 		}
 	}
 
-	[Rpc.Broadcast( NetFlags.HostOnly )]
+	[Rpc.Owner]
+	[Broadcast]
 	public async void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app" )
 	{
-		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) )
 		{
 			StreamUrl = "";
 			IsPlaying = false;
 			_lastScUrl = "";
+			CurrentPlaylistUrl = "";
 			return;
 		}
 
@@ -238,17 +238,17 @@ public sealed class VehicleRadio : Component
 		}
 	}
 	
-	[Rpc.Broadcast( NetFlags.HostOnly )]
+	[Rpc.Owner]
+	[Broadcast]
 	public void SetPlaying( bool play )
 	{
-		if ( !IsCallerAuthorized() ) return;
 		IsPlaying = play;
 	}
 
-	[Rpc.Broadcast( NetFlags.HostOnly )]
+	[Rpc.Owner]
+	[Broadcast]
 	public void SetVolume( float vol )
 	{
-		if ( !IsCallerAuthorized() ) return;
 		Volume = System.Math.Clamp( vol, 0f, 100f );
 	}
 

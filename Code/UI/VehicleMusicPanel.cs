@@ -131,6 +131,12 @@ public sealed class VehicleMusicPanel : Component
 			}
 			
 			_activeRadio = currentRadio;
+
+			// Make this radio owned by the local player so [Rpc.Owner] works for him
+			if ( currentRadio.IsValid() && !currentRadio.GameObject.Network.IsOwner )
+			{
+				currentRadio.SetOwner( Connection.Local );
+			}
 		}
 		else
 		{
