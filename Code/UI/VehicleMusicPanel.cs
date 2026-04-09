@@ -71,13 +71,21 @@ public sealed class VehicleMusicPanel : Component
 	private bool _wasInVehicleLastFrame;
 	private GameObject _chairGoWhenSeated;
 
-	private float _currentVolume = 80f;
+	private float _currentVolume = 30f;
 
-	// Автозапуск после прогрева: armed — игрок только сел; countdown — прогрев прошёл, ждём 3 сек.
-	private bool _autoPlayArmed;
-	private bool _autoPlayCountdown;
-	private TimeSince _autoPlaySince;
-	private const float AutoPlayDelaySeconds = 3f;
+	/// <summary> Оценочное состояние: играет ли музыка прямо сейчас (C#-сторона, не из виджета). </summary>
+	private bool _isPlaying;
+
+	/// <summary>
+	/// Юзер явно нажал паузу и вышел из машины — не возобновлять автоматически при посадке.
+	/// Сбрасывается когда юзер сам нажимает play (DOWNARROW или NEXT/PREV).
+	/// </summary>
+	private bool _userStoppedMusic;
+
+	/// <summary> После первого warmup через 2 секунды дергаем тот же toggle-мост, что и DOWNARROW. </summary>
+	private bool _warmupTogglePending;
+	private TimeSince _warmupToggleSince;
+	private const float WarmupToggleDelaySeconds = 2f;
 
 	private static bool _scDebug;
 
@@ -122,14 +130,12 @@ public sealed class VehicleMusicPanel : Component
 			{
 				if ( wasInVehicle )
 					PauseMusicOnExitVehicle();
-				_autoPlayArmed = false;
-				_autoPlayCountdown = false;
+				_warmupTogglePending = false;
 				_visible = false;
 				_interactive = false;
 				ReleaseMouse();
 				_web.Style.Display = DisplayMode.None;
 				ApplyPointer();
-				ResetWebWarmupState();
 			}
 			}
 
@@ -141,17 +147,34 @@ public sealed class VehicleMusicPanel : Component
 		_chairGoWhenSeated = chair.GameObject;
 		_wasInVehicleLastFrame = true;
 
-		if ( !_visible )
+		var enteredVehicle = !_visible;
+		if ( enteredVehicle )
 		{
 			_visible = true;
 			_web.Style.Display = DisplayMode.Flex;
-			RequestWarmupAfterWebLoad();
-			// Армим автозапуск; отсчёт начнётся после RunWebWarmup.
-			_autoPlayArmed = true;
-			_autoPlayCountdown = false;
 		}
 
 		RefreshUrl();
+
+		if ( enteredVehicle && !_webWarmupDone )
+		{
+			RequestWarmupAfterWebLoad();
+			ScLog( "entered vehicle → warmup requested (no custom autoplay)" );
+		}
+
+		if ( enteredVehicle )
+		{
+			if ( _userStoppedMusic )
+			{
+				Log.Info( "[SC] entered vehicle → autoplay skipped (user stopped music)" );
+			}
+			else
+			{
+				_warmupTogglePending = true;
+				_warmupToggleSince = 0;
+				Log.Info( $"[SC] entered vehicle → toggle scheduled in {WarmupToggleDelaySeconds:0.#}s" );
+			}
+		}
 
 		if ( !string.IsNullOrWhiteSpace( ToggleKey ) && Input.Keyboard.Pressed( ToggleKey ) )
 		{
@@ -160,10 +183,20 @@ public sealed class VehicleMusicPanel : Component
 		}
 
 		TickWebWarmup();
-		TickAutoPlay();
+		TickWarmupToggle();
 
 		if ( BridgeDownArrowToToggle && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
-			BridgeToggle();
+		{
+			// Если сейчас играет — юзер явно ставит на паузу.
+			if ( _isPlaying )
+				_userStoppedMusic = true;
+			else
+				_userStoppedMusic = false;
+			_warmupTogglePending = false;
+			ScLog( "DOWNARROW pressed → toggle bridge requested" );
+			_isPlaying = !_isPlaying;
+			BridgeToggle( "downarrow" );
+		}
 
 		if ( BridgeArrowKeysToNextPrev )
 			TickArrowBridge();
@@ -327,6 +360,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( url == _loadedUrl )
 			return;
 
+		_isPlaying = false;
 		_loadedUrl = url;
 		_web.Url = url;
 		ResetWebWarmupState();
@@ -340,12 +374,11 @@ public sealed class VehicleMusicPanel : Component
 		if ( _interactive )
 		{
 			_web.Style.PointerEvents = PointerEvents.All;
-			_web.AcceptsFocus = true;
+			_web.AcceptsFocus = false;
 			if ( !_mouseHeld )
 			{
 				Mouse.Visibility = MouseVisibility.Visible;
 				_mouseHeld = true;
-				_web.Focus();
 			}
 		}
 		else
@@ -391,16 +424,29 @@ public sealed class VehicleMusicPanel : Component
 	}
 
 	/// <summary> f4menu-web: hash-мост → <c>widget.toggle()</c> (play/pause). </summary>
-	private void BridgeToggle()
+	private void BridgeToggle( string source )
 	{
 		if ( _web is null || !_web.IsValid() )
 			return;
 		if ( string.IsNullOrEmpty( _loadedUrl ) )
 			return;
-		ScLog( "DOWNARROW pressed → sbox-sctoggle → widget.toggle()" );
-		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		ScLog( $"toggle bridge fired [{source}] → #sbox-sctoggle={_bridgeNonce} → widget.toggle()" );
 		_web.Url = $"{baseUrl}#sbox-sctoggle={_bridgeNonce}";
+	}
+
+	/// <summary> f4menu-web: hash-мост → <c>widget.play()</c> (явный запуск). </summary>
+	private void BridgePlay( string source )
+	{
+		if ( _web is null || !_web.IsValid() )
+			return;
+		if ( string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		_bridgeNonce++;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		Log.Info( $"[SC] play bridge fired [{source}] → #sbox-scplay={_bridgeNonce} → widget.play()" );
+		_web.Url = $"{baseUrl}#sbox-scplay={_bridgeNonce}";
 	}
 
 	private void ResetWebWarmupState()
@@ -482,21 +528,29 @@ public sealed class VehicleMusicPanel : Component
 		surface.HasKeyFocus = false;
 
 		ScLog( "warmup done (surface out of background, key focus pulsed)" );
+	}
 
-		// Запускаем 3-секундный отсчёт автозапуска, если игрок сидит в машине.
-		if ( _autoPlayArmed )
-		{
-			_autoPlayArmed = false;
-			_autoPlayCountdown = true;
-			_autoPlaySince = 0;
-			ScLog( $"autoplay armed → countdown {AutoPlayDelaySeconds:0.#}s" );
-		}
+	private void TickWarmupToggle()
+	{
+		if ( !_warmupTogglePending )
+			return;
+		if ( _warmupToggleSince < WarmupToggleDelaySeconds )
+			return;
+
+		_warmupTogglePending = false;
+		_userStoppedMusic = false;
+		_isPlaying = !_isPlaying;
+		Log.Info( $"[SC] warmup toggle FIRING after {WarmupToggleDelaySeconds:0.#}s → BridgeToggle" );
+		BridgeToggle( "warmup" );
 	}
 
 	private void PauseMusicOnExitVehicle()
 	{
 		if ( _web is null || !_web.IsValid() )
 			return;
+
+		// Пауза из-за выхода из машины, не по воле юзера.
+		_isPlaying = false;
 
 		if ( UsesWebWrapper )
 		{
@@ -514,28 +568,15 @@ public sealed class VehicleMusicPanel : Component
 		surface.InBackgroundMode = true;
 	}
 
-	/// <summary> Автозапуск музыки через <see cref="AutoPlayDelaySeconds"/> сек после прогрева. </summary>
-	private void TickAutoPlay()
-	{
-		if ( !_autoPlayCountdown )
-			return;
-		if ( OtherUiBlocksMusicBridge() )
-			return;
-		if ( _autoPlaySince < AutoPlayDelaySeconds )
-			return;
-		_autoPlayCountdown = false;
-		ScLog( $"autoplay trigger after {AutoPlayDelaySeconds:0.#}s warmup → BridgeToggle()" );
-		BridgeToggle();
-	}
-
 	private void TeardownWebPanelCompletely()
 	{
 		UnsubscribeWarmupTextureHook();
 		ReleaseMouse();
 		_visible = false;
 		_interactive = false;
-		_autoPlayArmed = false;
-		_autoPlayCountdown = false;
+		_warmupTogglePending = false;
+		_isPlaying = false;
+		_userStoppedMusic = false;
 		_web?.Delete();
 		_web = null;
 		_loadedUrl = null;
@@ -567,6 +608,8 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
+		_isPlaying = true;
+		_userStoppedMusic = false;
 		ScLog( "→ sbox-scnext → widget.next()" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
@@ -577,6 +620,8 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
+		_isPlaying = true;
+		_userStoppedMusic = false;
 		ScLog( "→ sbox-scprev → widget.prev()" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
@@ -589,11 +634,11 @@ public sealed class VehicleMusicPanel : Component
 		if ( OtherUiBlocksMusicBridge() )
 			return;
 
-		var wheel = Input.MouseWheel;
+		var wheel = Input.MouseWheel.y;
 		if ( wheel == 0f )
 			return;
 
-		ScLog( $"MouseWheel={wheel:0.##} detected" );
+		ScLog( $"MouseWheel.y={wheel:0.##} detected" );
 		_currentVolume = Math.Clamp( _currentVolume + Math.Sign( wheel ) * VolumeWheelStep, 0f, 100f );
 		ScLog( $"→ BridgeVolume({(int)_currentVolume}) → sbox-scvolume" );
 		BridgeVolume( (int)_currentVolume );
