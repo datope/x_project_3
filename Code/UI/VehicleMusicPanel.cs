@@ -131,6 +131,7 @@ public sealed class VehicleMusicPanel : Component
 				if ( wasInVehicle )
 					PauseMusicOnExitVehicle();
 				_warmupTogglePending = false;
+				IsPlaylistPromptOpen = false;
 				_visible = false;
 				_interactive = false;
 				ReleaseMouse();
@@ -185,7 +186,7 @@ public sealed class VehicleMusicPanel : Component
 		TickWebWarmup();
 		TickWarmupToggle();
 
-		if ( BridgeDownArrowToToggle && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
+		if ( BridgeDownArrowToToggle && !IsPlaylistPromptOpen && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
 		{
 			// Если сейчас играет — юзер явно ставит на паузу.
 			if ( _isPlaying )
@@ -198,10 +199,10 @@ public sealed class VehicleMusicPanel : Component
 			BridgeToggle( "downarrow" );
 		}
 
-		if ( BridgeArrowKeysToNextPrev )
+		if ( BridgeArrowKeysToNextPrev && !IsPlaylistPromptOpen )
 			TickArrowBridge();
 
-		if ( BridgeMouseWheelToVolume )
+		if ( BridgeMouseWheelToVolume && !IsPlaylistPromptOpen )
 			TickWheelVolumeBridge();
 
 		Layout();
@@ -256,10 +257,16 @@ public sealed class VehicleMusicPanel : Component
 	/// <summary> Для <c>VehicleMusicHint</c>: плеер в интерактивном (развёрнутом) режиме. </summary>
 	public bool IsMusicPanelInteractive => _interactive;
 
+	/// <summary> Для <c>VehicleMusicHint</c>: открыт ли сейчас попап ввода плейлиста. </summary>
+	public bool IsPlaylistPromptOpen { get; set; }
+
 	/// <summary> Позиция хинта (левый верхний угол, в px). Обновляется каждый кадр из Layout. </summary>
 	public float MusicHintLeft { get; private set; }
 	public float MusicHintTop { get; private set; }
 	public float MusicHintWidth { get; private set; }
+	public float MusicPanelLeft { get; private set; }
+	public float MusicPanelTop { get; private set; }
+	public float MusicPanelHeight { get; private set; }
 
 	private void Layout()
 	{
@@ -309,6 +316,9 @@ public sealed class VehicleMusicPanel : Component
 		MusicHintLeft = leftPx * s;
 		MusicHintWidth = widthPx * s;
 		MusicHintTop = topPx * s - 40f; // hint height ~34px + 6px gap
+		MusicPanelLeft = leftPx * s;
+		MusicPanelTop = topPx * s;
+		MusicPanelHeight = heightPx * s;
 	}
 
 	/// <summary> Те же входы, что <see cref="Player.DrawSpeed"/> для выравнивания столбца. </summary>
@@ -602,6 +612,7 @@ public sealed class VehicleMusicPanel : Component
 		ReleaseMouse();
 		_visible = false;
 		_interactive = false;
+		IsPlaylistPromptOpen = false;
 		_warmupTogglePending = false;
 		_isPlaying = false;
 		_userStoppedMusic = false;

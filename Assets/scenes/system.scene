@@ -654,6 +654,18 @@
               "ToggleKey": "M",
               "WebPlayerBaseUrl": "https://f4menu-web-production.up.railway.app",
               "WidthHudUnits": 250
+            },
+            {
+              "__type": "Sandbox.UI.VehicleMusicHint",
+              "__guid": "c7d8e9f0-a001-4bcd-8ef0-234567890abc",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
             }
           ],
           "Children": []

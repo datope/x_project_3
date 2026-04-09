@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * SoundCloud Widget API. https://developers.soundcloud.com/docs/api/html5-widget
- * — next()/prev() для плейлиста; skip(index) — прыжок на трек по индексу (не «следующий»).
+ * skip(index) — переход на трек по 0-based индексу.
  */
 type ScWidget = {
   bind: (event: unknown, listener: () => void) => void;
@@ -11,10 +11,10 @@ type ScWidget = {
   pause: () => void;
   next: () => void;
   prev: () => void;
+  skip: (index: number) => void;
   setVolume: (volume: number) => void;
-  /** Текущая позиция в мс (SoundCloud Widget API). */
+  isPaused?: (callback: (paused: boolean) => void) => void;
   getPosition?: (callback: (positionMs: number) => void) => void;
-  /** Позиция в мс — имя в API может быть seek или seekTo. */
   seek?: (positionMs: number) => void;
   seekTo?: (positionMs: number) => void;
 };
@@ -33,10 +33,7 @@ const SC_API = 'https://w.soundcloud.com/player/api.js';
 
 function loadScApi(): Promise<void> {
   return new Promise((resolve, reject) => {
-    if (window.SC?.Widget) {
-      resolve();
-      return;
-    }
+    if (window.SC?.Widget) { resolve(); return; }
     const existing = document.querySelector<HTMLScriptElement>('script[data-sc-widget-api]');
     if (existing) {
       existing.addEventListener('load', () => resolve());
@@ -58,14 +55,14 @@ function loadScApi(): Promise<void> {
  * URL: ?mode=soundcloud&player=<urlencode полного w.soundcloud.com/player/?...>
  */
 export default function SoundCloudPlayer() {
-  const params = new URLSearchParams(window.location.search);
-  const playerUrl = params.get('player')?.trim() ?? '';
+  const playerUrl = new URLSearchParams(window.location.search).get('player')?.trim() ?? '';
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const widgetRef = useRef<ScWidget | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const VOLUME_DEFAULT = 80;
+  const VOLUME_DEFAULT = 10;
   const [volume, setVolume] = useState(VOLUME_DEFAULT);
   const volumeRef = useRef(VOLUME_DEFAULT);
 
@@ -75,179 +72,150 @@ export default function SoundCloudPlayer() {
     try { w.setVolume(v); } catch { /* ignore */ }
   }, []);
 
+  // ── Wheel listener на контейнере (passive:false чтобы preventDefault работал) ──
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const next = Math.max(0, Math.min(100, volumeRef.current + (e.deltaY < 0 ? 5 : -5)));
+      volumeRef.current = next;
+      setVolume(next);
+      applyVolume(next);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [applyVolume]);
+
+  // ── Hash bridges ────────────────────────────────────────────────────────────
+
+  const finish = () => {
+    const { pathname, search } = window.location;
+    window.history.replaceState(null, '', pathname + search);
+  };
+
   const applyBridgeHashToggle = useCallback(() => {
     if (!window.location.hash.includes('sbox-sctoggle=')) return;
-
-    const finish = () => {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', pathname + search);
-    };
-
     const attempt = (n: number) => {
       const w = widgetRef.current;
-      if (w) {
-        try {
-          w.toggle();
-        } catch {
-          /* ignore */
-        }
-        finish();
-        return;
-      }
-      if (n < 40) window.setTimeout(() => attempt(n + 1), 50);
+      if (w) { try { w.toggle(); } catch { /* ignore */ } finish(); return; }
+      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
     };
-
     attempt(0);
   }, []);
 
-  /** Мост из s&box: #sbox-scpause=N — принудительная пауза (выход из машины). */
   const applyBridgeHashPause = useCallback(() => {
     if (!window.location.hash.includes('sbox-scpause=')) return;
-
-    const finish = () => {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', pathname + search);
+    const attempt = (n: number) => {
+      const w = widgetRef.current;
+      if (w) { try { w.pause(); } catch { /* ignore */ } finish(); return; }
+      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
     };
+    attempt(0);
+  }, []);
 
+  const applyBridgeHashPlay = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scplay=')) return;
+    const attempt = (n: number) => {
+      const w = widgetRef.current;
+      if (w) { try { w.play(); } catch { /* ignore */ } finish(); return; }
+      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
+    };
+    attempt(0);
+  }, []);
+
+  const applyBridgeHashPlayIfPaused = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scplayifpaused=')) return;
     const attempt = (n: number) => {
       const w = widgetRef.current;
       if (w) {
         try {
-          w.pause();
-        } catch {
-          /* ignore */
-        }
+          if (w.isPaused) {
+            w.isPaused((paused: boolean) => {
+              if (paused) { try { w.toggle(); } catch { /* ignore */ } }
+            });
+          } else {
+            // isPaused not available on this widget version — toggle unconditionally
+            w.toggle();
+          }
+        } catch { /* ignore */ }
         finish();
         return;
       }
-      if (n < 40) window.setTimeout(() => attempt(n + 1), 50);
+      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
     };
-
     attempt(0);
   }, []);
 
-  /** Мост из s&box: #sbox-scnext=N — следующий трек. */
   const applyBridgeHashNext = useCallback(() => {
     if (!window.location.hash.includes('sbox-scnext=')) return;
-    const finish = () => {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', pathname + search);
-    };
     const w = widgetRef.current;
-    if (w) {
-      try { w.next(); } catch { /* ignore */ }
-    }
+    if (w) { try { w.next(); } catch { /* ignore */ } }
     finish();
   }, []);
 
-  /** Мост из s&box: #sbox-scprev=N — предыдущий трек. */
   const applyBridgeHashPrev = useCallback(() => {
     if (!window.location.hash.includes('sbox-scprev=')) return;
-    const finish = () => {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', pathname + search);
-    };
     const w = widgetRef.current;
-    if (w) {
-      try { w.prev(); } catch { /* ignore */ }
-    }
+    if (w) { try { w.prev(); } catch { /* ignore */ } }
     finish();
   }, []);
 
-  /** Мост из s&box: #sbox-scvolume=N — выставить громкость 0-100. */
   const applyBridgeHashVolume = useCallback(() => {
     if (!window.location.hash.includes('sbox-scvolume=')) return;
-    const finish = () => {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', pathname + search);
-    };
-    const raw = window.location.hash.startsWith('#')
-      ? window.location.hash.slice(1)
-      : window.location.hash;
-    const p = new URLSearchParams(raw);
-    const volStr = p.get('sbox-scvolume');
+    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    const volStr = new URLSearchParams(raw).get('sbox-scvolume');
     if (volStr !== null) {
       const v = Math.max(0, Math.min(100, parseInt(volStr, 10)));
-      if (!Number.isNaN(v)) {
-        volumeRef.current = v;
-        setVolume(v);
-        applyVolume(v);
-      }
+      if (!Number.isNaN(v)) { volumeRef.current = v; setVolume(v); applyVolume(v); }
     }
     finish();
   }, [applyVolume]);
 
-  /** Мост из s&box: #sbox-scseek=-500&n=… — сдвиг воспроизведения в мс (как TellKey влево/вправо). */
   const applyBridgeHashSeek = useCallback(() => {
     if (!window.location.hash.includes('sbox-scseek=')) return;
-
-    const finish = () => {
-      const { pathname, search } = window.location;
-      window.history.replaceState(null, '', pathname + search);
-    };
-
     const attempt = (n: number) => {
       const w = widgetRef.current;
-      if (!w) {
-        if (n < 40) window.setTimeout(() => attempt(n + 1), 50);
-        return;
-      }
-      const raw = window.location.hash.startsWith('#')
-        ? window.location.hash.slice(1)
-        : window.location.hash;
-      const params = new URLSearchParams(raw);
-      const seekStr = params.get('sbox-scseek');
-      if (seekStr === null) {
-        finish();
-        return;
-      }
+      if (!w) { if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish(); return; }
+      const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+      const seekStr = new URLSearchParams(raw).get('sbox-scseek');
+      if (seekStr === null) { finish(); return; }
       const delta = parseInt(seekStr, 10);
-      if (Number.isNaN(delta) || delta === 0) {
-        finish();
-        return;
-      }
-      const runSeek = () => {
-        if (typeof w.getPosition !== 'function') {
+      if (Number.isNaN(delta) || delta === 0) { finish(); return; }
+      if (typeof w.getPosition !== 'function') { finish(); return; }
+      try {
+        w.getPosition((pos: number) => {
+          const next = Math.max(0, pos + delta);
+          try {
+            if (typeof w.seekTo === 'function') w.seekTo(next);
+            else if (typeof w.seek === 'function') w.seek(next);
+          } catch { /* ignore */ }
           finish();
-          return;
-        }
-        try {
-          w.getPosition((pos: number) => {
-            const next = Math.max(0, pos + delta);
-            try {
-              if (typeof w.seekTo === 'function') w.seekTo(next);
-              else if (typeof w.seek === 'function') w.seek(next);
-            } catch {
-              /* ignore */
-            }
-            finish();
-          });
-        } catch {
-          finish();
-        }
-      };
-      runSeek();
+        });
+      } catch { finish(); }
     };
-
     attempt(0);
   }, []);
+
+  // ── bindWidget ──────────────────────────────────────────────────────────────
 
   const bindWidget = useCallback(async () => {
     const el = iframeRef.current;
     if (!el || !playerUrl) return;
     try {
       await loadScApi();
-      if (!window.SC?.Widget) {
-        setError('SC.Widget not available');
-        return;
-      }
+      if (!window.SC?.Widget) { setError('SC.Widget not available'); return; }
       const factory = window.SC.Widget;
       const widget = factory(el);
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
         try { widget.setVolume(volumeRef.current); } catch { /* ignore */ }
+        // Рандомный трек 1-10 (0-based: 0-9)
+        try { widget.skip(Math.floor(Math.random() * 10)); } catch { /* ignore */ }
         applyBridgeHashToggle();
         applyBridgeHashPause();
+        applyBridgeHashPlay();
+        applyBridgeHashPlayIfPaused();
         applyBridgeHashSeek();
         applyBridgeHashNext();
         applyBridgeHashPrev();
@@ -256,22 +224,22 @@ export default function SoundCloudPlayer() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
+
+  // ── Effects ─────────────────────────────────────────────────────────────────
 
   useEffect(() => {
-    if (!playerUrl) {
-      setError('Missing ?player= URL (encoded w.soundcloud.com/player/...)');
-      return;
-    }
+    if (!playerUrl) { setError('Missing ?player= URL (encoded w.soundcloud.com/player/...)'); return; }
     setError(null);
   }, [playerUrl]);
 
   useEffect(() => {
     if (!playerUrl) return;
-
     const onHash = () => {
       applyBridgeHashToggle();
       applyBridgeHashPause();
+      applyBridgeHashPlay();
+      applyBridgeHashPlayIfPaused();
       applyBridgeHashSeek();
       applyBridgeHashNext();
       applyBridgeHashPrev();
@@ -279,64 +247,34 @@ export default function SoundCloudPlayer() {
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
 
   useEffect(() => {
     if (!playerUrl) return;
-
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const w = widgetRef.current;
       if (!w) return;
-
-      if (e.code === 'Space') {
-        e.preventDefault();
-        try {
-          w.toggle();
-        } catch {
-          /* ignore */
-        }
-        return;
-      }
-
-      if (e.code === 'ArrowRight' || e.code === 'KeyN') {
-        e.preventDefault();
-        try {
-          w.next();
-        } catch {
-          /* next only works for multi-sound widgets */
-        }
-      }
+      if (e.code === 'Space') { e.preventDefault(); try { w.toggle(); } catch { /* ignore */ } return; }
+      if (e.code === 'ArrowLeft') { e.preventDefault(); try { w.prev(); } catch { /* ignore */ } return; }
+      if (e.code === 'ArrowRight' || e.code === 'KeyN') { e.preventDefault(); try { w.next(); } catch { /* ignore */ } }
     };
-
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [playerUrl]);
 
+  // ── Render ──────────────────────────────────────────────────────────────────
+
   if (!playerUrl) {
-    return (
-      <div style={{ padding: 12, color: '#f66', font: '12px sans-serif' }}>
-        {error ?? 'No ?player= URL'}
-      </div>
-    );
+    return <div style={{ padding: 12, color: '#f66', font: '12px sans-serif' }}>{error ?? 'No ?player= URL'}</div>;
   }
 
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY < 0 ? 5 : -5;
-    const next = Math.max(0, Math.min(100, volumeRef.current + delta));
-    volumeRef.current = next;
-    setVolume(next);
-    applyVolume(next);
-  };
-
   return (
-    <div style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-      {/* Volume bar — полоска над плеером, колесико мыши регулирует громкость */}
-      <div
-        onWheel={handleWheel}
-        style={{ width: '100%', height: 7, flexShrink: 0, background: 'rgba(0,0,0,0.55)', cursor: 'ns-resize' }}
-      >
+    <div
+      ref={containerRef}
+      style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+    >
+      <div style={{ width: '100%', height: 8, flexShrink: 0, background: 'rgba(0,0,0,0.55)', cursor: 'ns-resize' }}>
         <div style={{ height: '100%', width: `${volume}%`, background: '#07de20', transition: 'width 0.07s linear' }} />
       </div>
       <iframe
@@ -350,17 +288,7 @@ export default function SoundCloudPlayer() {
         onLoad={() => void bindWidget()}
       />
       {error ? (
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 4,
-            left: 4,
-            right: 4,
-            color: '#fa0',
-            font: '11px sans-serif',
-            pointerEvents: 'none',
-          }}
-        >
+        <div style={{ position: 'absolute', bottom: 4, left: 4, right: 4, color: '#fa0', font: '11px sans-serif', pointerEvents: 'none' }}>
           {error}
         </div>
       ) : null}

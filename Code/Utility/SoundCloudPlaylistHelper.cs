@@ -1,4 +1,5 @@
 using System;
+using Sandbox;
 
 /// <summary>
 /// Ссылка на плейлист SoundCloud (страница, embed или <c>w.soundcloud.com/player/?...</c>) → URL для <see cref="Sandbox.UI.WebPanel"/>.
@@ -33,6 +34,36 @@ public static class SoundCloudPlaylistHelper
 			return string.Empty;
 
 		return uri.ToString();
+	}
+
+	public static string GetLocalPlayerPlaylistOrDefault()
+	{
+		var playerData = PlayerData.For( Connection.Local );
+		var raw = playerData?.IsValid() == true ? playerData.SoundCloudPlaylistUrl ?? "" : "";
+		return string.IsNullOrWhiteSpace( raw ) ? DefaultPlaylistUrl : raw;
+	}
+
+	public static string SavePlaylistForLocalPlayer( string value )
+	{
+		var normalized = NormalizePlaylistInput( value );
+		if ( string.IsNullOrWhiteSpace( normalized ) )
+			normalized = DefaultPlaylistUrl;
+
+		var playerData = PlayerData.For( Connection.Local );
+		if ( playerData is null || !playerData.IsValid() )
+			return normalized;
+
+		if ( Networking.IsHost )
+		{
+			playerData.SoundCloudPlaylistUrl = normalized;
+			PlayerStatsCloudSync.RequestImmediateSyncFromScene( Game.ActiveScene );
+		}
+		else
+		{
+			playerData.RpcSetSoundCloudPlaylistUrl( normalized );
+		}
+
+		return normalized;
 	}
 
 	/// <summary> Прямой HTTPS URL плеера для <see cref="Sandbox.UI.WebPanel.Url"/> (без data: HTML). </summary>

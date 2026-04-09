@@ -1,0 +1,208 @@
+VehicleMusicHint {
+	position: absolute;
+	z-index: 599;
+	pointer-events: none;
+	overflow: visible;
+
+	&.hidden {
+		display: none;
+	}
+
+	.music-hint {
+		position: absolute;
+		top: 0;
+		left: 0;
+		flex-direction: row;
+		justify-content: center;
+		align-items: center;
+		gap: 12px;
+		padding: 6px 10px;
+		width: 100%;
+
+		.hint-item {
+			flex-direction: row;
+			align-items: center;
+			gap: 6px;
+
+			.key {
+				background-color: rgba( 255, 255, 255, 0.22 );
+				border: 1px solid #ffffff;
+				border-radius: 0;
+				width: 26px;
+				height: 26px;
+				min-width: 26px;
+				padding: 0 8px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				text-align: center;
+				color: #ffffff;
+				font-family: "Segoe UI Symbol", Arial, sans-serif;
+				font-size: 18px;
+				font-weight: 900;
+				text-transform: none;
+			}
+
+			.label {
+				color: #fff;
+				font-size: 12px;
+				font-weight: 600;
+				text-transform: uppercase;
+				letter-spacing: 0.5px;
+				font-family: Poppins, sans-serif;
+			}
+		}
+	}
+
+	.expanded-hints {
+		position: absolute;
+		top: 46px;
+		right: calc( 100% + 14px );
+		width: 272px;
+		padding: 14px 16px;
+		flex-direction: column;
+		gap: 10px;
+		border: 1px solid rgba( 255, 255, 255, 0.05 );
+		backdrop-filter: blur( 8px );
+		background:
+			linear-gradient( 180deg, rgba( 0, 0, 0, 0.08 ) 0%, rgba( 0, 0, 0, 0.34 ) 100% ),
+			linear-gradient( 90deg, rgba( 0, 0, 0, 0.08 ) 0%, rgba( 0, 0, 0, 0.26 ) 100% ),
+			rgba( 220, 220, 220, 0.15 );
+		box-shadow: 0 10px 28px rgba( 0, 0, 0, 0.28 );
+
+		.expanded-hint {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+			gap: 14px;
+			min-height: 28px;
+
+			.label {
+				color: #fff;
+				font-size: 12px;
+				font-weight: 500;
+				text-transform: uppercase;
+				letter-spacing: 0.5px;
+				font-family: Poppins, sans-serif;
+			}
+
+			.key {
+				background-color: rgba( 255, 255, 255, 0.22 );
+				border: 1px solid #fff;
+				border-radius: 0;
+				width: 26px;
+				height: 26px;
+				min-width: 26px;
+				padding: 0 8px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				text-align: center;
+				color: #ffffff;
+				font-family: "Segoe UI Symbol", Arial, sans-serif;
+				font-size: 18px;
+				font-weight: 900;
+				text-transform: none;
+			}
+
+			.wide-key {
+				width: auto;
+				min-width: 122px;
+				padding: 0 10px;
+				font-size: 13px;
+				letter-spacing: 0.4px;
+			}
+
+			&.is-active {
+				.key {
+					background-color: rgba( 7, 222, 32, 0.18 );
+					border-color: rgba( 7, 222, 32, 0.9 );
+				}
+			}
+		}
+	}
+
+	.playlist-popup {
+		position: absolute;
+		top: 280px;
+		right: calc( 100% + 14px );
+		width: 332px;
+		min-width: 332px;
+		max-width: 332px;
+		padding: 16px;
+		pointer-events: all;
+		flex-direction: column;
+		gap: 10px;
+		border: 1px solid rgba( 255, 255, 255, 0.06 );
+		backdrop-filter: blur( 10px );
+		background:
+			linear-gradient( 180deg, rgba( 0, 0, 0, 0.12 ) 0%, rgba( 0, 0, 0, 0.38 ) 100% ),
+			linear-gradient( 90deg, rgba( 0, 0, 0, 0.06 ) 0%, rgba( 0, 0, 0, 0.28 ) 100% ),
+			rgba( 220, 220, 220, 0.15 );
+		box-shadow: 0 14px 34px rgba( 0, 0, 0, 0.32 );
+
+		.playlist-title {
+			color: #fff;
+			font-size: 13px;
+			font-weight: 700;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+			font-family: Poppins, sans-serif;
+		}
+
+		TextEntry.playlist-input {
+			width: 100%;
+			padding: 10px 12px;
+			color: #fff;
+			background-color: rgba( 0, 0, 0, 0.45 );
+			border: 1px solid rgba( 255, 255, 255, 0.16 );
+			border-radius: 0;
+			font-size: 13px;
+			font-family: Poppins, sans-serif;
+
+			&:focus {
+				border-color: #07de20;
+				background-color: rgba( 7, 222, 32, 0.1 );
+				outline: 2px solid rgba( 7, 222, 32, 0.4 );
+			}
+		}
+
+		.playlist-help {
+			color: rgba( 255, 255, 255, 0.7 );
+			font-size: 11px;
+			line-height: 1.6;
+			padding: 4px 0 2px;
+			font-family: Poppins, sans-serif;
+			white-space: normal;
+		}
+
+		.playlist-actions {
+			flex-direction: row;
+			gap: 8px;
+		}
+
+		.playlist-btn {
+			padding: 9px 12px;
+			flex: 1;
+			justify-content: center;
+			align-items: center;
+			border: 1px solid rgba( 255, 255, 255, 0.16 );
+			background-color: rgba( 255, 255, 255, 0.08 );
+			color: #fff;
+			font-size: 12px;
+			font-weight: 600;
+			font-family: Poppins, sans-serif;
+			text-transform: uppercase;
+			letter-spacing: 0.4px;
+
+			&:hover {
+				background-color: rgba( 255, 255, 255, 0.12 );
+			}
+
+			&--primary {
+				border-color: rgba( 7, 222, 32, 0.85 );
+				background-color: rgba( 7, 222, 32, 0.2 );
+			}
+		}
+	}
+}

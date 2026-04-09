@@ -234,6 +234,23 @@ When adding new global UI components (like HUD elements, hints, or permanent pan
 
 ---
 
+## Git Repositories
+
+This project has **two separate git repositories**:
+
+| Repo | Path | Remote | Purpose |
+|------|------|--------|---------|
+| **x_project_3** | `c:\xproj\` | `https://github.com/datope/x_project_3` | s&box game code, assets, scenes |
+| **f4menu-web** | `c:\xproj\f4menu-web\` | `https://github.com/datope/f4menu-web` | Web panels (React/Vite) — Railway auto-deploys from this repo |
+
+**CRITICAL rules:**
+- When committing/pushing changes to **f4menu-web** files (`.tsx`, `.ts`, `.js`, `package.json`, etc.) → **always `cd c:\xproj\f4menu-web` and push to `f4menu-web` repo**
+- When committing/pushing changes to **game files** (`.cs`, `.scene`, `.prefab`, etc.) → **push to `x_project_3` repo from `c:\xproj`**
+- **NEVER** push f4menu-web source changes via the xproject3 repo — Railway won't pick them up
+- `f4menu-web` has its own `.git` folder — always verify you're in the right repo before committing
+
+---
+
 ## Web UI & Git Deployment
 
 If you add a separate web subproject (e.g. React/Vite) inside the repo, avoid `git add -A` in that folder; stage only source files; keep `node_modules`, `dist`, and `.env` in `.gitignore`.

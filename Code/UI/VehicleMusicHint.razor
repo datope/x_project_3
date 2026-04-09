@@ -1,0 +1,172 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+
+<root class="@(Source != null && Source.IsMusicPanelVisible ? "" : "hidden")">
+	<div class="music-hint">
+		<div class="hint-item">
+			<div class="key">@(Source?.ToggleKey ?? "M")</div>
+			<div class="label">@(Source?.IsMusicPanelInteractive == true ? "Hide" : "Show more")</div>
+		</div>
+	</div>
+
+	@if ( Source?.IsMusicPanelInteractive == true )
+	{
+		<div class="expanded-hints @(IsPlaylistPromptOpen ? "playlist-open" : "")">
+			<div class="expanded-hint">
+				<div class="label">Volume</div>
+				<div class="key wide-key">MOUSEWHEEL</div>
+			</div>
+
+			<div class="expanded-hint">
+				<div class="label">Prev</div>
+				<div class="key">←</div>
+			</div>
+
+			<div class="expanded-hint">
+				<div class="label">Next</div>
+				<div class="key">→</div>
+			</div>
+
+			<div class="expanded-hint">
+				<div class="label">Play/stop</div>
+				<div class="key">↓</div>
+			</div>
+
+			<div class="expanded-hint @(IsPlaylistPromptOpen ? "is-active" : "")">
+				<div class="label">Set playlist</div>
+				<div class="key">@PlaylistPromptKey</div>
+			</div>
+		</div>
+
+		@if ( IsPlaylistPromptOpen )
+		{
+			<div class="playlist-popup">
+				<div class="playlist-title">Set playlist (Soundcloud links only)</div>
+				<TextEntry @ref="PlaylistInput" id="vehicle-music-playlist-input" class="playlist-input" Value:bind=@PlaylistDraft onsubmit="@SavePlaylistFromPrompt" placeholder="https://soundcloud.com/..." />
+				<div class="playlist-actions">
+					<button class="playlist-btn playlist-btn--primary" @onclick=@SavePlaylistFromPrompt>Apply</button>
+					<button class="playlist-btn" @onclick=@ResetPlaylistToDefault>Reset</button>
+					<button class="playlist-btn" @onclick=@ClosePlaylistPrompt>Cancel</button>
+				</div>
+			</div>
+		}
+	}
+</root>
+
+@code
+{
+	private const string PlaylistPromptKey = "L";
+	private VehicleMusicPanel Source;
+	private TextEntry PlaylistInput;
+	private bool IsPlaylistPromptOpen;
+	private bool _focusPlaylistInputNextFrame;
+	private string _playlistDraft;
+
+	private string PlaylistDraft
+	{
+		get => _playlistDraft ?? SoundCloudPlaylistHelper.GetLocalPlayerPlaylistOrDefault();
+		set => _playlistDraft = value;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		if ( Source == null || !Source.IsValid() )
+			Source = Scene.GetAllComponents<VehicleMusicPanel>().FirstOrDefault( x => !x.IsProxy );
+
+		if ( Source is not { IsValid: true, IsMusicPanelVisible: true } )
+		{
+			if ( IsPlaylistPromptOpen )
+				ClosePlaylistPromptCore( keepDraft: false );
+			return;
+		}
+
+		Panel.Style.Left = Source.MusicHintLeft;
+		Panel.Style.Top = Source.MusicHintTop;
+		Panel.Style.Width = Source.MusicHintWidth;
+		Panel.Style.Height = Source.MusicPanelHeight + 48f;
+		Source.IsPlaylistPromptOpen = IsPlaylistPromptOpen;
+
+		if ( !Source.IsMusicPanelInteractive && IsPlaylistPromptOpen )
+		{
+			ClosePlaylistPromptCore( keepDraft: false );
+			return;
+		}
+
+		if ( Source.IsMusicPanelInteractive && !IsPlaylistPromptOpen && Input.Keyboard.Pressed( PlaylistPromptKey ) )
+		{
+			OpenPlaylistPrompt();
+		}
+
+		if ( IsPlaylistPromptOpen && Input.Keyboard.Pressed( "ESCAPE" ) )
+			ClosePlaylistPrompt();
+
+		if ( _focusPlaylistInputNextFrame && PlaylistInput is not null )
+		{
+			_focusPlaylistInputNextFrame = false;
+			PlaylistInput.Focus();
+		}
+	}
+
+	private void OpenPlaylistPrompt()
+	{
+		IsPlaylistPromptOpen = true;
+		PlaylistDraft = SoundCloudPlaylistHelper.GetLocalPlayerPlaylistOrDefault();
+		_focusPlaylistInputNextFrame = true;
+		if ( Source is { IsValid: true } )
+			Source.IsPlaylistPromptOpen = true;
+		StateHasChanged();
+	}
+
+	private void ClosePlaylistPrompt()
+	{
+		ClosePlaylistPromptCore( keepDraft: true );
+	}
+
+	private void ClosePlaylistPromptCore( bool keepDraft )
+	{
+		IsPlaylistPromptOpen = false;
+		_focusPlaylistInputNextFrame = false;
+		if ( !keepDraft )
+			_playlistDraft = null;
+		if ( PlaylistInput is not null && PlaylistInput.HasFocus )
+			PlaylistInput.Blur();
+		if ( Source is { IsValid: true } )
+			Source.IsPlaylistPromptOpen = false;
+		StateHasChanged();
+	}
+
+	private void SavePlaylistFromPrompt()
+	{
+		_playlistDraft = SoundCloudPlaylistHelper.SavePlaylistForLocalPlayer( PlaylistDraft );
+		ClosePlaylistPromptCore( keepDraft: true );
+	}
+
+	private void ResetPlaylistToDefault()
+	{
+		_playlistDraft = SoundCloudPlaylistHelper.DefaultPlaylistUrl;
+		SoundCloudPlaylistHelper.SavePlaylistForLocalPlayer( SoundCloudPlaylistHelper.DefaultPlaylistUrl );
+		ClosePlaylistPromptCore( keepDraft: true );
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine(
+			Source?.IsMusicPanelVisible,
+			Source?.IsMusicPanelInteractive,
+			Source?.MusicHintLeft,
+			Source?.MusicHintTop,
+			Source?.MusicHintWidth,
+			Source?.MusicPanelHeight,
+			IsPlaylistPromptOpen,
+			PlaylistDraft
+		);
+	}
+}
