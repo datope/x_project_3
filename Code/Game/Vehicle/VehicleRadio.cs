@@ -165,22 +165,25 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	[Rpc.Broadcast]
 	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase )
 	{
-		// Only the owner of this radio (the driver) can change state.
 		if ( GameObject.Network.Owner != Connection.Local ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
 
 		IsPlaying = isPlaying;
 		Volume = volume;
 
-		if ( _lastScUrl != scUrl )
+		bool urlChanged = _lastScUrl != scUrl;
+
+		if ( urlChanged )
 		{
-			// Трек сменился! Загружаем новый стрим и запоминаем время.
+			Log.Info( $"[VehicleRadio] Playlist changed to {scUrl}" );
+			_lastScUrl = scUrl;
+			CurrentPlaylistUrl = scUrl;
 			SeekTime = time;
 			LoadSoundCloudUrl( scUrl, backendApiBase );
 		}
 		else
 		{
-			// React-плеер посылает SyncFromWeb только при реальных изменениях или перемотках
+			// Seek or play/pause
 			SeekTime = time;
 		}
 	}
@@ -196,12 +199,6 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 			IsPlaying = false;
 			_lastScUrl = "";
 			CurrentPlaylistUrl = "";
-			return;
-		}
-
-		if ( _lastScUrl == scUrl )
-		{
-			IsPlaying = true;
 			return;
 		}
 

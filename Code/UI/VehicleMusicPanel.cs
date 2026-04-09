@@ -72,6 +72,7 @@ public sealed class VehicleMusicPanel : Component
 	private GameObject _chairGoWhenSeated;
 
 	private Sandbox.Driving.VehicleRadio _activeRadio;
+	private string _lastKnownPlaylistUrl;
 
 	private float _currentVolume = 30f;
 
@@ -449,24 +450,22 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		var radio = GetCurrentVehicleRadio();
-		var raw = "";
+		string raw = "";
 
-		// 1. Пытаемся взять плейлист из самой машины
+		// Приоритет всегда — то, что хранится в самой машине
 		if ( radio.IsValid() && !string.IsNullOrWhiteSpace( radio.CurrentPlaylistUrl ) )
 		{
 			raw = radio.CurrentPlaylistUrl;
 		}
 		else
 		{
-			// 2. Если в машине пусто, берем у игрока и "сохраняем" в машину
 			var pd = PlayerData.For( Connection.Local );
 			raw = pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
 				? pd.SoundCloudPlaylistUrl
 				: DefaultPlaylistUrl;
 
-			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) )
+			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) && radio.CurrentPlaylistUrl != raw )
 			{
-				// Вызываем метод для установки через RPC или устанавливаем напрямую, если есть права
 				radio.LoadSoundCloudUrl( raw, UsesWebWrapper ? WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app" );
 			}
 		}
@@ -475,19 +474,24 @@ public sealed class VehicleMusicPanel : Component
 			? SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw )
 			: SoundCloudPlaylistHelper.BuildPlayerUrl( raw );
 
-		if ( url == _loadedUrl )
+		// Важно: перезагружаем веб-плеер, если плейлист изменился
+		if ( url == _loadedUrl && radio.IsValid() && radio.CurrentPlaylistUrl == _lastKnownPlaylistUrl )
 			return;
 
-		_isPlaying = false;
+		_lastKnownPlaylistUrl = radio?.CurrentPlaylistUrl ?? raw;
+
+		Log.Info( $"[SC] RefreshUrl → Loading playlist: {raw}" );
+
+		_isPlaying = true;
 		_loadedUrl = url;
 		_web.Url = url;
 		ResetWebWarmupState();
+		_userStoppedMusic = false;
 
 		if ( radio.IsValid() )
 		{
-			// ОЧЕНЬ ВАЖНО: передаем сырую ссылку SoundCloud (raw), а не ссылку на iframe
 			radio.LoadSoundCloudUrl( raw, UsesWebWrapper ? WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app" );
-			radio.SetPlaying( _isPlaying );
+			radio.SetPlaying( true );
 		}
 	}
 
