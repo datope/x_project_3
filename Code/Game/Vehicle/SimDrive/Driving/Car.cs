@@ -5,6 +5,7 @@ namespace Sandbox.Driving;
 
 public sealed partial class Car : Vehicle
 {
+	[RequireComponent] public VehicleRadio Radio { get; set; }
 	[ClientEditable] public MaterialTypes Material { get => BodyRenderer.Attributes.GetComboEnum( "D_TYPE", MaterialTypes.Metallic ); set => BodyRenderer.Attributes.SetComboEnum( "D_TYPE", value ); }
 	[ClientEditable, Range( 0, 90 )] public float MaxSteerAngle { get => ((DriveCarController)Controller).MaxSteerAngle; set => ((DriveCarController)Controller).MaxSteerAngle = value; }
 	[ClientEditable, Range( -1, 1 )] public float GripOffset { get => ((DriveCarController)Controller).GripOffset; set => ((DriveCarController)Controller).GripOffset = value; }

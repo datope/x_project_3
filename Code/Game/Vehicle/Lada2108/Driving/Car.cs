@@ -5,6 +5,7 @@ namespace Lada2108.Driving;
 
 public sealed partial class Lada2108Car : Lada2108Vehicle
 {
+	[RequireComponent] public Sandbox.Driving.VehicleRadio Radio { get; set; }
 	[ClientEditable] public Lada2108.MaterialTypes Material { get => BodyRenderer.Attributes.GetComboEnum( "D_TYPE", Lada2108.MaterialTypes.Metallic ); set => BodyRenderer.Attributes.SetComboEnum( "D_TYPE", value ); }
 	[ClientEditable, Range( 0, 90 )] public float MaxSteerAngle { get => ((Lada2108Chassis)Controller).MaxSteerAngle; set => ((Lada2108Chassis)Controller).MaxSteerAngle = value; }
 	[ClientEditable, Range( -1, 1 )] public float GripOffset { get => ((Lada2108Chassis)Controller).GripOffset; set => ((Lada2108Chassis)Controller).GripOffset = value; }
