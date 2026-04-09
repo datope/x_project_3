@@ -250,6 +250,17 @@ public sealed class VehicleMusicPanel : Component
 
 	private bool UsesWebWrapper => !string.IsNullOrWhiteSpace( WebPlayerBaseUrl );
 
+	/// <summary> Для <c>VehicleMusicHint</c>: видна ли панель плеера сейчас. </summary>
+	public bool IsMusicPanelVisible => _visible;
+
+	/// <summary> Для <c>VehicleMusicHint</c>: плеер в интерактивном (развёрнутом) режиме. </summary>
+	public bool IsMusicPanelInteractive => _interactive;
+
+	/// <summary> Позиция хинта (левый верхний угол, в px). Обновляется каждый кадр из Layout. </summary>
+	public float MusicHintLeft { get; private set; }
+	public float MusicHintTop { get; private set; }
+	public float MusicHintWidth { get; private set; }
+
 	private void Layout()
 	{
 		if ( _web is null )
@@ -294,6 +305,10 @@ public sealed class VehicleMusicPanel : Component
 		_web.Style.Width = widthPx * s;
 		_web.Style.Height = heightPx * s;
 		_web.Style.Opacity = _interactive ? 1f : InactiveOpacity;
+
+		MusicHintLeft = leftPx * s;
+		MusicHintWidth = widthPx * s;
+		MusicHintTop = topPx * s - 40f; // hint height ~34px + 6px gap
 	}
 
 	/// <summary> Те же входы, что <see cref="Player.DrawSpeed"/> для выравнивания столбца. </summary>
@@ -449,6 +464,19 @@ public sealed class VehicleMusicPanel : Component
 		_web.Url = $"{baseUrl}#sbox-scplay={_bridgeNonce}";
 	}
 
+	/// <summary> f4menu-web: hash-мост → <c>widget.isPaused(cb)</c> → если пауза, <c>widget.toggle()</c>. </summary>
+	private void BridgePlayIfPaused( string source )
+	{
+		if ( _web is null || !_web.IsValid() )
+			return;
+		if ( string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		_bridgeNonce++;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		Log.Info( $"[SC] play-if-paused bridge fired [{source}] → #sbox-scplayifpaused={_bridgeNonce} → isPaused→toggle()" );
+		_web.Url = $"{baseUrl}#sbox-scplayifpaused={_bridgeNonce}";
+	}
+
 	private void ResetWebWarmupState()
 	{
 		UnsubscribeWarmupTextureHook();
@@ -540,8 +568,8 @@ public sealed class VehicleMusicPanel : Component
 		_warmupTogglePending = false;
 		_userStoppedMusic = false;
 		_isPlaying = !_isPlaying;
-		Log.Info( $"[SC] warmup toggle FIRING after {WarmupToggleDelaySeconds:0.#}s → BridgeToggle" );
-		BridgeToggle( "warmup" );
+		Log.Info( $"[SC] warmup play FIRING after {WarmupToggleDelaySeconds:0.#}s → BridgePlayIfPaused" );
+		BridgePlayIfPaused( "warmup" );
 	}
 
 	private void PauseMusicOnExitVehicle()
