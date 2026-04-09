@@ -65,11 +65,14 @@ export default function SoundCloudPlayer() {
   const VOLUME_DEFAULT = 10;
   const [volume, setVolume] = useState(VOLUME_DEFAULT);
   const volumeRef = useRef(VOLUME_DEFAULT);
+  const reportedVolumeRef = useRef(VOLUME_DEFAULT);
 
   const applyVolume = useCallback((v: number) => {
+    // We only use the react player as a UI controller.
+    // Real volume is sent via SC_SYNC.
     const w = widgetRef.current;
     if (!w) return;
-    try { w.setVolume(v); } catch { /* ignore */ }
+    try { w.setVolume(0); } catch { /* ignore */ }
   }, []);
 
   // ── Wheel listener на контейнере (passive:false чтобы preventDefault работал) ──
@@ -225,6 +228,80 @@ export default function SoundCloudPlayer() {
       setError(e instanceof Error ? e.message : String(e));
     }
   }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
+
+  // ── Sync State to Host ──
+  const stateRef = useRef({ url: '', playing: false, volume: 10, time: 0 });
+  const timeTrackerRef = useRef({ realTime: 0, posTime: 0 });
+
+  const syncStateToHost = useCallback(() => {
+    const w = widgetRef.current;
+    if (!w) return;
+
+    try {
+      w.isPaused?.((paused: boolean) => {
+        (w as any).getCurrentSound?.((sound: any) => {
+          w.getPosition?.((posMs: number) => {
+            const playing = !paused;
+            const url = sound?.permalink_url || '';
+            const posSec = posMs / 1000;
+            const volume = reportedVolumeRef.current;
+
+            const now = Date.now();
+            const last = timeTrackerRef.current;
+            const timeDiff = (now - last.realTime) / 1000;
+            
+            let isSeek = false;
+            if (last.realTime !== 0) {
+              const expectedPos = last.posTime + (stateRef.current.playing ? timeDiff : 0);
+              if (Math.abs(expectedPos - posSec) > 2.0) {
+                isSeek = true;
+              }
+            }
+
+            timeTrackerRef.current = { realTime: now, posTime: posSec };
+
+            const s = stateRef.current;
+            let changed = false;
+            
+            // Если ссылка пустая (только загрузился виджет) - не шлем фигню
+            if (url && (s.url !== url || s.playing !== playing || s.volume !== volume || isSeek)) {
+              changed = true;
+              s.url = url;
+              s.playing = playing;
+              s.volume = volume;
+              s.time = posSec;
+            }
+
+            if (changed) {
+              const str = "SC_SYNC:" + JSON.stringify(s);
+              document.title = str;
+            }
+            
+            // FORCING WIDGET VOLUME TO 0 (3D ONLY AUDIO)
+            try { w.setVolume(0); } catch {}
+          });
+        });
+      });
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    if (!playerUrl) return;
+    const timer = window.setTimeout(() => {
+      if (reportedVolumeRef.current === volumeRef.current) return;
+      reportedVolumeRef.current = volumeRef.current;
+      syncStateToHost();
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [playerUrl, volume, syncStateToHost]);
+
+  useEffect(() => {
+    if (!playerUrl) return;
+    const timer = setInterval(() => {
+      syncStateToHost();
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [playerUrl, syncStateToHost]);
 
   // ── Effects ─────────────────────────────────────────────────────────────────
 

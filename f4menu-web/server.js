@@ -3,6 +3,7 @@ import cors from 'cors';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import play from 'play-dl';
 import { createPlayerStatsStore } from './lib/playerStatsDb.js';
 import { tryCreateRatingVotesStore } from './lib/ratingVotesDb.js';
 
@@ -154,6 +155,36 @@ async function main() {
     } catch (e) {
       console.error(e);
       res.status(400).json({ error: String(e.message || e) });
+    }
+  });
+
+  // --- SoundCloud API ---
+  app.get('/api/sc-stream', async (req, res) => {
+    const scUrl = req.query.url;
+    if (!scUrl) return res.status(400).json({ error: 'Missing url parameter' });
+    try {
+      // Инициализируем ClientID если не задан
+      const clientID = await play.getFreeClientID();
+      await play.setToken({ soundcloud: { client_id: clientID } });
+
+      const info = await play.soundcloud(scUrl);
+      let trackInfo = info;
+
+      // Если это плейлист, берем первый трек
+      if (info.type === 'playlist') {
+          const tracks = await info.all_tracks();
+          if (!tracks || tracks.length === 0) {
+              return res.status(404).json({ error: 'Playlist is empty' });
+          }
+          // Получаем детальную инфу первого трека
+          trackInfo = await play.soundcloud(tracks[0].url);
+      }
+
+      const streamInfo = await play.stream_from_info(trackInfo);
+      res.json({ streamUrl: streamInfo.url });
+    } catch (e) {
+      console.error('SoundCloud stream extraction error:', e);
+      res.status(500).json({ error: String(e.message || e) });
     }
   });
 

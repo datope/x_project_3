@@ -1,4 +1,4 @@
-﻿{
+{
   "__guid": "2c6c7f19-bf01-4c03-9bc4-764e44c4862c",
   "GameObjects": [
     {
@@ -161,6 +161,46 @@
             {
               "__type": "Sandbox.HighlightOutline",
               "__guid": "31456c85-e34b-427e-a5d8-173b8978b3ed",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "2.6,2,0.2,1",
+              "InsideColor": "0,0,0,0",
+              "InsideObscuredColor": "0,0,0,0",
+              "Material": null,
+              "ObscuredColor": "2.6,2,0.2,0.1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "OverrideTargets": true,
+              "Targets": [],
+              "Width": 0.2
+            },
+            {
+              "__type": "Sandbox.HighlightOutline",
+              "__guid": "e27c4e91-10b5-4559-8d1d-84aeef67af38",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "4.7,10.1,30.6,1",
+              "InsideColor": "0,0,0,0",
+              "InsideObscuredColor": "0,0,0,0",
+              "Material": null,
+              "ObscuredColor": "2.2,2.3,2.9,0.1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "OverrideTargets": true,
+              "Targets": [],
+              "Width": 0.2
+            },
+            {
+              "__type": "Sandbox.HighlightOutline",
+              "__guid": "64926851-65ad-464d-84d3-ce33c8cb4824",
               "__enabled": true,
               "Flags": 0,
               "Color": "2.6,2,0.2,1",
@@ -639,6 +679,9 @@
               "__guid": "b6c7d8e9-f002-4abc-9def-1234567890ac",
               "__enabled": true,
               "Flags": 0,
+              "BridgeArrowKeysToNextPrev": true,
+              "BridgeDownArrowToToggle": true,
+              "BridgeMouseWheelToVolume": true,
               "DefaultPlaylistUrl": "https://soundcloud.com/slicemane/sets/night-drive-phonk-2",
               "ExtraVerticalOffsetHudUnits": 0,
               "HeightHudUnitsCollapsed": 120,
@@ -652,7 +695,9 @@
               "OnComponentUpdate": null,
               "RightEdgeInsetHudUnits": 32,
               "ToggleKey": "M",
+              "VolumeWheelStep": 5,
               "WebPlayerBaseUrl": "https://f4menu-web-production.up.railway.app",
+              "WebWarmupFallbackSeconds": 2,
               "WidthHudUnits": 250
             },
             {
@@ -725,8 +770,8 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Camera",
-      "Position": "0,0,0",
-      "Rotation": "0,0,0,1",
+      "Position": "-19741.09,92436.68,326.1392",
+      "Rotation": "0.09477543,0.1314687,-0.5770528,0.8004646",
       "Scale": "1,1,1",
       "Tags": "",
       "Enabled": true,
@@ -744,7 +789,7 @@
           "BackgroundColor": "0.33333,0.46275,0.52157,1",
           "ClearFlags": "All",
           "EnablePostProcessing": true,
-          "FieldOfView": 70.00002,
+          "FieldOfView": 58.71551,
           "FovAxis": "Vertical",
           "IsMainCamera": true,
           "OnComponentDestroy": null,
@@ -894,6 +939,4346 @@
         }
       ],
       "Children": []
+    },
+    {
+      "__guid": "8a415b9e-5bfd-4972-bd84-04a6b1852d05",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-18455.39,93828.62,170.4982",
+      "Rotation": "-0.005262739,-0.008260157,-0.5373056,0.8433307",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "284ca864-8bfc-4939-a9e5-b5cc4e774284",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "8a415b9e-5bfd-4972-bd84-04a6b1852d05"
+            },
+            {
+              "_type": "gameobject",
+              "go": "0ff0e0d8-3fbf-4a1f-97a2-28a3f792741a"
+            },
+            {
+              "_type": "gameobject",
+              "go": "57284b71-b922-43f8-ac3b-c7263b23d6ce"
+            },
+            {
+              "_type": "gameobject",
+              "go": "38b255f7-9d69-4a1f-a99d-68a93084d990"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3af2edeb-f81e-41ae-82c9-79691d6b18fd"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "0ff0e0d8-3fbf-4a1f-97a2-28a3f792741a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "-0.002360705,0.009420736,-0.2387545,0.9710315",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "57284b71-b922-43f8-ac3b-c7263b23d6ce",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.09355783,-9.760855,-0.4059908",
+          "Rotation": "-0.002360705,0.009420736,-0.2387545,0.9710315",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "38b255f7-9d69-4a1f-a99d-68a93084d990",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.1323452,-19.77361,-0.8220896",
+          "Rotation": "-0.002360705,0.009420736,-0.2387545,0.9710315",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3af2edeb-f81e-41ae-82c9-79691d6b18fd",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.1134109,-30.0504,-1.248659",
+          "Rotation": "-0.002360705,0.009420736,-0.2387545,0.9710315",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "16f6facf-1b40-4daf-bcfc-b0f44473aa4c",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-18726.13,93620.31,171.7344",
+      "Rotation": "0.001712659,0.002841991,-0.5161461,0.8564941",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "cc656282-503c-4e8a-aac4-995c24fab2d1",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "16f6facf-1b40-4daf-bcfc-b0f44473aa4c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "372bd448-e9ab-4588-8dae-2dcb2b1d0a0a"
+            },
+            {
+              "_type": "gameobject",
+              "go": "6251c7fd-6a60-461c-b080-08a311341ebd"
+            },
+            {
+              "_type": "gameobject",
+              "go": "02bcaaba-f69e-4356-b604-737278249ff3"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3a6dc8ac-8d58-4f57-96a1-0d9c08353059"
+            },
+            {
+              "_type": "gameobject",
+              "go": "5666c0c4-0d10-438e-85d8-0cae5465d715"
+            },
+            {
+              "_type": "gameobject",
+              "go": "f417aeb9-3cfd-4040-8d99-e3d431f912b7"
+            },
+            {
+              "_type": "gameobject",
+              "go": "a8a6e57e-cee6-4560-82a4-aef7d2041708"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1ddcdf36-31ac-42df-9ffc-003a3be84cab"
+            },
+            {
+              "_type": "gameobject",
+              "go": "daba0e10-5419-4160-ab2f-d9a73c5d64ed"
+            },
+            {
+              "_type": "gameobject",
+              "go": "89da6e85-3790-4e7d-9461-cc43d1ec041f"
+            },
+            {
+              "_type": "gameobject",
+              "go": "911e4c81-09b4-4cc8-bab8-e1fb02cd2d77"
+            },
+            {
+              "_type": "gameobject",
+              "go": "f5679136-84bc-4d4f-a8cc-9e114eee45f3"
+            },
+            {
+              "_type": "gameobject",
+              "go": "6af5ae0a-5ed6-4ae1-b0db-80c891eb5fe2"
+            },
+            {
+              "_type": "gameobject",
+              "go": "15d8bf45-f49e-4071-a869-75293227d37e"
+            },
+            {
+              "_type": "gameobject",
+              "go": "fcb941f9-fc41-445a-8124-04f47d60e3a5"
+            },
+            {
+              "_type": "gameobject",
+              "go": "ac7ac22f-90a9-4e38-bd6a-0add4bb7a6c8"
+            },
+            {
+              "_type": "gameobject",
+              "go": "7b3d488b-2149-424e-9d82-6bc25b228a49"
+            },
+            {
+              "_type": "gameobject",
+              "go": "fa6eeb7a-7f73-4919-9e24-0f7ba92717a8"
+            },
+            {
+              "_type": "gameobject",
+              "go": "986b07c7-c01c-4f5c-bfeb-2b98bccbe5f5"
+            },
+            {
+              "_type": "gameobject",
+              "go": "0ed09649-056d-4c3f-99ac-ab9502d0a86c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "78150725-c6c7-4955-90f3-209c52d97511"
+            },
+            {
+              "_type": "gameobject",
+              "go": "46806093-00c7-46be-a89b-1cf1e16bc9cb"
+            },
+            {
+              "_type": "gameobject",
+              "go": "714cdb34-5a68-452b-a7a2-69b41486d52e"
+            },
+            {
+              "_type": "gameobject",
+              "go": "ca9a3f9a-86ba-45c0-b704-a87b9e4e63f2"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3d12b675-0350-4a30-bf85-2e503ff19d92"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1b1ee622-b049-4170-a012-f6b2df9fe5f0"
+            },
+            {
+              "_type": "gameobject",
+              "go": "4585b43f-c610-4c9a-bfd3-2e85d21bff59"
+            },
+            {
+              "_type": "gameobject",
+              "go": "a022e7a5-0b3a-4621-984d-ac97037fac41"
+            },
+            {
+              "_type": "gameobject",
+              "go": "e828c38c-5b94-4399-9ad1-bd12784ed666"
+            },
+            {
+              "_type": "gameobject",
+              "go": "037c4bc7-889b-4072-a741-77118437aea1"
+            },
+            {
+              "_type": "gameobject",
+              "go": "394fe6b4-ed0d-4d99-ab01-14cdfe903803"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1bb8fd34-d891-43a5-b1fb-1421b4515ba9"
+            },
+            {
+              "_type": "gameobject",
+              "go": "17a17647-c8f3-45e2-9f0b-346df677c993"
+            },
+            {
+              "_type": "gameobject",
+              "go": "74200977-c04b-4c3f-9ce9-440b546c08b6"
+            },
+            {
+              "_type": "gameobject",
+              "go": "155d49db-2874-41d4-afb6-3200f32a0d33"
+            },
+            {
+              "_type": "gameobject",
+              "go": "2071aee6-e081-4e15-b2a5-18a9541dc15f"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1e1b1abb-019a-407d-9d43-714471d2b6a1"
+            },
+            {
+              "_type": "gameobject",
+              "go": "cceac4ea-dac2-4cc9-b441-108aef8ec917"
+            },
+            {
+              "_type": "gameobject",
+              "go": "5c379122-7d87-4b9d-acd6-c1bf1b4d4eab"
+            },
+            {
+              "_type": "gameobject",
+              "go": "931886fa-f4e0-4b53-ba37-41973f56bd7b"
+            },
+            {
+              "_type": "gameobject",
+              "go": "6293f520-a7ac-4e04-939f-a452f517cc69"
+            },
+            {
+              "_type": "gameobject",
+              "go": "01ab04d6-2c52-4daa-9e96-66f0e7550951"
+            },
+            {
+              "_type": "gameobject",
+              "go": "af9752a9-7f07-4d7c-8481-724e8790a1e6"
+            },
+            {
+              "_type": "gameobject",
+              "go": "eda07a0e-95b5-4f99-b4cf-9c4b7535aea6"
+            },
+            {
+              "_type": "gameobject",
+              "go": "cd6d7f19-e81f-4d8e-bf2a-ab1b1f0c0e33"
+            },
+            {
+              "_type": "gameobject",
+              "go": "03bf5980-f5a4-4538-a3a7-0cb120436ee5"
+            },
+            {
+              "_type": "gameobject",
+              "go": "88470380-09e4-4591-ac9a-eeef2559df54"
+            },
+            {
+              "_type": "gameobject",
+              "go": "568242f8-eb5e-4be0-acfe-e93b9dbcd64e"
+            },
+            {
+              "_type": "gameobject",
+              "go": "e93dfd92-99bb-437a-a6a4-089848597f16"
+            },
+            {
+              "_type": "gameobject",
+              "go": "7b50b4e5-63ec-45bb-ad21-944e2e2b06df"
+            },
+            {
+              "_type": "gameobject",
+              "go": "d094f482-21ee-4435-9c04-da2516f45890"
+            },
+            {
+              "_type": "gameobject",
+              "go": "75e297e6-e277-4c56-a3ed-3509857fa94c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "a1552afc-e531-4f0b-b474-54ae2d9ffabd"
+            },
+            {
+              "_type": "gameobject",
+              "go": "fef6994a-d941-41f1-b6f1-0abf35fcbf20"
+            },
+            {
+              "_type": "gameobject",
+              "go": "35b4c301-abc3-4df0-a9db-36db5bab820a"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "372bd448-e9ab-4588-8dae-2dcb2b1d0a0a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.0008874013,-0.002774319,-0.2346166,0.9720837",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "6251c7fd-6a60-461c-b080-08a311341ebd",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.1321001,-28.35688,0.3117219",
+          "Rotation": "0.0008874013,-0.002774319,-0.2346166,0.9720837",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "02bcaaba-f69e-4356-b604-737278249ff3",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.2600975,-42.37666,0.4655084",
+          "Rotation": "0.0008874013,-0.002774319,-0.2346166,0.9720837",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3a6dc8ac-8d58-4f57-96a1-0d9c08353059",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.3137951,-56.35617,0.6177434",
+          "Rotation": "0.0008874013,-0.002774319,-0.2346166,0.9720837",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "5666c0c4-0d10-438e-85d8-0cae5465d715",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.2182541,-70.30409,0.7704042",
+          "Rotation": "0.0008874013,-0.002774319,-0.2346166,0.9720837",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "f417aeb9-3cfd-4040-8d99-e3d431f912b7",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.739006,-98.20491,1.06723",
+          "Rotation": "0.001049202,-0.002110221,-0.2349659,0.972001",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "a8a6e57e-cee6-4560-82a4-aef7d2041708",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "1.685322,-112.1649,1.210964",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1ddcdf36-31ac-42df-9ffc-003a3be84cab",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "2.838108,-126.2694,1.350942",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "daba0e10-5419-4160-ab2f-d9a73c5d64ed",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "4.085033,-140.5804,1.483548",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "89da6e85-3790-4e7d-9461-cc43d1ec041f",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "5.537384,-155.1215,1.612787",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "911e4c81-09b4-4cc8-bab8-e1fb02cd2d77",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.264595,-169.9115,1.741348",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "f5679136-84bc-4d4f-a8cc-9e114eee45f3",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "12.09982,-199.9386,2.013952",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "6af5ae0a-5ed6-4ae1-b0db-80c891eb5fe2",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "15.25103,-215.1608,2.150574",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "15d8bf45-f49e-4071-a869-75293227d37e",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "18.89595,-230.4186,2.289283",
+          "Rotation": "0.001064622,-0.002039485,-0.2345856,0.9720929",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "fcb941f9-fc41-445a-8124-04f47d60e3a5",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "23.05265,-245.7612,2.434761",
+          "Rotation": "0.001066849,-0.002030145,-0.2345795,0.9720944",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "ac7ac22f-90a9-4e38-bd6a-0add4bb7a6c8",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "27.61064,-261.1304,2.580582",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "7b3d488b-2149-424e-9d82-6bc25b228a49",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "37.8663,-292.2036,2.87521",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "fa6eeb7a-7f73-4919-9e24-0f7ba92717a8",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "43.39827,-307.9702,3.023803",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "986b07c7-c01c-4f5c-bfeb-2b98bccbe5f5",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "49.1179,-323.9001,3.173946",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "0ed09649-056d-4c3f-99ac-ab9502d0a86c",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "54.97972,-339.9958,3.325551",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "78150725-c6c7-4955-90f3-209c52d97511",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "60.98512,-356.2711,3.478964",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "46806093-00c7-46be-a89b-1cf1e16bc9cb",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "67.0891,-372.7111,3.63387",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "714cdb34-5a68-452b-a7a2-69b41486d52e",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "73.31633,-389.3025,3.790738",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "ca9a3f9a-86ba-45c0-b704-a87b9e4e63f2",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "79.71344,-405.9902,3.947972",
+          "Rotation": "0.001065544,-0.002035619,-0.2345831,0.9720935",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3d12b675-0350-4a30-bf85-2e503ff19d92",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "86.24085,-422.784,4.007617",
+          "Rotation": "0.00348023,0.008046611,-0.2333739,0.9723477",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1b1ee622-b049-4170-a012-f6b2df9fe5f0",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "92.79465,-439.7303,3.911582",
+          "Rotation": "0.00348023,0.008046611,-0.2333739,0.9723477",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "4585b43f-c610-4c9a-bfd3-2e85d21bff59",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "99.40565,-456.8527,3.815178",
+          "Rotation": "0.00348023,0.008046611,-0.2333739,0.9723477",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "a022e7a5-0b3a-4621-984d-ac97037fac41",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "106.0886,-474.1567,3.718199",
+          "Rotation": "0.00348023,0.008046611,-0.2333739,0.9723477",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "e828c38c-5b94-4399-9ad1-bd12784ed666",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "112.8578,-491.6321,3.610499",
+          "Rotation": "0.003839617,0.009486837,-0.2341774,0.9721401",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "037c4bc7-889b-4072-a741-77118437aea1",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "119.7411,-509.2935,3.446519",
+          "Rotation": "0.003839617,0.009486837,-0.2341774,0.9721401",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "394fe6b4-ed0d-4d99-ab01-14cdfe903803",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "133.9823,-545.0394,3.106786",
+          "Rotation": "0.003839617,0.009486837,-0.2341774,0.9721401",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1bb8fd34-d891-43a5-b1fb-1421b4515ba9",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "141.5766,-562.8759,3.045503",
+          "Rotation": "0.003371119,0.007817238,-0.2298015,0.9732004",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "17a17647-c8f3-45e2-9f0b-346df677c993",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "149.4096,-580.611,3.028194",
+          "Rotation": "0.003371119,0.007817238,-0.2298015,0.9732004",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "74200977-c04b-4c3f-9ce9-440b546c08b6",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "165.0004,-616.0396,3.016912",
+          "Rotation": "0.003371119,0.007817238,-0.2298015,0.9732004",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "155d49db-2874-41d4-afb6-3200f32a0d33",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "172.8231,-633.6609,2.967705",
+          "Rotation": "0.003202842,0.006525477,-0.2397567,0.970806",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "2071aee6-e081-4e15-b2a5-18a9541dc15f",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "180.684,-651.2131,2.656523",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1e1b1abb-019a-407d-9d43-714471d2b6a1",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "188.6118,-668.7059,2.337392",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "cceac4ea-dac2-4cc9-b441-108aef8ec917",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "196.6006,-686.1335,2.015095",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "5c379122-7d87-4b9d-acd6-c1bf1b4d4eab",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "204.7904,-703.515,1.690715",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "931886fa-f4e0-4b53-ba37-41973f56bd7b",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "213.2266,-720.8652,1.360339",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "6293f520-a7ac-4e04-939f-a452f517cc69",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "221.8408,-738.2632,1.021578",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "01ab04d6-2c52-4daa-9e96-66f0e7550951",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "230.6897,-755.7521,0.6743951",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "af9752a9-7f07-4d7c-8481-724e8790a1e6",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "239.7712,-773.4366,0.3160444",
+          "Rotation": "0.003108397,0.005880155,-0.2447244,0.9695701",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "eda07a0e-95b5-4f99-b4cf-9c4b7535aea6",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "249.1408,-791.2447,-0.03494668",
+          "Rotation": "0.001987795,0.001628226,-0.2391081,0.9709897",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "cd6d7f19-e81f-4d8e-bf2a-ab1b1f0c0e33",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "258.8712,-809.0453,0.4220629",
+          "Rotation": "-0.0001058773,-0.006914196,-0.2278379,0.9736747",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "03bf5980-f5a4-4538-a3a7-0cb120436ee5",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "279.8159,-843.8115,1.361127",
+          "Rotation": "-0.0001058773,-0.006914196,-0.2278379,0.9736747",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "88470380-09e4-4591-ac9a-eeef2559df54",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "290.9379,-860.8848,1.823282",
+          "Rotation": "-0.0001058773,-0.006914196,-0.2278379,0.9736747",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "568242f8-eb5e-4be0-acfe-e93b9dbcd64e",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "302.5248,-877.7836,2.069538",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "e93dfd92-99bb-437a-a6a4-089848597f16",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "314.524,-894.5568,2.087264",
+          "Rotation": "0.00242107,0.003806771,-0.2295306,0.9732912",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "7b50b4e5-63ec-45bb-ad21-944e2e2b06df",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "326.8994,-911.2706,2.104495",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "d094f482-21ee-4435-9c04-da2516f45890",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "339.623,-927.9605,2.117339",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "75e297e6-e277-4c56-a3ed-3509857fa94c",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "352.6943,-944.6619,2.123608",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "a1552afc-e531-4f0b-b474-54ae2d9ffabd",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "366.0694,-961.3735,2.12399",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "fef6994a-d941-41f1-b6f1-0abf35fcbf20",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "379.7255,-978.1054,2.11972",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "35b4c301-abc3-4df0-a9db-36db5bab820a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "393.6196,-994.8881,2.111447",
+          "Rotation": "0.002421559,0.003809009,-0.2295271,0.9732919",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "b1a1ef05-ab70-4387-8b7e-857a78e1d523",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19453.28,92729.77,171.0114",
+      "Rotation": "0.002624937,0.01365564,-0.1887496,0.9819268",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "ef99fd38-7267-493f-8a87-f8570b12b062",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "b1a1ef05-ab70-4387-8b7e-857a78e1d523"
+            },
+            {
+              "_type": "gameobject",
+              "go": "576ae78d-fe06-4546-99b9-2bdd92d6eb9a"
+            },
+            {
+              "_type": "gameobject",
+              "go": "19c44f88-9a86-4a03-ab20-4be908770d78"
+            },
+            {
+              "_type": "gameobject",
+              "go": "876f3f53-8c3a-4da4-af71-d985ed2e34af"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1dd92c00-d1be-4816-8406-b5c154a1cfe0"
+            },
+            {
+              "_type": "gameobject",
+              "go": "a7f665c0-0563-4e55-8a4a-f61b830e3137"
+            },
+            {
+              "_type": "gameobject",
+              "go": "64d4a35f-b3f0-46d5-abaa-4185d3ec14d2"
+            },
+            {
+              "_type": "gameobject",
+              "go": "2fc0bfdf-4c2e-47e8-9567-15541df1bbbb"
+            },
+            {
+              "_type": "gameobject",
+              "go": "6c86e934-29ea-42d3-8fd6-4500d6ec7c0c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "99486168-d926-45b9-99eb-09bd4ff91b20"
+            },
+            {
+              "_type": "gameobject",
+              "go": "80f145fc-83f8-4018-9a52-c5648f158646"
+            },
+            {
+              "_type": "gameobject",
+              "go": "bbf8efac-41f3-4d58-a736-f4ac5520a049"
+            },
+            {
+              "_type": "gameobject",
+              "go": "9ea199cc-67fe-40b6-8d28-30d16ef3c975"
+            },
+            {
+              "_type": "gameobject",
+              "go": "439e8ef9-1705-4d5f-99f5-1184c882d066"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1e1e1b86-5f57-40aa-995b-e93c5ce93cf6"
+            },
+            {
+              "_type": "gameobject",
+              "go": "dde9a6f3-1acf-4692-a2dd-441286c0ec29"
+            },
+            {
+              "_type": "gameobject",
+              "go": "6038baaf-aed4-444f-b3dc-fda9a77f6ace"
+            },
+            {
+              "_type": "gameobject",
+              "go": "eb6fb717-b479-4551-b6f0-768f0efc8661"
+            },
+            {
+              "_type": "gameobject",
+              "go": "2cd271b9-f203-403c-84b4-2ee3c5b4bfce"
+            },
+            {
+              "_type": "gameobject",
+              "go": "21b4fe29-917b-4d2f-9a5d-3d7b9791cee8"
+            },
+            {
+              "_type": "gameobject",
+              "go": "180ad52d-7f1e-4fd8-979b-ccc510cbfc4c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "48f1d5f1-3fb2-48e2-ac3a-df313776561b"
+            },
+            {
+              "_type": "gameobject",
+              "go": "b17d86f9-dddc-40f7-b92a-634490fbd3df"
+            },
+            {
+              "_type": "gameobject",
+              "go": "96a7eafc-d434-425c-b968-abe2b3b30683"
+            },
+            {
+              "_type": "gameobject",
+              "go": "09e901e4-3e35-4b47-89f5-065688c555c8"
+            },
+            {
+              "_type": "gameobject",
+              "go": "0257050e-76fb-4012-aa9a-d5c090a48566"
+            },
+            {
+              "_type": "gameobject",
+              "go": "9ac049d6-8546-42af-93e7-73d34919924e"
+            },
+            {
+              "_type": "gameobject",
+              "go": "add64757-5a01-45d0-ab1f-476d577103a5"
+            },
+            {
+              "_type": "gameobject",
+              "go": "537c9e64-2bf6-4a1e-adf9-23ef90e850b8"
+            },
+            {
+              "_type": "gameobject",
+              "go": "717768c4-054e-4c37-b08b-58d8989ae242"
+            },
+            {
+              "_type": "gameobject",
+              "go": "c49abd39-84e8-46f6-8370-228e2a7d7439"
+            },
+            {
+              "_type": "gameobject",
+              "go": "5fdeef21-f144-48e5-b22d-109f6c582f3e"
+            },
+            {
+              "_type": "gameobject",
+              "go": "b0f9857c-3728-4fb7-8489-1be1dcecef9b"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "576ae78d-fe06-4546-99b9-2bdd92d6eb9a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.01114132,-0.006323256,-0.5504555,0.8347661",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "19c44f88-9a86-4a03-ab20-4be908770d78",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.01459575,-19.32029,-0.04725337",
+          "Rotation": "0.01114132,-0.006323256,-0.5504555,0.8347661",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "876f3f53-8c3a-4da4-af71-d985ed2e34af",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.008262157,-38.32941,-0.09564942",
+          "Rotation": "0.01114132,-0.006323256,-0.5504555,0.8347661",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1dd92c00-d1be-4816-8406-b5c154a1cfe0",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.05776024,-57.08759,-0.1444915",
+          "Rotation": "0.01114132,-0.006323256,-0.5504555,0.8347661",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "a7f665c0-0563-4e55-8a4a-f61b830e3137",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.1682501,-75.52518,-0.1926156",
+          "Rotation": "0.01114132,-0.006323256,-0.5504555,0.8347661",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "64d4a35f-b3f0-46d5-abaa-4185d3ec14d2",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.3565845,-93.62045,-0.2395508",
+          "Rotation": "0.01114132,-0.006323256,-0.5504555,0.8347661",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "2fc0bfdf-4c2e-47e8-9567-15541df1bbbb",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.840435,-128.34,-0.497344",
+          "Rotation": "0.011953,-0.005196551,-0.5540874,0.8323565",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "6c86e934-29ea-42d3-8fd6-4500d6ec7c0c",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "1.136372,-144.9549,-0.6320804",
+          "Rotation": "0.011953,-0.005196551,-0.5540874,0.8323565",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "99486168-d926-45b9-99eb-09bd4ff91b20",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "1.4391,-161.0286,-0.7627659",
+          "Rotation": "0.011953,-0.005196551,-0.5540874,0.8323565",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "80f145fc-83f8-4018-9a52-c5648f158646",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "1.74642,-176.5453,-0.8881489",
+          "Rotation": "0.011953,-0.005196551,-0.5540874,0.8323565",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "bbf8efac-41f3-4d58-a736-f4ac5520a049",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "2.062084,-191.5201,-1.000172",
+          "Rotation": "0.009259115,-0.009231316,-0.5534769,0.8327619",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "9ea199cc-67fe-40b6-8d28-30d16ef3c975",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "2.384171,-205.9777,-0.9777177",
+          "Rotation": "0.009259115,-0.009231316,-0.5534769,0.8327619",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "439e8ef9-1705-4d5f-99f5-1184c882d066",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "2.71896,-219.9087,-0.9555361",
+          "Rotation": "0.009259115,-0.009231316,-0.5534769,0.8327619",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1e1e1b86-5f57-40aa-995b-e93c5ce93cf6",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "3.047306,-233.2282,-0.9342359",
+          "Rotation": "0.009259115,-0.009231316,-0.5534769,0.8327619",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "dde9a6f3-1acf-4692-a2dd-441286c0ec29",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "3.393848,-245.9769,-0.9137725",
+          "Rotation": "0.009259115,-0.009231316,-0.5534769,0.8327619",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "6038baaf-aed4-444f-b3dc-fda9a77f6ace",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "3.791634,-258.1925,-0.9352049",
+          "Rotation": "0.0118992,-0.005330645,-0.556001,0.8310794",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "eb6fb717-b479-4551-b6f0-768f0efc8661",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "4.237156,-269.9104,-1.043082",
+          "Rotation": "0.0118992,-0.005330645,-0.556001,0.8310794",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "2cd271b9-f203-403c-84b4-2ee3c5b4bfce",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "4.662579,-281.1569,-1.146922",
+          "Rotation": "0.0118992,-0.005330645,-0.5560011,0.8310794",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "21b4fe29-917b-4d2f-9a5d-3d7b9791cee8",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "5.066345,-291.9906,-1.179698",
+          "Rotation": "0.008861073,-0.009862928,-0.5555173,0.8313994",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "180ad52d-7f1e-4fd8-979b-ccc510cbfc4c",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "5.44117,-302.3391,-1.164233",
+          "Rotation": "0.008861073,-0.009862928,-0.5555173,0.8313994",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "48f1d5f1-3fb2-48e2-ac3a-df313776561b",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.038216,-321.4312,-1.137762",
+          "Rotation": "0.008861073,-0.009862928,-0.5555173,0.8313994",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "b17d86f9-dddc-40f7-b92a-634490fbd3df",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.251369,-330.1787,-1.126567",
+          "Rotation": "0.008861073,-0.009862928,-0.5555173,0.8313994",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "96a7eafc-d434-425c-b968-abe2b3b30683",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.442406,-338.3965,-1.11626",
+          "Rotation": "0.008861073,-0.009862928,-0.5555173,0.8313994",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "09e901e4-3e35-4b47-89f5-065688c555c8",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.637894,-346.1248,-1.109967",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "0257050e-76fb-4012-aa9a-d5c090a48566",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.844887,-353.3613,-1.166199",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "9ac049d6-8546-42af-93e7-73d34919924e",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.058636,-360.1408,-1.218732",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "add64757-5a01-45d0-ab1f-476d577103a5",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.284916,-366.4357,-1.26684",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "537c9e64-2bf6-4a1e-adf9-23ef90e850b8",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.493687,-372.2077,-1.311039",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "717768c4-054e-4c37-b08b-58d8989ae242",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.703373,-377.5081,-1.351015",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "c49abd39-84e8-46f6-8370-228e2a7d7439",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.898441,-382.2927,-1.387032",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "5fdeef21-f144-48e5-b22d-109f6c582f3e",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "8.072708,-386.5726,-1.419231",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "b0f9857c-3728-4fb7-8489-1be1dcecef9b",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "8.231247,-390.3708,-1.447548",
+          "Rotation": "0.01108584,-0.006584715,-0.5575894,0.8300167",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "b9b86981-10b1-40a1-aa36-d197f21987d0",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19527.21,92738.77,172.903",
+      "Rotation": "0.001985993,0.01016755,-0.1916936,0.9814002",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "386f2ab2-6111-41b0-8024-26c4bdd1349b",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "b9b86981-10b1-40a1-aa36-d197f21987d0"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3ec89a0d-9b5c-4f56-9ee9-10c3b60905eb"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3266a167-aedf-4190-975f-76d830b77d8e"
+            },
+            {
+              "_type": "gameobject",
+              "go": "5b26aadb-5ff1-4d2e-94ff-f2634b0cf332"
+            },
+            {
+              "_type": "gameobject",
+              "go": "f1246c58-6e74-43a8-85bc-e3622984d4a9"
+            },
+            {
+              "_type": "gameobject",
+              "go": "77efbc7a-00b8-454b-92b4-beee900c9d73"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3094f65b-04b6-4483-a6e4-9fba636a123b"
+            },
+            {
+              "_type": "gameobject",
+              "go": "9eb07680-1d4e-49c5-bd60-8af8b31c0600"
+            },
+            {
+              "_type": "gameobject",
+              "go": "b0b7f2f2-7d58-4477-b60f-b3db6c0e29bb"
+            },
+            {
+              "_type": "gameobject",
+              "go": "443f25ad-54eb-432f-9677-c0708c5743be"
+            },
+            {
+              "_type": "gameobject",
+              "go": "23842699-adf2-48d5-9b16-a8c7584b3f6c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1d89d01d-99ca-43ac-b52a-4c89a9e2b946"
+            },
+            {
+              "_type": "gameobject",
+              "go": "68ee7096-fbc0-4c25-8049-5d948b4847d1"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1384334e-d12f-4ea9-88a3-10b9b327ab59"
+            },
+            {
+              "_type": "gameobject",
+              "go": "607030b2-5d11-4bf7-b40d-087537fe3a9f"
+            },
+            {
+              "_type": "gameobject",
+              "go": "d09026d3-cea9-4906-aadf-7367d892729d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "dc0e424a-aa03-40b6-bb6b-c52061e6f840"
+            },
+            {
+              "_type": "gameobject",
+              "go": "26d9bf49-89e0-4fee-8607-c5e0fa98a725"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1862411d-7544-429c-a9b6-df309217a06d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "58286c0a-fac6-42e1-95c6-7690ff0e60a2"
+            },
+            {
+              "_type": "gameobject",
+              "go": "cbfff7e4-0327-4cd9-83ca-1fd290bc366d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "4e365b99-b503-4bc8-a1a4-3a2c173b599c"
+            },
+            {
+              "_type": "gameobject",
+              "go": "0fd162fe-10b6-423d-9a9d-60d77712c365"
+            },
+            {
+              "_type": "gameobject",
+              "go": "30652c82-b5a9-47f6-bd61-2aa0ba396099"
+            },
+            {
+              "_type": "gameobject",
+              "go": "487091b6-722b-425b-9246-2a6a63f10dd4"
+            },
+            {
+              "_type": "gameobject",
+              "go": "23e572c2-17cb-49a2-8fd5-b6f5de8900f7"
+            },
+            {
+              "_type": "gameobject",
+              "go": "f58a1b4e-8baf-4c3a-9226-1d6ea97fe25a"
+            },
+            {
+              "_type": "gameobject",
+              "go": "ab2485b1-7def-4526-a0e5-73971db10b69"
+            },
+            {
+              "_type": "gameobject",
+              "go": "c88a06d8-14cc-406a-8b72-f336637ee153"
+            },
+            {
+              "_type": "gameobject",
+              "go": "34b224ba-bdcc-4f8f-b52e-0fe2c920fa7b"
+            },
+            {
+              "_type": "gameobject",
+              "go": "c126e16a-e78e-41a1-b61f-ded8f5853cac"
+            },
+            {
+              "_type": "gameobject",
+              "go": "55623482-cb7b-4249-a0e6-4e6852f9c179"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "3ec89a0d-9b5c-4f56-9ee9-10c3b60905eb",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3266a167-aedf-4190-975f-76d830b77d8e",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.1264436,-18.77079,-0.1540448",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "5b26aadb-5ff1-4d2e-94ff-f2634b0cf332",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.3071718,-37.31716,-0.3065373",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "f1246c58-6e74-43a8-85bc-e3622984d4a9",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.5306234,-55.58475,-0.456191",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "77efbc7a-00b8-454b-92b4-beee900c9d73",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.8266726,-73.52771,-0.6033788",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3094f65b-04b6-4483-a6e4-9fba636a123b",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "1.517925,-108.0494,-0.8837341",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "9eb07680-1d4e-49c5-bd60-8af8b31c0600",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "1.912243,-124.5947,-1.01811",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "b0b7f2f2-7d58-4477-b60f-b3db6c0e29bb",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "2.314224,-140.6142,-1.148619",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "443f25ad-54eb-432f-9677-c0708c5743be",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "2.707323,-156.0722,-1.274153",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "23842699-adf2-48d5-9b16-a8c7584b3f6c",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "3.118254,-171.0085,-1.395594",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1d89d01d-99ca-43ac-b52a-4c89a9e2b946",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "3.527781,-185.4226,-1.512653",
+          "Rotation": "0.009943116,-0.00224928,-0.5516348,0.8340232",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "68ee7096-fbc0-4c25-8049-5d948b4847d1",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "3.943676,-199.3188,-1.508538",
+          "Rotation": "0.007263458,-0.006290572,-0.5510134,0.8344409",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1384334e-d12f-4ea9-88a3-10b9b327ab59",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "4.356541,-212.6426,-1.487879",
+          "Rotation": "0.007263458,-0.006290572,-0.5510134,0.8344409",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "607030b2-5d11-4bf7-b40d-087537fe3a9f",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "4.778126,-225.3984,-1.524364",
+          "Rotation": "0.009883024,-0.0023882,-0.5535523,0.8327523",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "d09026d3-cea9-4906-aadf-7367d892729d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "5.24617,-237.6469,-1.639219",
+          "Rotation": "0.009883024,-0.0023882,-0.5535523,0.8327523",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "dc0e424a-aa03-40b6-bb6b-c52061e6f840",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "5.757156,-249.4563,-1.750329",
+          "Rotation": "0.009883024,-0.0023882,-0.5535523,0.8327523",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "26d9bf49-89e0-4fee-8607-c5e0fa98a725",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.24638,-260.8024,-1.857312",
+          "Rotation": "0.009883023,-0.0023882,-0.5535522,0.8327523",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1862411d-7544-429c-a9b6-df309217a06d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "6.716999,-271.7343,-1.959675",
+          "Rotation": "0.009883023,-0.0023882,-0.5535522,0.8327523",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "58286c0a-fac6-42e1-95c6-7690ff0e60a2",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.151581,-282.1833,-2.057458",
+          "Rotation": "0.009883024,-0.0023882,-0.5535523,0.8327523",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "cbfff7e4-0327-4cd9-83ca-1fd290bc366d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "7.867069,-301.498,-2.067874",
+          "Rotation": "0.006860171,-0.006928346,-0.5530563,0.8330868",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "4e365b99-b503-4bc8-a1a4-3a2c173b599c",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "8.134602,-310.3527,-2.05621",
+          "Rotation": "0.006860171,-0.006928346,-0.5530563,0.8330868",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "0fd162fe-10b6-423d-9a9d-60d77712c365",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "8.378033,-318.6781,-2.102355",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "30652c82-b5a9-47f6-bd61-2aa0ba396099",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "8.614365,-326.4921,-2.163801",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "487091b6-722b-425b-9246-2a6a63f10dd4",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "8.859028,-333.8389,-2.221322",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "23e572c2-17cb-49a2-8fd5-b6f5de8900f7",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "9.110222,-340.7194,-2.275348",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "f58a1b4e-8baf-4c3a-9226-1d6ea97fe25a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "9.37336,-347.131,-2.325418",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "ab2485b1-7def-4526-a0e5-73971db10b69",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "9.626499,-353.0408,-2.371148",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "c88a06d8-14cc-406a-8b72-f336637ee153",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "9.865574,-358.4335,-2.413078",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "34b224ba-bdcc-4f8f-b52e-0fe2c920fa7b",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "10.09173,-363.3171,-2.450881",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "c126e16a-e78e-41a1-b61f-ded8f5853cac",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "10.29295,-367.688,-2.484836",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "55623482-cb7b-4249-a0e6-4e6852f9c179",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "10.47286,-371.5446,-2.514593",
+          "Rotation": "0.009067862,-0.003648571,-0.5551406,0.8316989",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "682efd6a-f95f-461a-aee1-15cf648835b3",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19611.97,92323.13,169.0103",
+      "Rotation": "0.0008612872,0.00546147,-0.1557749,0.9877772",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "49e355e6-06fe-43c8-9795-5bd220002511",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "682efd6a-f95f-461a-aee1-15cf648835b3"
+            },
+            {
+              "_type": "gameobject",
+              "go": "09a4a9b8-9596-47f5-ad6b-6a73dbc67a2a"
+            },
+            {
+              "_type": "gameobject",
+              "go": "41e0b2ba-34ca-4582-a539-66fed2058e94"
+            },
+            {
+              "_type": "gameobject",
+              "go": "4e4c6910-c6a2-41fe-860d-ee4413e8ee64"
+            },
+            {
+              "_type": "gameobject",
+              "go": "628c7834-46a0-470c-97ce-f161b4eb8c38"
+            },
+            {
+              "_type": "gameobject",
+              "go": "90db67fd-beee-4de6-8452-ef15d59014f8"
+            },
+            {
+              "_type": "gameobject",
+              "go": "bb21ef95-4a6c-47e9-b376-4ad2a218c45d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3d142191-47ba-43c0-b3b0-7d10162059c1"
+            },
+            {
+              "_type": "gameobject",
+              "go": "0c5aae84-4970-493e-b785-4d7533d90f0f"
+            },
+            {
+              "_type": "gameobject",
+              "go": "1edbb66c-05aa-415c-a242-96f52784c854"
+            },
+            {
+              "_type": "gameobject",
+              "go": "7f450403-bdf7-4b5d-8d9e-5e9554a97b33"
+            },
+            {
+              "_type": "gameobject",
+              "go": "8eace870-4307-4450-9a95-6e59e815519f"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3f4c732f-b386-4f20-88ab-df20c1853f9a"
+            },
+            {
+              "_type": "gameobject",
+              "go": "592e296f-1cf5-4cba-91d4-1f9800555165"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "09a4a9b8-9596-47f5-ad6b-6a73dbc67a2a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.006730626,0.0003600598,-0.5851435,0.8109016",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "41e0b2ba-34ca-4582-a539-66fed2058e94",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.2409809,-19.11987,-0.171178",
+          "Rotation": "0.006730626,0.0003600598,-0.5851435,0.8109016",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "4e4c6910-c6a2-41fe-860d-ee4413e8ee64",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.4001617,-27.89165,-0.2275681",
+          "Rotation": "0.007408423,0.001310929,-0.5845181,0.8113458",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "628c7834-46a0-470c-97ce-f161b4eb8c38",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.5490675,-36.12616,-0.2211271",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "90db67fd-beee-4de6-8452-ef15d59014f8",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.6594858,-43.86378,-0.2219513",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "bb21ef95-4a6c-47e9-b376-4ad2a218c45d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.7192583,-51.11702,-0.2223835",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3d142191-47ba-43c0-b3b0-7d10162059c1",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.7365837,-57.90491,-0.2226666",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "0c5aae84-4970-493e-b785-4d7533d90f0f",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.7157269,-64.22064,-0.2226954",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "1edbb66c-05aa-415c-a242-96f52784c854",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.6846666,-70.01577,-0.222535",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "7f450403-bdf7-4b5d-8d9e-5e9554a97b33",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.6430759,-75.32305,-0.2222582",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "8eace870-4307-4450-9a95-6e59e815519f",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.5981722,-80.12018,-0.2219448",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3f4c732f-b386-4f20-88ab-df20c1853f9a",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.556839,-84.41758,-0.2216555",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "592e296f-1cf5-4cba-91d4-1f9800555165",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.522788,-88.21648,-0.2214469",
+          "Rotation": "0.003252837,-0.004470841,-0.5883143,0.8086135",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "363047e8-0ec0-4c38-979e-e61e28423709",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19678.43,92350.81,169.857",
+      "Rotation": "0.0008800613,0.005483214,-0.1584703,0.9873481",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "70242dca-be56-47f2-90a6-dcb60789043b",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "363047e8-0ec0-4c38-979e-e61e28423709"
+            },
+            {
+              "_type": "gameobject",
+              "go": "54020bb5-401c-4288-af55-9ebf16dcdd6d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "efa6a060-6710-4b3e-aaac-bc9c59cc45f1"
+            },
+            {
+              "_type": "gameobject",
+              "go": "b0f25018-8745-438e-a914-2ba4873edd03"
+            },
+            {
+              "_type": "gameobject",
+              "go": "74772b02-9662-4508-adbc-a3eca9041ad5"
+            },
+            {
+              "_type": "gameobject",
+              "go": "d250ea55-cd73-48e9-8d63-de7da0d9a59d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "37dd766e-1752-4761-8c6c-661772d908c2"
+            },
+            {
+              "_type": "gameobject",
+              "go": "daae454a-f638-45f9-a974-ad1ff02b5beb"
+            },
+            {
+              "_type": "gameobject",
+              "go": "b49d618c-a8b7-4fb1-b4d7-8c9b345c91c1"
+            },
+            {
+              "_type": "gameobject",
+              "go": "7fd49879-839f-462f-872c-1fa0f5dab201"
+            },
+            {
+              "_type": "gameobject",
+              "go": "60a808e7-ac12-4c2a-b21e-206294e993ae"
+            },
+            {
+              "_type": "gameobject",
+              "go": "bf27a5c7-7a7a-4c7d-a09f-63acd4642e02"
+            },
+            {
+              "_type": "gameobject",
+              "go": "c9a7bb0b-de19-4de9-b7d6-852aca880c58"
+            },
+            {
+              "_type": "gameobject",
+              "go": "18f9183a-d611-414f-99cc-24549021eb87"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "54020bb5-401c-4288-af55-9ebf16dcdd6d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "efa6a060-6710-4b3e-aaac-bc9c59cc45f1",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.1484542,-19.34693,-0.1744959",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "b0f25018-8745-438e-a914-2ba4873edd03",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.2782855,-28.19967,-0.2548918",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "74772b02-9662-4508-adbc-a3eca9041ad5",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.3823404,-36.55037,-0.3306524",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "d250ea55-cd73-48e9-8d63-de7da0d9a59d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.459352,-44.39037,-0.4016873",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "37dd766e-1752-4761-8c6c-661772d908c2",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.4896793,-51.75434,-0.4680835",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "daae454a-f638-45f9-a974-ad1ff02b5beb",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.4825907,-58.64533,-0.5301119",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "b49d618c-a8b7-4fb1-b4d7-8c9b345c91c1",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.4332008,-65.07817,-0.5874128",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "7fd49879-839f-462f-872c-1fa0f5dab201",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.3765068,-70.99038,-0.6396124",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "60a808e7-ac12-4c2a-b21e-206294e993ae",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.3137655,-76.39059,-0.6872736",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "bf27a5c7-7a7a-4c7d-a09f-63acd4642e02",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.2443905,-81.28683,-0.7301306",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "c9a7bb0b-de19-4de9-b7d6-852aca880c58",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.186842,-85.6605,-0.7685715",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "18f9183a-d611-414f-99cc-24549021eb87",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "-0.1356468,-89.53449,-0.8023373",
+          "Rotation": "0.006719382,0.0003409232,-0.5829281,0.8124959",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "767502fe-e4e8-4a76-861d-bc7e396a86c9",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19622.78,92280,168.7956",
+      "Rotation": "0.00000003352457,0.0000001756432,-0.187483,0.9822679",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "d9cdfad6-f851-4182-9cb7-5a6e0f74c7f9",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "767502fe-e4e8-4a76-861d-bc7e396a86c9"
+            },
+            {
+              "_type": "gameobject",
+              "go": "0b861187-4269-45e1-9975-90a1b6fd3e41"
+            },
+            {
+              "_type": "gameobject",
+              "go": "87722ac9-f702-4f74-86a3-266cfd435c4d"
+            },
+            {
+              "_type": "gameobject",
+              "go": "cc446ebb-e76b-4e9f-a8f3-7934cc847f34"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "0b861187-4269-45e1-9975-90a1b6fd3e41",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.0000001172418,-0.0000001232533,-0.5619976,0.8271388",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "87722ac9-f702-4f74-86a3-266cfd435c4d",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.3011864,-3.241978,-0.000335604",
+          "Rotation": "0.0000001172418,-0.0000001232533,-0.5619976,0.8271388",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "cc446ebb-e76b-4e9f-a8f3-7934cc847f34",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.4886363,-5.671883,0.00004595518",
+          "Rotation": "0.0000001172418,-0.0000001232533,-0.5619976,0.8271388",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "ac9b43be-a3a5-4ec3-98fa-d3da4a88c3da",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19689.73,92306.5,169.4204",
+      "Rotation": "0.00108412,0.005698979,-0.1868761,0.9823663",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "99bae46a-0346-44e6-b0b1-fa588272ad17",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "ac9b43be-a3a5-4ec3-98fa-d3da4a88c3da"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3107d8d4-2ac5-4ec8-872c-9335076e2822"
+            },
+            {
+              "_type": "gameobject",
+              "go": "3b8233f9-645d-4348-87fd-902e7df56298"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "3107d8d4-2ac5-4ec8-872c-9335076e2822",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "0.006585112,0.0001424223,-0.5592558,0.8289689",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
+        {
+          "__guid": "3b8233f9-645d-4348-87fd-902e7df56298",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0.2988594,-3.107431,-0.02589226",
+          "Rotation": "0.006585112,0.0001424223,-0.5592558,0.8289689",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "642baae4-7b85-4c05-b24d-afdaca43444f",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19672.08,92155.43,171.9326",
+      "Rotation": "-0.0006040005,-0.003521057,-0.169069,0.9855978",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "b9189f21-e96b-4bea-9ce1-5b86c4c8f396",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "642baae4-7b85-4c05-b24d-afdaca43444f"
+            },
+            {
+              "_type": "gameobject",
+              "go": "badd4ebe-da6b-49ca-b6db-22dc01b960bd"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "badd4ebe-da6b-49ca-b6db-22dc01b960bd",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "-0.01469773,-0.01511306,-0.5739148,0.8186435",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
+    },
+    {
+      "__guid": "930c03c8-592e-4b90-864f-af91b472cafb",
+      "__version": 2,
+      "Flags": 257,
+      "Name": "GameObject",
+      "Position": "-19739.03,92181.91,171.3007",
+      "Rotation": "-0.0006010729,-0.00347257,-0.1705545,0.985342",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.LineRenderer",
+          "__guid": "680a81ac-3be4-4844-832c-1fc90d1f61de",
+          "__enabled": true,
+          "Flags": 0,
+          "Additive": false,
+          "AutoCalculateNormals": false,
+          "CastShadows": false,
+          "Color": {
+            "blend": "Linear",
+            "color": [
+              {
+                "t": 0.5,
+                "c": "0,0,0,0.5"
+              }
+            ],
+            "alpha": []
+          },
+          "CylinderSegments": 12,
+          "DepthFeather": 0,
+          "EndCap": "None",
+          "Face": "Normal",
+          "FogStrength": 1,
+          "Lighting": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opaque": false,
+          "Points": [
+            {
+              "_type": "gameobject",
+              "go": "930c03c8-592e-4b90-864f-af91b472cafb"
+            },
+            {
+              "_type": "gameobject",
+              "go": "8de88554-ed23-4660-8d9a-522c9b2031a4"
+            }
+          ],
+          "RenderOptions": {
+            "GameLayer": true,
+            "OverlayLayer": false,
+            "BloomLayer": false,
+            "AfterUILayer": false
+          },
+          "SplineBias": 0,
+          "SplineContinuity": 0,
+          "SplineInterpolation": 1,
+          "SplineTension": 0,
+          "StartCap": "None",
+          "Texturing": {
+            "Texture": null,
+            "Material": null,
+            "WorldSpace": true,
+            "UnitsPerTexture": 10,
+            "Scale": 1,
+            "Offset": 0,
+            "Scroll": 0,
+            "FilterMode": "Anisotropic",
+            "TextureAddressMode": "Wrap",
+            "Clamp": false
+          },
+          "UseVectorPoints": false,
+          "VectorPoints": null,
+          "Width": [
+            {
+              "x": 0.5,
+              "y": 1.968504,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            }
+          ],
+          "Wireframe": false
+        }
+      ],
+      "Children": [
+        {
+          "__guid": "8de88554-ed23-4660-8d9a-522c9b2031a4",
+          "__version": 2,
+          "Flags": 257,
+          "Name": "GameObject",
+          "Position": "0,0,0",
+          "Rotation": "-0.01462403,-0.01515258,-0.5725877,0.8195729",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        }
+      ]
     }
   ],
   "SceneProperties": {
@@ -914,7 +5299,16 @@
       "IncludedBodies": "",
       "CustomBounds": false
     },
-    "GameObjectSystems": {}
+    "GameObjectSystems": {
+      "Sandbox.Clutter.ClutterGridSystem": {
+        "Storage": {
+          "$blob": "ddbc3c60-18af-4565-ab50-735a55b3b7ec"
+        }
+      },
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
+      }
+    }
   },
   "ResourceVersion": 3,
   "Title": null,

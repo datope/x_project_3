@@ -106,13 +106,17 @@ public sealed class PlayerStatsCloudSync : Component
 		}
 		catch ( Exception e )
 		{
-			Log.Warning( $"PlayerStatsCloudSync: sync failed: {e.Message}" );
+			Log.Warning( e, $"PlayerStatsCloudSync: sync failed" );
 		}
 
-		foreach ( var s in Scene.GetAllComponents<PersistentLeaderboardState>() )
+		// Refresh leaderboard AFTER sync (even on failure). Scene can be null if component was destroyed during async await.
+		if ( Scene?.IsValid() == true )
 		{
-			if ( s.IsValid() )
-				s.RefreshFromCloud();
+			foreach ( var s in Scene.GetAllComponents<PersistentLeaderboardState>() )
+			{
+				if ( s.IsValid() )
+					s.RefreshFromCloud();
+			}
 		}
 	}
 }

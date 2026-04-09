@@ -121,7 +121,16 @@ public sealed class VehicleMusicPanel : Component
 
 		if ( inVehicle )
 		{
-			_activeRadio = chair.GameObject.Components.GetInAncestorsOrSelf<Sandbox.Driving.VehicleRadio>();
+			var currentRadio = chair.GameObject.Components.GetInAncestorsOrSelf<Sandbox.Driving.VehicleRadio>();
+			
+			// Если мы сели в ДРУГУЮ машину (и у нас уже есть активное радио, но это другое) — убиваем старый веб-плеер
+			if ( _activeRadio.IsValid() && _activeRadio != currentRadio )
+			{
+				TeardownWebPanelCompletely();
+				EnsureWeb(); // Пересоздаем чистый плеер
+			}
+			
+			_activeRadio = currentRadio;
 		}
 		else
 		{
@@ -433,10 +442,28 @@ public sealed class VehicleMusicPanel : Component
 		if ( _web is null )
 			return;
 
-		var pd = PlayerData.For( Connection.Local );
-		var raw = pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
-			? pd.SoundCloudPlaylistUrl
-			: DefaultPlaylistUrl;
+		var radio = GetCurrentVehicleRadio();
+		var raw = "";
+
+		// 1. Пытаемся взять плейлист из самой машины
+		if ( radio.IsValid() && !string.IsNullOrWhiteSpace( radio.CurrentPlaylistUrl ) )
+		{
+			raw = radio.CurrentPlaylistUrl;
+		}
+		else
+		{
+			// 2. Если в машине пусто, берем у игрока и "сохраняем" в машину
+			var pd = PlayerData.For( Connection.Local );
+			raw = pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
+				? pd.SoundCloudPlaylistUrl
+				: DefaultPlaylistUrl;
+
+			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) )
+			{
+				// Вызываем метод для установки через RPC или устанавливаем напрямую, если есть права
+				radio.LoadSoundCloudUrl( raw, UsesWebWrapper ? WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app" );
+			}
+		}
 
 		var url = UsesWebWrapper
 			? SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw )
@@ -450,7 +477,6 @@ public sealed class VehicleMusicPanel : Component
 		_web.Url = url;
 		ResetWebWarmupState();
 
-		var radio = GetCurrentVehicleRadio();
 		if ( radio.IsValid() )
 		{
 			// ОЧЕНЬ ВАЖНО: передаем сырую ссылку SoundCloud (raw), а не ссылку на iframe

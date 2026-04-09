@@ -20,16 +20,17 @@
     "vite": "^6.0.0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
-    "express": "^4.21.2",
-    "cors": "^2.8.5",
     "@emotion/react": "^11.14.0",
     "@emotion/server": "^11.11.0",
     "@mantine/core": "^8.3.17",
     "@mantine/hooks": "^8.3.17",
+    "@supabase/supabase-js": "^2.49.1",
     "@tabler/icons-react": "^3.40.0",
     "clsx": "^2.1.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
     "lucide-react": "^0.577.0",
+    "play-dl": "^1.9.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

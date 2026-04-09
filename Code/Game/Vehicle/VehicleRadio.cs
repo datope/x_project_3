@@ -15,6 +15,7 @@ namespace Sandbox.Driving;
 public sealed class VehicleRadio : Component
 {
 	[Sync, Change( nameof(OnStreamUrlChanged) )] public string StreamUrl { get; set; }
+	[Sync] public string CurrentPlaylistUrl { get; set; }
 	[Sync, Change( nameof(OnPlayStateChanged) )] public bool IsPlaying { get; set; }
 	[Sync] public float Volume { get; set; } = 100f;
 	[Sync, Change( nameof(OnSeekTimeChanged) )] public float SeekTime { get; set; }
@@ -127,10 +128,48 @@ public sealed class VehicleRadio : Component
 		_musicPlayer = null;
 	}
 
+	public bool IsLocalPlayerInside()
+	{
+		var localPlayer = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
+		if ( !localPlayer.IsValid() ) return false;
+
+		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == localPlayer );
+		if ( !chair.IsValid() ) return false;
+
+		return chair.GameObject.IsDescendant( GameObject );
+	}
+
+	/// <summary>
+	/// Returns true if the RPC caller is currently sitting in this vehicle (or we fallback to Network.Owner).
+	/// </summary>
+	private bool IsCallerAuthorized()
+	{
+		if ( Rpc.Caller == null ) return true; // Host / local call
+
+		// Check if the caller is sitting in this vehicle's chairs
+		var allChairs = Components.GetAll<BaseChair>( FindMode.EverythingInSelfAndDescendants );
+		foreach ( var chair in allChairs )
+		{
+			if ( !chair.IsOccupied ) continue;
+			var occupant = chair.GetOccupant();
+			if ( occupant.IsValid() && occupant.Network.Owner == Rpc.Caller )
+			{
+				return true;
+			}
+		}
+
+		// Fallback: If no one is sitting, or we couldn't find them, check if they own the car object
+		return GameObject.Network.Owner == Rpc.Caller;
+	}
+
+	private float _expectedTime;
+	private TimeSince _timeSinceUpdate;
+	private TimeSince _lastSeekTime;
+
 	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase )
 	{
-		if ( Rpc.Caller != null && GameObject.Network.Owner != Rpc.Caller ) return;
+		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
 
 		IsPlaying = isPlaying;
@@ -152,7 +191,7 @@ public sealed class VehicleRadio : Component
 	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public async void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app" )
 	{
-		if ( Rpc.Caller != null && GameObject.Network.Owner != Rpc.Caller ) return;
+		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) )
 		{
 			StreamUrl = "";
@@ -168,6 +207,7 @@ public sealed class VehicleRadio : Component
 		}
 
 		_lastScUrl = scUrl;
+		CurrentPlaylistUrl = scUrl;
 		
 		try
 		{
@@ -201,14 +241,14 @@ public sealed class VehicleRadio : Component
 	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void SetPlaying( bool play )
 	{
-		if ( Rpc.Caller != null && GameObject.Network.Owner != Rpc.Caller ) return;
+		if ( !IsCallerAuthorized() ) return;
 		IsPlaying = play;
 	}
 
 	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void SetVolume( float vol )
 	{
-		if ( Rpc.Caller != null && GameObject.Network.Owner != Rpc.Caller ) return;
+		if ( !IsCallerAuthorized() ) return;
 		Volume = System.Math.Clamp( vol, 0f, 100f );
 	}
 

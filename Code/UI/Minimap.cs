@@ -34,6 +34,7 @@ namespace Sandbox.UI
 
 			// Create a child object for the camera
 			_cameraObject = new GameObject( true, "Minimap Camera" );
+			_cameraObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 			_cameraObject.Parent = localPlayer.GameObject;
 			_cameraObject.LocalPosition = Vector3.Up * CameraHeight;
 			_cameraObject.LocalRotation = Rotation.FromPitch( 90 ); // Look straight down
