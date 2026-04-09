@@ -39,10 +39,10 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	{
 		_radioMixer ??= Mixer.FindMixerByName( "Radio" ) ?? Mixer.Default;
 
-		// Make sure the radio object is networked and owned by the current driver
+		// Make sure the radio object is networked
 		if ( !GameObject.Network.Active && !Scene.IsEditor )
 		{
-			GameObject.NetworkSpawn( new Sandbox.NetworkSpawnOptions { Enable = true } );
+			GameObject.NetworkSpawn();
 		}
 	}
 
@@ -152,15 +152,15 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	{
 		if ( GameObject.Network.Owner != newOwner )
 		{
-			GameObject.Network.SetOwner( newOwner, true );
+			GameObject.Network.SetOwner( newOwner );
 			Log.Info( $"[VehicleRadio] Changed owner to {newOwner}" );
 		}
 	}
 
-	// Unused fields from previous seek logic (kept for compatibility, can be removed later)
-	private float _expectedTime;
-	private TimeSince _timeSinceUpdate;
-	private TimeSince _lastSeekTime;
+	// Unused fields from previous seek logic (can be removed later)
+	// private float _expectedTime;
+	// private TimeSince _timeSinceUpdate;
+	// private TimeSince _lastSeekTime;
 
 	[Rpc.Broadcast]
 	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase )
