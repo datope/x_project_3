@@ -42,7 +42,7 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 		// Make sure the radio object is networked and owned by the current driver
 		if ( !GameObject.Network.Active && !Scene.IsEditor )
 		{
-			GameObject.NetworkSpawn( true );
+			GameObject.NetworkSpawn( new Sandbox.NetworkSpawnOptions { Enable = true } );
 		}
 	}
 
@@ -152,23 +152,21 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	{
 		if ( GameObject.Network.Owner != newOwner )
 		{
-			GameObject.Network.SetOwner( newOwner );
+			GameObject.Network.SetOwner( newOwner, true );
 			Log.Info( $"[VehicleRadio] Changed owner to {newOwner}" );
 		}
 	}
 
+	// Unused fields from previous seek logic (kept for compatibility, can be removed later)
 	private float _expectedTime;
 	private TimeSince _timeSinceUpdate;
 	private TimeSince _lastSeekTime;
 
-	// We no longer need IsCallerAuthorized since we use [Rpc.Owner] + network ownership of the car
-
-	[Rpc.Owner]
-	[Broadcast]
+	[Rpc.Broadcast]
 	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase )
 	{
 		// Only the owner of this radio (the driver) can change state.
-		// This RPC is sent from the driver's client to the owner (himself) and then broadcast.
+		if ( GameObject.Network.Owner != Connection.Local ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
 
 		IsPlaying = isPlaying;
@@ -187,10 +185,11 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 		}
 	}
 
-	[Rpc.Owner]
-	[Broadcast]
+	[Rpc.Broadcast]
 	public async void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app" )
 	{
+		if ( GameObject.Network.Owner != Connection.Local ) return;
+
 		if ( string.IsNullOrWhiteSpace( scUrl ) )
 		{
 			StreamUrl = "";
@@ -238,17 +237,17 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 		}
 	}
 	
-	[Rpc.Owner]
-	[Broadcast]
+	[Rpc.Broadcast]
 	public void SetPlaying( bool play )
 	{
+		if ( GameObject.Network.Owner != Connection.Local ) return;
 		IsPlaying = play;
 	}
 
-	[Rpc.Owner]
-	[Broadcast]
+	[Rpc.Broadcast]
 	public void SetVolume( float vol )
 	{
+		if ( GameObject.Network.Owner != Connection.Local ) return;
 		Volume = System.Math.Clamp( vol, 0f, 100f );
 	}
 
