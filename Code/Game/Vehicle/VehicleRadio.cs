@@ -12,33 +12,12 @@ namespace Sandbox.Driving;
 [Title( "Vehicle Radio" )]
 [Category( "Vehicle" )]
 [Icon( "radio" )]
-public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
+public sealed class VehicleRadio : Component
 {
 	[Sync, Change( nameof(OnStreamUrlChanged) )] public string StreamUrl { get; set; }
 	[Sync] public string CurrentPlaylistUrl { get; set; }
 	[Sync, Change( nameof(OnPlayStateChanged) )] public bool IsPlaying { get; set; }
 	[Sync] public float Volume { get; set; } = 100f;
-	[Sync, Change( nameof(OnSeekTimeChanged) )] public float SeekTime { get; set; }
-
-	private void OnSeekTimeChanged( float oldTime, float newTime )
-	{
-		// Игнорируем мелкие рассинхроны, реагируем только на явную ручную перемотку
-		if ( System.Math.Abs(newTime - oldTime) < 2f ) return;
-
-		if ( _musicPlayer != null && !string.IsNullOrWhiteSpace(CurrentPlaylistUrl) )
-		{
-			Log.Info( $"[VehicleRadio] Manual seek to {newTime}s. Restarting stream via proxy..." );
-			RestartPlayer();
-			
-			var baseUrl = "https://f4menu-web-production.up.railway.app";
-			if ( !string.IsNullOrEmpty(StreamUrl) && StreamUrl.Contains("/api/sc-stream-proxy") )
-			{
-				baseUrl = StreamUrl.Substring(0, StreamUrl.IndexOf("/api/sc-stream-proxy"));
-			}
-
-			LoadSoundCloudUrl( CurrentPlaylistUrl, baseUrl, newTime );
-		}
-	}
 
 	private MusicPlayer _musicPlayer;
 	private string _currentPlayingUrl;
@@ -46,27 +25,11 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	
 	// Храним оригинальную ссылку на SoundCloud, чтобы не перезапускать просто так
 	private string _lastScUrl;
+	private string _pendingScUrl;
 
 	protected override void OnStart()
 	{
 		_radioMixer ??= Mixer.FindMixerByName( "Radio" ) ?? Mixer.Default;
-
-		// Make sure the radio object is networked
-		if ( !GameObject.Network.Active && !Scene.IsEditor )
-		{
-			GameObject.NetworkSpawn();
-		}
-	}
-
-	public void OnNetworkSpawn( Connection channel )
-	{
-		// When a new client connects, make sure they get the current radio state
-	}
-
-	public void OnNetworkDestroy()
-	{
-		_musicPlayer?.Stop();
-		_musicPlayer?.Dispose();
 	}
 
 	private void OnStreamUrlChanged( string oldUrl, string newUrl )
@@ -154,82 +117,120 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 		_musicPlayer = null;
 	}
 
-	/// <summary>
-	/// When the driver changes, we update the network owner of the radio so that [Rpc.Owner] calls work correctly.
-	/// </summary>
-	public void SetOwner( Connection newOwner )
+	public bool IsLocalPlayerInside()
 	{
-		if ( GameObject.Network.Owner != newOwner )
-		{
-			GameObject.Network.AssignOwnership( newOwner );
-			Log.Info( $"[VehicleRadio] Changed owner to {newOwner}" );
-		}
+		var localPlayer = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
+		if ( !localPlayer.IsValid() ) return false;
+
+		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == localPlayer );
+		if ( !chair.IsValid() ) return false;
+
+		return chair.GameObject.IsDescendant( GameObject );
 	}
 
-	// Unused fields from previous seek logic (can be removed later)
-	// private float _expectedTime;
-	// private TimeSince _timeSinceUpdate;
-	// private TimeSince _lastSeekTime;
-
-	[Rpc.Broadcast]
-	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase )
+	/// <summary>
+	/// Returns true if the RPC caller is currently sitting in this vehicle (or we fallback to Network.Owner).
+	/// </summary>
+	private bool IsCallerAuthorized()
 	{
-		if ( GameObject.Network.Owner != Connection.Local ) return;
+		if ( Rpc.Caller == null ) return true; // Host / local call
+
+		// Check if the caller is sitting in this vehicle's chairs
+		var allChairs = Components.GetAll<BaseChair>( FindMode.EverythingInSelfAndDescendants );
+		foreach ( var chair in allChairs )
+		{
+			if ( !chair.IsOccupied ) continue;
+			var occupant = chair.GetOccupant();
+			if ( occupant.IsValid() && occupant.Network.Owner == Rpc.Caller )
+			{
+				return true;
+			}
+		}
+
+		// Fallback: If no one is sitting, or we couldn't find them, check if they own the car object
+		return GameObject.Network.Owner == Rpc.Caller;
+	}
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase, string playlistUrl = "" )
+	{
+		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
 
 		IsPlaying = isPlaying;
 		Volume = volume;
 
-		bool urlChanged = _lastScUrl != scUrl;
-
-		if ( urlChanged )
+		if ( !string.IsNullOrWhiteSpace( playlistUrl ) )
 		{
-			Log.Info( $"[VehicleRadio] Playlist changed to {scUrl}" );
-			_lastScUrl = scUrl;
-			CurrentPlaylistUrl = scUrl;
-			SeekTime = time;
-			LoadSoundCloudUrl( scUrl, backendApiBase, time, false );
+			CurrentPlaylistUrl = playlistUrl;
 		}
-		else
+
+		if ( _lastScUrl != scUrl )
 		{
-			// Seek or play/pause
-			SeekTime = time;
+			// Трек сменился! Запрашиваем новый прямой стрим
+			_lastScUrl = scUrl;
+			LoadSoundCloudUrl( scUrl, backendApiBase );
 		}
 	}
 
-	[Rpc.Broadcast]
-	public void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app", float startTime = 0f, bool isPlaylistChange = true )
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	public async void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app" )
 	{
-		if ( GameObject.Network.Owner != Connection.Local ) return;
-
+		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( scUrl ) )
 		{
 			StreamUrl = "";
 			IsPlaying = false;
 			_lastScUrl = "";
-			if ( isPlaylistChange ) CurrentPlaylistUrl = "";
+			_pendingScUrl = "";
 			return;
 		}
 
 		_lastScUrl = scUrl;
-		if ( isPlaylistChange ) CurrentPlaylistUrl = scUrl;
+		_pendingScUrl = scUrl;
 		
-		// Направляем плеер прямо в наш бэкенд прокси. Там m3u8 получит #EXT-X-START если startTime > 0.
-		StreamUrl = $"{backendApiBase}/api/sc-stream-proxy?url={System.Uri.EscapeDataString( scUrl )}&start={startTime}";
-		IsPlaying = true;
+		try
+		{
+			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( scUrl )}";
+			var response = await Http.RequestAsync( requestUrl, "GET" );
+			
+			// Prevent race conditions: check if another track was requested while we were waiting
+			if ( _pendingScUrl != scUrl ) return;
+
+			if ( (int)response.StatusCode == 200 )
+			{
+				var content = await response.Content.ReadAsStringAsync();
+				var result = System.Text.Json.JsonSerializer.Deserialize<ScStreamResponse>( content );
+				
+				if ( !string.IsNullOrWhiteSpace( result?.StreamUrl ) )
+				{
+					StreamUrl = result.StreamUrl;
+					IsPlaying = true;
+				}
+			}
+		}
+		catch { }
 	}
 	
-	[Rpc.Broadcast]
+	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void SetPlaying( bool play )
 	{
-		if ( GameObject.Network.Owner != Connection.Local ) return;
+		if ( !IsCallerAuthorized() ) return;
 		IsPlaying = play;
 	}
 
-	[Rpc.Broadcast]
+	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void SetVolume( float vol )
 	{
-		if ( GameObject.Network.Owner != Connection.Local ) return;
+		if ( !IsCallerAuthorized() ) return;
 		Volume = System.Math.Clamp( vol, 0f, 100f );
+	}
+
+	private class ScStreamResponse
+	{
+		[JsonPropertyName("streamUrl")]
+		public string StreamUrl { get; set; }
+		[JsonPropertyName("error")]
+		public string Error { get; set; }
 	}
 }

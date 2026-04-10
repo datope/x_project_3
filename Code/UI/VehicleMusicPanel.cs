@@ -69,7 +69,6 @@ public sealed class VehicleMusicPanel : Component
 	private WebSurface.TextureChangedDelegate _warmupTextureDelegate;
 
 	private Sandbox.Driving.VehicleRadio _activeRadio;
-	private string _lastKnownPlaylistUrl;
 
 	private float _currentVolume = 30f;
 	private string _lastSyncTitle;
@@ -115,12 +114,6 @@ public sealed class VehicleMusicPanel : Component
 			}
 			
 			_activeRadio = currentRadio;
-
-			// Make this radio owned by the local player so RPCs work for him
-			if ( currentRadio.IsValid() && currentRadio.GameObject.Network.Owner != Connection.Local )
-			{
-				currentRadio.SetOwner( Connection.Local );
-			}
 
 			if ( !_visible )
 			{
@@ -201,7 +194,7 @@ public sealed class VehicleMusicPanel : Component
 			var radio = GetCurrentVehicleRadio();
 			if ( radio.IsValid() )
 			{
-				radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, WebPlayerBaseUrl );
+				radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, WebPlayerBaseUrl, data.playlistUrl );
 			}
 		}
 		catch { }
@@ -210,6 +203,7 @@ public sealed class VehicleMusicPanel : Component
 	public class ScSyncData
 	{
 		public string url { get; set; }
+		public string playlistUrl { get; set; }
 		public bool playing { get; set; }
 		public float time { get; set; }
 		public float volume { get; set; }
@@ -378,9 +372,8 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		var radio = GetCurrentVehicleRadio();
-		string raw = "";
+		var raw = "";
 
-		// Приоритет всегда — то, что хранится в самой машине
 		if ( radio.IsValid() && !string.IsNullOrWhiteSpace( radio.CurrentPlaylistUrl ) )
 		{
 			raw = radio.CurrentPlaylistUrl;
@@ -392,7 +385,7 @@ public sealed class VehicleMusicPanel : Component
 				? pd.SoundCloudPlaylistUrl
 				: DefaultPlaylistUrl;
 
-			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) && radio.CurrentPlaylistUrl != raw )
+			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) )
 			{
 				radio.LoadSoundCloudUrl( raw, WebPlayerBaseUrl );
 			}
@@ -400,12 +393,8 @@ public sealed class VehicleMusicPanel : Component
 
 		var url = SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw );
 
-		// Важно: перезагружаем веб-плеер, если плейлист изменился
-		if ( url == _loadedUrl && radio.IsValid() && radio.CurrentPlaylistUrl == _lastKnownPlaylistUrl )
+		if ( url == _loadedUrl )
 			return;
-
-		_lastKnownPlaylistUrl = radio?.CurrentPlaylistUrl ?? raw;
-		Log.Info( $"[SC] RefreshUrl → Loading playlist: {raw}" );
 
 		_loadedUrl = url;
 		_web.Url = url;
