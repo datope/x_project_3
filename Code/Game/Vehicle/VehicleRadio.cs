@@ -22,9 +22,21 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 
 	private void OnSeekTimeChanged( float oldTime, float newTime )
 	{
-		if ( _musicPlayer != null )
+		// Игнорируем мелкие рассинхроны, реагируем только на явную ручную перемотку
+		if ( System.Math.Abs(newTime - oldTime) < 2f ) return;
+
+		if ( _musicPlayer != null && !string.IsNullOrWhiteSpace(CurrentPlaylistUrl) )
 		{
-			_musicPlayer.Seek( newTime );
+			Log.Info( $"[VehicleRadio] Manual seek to {newTime}s. Restarting stream via proxy..." );
+			RestartPlayer();
+			
+			var baseUrl = "https://f4menu-web-production.up.railway.app";
+			if ( !string.IsNullOrEmpty(StreamUrl) && StreamUrl.Contains("/api/sc-stream-proxy") )
+			{
+				baseUrl = StreamUrl.Substring(0, StreamUrl.IndexOf("/api/sc-stream-proxy"));
+			}
+
+			LoadSoundCloudUrl( CurrentPlaylistUrl, baseUrl, newTime );
 		}
 	}
 
@@ -32,7 +44,7 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	private string _currentPlayingUrl;
 	private static Mixer _radioMixer;
 	
-	// Храним оригинальную ссылку на SoundCloud, чтобы не запрашивать API дважды для одной и той же ссылки
+	// Храним оригинальную ссылку на SoundCloud, чтобы не перезапускать просто так
 	private string _lastScUrl;
 
 	protected override void OnStart()
@@ -107,10 +119,7 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 						new( 1f, 0f ),    // На максимальной дистанции (38 метров) - полная тишина
 					} );
 					_currentPlayingUrl = StreamUrl;
-					if ( SeekTime > 0 )
-					{
-						_musicPlayer.Seek( SeekTime );
-					}
+					// SeekTime игнорируем, т.к. прокси сам отдаст поток с нужного времени (EXT-X-START)
 				}
 			}
 		}
@@ -179,7 +188,7 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 			_lastScUrl = scUrl;
 			CurrentPlaylistUrl = scUrl;
 			SeekTime = time;
-			LoadSoundCloudUrl( scUrl, backendApiBase );
+			LoadSoundCloudUrl( scUrl, backendApiBase, time, false );
 		}
 		else
 		{
@@ -189,7 +198,7 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	}
 
 	[Rpc.Broadcast]
-	public async void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app" )
+	public void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app", float startTime = 0f, bool isPlaylistChange = true )
 	{
 		if ( GameObject.Network.Owner != Connection.Local ) return;
 
@@ -198,40 +207,16 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 			StreamUrl = "";
 			IsPlaying = false;
 			_lastScUrl = "";
-			CurrentPlaylistUrl = "";
+			if ( isPlaylistChange ) CurrentPlaylistUrl = "";
 			return;
 		}
 
 		_lastScUrl = scUrl;
-		CurrentPlaylistUrl = scUrl;
+		if ( isPlaylistChange ) CurrentPlaylistUrl = scUrl;
 		
-		try
-		{
-			// Обращаемся к нашему f4menu-web API для извлечения m3u8 потока
-			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( scUrl )}";
-			var response = await Http.RequestAsync( requestUrl, "GET" );
-			
-			if ( (int)response.StatusCode == 200 )
-			{
-				var content = await response.Content.ReadAsStringAsync();
-				var result = System.Text.Json.JsonSerializer.Deserialize<ScStreamResponse>( content );
-				
-				if ( !string.IsNullOrWhiteSpace( result?.StreamUrl ) )
-				{
-					StreamUrl = result.StreamUrl;
-					IsPlaying = true;
-					Log.Info( $"[VehicleRadio] Successfully resolved stream: {StreamUrl}" );
-				}
-			}
-			else
-			{
-				Log.Error( $"[VehicleRadio] Failed to resolve SoundCloud stream. Status: {response.StatusCode}" );
-			}
-		}
-		catch ( System.Exception ex )
-		{
-			Log.Error( $"[VehicleRadio] Error fetching HLS stream: {ex.Message}" );
-		}
+		// Направляем плеер прямо в наш бэкенд прокси. Там m3u8 получит #EXT-X-START если startTime > 0.
+		StreamUrl = $"{backendApiBase}/api/sc-stream-proxy?url={System.Uri.EscapeDataString( scUrl )}&start={startTime}";
+		IsPlaying = true;
 	}
 	
 	[Rpc.Broadcast]
@@ -246,13 +231,5 @@ public sealed class VehicleRadio : Component, IGameObjectNetworkEvents
 	{
 		if ( GameObject.Network.Owner != Connection.Local ) return;
 		Volume = System.Math.Clamp( vol, 0f, 100f );
-	}
-
-	private class ScStreamResponse
-	{
-		[JsonPropertyName("streamUrl")]
-		public string StreamUrl { get; set; }
-		[JsonPropertyName("error")]
-		public string Error { get; set; }
 	}
 }
