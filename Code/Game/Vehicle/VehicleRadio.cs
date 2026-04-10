@@ -106,7 +106,15 @@ public sealed class VehicleRadio : Component
 			_musicPlayer.Position = driverSeat.IsValid() ? driverSeat.WorldPosition : WorldPosition;
 			_musicPlayer.ListenLocal = false;
 			_musicPlayer.TargetMixer = _radioMixer;
-			_musicPlayer.Volume = (Volume / 100f) * 10f;
+			
+			if ( IsLocalPlayerInside() )
+			{
+				_musicPlayer.Volume = 0f;
+			}
+			else
+			{
+				_musicPlayer.Volume = (Volume / 100f) * 10f;
+			}
 		}
 	}
 
@@ -169,7 +177,8 @@ public sealed class VehicleRadio : Component
 		{
 			// Трек сменился! Запрашиваем новый прямой стрим
 			_lastScUrl = scUrl;
-			LoadSoundCloudUrl( scUrl, backendApiBase );
+			var fetchUrl = string.IsNullOrWhiteSpace( playlistUrl ) ? scUrl : playlistUrl;
+			LoadSoundCloudUrl( fetchUrl, backendApiBase );
 		}
 	}
 
@@ -186,7 +195,6 @@ public sealed class VehicleRadio : Component
 			return;
 		}
 
-		_lastScUrl = scUrl;
 		_pendingScUrl = scUrl;
 		
 		try

@@ -101,11 +101,21 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		var inVehicle = TryGetLocalChair( out var chair );
+		Sandbox.Driving.VehicleRadio currentRadio = null;
 
 		if ( inVehicle )
 		{
-			var currentRadio = chair.GameObject.Components.GetInAncestorsOrSelf<Sandbox.Driving.VehicleRadio>();
+			currentRadio = chair.GameObject.Components.GetInAncestorsOrSelf<Sandbox.Driving.VehicleRadio>();
 			
+			// Only allow the music panel if the local player owns the vehicle
+			if ( currentRadio.IsValid() && currentRadio.GameObject.Network.Owner != Connection.Local )
+			{
+				inVehicle = false;
+			}
+		}
+
+		if ( inVehicle )
+		{
 			// Если мы сели в ДРУГУЮ машину (и у нас уже есть активное радио, но это другое) — убиваем старый веб-плеер
 			if ( _activeRadio.IsValid() && _activeRadio != currentRadio )
 			{
@@ -120,6 +130,7 @@ public sealed class VehicleMusicPanel : Component
 				_visible = true;
 				_web.Style.Display = DisplayMode.Flex;
 				RequestWarmupAfterWebLoad();
+				BridgeMute( false );
 			}
 		}
 		else
@@ -144,7 +155,16 @@ public sealed class VehicleMusicPanel : Component
 					if ( _web.Surface != null ) _web.Surface.InBackgroundMode = false;
 					ReleaseMouse();
 					ApplyPointer();
+					BridgeMute( true );
 				}
+			}
+			
+			// If we are not in a vehicle, but the web panel is still alive in the background,
+			// we must continue ticking the sync and refresh logic, but skip the UI layout and inputs.
+			if ( _web is not null && _web.IsValid() )
+			{
+				RefreshUrl();
+				TickSyncFromWeb();
 			}
 			return;
 		}
@@ -192,9 +212,13 @@ public sealed class VehicleMusicPanel : Component
 			var data = System.Text.Json.JsonSerializer.Deserialize<ScSyncData>(json);
 			
 			var radio = GetCurrentVehicleRadio();
-			if ( radio.IsValid() )
+			if ( radio.IsValid() && data != null )
 			{
-				radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, WebPlayerBaseUrl, data.playlistUrl );
+				// Only sync to the radio if we are the owner
+				if ( radio.GameObject.Network.Owner == Connection.Local )
+				{
+					radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, WebPlayerBaseUrl, data.playlistUrl );
+				}
 			}
 		}
 		catch { }
@@ -384,11 +408,6 @@ public sealed class VehicleMusicPanel : Component
 			raw = pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
 				? pd.SoundCloudPlaylistUrl
 				: DefaultPlaylistUrl;
-
-			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) )
-			{
-				radio.LoadSoundCloudUrl( raw, WebPlayerBaseUrl );
-			}
 		}
 
 		var url = SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw );
@@ -397,13 +416,9 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		_loadedUrl = url;
-		_web.Url = url;
+		var initialMute = _visible ? 0 : 1;
+		_web.Url = $"{url}#sbox-scmute={initialMute}";
 		ResetWebWarmupState();
-
-		if ( radio.IsValid() )
-		{
-			radio.LoadSoundCloudUrl( raw, WebPlayerBaseUrl );
-		}
 	}
 
 	private void ApplyPointer()
@@ -521,11 +536,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( _webWarmupDone )
 			return;
 
-		if ( _warmupPendingSince >= WebWarmupFallbackSeconds )
-		{
-			ScLog( $"OnTexture fallback: no texture after {WebWarmupFallbackSeconds:0.##}s — warmup by timer" );
-			RunWebWarmup( surface );
-		}
+		// Timer-based fallback removed as requested.
 	}
 
 	private void TrySubscribeWarmupTextureHook( WebSurface surface )
@@ -634,5 +645,14 @@ public sealed class VehicleMusicPanel : Component
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";
+	}
+
+	private void BridgeMute( bool mute )
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scmute={(mute ? 1 : 0)}&n={_bridgeNonce}";
 	}
 }
