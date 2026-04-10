@@ -22,10 +22,6 @@ public sealed class VehicleRadio : Component
 	private MusicPlayer _musicPlayer;
 	private string _currentPlayingUrl;
 	private static Mixer _radioMixer;
-	
-	// Храним оригинальную ссылку на SoundCloud, чтобы не перезапускать просто так
-	private string _lastScUrl;
-	private string _pendingScUrl;
 
 	protected override void OnStart()
 	{
@@ -159,57 +155,52 @@ public sealed class VehicleRadio : Component
 		return GameObject.Network.Owner == Rpc.Caller;
 	}
 
+	private string _lastKnownTrackUrl;
+	private string _pendingFetchUrl;
+
 	[Rpc.Broadcast( NetFlags.HostOnly )]
-	public void SyncFromWeb( string scUrl, bool isPlaying, float time, float volume, string backendApiBase, string playlistUrl = "" )
+	public void OnTrackChanged( string trackUrl, string playlistUrl, string backendApiBase )
 	{
 		if ( !IsCallerAuthorized() ) return;
-		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
-
-		IsPlaying = isPlaying;
-		Volume = volume;
+		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 
 		if ( !string.IsNullOrWhiteSpace( playlistUrl ) )
-		{
 			CurrentPlaylistUrl = playlistUrl;
-		}
 
-		if ( _lastScUrl != scUrl )
-		{
-			// Трек сменился! Запрашиваем новый прямой стрим
-			_lastScUrl = scUrl;
-			var fetchUrl = string.IsNullOrWhiteSpace( playlistUrl ) ? scUrl : playlistUrl;
-			LoadSoundCloudUrl( fetchUrl, backendApiBase );
-		}
+		if ( _lastKnownTrackUrl == trackUrl )
+			return; // Тот же трек, перезапускать не нужно
+
+		_lastKnownTrackUrl = trackUrl;
+
+		// Всегда запрашиваем по playlistUrl — play-dl парсит плейлисты без 403
+		var fetchUrl = string.IsNullOrWhiteSpace( playlistUrl ) ? trackUrl : playlistUrl;
+		FetchAndPlayStream( fetchUrl, backendApiBase );
 	}
 
 	[Rpc.Broadcast( NetFlags.HostOnly )]
-	public async void LoadSoundCloudUrl( string scUrl, string backendApiBase = "https://f4menu-web-production.up.railway.app" )
+	public void OnStateChanged( bool isPlaying, float volume )
 	{
 		if ( !IsCallerAuthorized() ) return;
-		if ( string.IsNullOrWhiteSpace( scUrl ) )
-		{
-			StreamUrl = "";
-			IsPlaying = false;
-			_lastScUrl = "";
-			_pendingScUrl = "";
-			return;
-		}
+		IsPlaying = isPlaying;
+		Volume = System.Math.Clamp( volume, 0f, 100f );
+	}
 
-		_pendingScUrl = scUrl;
-		
+	private async void FetchAndPlayStream( string scUrl, string backendApiBase )
+	{
+		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
+
+		_pendingFetchUrl = scUrl;
 		try
 		{
 			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( scUrl )}";
 			var response = await Http.RequestAsync( requestUrl, "GET" );
-			
-			// Prevent race conditions: check if another track was requested while we were waiting
-			if ( _pendingScUrl != scUrl ) return;
+
+			if ( _pendingFetchUrl != scUrl ) return; // Гонка: уже запросили другой трек
 
 			if ( (int)response.StatusCode == 200 )
 			{
 				var content = await response.Content.ReadAsStringAsync();
 				var result = System.Text.Json.JsonSerializer.Deserialize<ScStreamResponse>( content );
-				
 				if ( !string.IsNullOrWhiteSpace( result?.StreamUrl ) )
 				{
 					StreamUrl = result.StreamUrl;
@@ -218,20 +209,6 @@ public sealed class VehicleRadio : Component
 			}
 		}
 		catch { }
-	}
-	
-	[Rpc.Broadcast( NetFlags.HostOnly )]
-	public void SetPlaying( bool play )
-	{
-		if ( !IsCallerAuthorized() ) return;
-		IsPlaying = play;
-	}
-
-	[Rpc.Broadcast( NetFlags.HostOnly )]
-	public void SetVolume( float vol )
-	{
-		if ( !IsCallerAuthorized() ) return;
-		Volume = System.Math.Clamp( vol, 0f, 100f );
 	}
 
 	private class ScStreamResponse

@@ -201,35 +201,54 @@ public sealed class VehicleMusicPanel : Component
 		if ( surface is null ) return;
 
 		var title = surface.PageTitle;
-		if ( string.IsNullOrEmpty(title) || !title.StartsWith("SC_SYNC:") ) return;
-
+		if ( string.IsNullOrEmpty( title ) ) return;
 		if ( title == _lastSyncTitle ) return;
 		_lastSyncTitle = title;
 
-		try 
+		var radio = GetCurrentVehicleRadio();
+		if ( !radio.IsValid() ) return;
+		if ( radio.GameObject.Network.Owner != Connection.Local ) return;
+
+		if ( title.StartsWith( "SC_TRACK:" ) )
 		{
-			var json = title.Substring(8);
-			var data = System.Text.Json.JsonSerializer.Deserialize<ScSyncData>(json);
-			
-			var radio = GetCurrentVehicleRadio();
-			if ( radio.IsValid() && data != null )
+			try
 			{
-				// Only sync to the radio if we are the owner
-				if ( radio.GameObject.Network.Owner == Connection.Local )
+				var data = System.Text.Json.JsonSerializer.Deserialize<ScTrackData>( title.Substring( 9 ) );
+				if ( data != null && !string.IsNullOrWhiteSpace( data.trackUrl ) )
 				{
-					radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, WebPlayerBaseUrl, data.playlistUrl );
+					ScLog( $"SC_TRACK → {data.trackUrl}" );
+					radio.OnTrackChanged( data.trackUrl, data.playlistUrl ?? "", WebPlayerBaseUrl );
+					radio.OnStateChanged( data.playing, data.volume );
 				}
 			}
+			catch { }
 		}
-		catch { }
+		else if ( title.StartsWith( "SC_STATE:" ) )
+		{
+			try
+			{
+				var data = System.Text.Json.JsonSerializer.Deserialize<ScStateData>( title.Substring( 9 ) );
+				if ( data != null )
+				{
+					ScLog( $"SC_STATE → playing={data.playing} vol={data.volume}" );
+					radio.OnStateChanged( data.playing, data.volume );
+				}
+			}
+			catch { }
+		}
 	}
 
-	public class ScSyncData
+	private sealed class ScTrackData
 	{
-		public string url { get; set; }
+		public string trackUrl { get; set; }
 		public string playlistUrl { get; set; }
 		public bool playing { get; set; }
-		public float time { get; set; }
+		public float volume { get; set; }
+	}
+
+	private sealed class ScStateData
+	{
+		public bool playing { get; set; }
 		public float volume { get; set; }
 	}
 

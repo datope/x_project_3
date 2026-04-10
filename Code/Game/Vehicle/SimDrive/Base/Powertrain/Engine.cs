@@ -182,7 +182,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	/// Requires ignition to be enabled.
 	/// </summary>
 	[Property, ReadOnly, Group( "Info" )]
-	public bool IsRunning { get; private set; }
+	public new bool IsRunning { get; private set; }
 
 	/// <summary>
 	/// Is the engine currently running?
