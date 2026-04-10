@@ -188,6 +188,43 @@ async function main() {
     }
   });
 
+  // --- SoundCloud API Proxy (HLS/m3u8) ---
+  app.get('/api/sc-stream-proxy', async (req, res) => {
+    const scUrl = req.query.url;
+    const start = parseFloat(req.query.start || '0');
+    if (!scUrl) return res.status(400).send('Missing url parameter');
+
+    try {
+      const clientID = await play.getFreeClientID();
+      await play.setToken({ soundcloud: { client_id: clientID } });
+
+      let info = await play.soundcloud(scUrl);
+      if (info.type === 'playlist') {
+          const tracks = await info.all_tracks();
+          if (!tracks || tracks.length === 0) return res.status(404).send('Playlist is empty');
+          info = await play.soundcloud(tracks[0].url);
+      }
+
+      const streamInfo = await play.stream_from_info(info);
+      const m3u8Response = await fetch(streamInfo.url);
+      let m3u8Content = await m3u8Response.text();
+
+      if (start > 0) {
+          // Path A: Вставляем #EXT-X-START (если плеер движка это поддерживает)
+          m3u8Content = m3u8Content.replace(
+              '#EXTM3U',
+              `#EXTM3U\n#EXT-X-START:TIME-OFFSET=${start},PRECISE=YES`
+          );
+      }
+
+      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
+      res.send(m3u8Content);
+    } catch (e) {
+      console.error('SoundCloud proxy error:', e);
+      res.status(500).send(String(e.message || e));
+    }
+  });
+
   // Serve static files from Vite build
   app.use(express.static(path.join(__dirname, 'dist')));
 

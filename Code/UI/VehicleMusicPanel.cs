@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Sandbox;
 using Sandbox.UI;
@@ -5,7 +6,7 @@ using Sandbox.UI;
 namespace Sandbox.UI;
 
 /// <summary>
-/// Плеер над панелью SPEED: прямой w.soundcloud.com или f4menu-web (<c>?mode=soundcloud</c>) — одно и то же место и размер.
+/// Плеер над панелью SPEED: работает исключительно через f4menu-web обертку.
 /// </summary>
 [Title( "SoundCloud HUD" )]
 [Category( "UI" )]
@@ -15,8 +16,7 @@ public sealed class VehicleMusicPanel : Component
 	[Property] public string DefaultPlaylistUrl { get; set; } = SoundCloudPlaylistHelper.DefaultPlaylistUrl;
 
 	/// <summary>
-	/// Базовый URL f4menu-web (без хвоста). Если задан — плеер грузится как <c>?mode=soundcloud&amp;player=...</c> (iframe + хоткеи на сайте).
-	/// Пусто — прямой URL w.soundcloud.com в WebPanel.
+	/// Базовый URL f4menu-web.
 	/// </summary>
 	[Property] public string WebPlayerBaseUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
 
@@ -45,7 +45,7 @@ public sealed class VehicleMusicPanel : Component
 	/// <summary> LEFT/RIGHT в игре → <c>widget.prev()</c> / <c>widget.next()</c> через hash-мост. </summary>
 	[Property] public bool BridgeArrowKeysToNextPrev { get; set; } = true;
 
-	/// <summary> Колесо мыши → <c>widget.setVolume(N)</c> через hash-мост (работает и без interactive mode). </summary>
+	/// <summary> Колесо мыши → <c>widget.setVolume(N)</c> через hash-мост. </summary>
 	[Property] public bool BridgeMouseWheelToVolume { get; set; } = true;
 
 	/// <summary> Шаг изменения громкости за один тик колеса (0-100). </summary>
@@ -68,27 +68,11 @@ public sealed class VehicleMusicPanel : Component
 	private WebSurface _warmupTextureHookSurface;
 	private WebSurface.TextureChangedDelegate _warmupTextureDelegate;
 
-	private bool _wasInVehicleLastFrame;
-	private GameObject _chairGoWhenSeated;
-
 	private Sandbox.Driving.VehicleRadio _activeRadio;
 	private string _lastKnownPlaylistUrl;
 
 	private float _currentVolume = 30f;
-
-	/// <summary> Оценочное состояние: играет ли музыка прямо сейчас (C#-сторона, не из виджета). </summary>
-	private bool _isPlaying;
-
-	/// <summary>
-	/// Юзер явно нажал паузу и вышел из машины — не возобновлять автоматически при посадке.
-	/// Сбрасывается когда юзер сам нажимает play (DOWNARROW или NEXT/PREV).
-	/// </summary>
-	private bool _userStoppedMusic;
-
-	/// <summary> После первого warmup через 2 секунды дергаем тот же toggle-мост, что и DOWNARROW. </summary>
-	private bool _warmupTogglePending;
-	private TimeSince _warmupToggleSince;
-	private const float WarmupToggleDelaySeconds = 2f;
+	private string _lastSyncTitle;
 
 	private static bool _scDebug;
 
@@ -118,7 +102,6 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		var inVehicle = TryGetLocalChair( out var chair );
-		var wasInVehicle = _wasInVehicleLastFrame;
 
 		if ( inVehicle )
 		{
@@ -128,7 +111,7 @@ public sealed class VehicleMusicPanel : Component
 			if ( _activeRadio.IsValid() && _activeRadio != currentRadio )
 			{
 				TeardownWebPanelCompletely();
-				EnsureWeb(); // Пересоздаем чистый плеер
+				EnsureWeb();
 			}
 			
 			_activeRadio = currentRadio;
@@ -138,24 +121,31 @@ public sealed class VehicleMusicPanel : Component
 			{
 				currentRadio.SetOwner( Connection.Local );
 			}
+
+			if ( !_visible )
+			{
+				_visible = true;
+				_web.Style.Display = DisplayMode.Flex;
+				RequestWarmupAfterWebLoad();
+			}
 		}
 		else
 		{
 			if ( _visible )
 			{
-				var chairDestroyed = wasInVehicle && _chairGoWhenSeated is not null && !_chairGoWhenSeated.IsValid();
-				if ( chairDestroyed )
+				var radioStillExists = _activeRadio.IsValid();
+				if ( !radioStillExists )
 				{
 					TeardownWebPanelCompletely();
 				}
 				else
 				{
-					// Оставляем 2D-плеер жить в фоне (он полностью без звука),
+					// Оставляем 2D-плеер жить в фоне,
 					// чтобы он продолжал переключать треки из плейлиста для 3D-радио.
+					// Музыка не ставится на паузу!
 					_visible = false;
 					_interactive = false;
 					IsPlaylistPromptOpen = false;
-					_warmupTogglePending = false;
 					_web.Style.Opacity = 0.001f;
 					_web.Style.Left = -9999f;
 					if ( _web.Surface != null ) _web.Surface.InBackgroundMode = false;
@@ -163,51 +153,10 @@ public sealed class VehicleMusicPanel : Component
 					ApplyPointer();
 				}
 			}
-
-			_chairGoWhenSeated = null;
-			_wasInVehicleLastFrame = false;
 			return;
 		}
 
-		_chairGoWhenSeated = chair.GameObject;
-		_wasInVehicleLastFrame = true;
-
-		var enteredVehicle = !_visible;
-		if ( enteredVehicle )
-		{
-			_visible = true;
-			_web.Style.Display = DisplayMode.Flex;
-			// При входе в машину 2D-плеер должен играть громко — не нужно unmute
-		}
-
 		RefreshUrl();
-
-		if ( enteredVehicle && !_webWarmupDone )
-		{
-			RequestWarmupAfterWebLoad();
-			ScLog( "entered vehicle → warmup requested (no custom autoplay)" );
-		}
-
-		if ( enteredVehicle )
-		{
-			if ( _userStoppedMusic )
-			{
-				Log.Info( "[SC] entered vehicle → autoplay skipped (user stopped music)" );
-			}
-			else if ( _webWarmupDone )
-			{
-				// Если веб-панель уже была прогрета (мы просто вышли и зашли),
-				// сразу отправляем команду Play, без ожидания 2 секунд, чтобы звук не прерывался.
-				_isPlaying = true;
-				BridgePlay( "entered_vehicle_hot" );
-			}
-			else
-			{
-				_warmupTogglePending = true;
-				_warmupToggleSince = 0;
-				Log.Info( $"[SC] entered vehicle → toggle scheduled in {WarmupToggleDelaySeconds:0.#}s" );
-			}
-		}
 
 		if ( !string.IsNullOrWhiteSpace( ToggleKey ) && Input.Keyboard.Pressed( ToggleKey ) )
 		{
@@ -216,18 +165,9 @@ public sealed class VehicleMusicPanel : Component
 		}
 
 		TickWebWarmup();
-		TickWarmupToggle();
 
 		if ( BridgeDownArrowToToggle && !IsPlaylistPromptOpen && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
 		{
-			// Если сейчас играет — юзер явно ставит на паузу.
-			if ( _isPlaying )
-				_userStoppedMusic = true;
-			else
-				_userStoppedMusic = false;
-			_warmupTogglePending = false;
-			ScLog( "DOWNARROW pressed → toggle bridge requested" );
-			_isPlaying = !_isPlaying;
 			BridgeToggle( "downarrow" );
 		}
 
@@ -241,8 +181,6 @@ public sealed class VehicleMusicPanel : Component
 
 		Layout();
 	}
-
-	private string _lastSyncTitle;
 
 	private void TickSyncFromWeb()
 	{
@@ -263,7 +201,7 @@ public sealed class VehicleMusicPanel : Component
 			var radio = GetCurrentVehicleRadio();
 			if ( radio.IsValid() )
 			{
-				radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, UsesWebWrapper ? WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app" );
+				radio.SyncFromWeb( data.url, data.playing, data.time, data.volume, WebPlayerBaseUrl );
 			}
 		}
 		catch { }
@@ -318,18 +256,10 @@ public sealed class VehicleMusicPanel : Component
 		return chair is { IsValid: true };
 	}
 
-	private bool UsesWebWrapper => !string.IsNullOrWhiteSpace( WebPlayerBaseUrl );
-
-	/// <summary> Для <c>VehicleMusicHint</c>: видна ли панель плеера сейчас. </summary>
 	public bool IsMusicPanelVisible => _visible;
-
-	/// <summary> Для <c>VehicleMusicHint</c>: плеер в интерактивном (развёрнутом) режиме. </summary>
 	public bool IsMusicPanelInteractive => _interactive;
-
-	/// <summary> Для <c>VehicleMusicHint</c>: открыт ли сейчас попап ввода плейлиста. </summary>
 	public bool IsPlaylistPromptOpen { get; set; }
 
-	/// <summary> Позиция хинта (левый верхний угол, в px). Обновляется каждый кадр из Layout. </summary>
 	public float MusicHintLeft { get; private set; }
 	public float MusicHintTop { get; private set; }
 	public float MusicHintWidth { get; private set; }
@@ -345,7 +275,6 @@ public sealed class VehicleMusicPanel : Component
 		LayoutAboveSpeed();
 	}
 
-	/// <summary> Над панелью SPEED — и для прямого embed, и для f4menu-web. </summary>
 	private void LayoutAboveSpeed()
 	{
 		float s = _web.ScaleFromScreen;
@@ -384,13 +313,12 @@ public sealed class VehicleMusicPanel : Component
 
 		MusicHintLeft = leftPx * s;
 		MusicHintWidth = widthPx * s;
-		MusicHintTop = topPx * s - 40f; // hint height ~34px + 6px gap
+		MusicHintTop = topPx * s - 40f; 
 		MusicPanelLeft = leftPx * s;
 		MusicPanelTop = topPx * s;
 		MusicPanelHeight = heightPx * s;
 	}
 
-	/// <summary> Те же входы, что <see cref="Player.DrawSpeed"/> для выравнивания столбца. </summary>
 	private void GetSpeedHudAnchorInputs( out float? throttle, out float? brake, out float gearRpmRowH )
 	{
 		throttle = null;
@@ -466,32 +394,26 @@ public sealed class VehicleMusicPanel : Component
 
 			if ( radio.IsValid() && !string.IsNullOrWhiteSpace( raw ) && radio.CurrentPlaylistUrl != raw )
 			{
-				radio.LoadSoundCloudUrl( raw, UsesWebWrapper ? WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app" );
+				radio.LoadSoundCloudUrl( raw, WebPlayerBaseUrl );
 			}
 		}
 
-		var url = UsesWebWrapper
-			? SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw )
-			: SoundCloudPlaylistHelper.BuildPlayerUrl( raw );
+		var url = SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw );
 
 		// Важно: перезагружаем веб-плеер, если плейлист изменился
 		if ( url == _loadedUrl && radio.IsValid() && radio.CurrentPlaylistUrl == _lastKnownPlaylistUrl )
 			return;
 
 		_lastKnownPlaylistUrl = radio?.CurrentPlaylistUrl ?? raw;
-
 		Log.Info( $"[SC] RefreshUrl → Loading playlist: {raw}" );
 
-		_isPlaying = true;
 		_loadedUrl = url;
 		_web.Url = url;
 		ResetWebWarmupState();
-		_userStoppedMusic = false;
 
 		if ( radio.IsValid() )
 		{
-			radio.LoadSoundCloudUrl( raw, UsesWebWrapper ? WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app" );
-			radio.SetPlaying( true );
+			radio.LoadSoundCloudUrl( raw, WebPlayerBaseUrl );
 		}
 	}
 
@@ -552,61 +474,24 @@ public sealed class VehicleMusicPanel : Component
 		return false;
 	}
 
-	/// <summary> f4menu-web: hash-мост → <c>widget.toggle()</c> (play/pause). </summary>
 	private void BridgeToggle( string source )
 	{
-		if ( _web is null || !_web.IsValid() )
-			return;
-		if ( string.IsNullOrEmpty( _loadedUrl ) )
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
 		_bridgeNonce++;
 		var baseUrl = _loadedUrl.Split( '#' )[0];
-		ScLog( $"toggle bridge fired [{source}] → #sbox-sctoggle={_bridgeNonce} → widget.toggle()" );
+		ScLog( $"toggle bridge fired [{source}] → #sbox-sctoggle={_bridgeNonce}" );
 		_web.Url = $"{baseUrl}#sbox-sctoggle={_bridgeNonce}";
-
-		var radio = GetCurrentVehicleRadio();
-		if ( radio.IsValid() )
-		{
-			radio.SetPlaying( _isPlaying );
-		}
 	}
 
-	/// <summary> f4menu-web: hash-мост → <c>widget.play()</c> (явный запуск). </summary>
 	private void BridgePlay( string source )
 	{
-		if ( _web is null || !_web.IsValid() )
-			return;
-		if ( string.IsNullOrEmpty( _loadedUrl ) )
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
 		_bridgeNonce++;
 		var baseUrl = _loadedUrl.Split( '#' )[0];
-		Log.Info( $"[SC] play bridge fired [{source}] → #sbox-scplay={_bridgeNonce} → widget.play()" );
+		ScLog( $"play bridge fired [{source}] → #sbox-scplay={_bridgeNonce}" );
 		_web.Url = $"{baseUrl}#sbox-scplay={_bridgeNonce}";
-
-		var radio = GetCurrentVehicleRadio();
-		if ( radio.IsValid() )
-		{
-			radio.SetPlaying( true );
-		}
-	}
-
-	/// <summary> f4menu-web: hash-мост → <c>widget.isPaused(cb)</c> → если пауза, <c>widget.toggle()</c>. </summary>
-	private void BridgePlayIfPaused( string source )
-	{
-		if ( _web is null || !_web.IsValid() )
-			return;
-		if ( string.IsNullOrEmpty( _loadedUrl ) )
-			return;
-		_bridgeNonce++;
-		var baseUrl = _loadedUrl.Split( '#' )[0];
-		Log.Info( $"[SC] play-if-paused bridge fired [{source}] → #sbox-scplayifpaused={_bridgeNonce} → isPaused→toggle()" );
-		_web.Url = $"{baseUrl}#sbox-scplayifpaused={_bridgeNonce}";
-
-		var radio = GetCurrentVehicleRadio();
-		if ( radio.IsValid() )
-		{
-			radio.SetPlaying( true );
-		}
 	}
 
 	private void ResetWebWarmupState()
@@ -617,7 +502,6 @@ public sealed class VehicleMusicPanel : Component
 		_warmupPendingSince = 0;
 	}
 
-	/// <summary> Показ панели без смены URL (после выхода из тачки warmup сброшен). </summary>
 	private void RequestWarmupAfterWebLoad()
 	{
 		if ( _webWarmupDone )
@@ -645,7 +529,6 @@ public sealed class VehicleMusicPanel : Component
 
 		TrySubscribeWarmupTextureHook( surface );
 
-		// OnTexture может вызваться синхронно при подписке — не дублировать прогрев таймером.
 		if ( _webWarmupDone )
 			return;
 
@@ -662,7 +545,6 @@ public sealed class VehicleMusicPanel : Component
 			return;
 		UnsubscribeWarmupTextureHook();
 		_warmupTextureHookSurface = surface;
-		// WebSurface.TextureChangedDelegate — два параметра (не Sandbox.Texture).
 		_warmupTextureDelegate = ( _, _ ) =>
 		{
 			if ( _webWarmupDone || !_warmupAwaitingTexture )
@@ -690,20 +572,6 @@ public sealed class VehicleMusicPanel : Component
 		ScLog( "warmup done (surface out of background, key focus pulsed)" );
 	}
 
-	private void TickWarmupToggle()
-	{
-		if ( !_warmupTogglePending )
-			return;
-		if ( _warmupToggleSince < WarmupToggleDelaySeconds )
-			return;
-
-		_warmupTogglePending = false;
-		_userStoppedMusic = false;
-		_isPlaying = !_isPlaying;
-		Log.Info( $"[SC] warmup play FIRING after {WarmupToggleDelaySeconds:0.#}s → BridgePlayIfPaused" );
-		BridgePlayIfPaused( "warmup" );
-	}
-
 	private void TeardownWebPanelCompletely()
 	{
 		UnsubscribeWarmupTextureHook();
@@ -711,9 +579,6 @@ public sealed class VehicleMusicPanel : Component
 		_visible = false;
 		_interactive = false;
 		IsPlaylistPromptOpen = false;
-		_warmupTogglePending = false;
-		_isPlaying = false;
-		_userStoppedMusic = false;
 		_web?.Delete();
 		_web = null;
 		_loadedUrl = null;
@@ -722,9 +587,9 @@ public sealed class VehicleMusicPanel : Component
 		_warmupAwaitingTexture = false;
 		_warmupPendingSince = 0;
 		_activeRadio = null;
+		_lastSyncTitle = null;
 	}
 
-	/// <summary> LEFT/RIGHT → <c>widget.prev()</c> / <c>widget.next()</c> (однократно по нажатию). </summary>
 	private void TickArrowBridge()
 	{
 		if ( _web is null || !_web.IsValid() || OtherUiBlocksMusicBridge() )
@@ -732,12 +597,10 @@ public sealed class VehicleMusicPanel : Component
 
 		if ( Input.Keyboard.Pressed( "LEFTARROW" ) )
 		{
-			ScLog( "LEFTARROW pressed → BridgePrev() → sbox-scprev" );
 			BridgePrev();
 		}
 		else if ( Input.Keyboard.Pressed( "RIGHTARROW" ) )
 		{
-			ScLog( "RIGHTARROW pressed → BridgeNext() → sbox-scnext" );
 			BridgeNext();
 		}
 	}
@@ -746,39 +609,22 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
-		_isPlaying = true;
-		_userStoppedMusic = false;
-		ScLog( "→ sbox-scnext → widget.next()" );
+		ScLog( "→ sbox-scnext" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scnext={_bridgeNonce}";
-
-		var radio = GetCurrentVehicleRadio();
-		if ( radio.IsValid() )
-		{
-			radio.SetPlaying( true );
-		}
 	}
 
 	private void BridgePrev()
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
-		_isPlaying = true;
-		_userStoppedMusic = false;
-		ScLog( "→ sbox-scprev → widget.prev()" );
+		ScLog( "→ sbox-scprev" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scprev={_bridgeNonce}";
-
-		var radio = GetCurrentVehicleRadio();
-		if ( radio.IsValid() )
-		{
-			radio.SetPlaying( true );
-		}
 	}
 
-	/// <summary> Колесо мыши в игре → <c>widget.setVolume(N)</c> через hash-мост. Работает без interactive mode. </summary>
 	private void TickWheelVolumeBridge()
 	{
 		if ( OtherUiBlocksMusicBridge() )
@@ -788,9 +634,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( wheel == 0f )
 			return;
 
-		ScLog( $"MouseWheel.y={wheel:0.##} detected" );
 		_currentVolume = Math.Clamp( _currentVolume + Math.Sign( wheel ) * VolumeWheelStep, 0f, 100f );
-		ScLog( $"→ BridgeVolume({(int)_currentVolume}) → sbox-scvolume" );
 		BridgeVolume( (int)_currentVolume );
 	}
 
@@ -798,10 +642,8 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
 			return;
-		ScLog( $"→ sbox-scvolume={vol} → widget.setVolume({vol})" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";
-
 	}
 }

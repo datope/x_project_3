@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * SoundCloud Widget API. https://developers.soundcloud.com/docs/api/html5-widget
- * skip(index) — переход на трек по 0-based индексу.
  */
 type ScWidget = {
   bind: (event: unknown, listener: () => void) => void;
@@ -69,13 +68,13 @@ export default function SoundCloudPlayer() {
 
   const applyVolume = useCallback((v: number) => {
     // We only use the react player as a UI controller.
-    // Real volume is sent via SC_SYNC.
+    // Real volume is sent via SC_SYNC. React widget is always muted (3D Audio plays in game)
     const w = widgetRef.current;
     if (!w) return;
     try { w.setVolume(0); } catch { /* ignore */ }
   }, []);
 
-  // ── Wheel listener на контейнере (passive:false чтобы preventDefault работал) ──
+  // ── Wheel listener на контейнере ──
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -99,55 +98,41 @@ export default function SoundCloudPlayer() {
 
   const applyBridgeHashToggle = useCallback(() => {
     if (!window.location.hash.includes('sbox-sctoggle=')) return;
-    const attempt = (n: number) => {
-      const w = widgetRef.current;
-      if (w) { try { w.toggle(); } catch { /* ignore */ } finish(); return; }
-      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
-    };
-    attempt(0);
+    const w = widgetRef.current;
+    if (w) { try { w.toggle(); } catch { /* ignore */ } }
+    finish();
   }, []);
 
   const applyBridgeHashPause = useCallback(() => {
     if (!window.location.hash.includes('sbox-scpause=')) return;
-    const attempt = (n: number) => {
-      const w = widgetRef.current;
-      if (w) { try { w.pause(); } catch { /* ignore */ } finish(); return; }
-      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
-    };
-    attempt(0);
+    const w = widgetRef.current;
+    if (w) { try { w.pause(); } catch { /* ignore */ } }
+    finish();
   }, []);
 
   const applyBridgeHashPlay = useCallback(() => {
     if (!window.location.hash.includes('sbox-scplay=')) return;
-    const attempt = (n: number) => {
-      const w = widgetRef.current;
-      if (w) { try { w.play(); } catch { /* ignore */ } finish(); return; }
-      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
-    };
-    attempt(0);
+    const w = widgetRef.current;
+    if (w) { try { w.play(); } catch { /* ignore */ } }
+    finish();
   }, []);
 
   const applyBridgeHashPlayIfPaused = useCallback(() => {
     if (!window.location.hash.includes('sbox-scplayifpaused=')) return;
-    const attempt = (n: number) => {
-      const w = widgetRef.current;
-      if (w) {
-        try {
-          if (w.isPaused) {
-            w.isPaused((paused: boolean) => {
-              if (paused) { try { w.toggle(); } catch { /* ignore */ } }
-            });
-          } else {
-            // isPaused not available on this widget version — toggle unconditionally
-            w.toggle();
-          }
-        } catch { /* ignore */ }
-        finish();
-        return;
-      }
-      if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish();
-    };
-    attempt(0);
+    const w = widgetRef.current;
+    if (w) {
+      try {
+        if (w.isPaused) {
+          w.isPaused((paused: boolean) => {
+            if (paused) { try { w.toggle(); } catch { /* ignore */ } }
+          });
+        } else {
+          // isPaused not available on this widget version — toggle unconditionally
+          w.toggle();
+        }
+      } catch { /* ignore */ }
+    }
+    finish();
   }, []);
 
   const applyBridgeHashNext = useCallback(() => {
@@ -177,27 +162,24 @@ export default function SoundCloudPlayer() {
 
   const applyBridgeHashSeek = useCallback(() => {
     if (!window.location.hash.includes('sbox-scseek=')) return;
-    const attempt = (n: number) => {
-      const w = widgetRef.current;
-      if (!w) { if (n < 40) window.setTimeout(() => attempt(n + 1), 50); else finish(); return; }
-      const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
-      const seekStr = new URLSearchParams(raw).get('sbox-scseek');
-      if (seekStr === null) { finish(); return; }
-      const delta = parseInt(seekStr, 10);
-      if (Number.isNaN(delta) || delta === 0) { finish(); return; }
-      if (typeof w.getPosition !== 'function') { finish(); return; }
-      try {
-        w.getPosition((pos: number) => {
-          const next = Math.max(0, pos + delta);
-          try {
-            if (typeof w.seekTo === 'function') w.seekTo(next);
-            else if (typeof w.seek === 'function') w.seek(next);
-          } catch { /* ignore */ }
-          finish();
-        });
-      } catch { finish(); }
-    };
-    attempt(0);
+    const w = widgetRef.current;
+    if (!w) { finish(); return; }
+    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    const seekStr = new URLSearchParams(raw).get('sbox-scseek');
+    if (seekStr === null) { finish(); return; }
+    const delta = parseInt(seekStr, 10);
+    if (Number.isNaN(delta) || delta === 0) { finish(); return; }
+    if (typeof w.getPosition !== 'function') { finish(); return; }
+    try {
+      w.getPosition((pos: number) => {
+        const next = Math.max(0, pos + delta);
+        try {
+          if (typeof w.seekTo === 'function') w.seekTo(next);
+          else if (typeof w.seek === 'function') w.seek(next);
+        } catch { /* ignore */ }
+      });
+    } catch { /* ignore */ }
+    finish();
   }, []);
 
   // ── bindWidget ──────────────────────────────────────────────────────────────
@@ -212,9 +194,10 @@ export default function SoundCloudPlayer() {
       const widget = factory(el);
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
-        try { widget.setVolume(volumeRef.current); } catch { /* ignore */ }
+        try { widget.setVolume(0); } catch { /* ignore */ }
         // Рандомный трек 1-10 (0-based: 0-9)
         try { widget.skip(Math.floor(Math.random() * 10)); } catch { /* ignore */ }
+        
         applyBridgeHashToggle();
         applyBridgeHashPause();
         applyBridgeHashPlay();

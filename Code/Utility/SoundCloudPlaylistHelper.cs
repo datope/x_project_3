@@ -2,7 +2,7 @@ using System;
 using Sandbox;
 
 /// <summary>
-/// Ссылка на плейлист SoundCloud (страница, embed или <c>w.soundcloud.com/player/?...</c>) → URL для <see cref="Sandbox.UI.WebPanel"/>.
+/// Ссылка на плейлист SoundCloud → URL для WebPanel (обертка React).
 /// </summary>
 public static class SoundCloudPlaylistHelper
 {
@@ -66,10 +66,23 @@ public static class SoundCloudPlaylistHelper
 		return normalized;
 	}
 
-	/// <summary> Прямой HTTPS URL плеера для <see cref="Sandbox.UI.WebPanel.Url"/> (без data: HTML). </summary>
-	public static string BuildPlayerUrl( string playlistOrEmbedOrPlayerUrl )
+	/// <summary>
+	/// Формирует ссылку для React-обертки плеера.
+	/// </summary>
+	public static string BuildWebWrapperUrl( string webBaseUrl, string rawUrl )
 	{
-		var text = playlistOrEmbedOrPlayerUrl?.Trim() ?? "";
+		var trimmedBase = string.IsNullOrWhiteSpace( webBaseUrl ) 
+			? "https://f4menu-web-production.up.railway.app" 
+			: webBaseUrl.TrimEnd( '/', '?' );
+
+		var playerUrl = BuildInnerWidgetUrl( rawUrl );
+		var sep = trimmedBase.Contains( '?' ) ? "&" : "?";
+		return $"{trimmedBase}{sep}mode=soundcloud&player={Uri.EscapeDataString( playerUrl )}";
+	}
+
+	private static string BuildInnerWidgetUrl( string inputUrl )
+	{
+		var text = inputUrl?.Trim() ?? "";
 
 		if ( text.StartsWith( "<iframe", StringComparison.OrdinalIgnoreCase ) )
 		{
@@ -93,20 +106,6 @@ public static class SoundCloudPlaylistHelper
 			return ApplyHudAccentColor( normalized );
 
 		return $"https://w.soundcloud.com/player/?url={Uri.EscapeDataString( normalized )}&{PlayerQuery}";
-	}
-
-	/// <summary>
-	/// Страница f4menu-web: <c>?mode=soundcloud&amp;player=...</c> — iframe + Widget API + хоткеи (Space / → / N).
-	/// </summary>
-	public static string BuildWebWrapperUrl( string webBaseUrl, string playlistOrEmbedOrPlayerUrl )
-	{
-		if ( string.IsNullOrWhiteSpace( webBaseUrl ) )
-			return BuildPlayerUrl( playlistOrEmbedOrPlayerUrl );
-
-		var trimmed = webBaseUrl.TrimEnd( '/', '?' );
-		var playerUrl = BuildPlayerUrl( playlistOrEmbedOrPlayerUrl );
-		var sep = trimmed.Contains( '?' ) ? "&" : "?";
-		return $"{trimmed}{sep}mode=soundcloud&player={Uri.EscapeDataString( playerUrl )}";
 	}
 
 	private static string ApplyHudAccentColor( string playerUrl )
