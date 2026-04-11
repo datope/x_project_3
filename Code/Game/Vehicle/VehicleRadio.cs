@@ -194,33 +194,15 @@ public sealed class VehicleRadio : Component
 		Volume = System.Math.Clamp( volume, 0f, 100f );
 	}
 
-	[Rpc.Broadcast( NetFlags.HostOnly )]
-	public void OnSeekChanged( int positionMs, string backendApiBase )
-	{
-		if ( !IsCallerAuthorized() ) return;
-		if ( string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) )
-		{
-			RadioLog( "OnSeekChanged: нет текущего трека, игнорирую" );
-			return;
-		}
-
-		var seekSec = positionMs / 1000.0;
-		RadioLog( $"OnSeekChanged: 2D @ {seekSec:F1}s → перезапускаю 3D поток с {seekSec:F1}s" );
-		FetchAndPlayStream( _lastKnownTrackUrl, null, backendApiBase, seekSec );
-	}
-
-	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase, double seekSec = 0.0 )
+	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase )
 	{
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 
 		_pendingFetchUrl = trackUrl;
-		var seekLabel = seekSec > 0.0 ? $" seekSec={seekSec:F1}" : "";
-		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl}{seekLabel}" );
+		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl}" );
 		try
 		{
 			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
-			if ( seekSec > 0.0 )
-				requestUrl += $"&seekSec={seekSec:F1}";
 
 			var response = await Http.RequestAsync( requestUrl, "GET" );
 

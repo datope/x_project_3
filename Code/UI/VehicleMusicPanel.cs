@@ -243,20 +243,6 @@ public sealed class VehicleMusicPanel : Component
 			}
 			catch { }
 		}
-		else if ( title.StartsWith( "SC_SEEK:" ) )
-		{
-			try
-			{
-				var data = System.Text.Json.JsonSerializer.Deserialize<ScSeekData>( title.Substring( 8 ) );
-				if ( data != null )
-				{
-					var sec = data.positionMs / 1000.0;
-					ScLog( $"⏩ SEEK | 2D перемотался на {sec:F1}s → запрашиваю 3D поток с {sec:F1}s" );
-					radio.OnSeekChanged( data.positionMs, WebPlayerBaseUrl );
-				}
-			}
-			catch { }
-		}
 	}
 
 	private sealed class ScTrackData
@@ -271,11 +257,6 @@ public sealed class VehicleMusicPanel : Component
 	{
 		public bool playing { get; set; }
 		public float volume { get; set; }
-	}
-
-	private sealed class ScSeekData
-	{
-		public int positionMs { get; set; }
 	}
 
 	protected override void OnDestroy()
