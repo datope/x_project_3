@@ -82,6 +82,11 @@ public sealed class PlayerStatsCloudSync : Component
 				continue;
 
 			var ut = pd.Components.Get<UTimeTracker>();
+			// Skip players whose cloud data hasn't finished loading — avoids overwriting their
+			// saved playlist with the default that pd is initialised with.
+			if ( ut.IsValid() && !ut.CloudDataLoaded )
+				continue;
+
 			var mx = pd.Components.Get<UMaxSpeedTracker>();
 			var t = ut.IsValid() ? ut.TotalTime : 0f;
 			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;

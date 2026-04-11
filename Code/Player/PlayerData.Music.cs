@@ -15,10 +15,10 @@ public sealed partial class PlayerData
 			return;
 
 		var normalized = SoundCloudPlaylistHelper.NormalizePlaylistInput( url );
-		SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( normalized )
-			? SoundCloudPlaylistHelper.DefaultPlaylistUrl
-			: normalized;
+		if ( string.IsNullOrWhiteSpace( normalized ) )
+			return; // invalid URL — ignore, don't overwrite with default
 
+		SoundCloudPlaylistUrl = normalized;
 		PlayerStatsCloudSync.RequestImmediateSyncFromScene( GameObject.Scene );
 	}
 }

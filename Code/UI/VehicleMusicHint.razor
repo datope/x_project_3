@@ -145,7 +145,11 @@
 
 	private void SavePlaylistFromPrompt()
 	{
-		_playlistDraft = SoundCloudPlaylistHelper.SavePlaylistForLocalPlayer( PlaylistDraft );
+		var saved = SoundCloudPlaylistHelper.SavePlaylistForLocalPlayer( PlaylistDraft );
+		if ( saved == null )
+			return; // invalid URL — keep popup open so the user can fix it
+
+		_playlistDraft = saved;
 		ClosePlaylistPromptCore( keepDraft: true );
 	}
 

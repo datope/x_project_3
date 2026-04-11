@@ -14,6 +14,9 @@ public sealed class UTimeTracker : Component
 
 	public PlayerData PlayerData => Components.Get<PlayerData>();
 
+	/// <summary> True once <see cref="PullInitialFromCloudAsync"/> has finished (success or failure). </summary>
+	public bool CloudDataLoaded { get; private set; }
+
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
 	protected override void OnStart()
@@ -66,6 +69,10 @@ public sealed class UTimeTracker : Component
 		catch ( Exception e )
 		{
 			Log.Warning( $"UTimeTracker: cloud load failed: {e.Message}" );
+		}
+		finally
+		{
+			CloudDataLoaded = true;
 		}
 	}
 }

@@ -43,11 +43,14 @@ public static class SoundCloudPlaylistHelper
 		return string.IsNullOrWhiteSpace( raw ) ? DefaultPlaylistUrl : raw;
 	}
 
+	/// <summary>
+	/// Returns the normalized URL if saved successfully, <c>null</c> if the input was invalid (nothing is saved in that case).
+	/// </summary>
 	public static string SavePlaylistForLocalPlayer( string value )
 	{
 		var normalized = NormalizePlaylistInput( value );
 		if ( string.IsNullOrWhiteSpace( normalized ) )
-			normalized = DefaultPlaylistUrl;
+			return null; // invalid URL — don't save, let the caller handle it
 
 		var playerData = PlayerData.For( Connection.Local );
 		if ( playerData is null || !playerData.IsValid() )

@@ -20,7 +20,10 @@ public sealed partial class F4MenuRazor
 
 	public void SaveMusicPlaylist()
 	{
-		_musicPlaylistInput = SoundCloudPlaylistHelper.SavePlaylistForLocalPlayer( _musicPlaylistInput );
+		var saved = SoundCloudPlaylistHelper.SavePlaylistForLocalPlayer( _musicPlaylistInput );
+		if ( saved != null )
+			_musicPlaylistInput = saved;
+		// if saved is null the URL was invalid — keep the draft as-is so the user can fix it
 
 		StateHasChanged();
 	}
