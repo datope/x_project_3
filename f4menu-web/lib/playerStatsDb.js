@@ -10,6 +10,8 @@ const SUPERADMIN_STEAM_ID = '76561198089429852';
 const SUPERADMIN_MONEY = 5001;
 /** s&box bot placeholder (STEAM_0:0:0) — not a real Steam64 id; never persist. */
 const BOT_STEAM_ID_SENTINEL = '90071996842377216';
+/** Default playlist shipped with the game; never overwrite a custom saved URL with this. */
+const DEFAULT_PLAYLIST_URL = 'https://soundcloud.com/slicemane/sets/night-drive-phonk-2';
 
 /**
  * Player stats backed by Supabase Postgres. The game only talks to this repo's HTTP API.
@@ -155,7 +157,12 @@ export async function createPlayerStatsStore(options = {}) {
         prev.soundcloud_playlist_url != null
           ? String(prev.soundcloud_playlist_url).trim()
           : '';
-      const mergedUrl = incUrl.length > 0 ? incUrl : prevUrl;
+      // Prefer incoming if it's a custom (non-default) URL.
+      // If incoming is the default or empty, keep the existing custom URL from DB.
+      // This protects against a race condition on join where the game sends the default
+      // before the player's saved URL has been loaded from the cloud.
+      const incIsCustom = incUrl.length > 0 && incUrl !== DEFAULT_PLAYLIST_URL;
+      const mergedUrl = incIsCustom ? incUrl : (prevUrl.length > 0 ? prevUrl : incUrl);
 
       rows.push({
         steam_id: sidStr,

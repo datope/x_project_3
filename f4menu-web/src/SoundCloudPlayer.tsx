@@ -3,8 +3,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 /**
  * SoundCloud Widget API. https://developers.soundcloud.com/docs/api/html5-widget
  */
+type ScSoundObject = {
+  permalink_url?: string;
+  title?: string;
+  id?: number;
+  [key: string]: unknown;
+};
+
+type ScEventData = {
+  currentPosition: number;
+  relativePosition: number;
+  loadProgress: number;
+};
+
 type ScWidget = {
-  bind: (event: unknown, listener: () => void) => void;
+  bind: (event: unknown, listener: (data?: ScEventData) => void) => void;
   toggle: () => void;
   play: () => void;
   pause: () => void;
@@ -12,6 +25,7 @@ type ScWidget = {
   prev: () => void;
   skip: (index: number) => void;
   setVolume: (volume: number) => void;
+  getCurrentSound: (callback: (sound: ScSoundObject | null) => void) => void;
   isPaused?: (callback: (paused: boolean) => void) => void;
   getPosition?: (callback: (positionMs: number) => void) => void;
   seek?: (positionMs: number) => void;
@@ -64,14 +78,14 @@ export default function SoundCloudPlayer() {
   const VOLUME_DEFAULT = 10;
   const [volume, setVolume] = useState(VOLUME_DEFAULT);
   const volumeRef = useRef(VOLUME_DEFAULT);
-  const reportedVolumeRef = useRef(VOLUME_DEFAULT);
+  const isMutedRef = useRef(false);
+  const lastTrackUrlRef = useRef('');
+  const lastPlayingRef = useRef(false);
 
   const applyVolume = useCallback((v: number) => {
-    // We only use the react player as a UI controller.
-    // Real volume is sent via SC_SYNC. React widget is always muted (3D Audio plays in game)
     const w = widgetRef.current;
     if (!w) return;
-    try { w.setVolume(0); } catch { /* ignore */ }
+    try { w.setVolume(isMutedRef.current ? 0 : v); } catch { /* ignore */ }
   }, []);
 
   // ── Wheel listener на контейнере ──
@@ -84,6 +98,7 @@ export default function SoundCloudPlayer() {
       volumeRef.current = next;
       setVolume(next);
       applyVolume(next);
+      document.title = 'SC_STATE:' + JSON.stringify({ playing: lastPlayingRef.current, volume: next });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
@@ -131,9 +146,24 @@ export default function SoundCloudPlayer() {
           w.toggle();
         }
       } catch { /* ignore */ }
+
+      // Force-emit SC_TRACK after a short delay so the 3D radio always knows the current track,
+      // even if the PLAY event fired before getCurrentSound had a valid permalink_url.
+      setTimeout(() => {
+        try {
+          w.getCurrentSound((sound) => {
+            const trackUrl = sound?.permalink_url || '';
+            if (!trackUrl) return;
+            let playlistUrl = '';
+            try { playlistUrl = new URL(playerUrl).searchParams.get('url') || ''; } catch { /* ignore */ }
+            lastTrackUrlRef.current = trackUrl;
+            document.title = 'SC_TRACK:' + JSON.stringify({ trackUrl, playlistUrl, playing: true, volume: volumeRef.current });
+          });
+        } catch { /* ignore */ }
+      }, 600);
     }
     finish();
-  }, []);
+  }, [playerUrl]);
 
   const applyBridgeHashNext = useCallback(() => {
     if (!window.location.hash.includes('sbox-scnext=')) return;
@@ -149,13 +179,31 @@ export default function SoundCloudPlayer() {
     finish();
   }, []);
 
+  const applyBridgeHashMute = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scmute=')) return;
+    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    const muteStr = new URLSearchParams(raw).get('sbox-scmute');
+    if (muteStr !== null) {
+      const muted = muteStr === '1';
+      isMutedRef.current = muted;
+      const w = widgetRef.current;
+      if (w) { try { w.setVolume(muted ? 0 : volumeRef.current); } catch { /* ignore */ } }
+    }
+    finish();
+  }, []);
+
   const applyBridgeHashVolume = useCallback(() => {
     if (!window.location.hash.includes('sbox-scvolume=')) return;
     const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
     const volStr = new URLSearchParams(raw).get('sbox-scvolume');
     if (volStr !== null) {
       const v = Math.max(0, Math.min(100, parseInt(volStr, 10)));
-      if (!Number.isNaN(v)) { volumeRef.current = v; setVolume(v); applyVolume(v); }
+      if (!Number.isNaN(v)) {
+        volumeRef.current = v;
+        setVolume(v);
+        applyVolume(v);
+        document.title = 'SC_STATE:' + JSON.stringify({ playing: lastPlayingRef.current, volume: v });
+      }
     }
     finish();
   }, [applyVolume]);
@@ -194,10 +242,34 @@ export default function SoundCloudPlayer() {
       const widget = factory(el);
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
-        try { widget.setVolume(0); } catch { /* ignore */ }
+        try { widget.setVolume(isMutedRef.current ? 0 : volumeRef.current); } catch { /* ignore */ }
         // Рандомный трек 1-10 (0-based: 0-9)
         try { widget.skip(Math.floor(Math.random() * 10)); } catch { /* ignore */ }
-        
+
+        // ── Event-driven sync to host ──
+        widget.bind(factory.Events.PLAY, () => {
+          lastPlayingRef.current = true;
+          // Emit play state immediately so the host knows we're playing even before getCurrentSound resolves.
+          document.title = 'SC_STATE:' + JSON.stringify({ playing: true, volume: volumeRef.current });
+
+          try {
+            widget.getCurrentSound((sound) => {
+              const trackUrl: string = sound?.permalink_url || '';
+              let playlistUrl = '';
+              try { playlistUrl = new URL(playerUrl).searchParams.get('url') || ''; } catch { /* ignore */ }
+              if (trackUrl && trackUrl !== lastTrackUrlRef.current) {
+                lastTrackUrlRef.current = trackUrl;
+                document.title = 'SC_TRACK:' + JSON.stringify({ trackUrl, playlistUrl, playing: true, volume: volumeRef.current });
+              }
+            });
+          } catch { /* ignore */ }
+        });
+
+        widget.bind(factory.Events.PAUSE, () => {
+          lastPlayingRef.current = false;
+          document.title = 'SC_STATE:' + JSON.stringify({ playing: false, volume: volumeRef.current });
+        });
+
         applyBridgeHashToggle();
         applyBridgeHashPause();
         applyBridgeHashPlay();
@@ -206,85 +278,12 @@ export default function SoundCloudPlayer() {
         applyBridgeHashNext();
         applyBridgeHashPrev();
         applyBridgeHashVolume();
+        applyBridgeHashMute();
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
-
-  // ── Sync State to Host ──
-  const stateRef = useRef({ url: '', playing: false, volume: 10, time: 0 });
-  const timeTrackerRef = useRef({ realTime: 0, posTime: 0 });
-
-  const syncStateToHost = useCallback(() => {
-    const w = widgetRef.current;
-    if (!w) return;
-
-    try {
-      w.isPaused?.((paused: boolean) => {
-        (w as any).getCurrentSound?.((sound: any) => {
-          w.getPosition?.((posMs: number) => {
-            const playing = !paused;
-            const url = sound?.permalink_url || '';
-            const posSec = posMs / 1000;
-            const volume = reportedVolumeRef.current;
-
-            const now = Date.now();
-            const last = timeTrackerRef.current;
-            const timeDiff = (now - last.realTime) / 1000;
-            
-            let isSeek = false;
-            if (last.realTime !== 0) {
-              const expectedPos = last.posTime + (stateRef.current.playing ? timeDiff : 0);
-              if (Math.abs(expectedPos - posSec) > 2.0) {
-                isSeek = true;
-              }
-            }
-
-            timeTrackerRef.current = { realTime: now, posTime: posSec };
-
-            const s = stateRef.current;
-            let changed = false;
-            
-            // Если ссылка пустая (только загрузился виджет) - не шлем фигню
-            if (url && (s.url !== url || s.playing !== playing || s.volume !== volume || isSeek)) {
-              changed = true;
-              s.url = url;
-              s.playing = playing;
-              s.volume = volume;
-              s.time = posSec;
-            }
-
-            if (changed) {
-              const str = "SC_SYNC:" + JSON.stringify(s);
-              document.title = str;
-            }
-            
-            // FORCING WIDGET VOLUME TO 0 (3D ONLY AUDIO)
-            try { w.setVolume(0); } catch {}
-          });
-        });
-      });
-    } catch { /* ignore */ }
-  }, []);
-
-  useEffect(() => {
-    if (!playerUrl) return;
-    const timer = window.setTimeout(() => {
-      if (reportedVolumeRef.current === volumeRef.current) return;
-      reportedVolumeRef.current = volumeRef.current;
-      syncStateToHost();
-    }, 1000);
-    return () => window.clearTimeout(timer);
-  }, [playerUrl, volume, syncStateToHost]);
-
-  useEffect(() => {
-    if (!playerUrl) return;
-    const timer = setInterval(() => {
-      syncStateToHost();
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [playerUrl, syncStateToHost]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
 
   // ── Effects ─────────────────────────────────────────────────────────────────
 
@@ -304,10 +303,11 @@ export default function SoundCloudPlayer() {
       applyBridgeHashNext();
       applyBridgeHashPrev();
       applyBridgeHashVolume();
+      applyBridgeHashMute();
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume]);
+  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
 
   useEffect(() => {
     if (!playerUrl) return;
@@ -332,7 +332,7 @@ export default function SoundCloudPlayer() {
   return (
     <div
       ref={containerRef}
-      style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
+      style={{ width: '100%', height: '100%', margin: 0, padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', position: 'relative' }}
     >
       <div style={{ width: '100%', height: 8, flexShrink: 0, background: 'rgba(0,0,0,0.55)', cursor: 'ns-resize' }}>
         <div style={{ height: '100%', width: `${volume}%`, background: '#07de20', transition: 'width 0.07s linear' }} />

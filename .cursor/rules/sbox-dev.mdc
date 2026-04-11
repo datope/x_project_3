@@ -254,3 +254,14 @@ This project has **two separate git repositories**:
 ## Web UI & Git Deployment
 
 If you add a separate web subproject (e.g. React/Vite) inside the repo, avoid `git add -A` in that folder; stage only source files; keep `node_modules`, `dist`, and `.env` in `.gitignore`.
+
+---
+
+## User Preferences
+
+- **Strict Instruction Following**: Follow the USER'S instructions exactly as stated.
+- **No Unsolicited Changes**: Do NOT make changes that were not explicitly requested, even if they seem beneficial or "best practice".
+- **Ask Before Proactive Fixes**: If you identify an issue that wasn't mentioned by the USER, ask for permission before fixing it.
+- **Minimalism**: Keep changes to the absolute minimum required to satisfy the request.
+- **No Fallbacks Without Permission**: NEVER add fallback logic, fallback values, fallback states, or any "plan B" handling unless explicitly approved by the USER. Adding unapproved fallbacks causes layering issues that break things. Always ask first.
+- **Russian Language**: The USER communicates in Russian, respond in a similar style (informal "брат").
