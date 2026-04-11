@@ -51,8 +51,8 @@ public sealed class VehicleMusicPanel : Component
 	/// <summary> Шаг изменения громкости за один тик колеса (0-100). </summary>
 	[Property] public float VolumeWheelStep { get; set; } = 5f;
 
-	/// <summary> Если за это время не пришёл первый кадр текстуры — прогрев по таймеру (повторный показ панели без перезагрузки). </summary>
-	[Property] public float WebWarmupFallbackSeconds { get; set; } = 2f;
+	/// <summary> Если за это время не пришёл первый кадр текстуры — прогрев по таймеру. </summary>
+	[Property] public float WebWarmupFallbackSeconds { get; set; } = 3f;
 
 	private WebPanel _web;
 	private bool _visible;
@@ -73,6 +73,7 @@ public sealed class VehicleMusicPanel : Component
 	private float _currentVolume = 30f;
 	private string _lastSyncTitle;
 	private bool _shouldAutoplayOnWarmup;
+	private bool _scWidgetReady;
 
 	private static bool _scDebug;
 
@@ -131,10 +132,13 @@ public sealed class VehicleMusicPanel : Component
 			{
 				_visible = true;
 				_web.Style.Display = DisplayMode.Flex;
-				RequestWarmupAfterWebLoad();
+				// Take surface out of background mode immediately so JS can run and SC widget can initialize.
+				if ( _web.Surface != null )
+					_web.Surface.InBackgroundMode = false;
+				// RequestWarmupAfterWebLoad();  // warmup disabled for testing
 				BridgeMute( false );
 
-				if ( _webWarmupDone )
+				if ( _scWidgetReady )
 					BridgePlayIfPaused();
 				else
 					_shouldAutoplayOnWarmup = true;
@@ -184,7 +188,7 @@ public sealed class VehicleMusicPanel : Component
 			ApplyPointer();
 		}
 
-		TickWebWarmup();
+		// TickWebWarmup();  // warmup disabled for testing — InBackgroundMode is now set immediately on entry
 
 		if ( BridgeDownArrowToToggle && !IsPlaylistPromptOpen && Input.Keyboard.Pressed( "DOWNARROW" ) && !OtherUiBlocksMusicBridge() )
 		{
@@ -212,6 +216,26 @@ public sealed class VehicleMusicPanel : Component
 		if ( title == _lastSyncTitle ) return;
 		_lastSyncTitle = title;
 
+		if ( title == "SC_READY" )
+		{
+			_scWidgetReady = true;
+			ScLog( "SC_READY received — widget initialized" );
+			
+			// Отправляем фейковый клик, чтобы обойти Chromium Autoplay Policy
+			surface.TellMouseMove( new Vector2( 1, 1 ) );
+			surface.TellMouseButton( MouseButtons.Left, true );
+			surface.TellMouseButton( MouseButtons.Left, false );
+			
+			if ( !_webWarmupDone )
+				RunWebWarmup( surface );
+			else if ( _shouldAutoplayOnWarmup )
+			{
+				_shouldAutoplayOnWarmup = false;
+				BridgePlayIfPaused();
+			}
+			return;
+		}
+
 		var radio = GetCurrentVehicleRadio();
 		if ( !radio.IsValid() ) return;
 		if ( radio.GameObject.Network.Owner != Connection.Local ) return;
@@ -223,8 +247,8 @@ public sealed class VehicleMusicPanel : Component
 				var data = System.Text.Json.JsonSerializer.Deserialize<ScTrackData>( title.Substring( 9 ) );
 				if ( data != null && !string.IsNullOrWhiteSpace( data.trackUrl ) )
 				{
-					ScLog( $"▶ TRACK CHANGE | 2D: {data.trackUrl} | playing={data.playing} vol={data.volume:F0}" );
-					radio.OnTrackChanged( data.trackUrl, data.playlistUrl ?? "", WebPlayerBaseUrl );
+					ScLog( $"[SC_TRACK] Received | track={data.trackUrl} | time={data.currentTime:F2}s" );
+					radio.OnTrackChanged( data.trackUrl, data.playlistUrl ?? "", WebPlayerBaseUrl, data.currentTime );
 					radio.OnStateChanged( data.playing, data.volume );
 				}
 			}
@@ -237,11 +261,28 @@ public sealed class VehicleMusicPanel : Component
 				var data = System.Text.Json.JsonSerializer.Deserialize<ScStateData>( title.Substring( 9 ) );
 				if ( data != null )
 				{
-					ScLog( $"⏯ STATE | 2D: {(data.playing ? "playing" : "paused")} vol={data.volume:F0}" );
+					ScLog( $"[SC_STATE] | playing={data.playing} vol={data.volume:F0}" );
 					radio.OnStateChanged( data.playing, data.volume );
 				}
 			}
 			catch { }
+		}
+		else if ( title.StartsWith( "SC_SEEK:" ) )
+		{
+			try
+			{
+				var data = System.Text.Json.JsonSerializer.Deserialize<ScSeekData>( title.Substring( 8 ) );
+				if ( data != null )
+				{
+					ScLog( $"[SC_SEEK] Received | time={data.currentTime:F2}s" );
+					radio.OnSeekRequested( data.currentTime );
+				}
+			}
+			catch { }
+		}
+		else if ( title.StartsWith( "SC_LOG:" ) )
+		{
+			ScLog( title.Substring( 7 ) );
 		}
 	}
 
@@ -251,12 +292,18 @@ public sealed class VehicleMusicPanel : Component
 		public string playlistUrl { get; set; }
 		public bool playing { get; set; }
 		public float volume { get; set; }
+		public float currentTime { get; set; }
 	}
 
 	private sealed class ScStateData
 	{
 		public bool playing { get; set; }
 		public float volume { get; set; }
+	}
+
+	private sealed class ScSeekData
+	{
+		public float currentTime { get; set; }
 	}
 
 	protected override void OnDestroy()
@@ -546,6 +593,8 @@ public sealed class VehicleMusicPanel : Component
 		_webWarmupDone = false;
 		_warmupAwaitingTexture = true;
 		_warmupPendingSince = 0;
+		_scWidgetReady = false;
+		_lastSyncTitle = null;
 	}
 
 	private void RequestWarmupAfterWebLoad()
@@ -578,7 +627,13 @@ public sealed class VehicleMusicPanel : Component
 		if ( _webWarmupDone )
 			return;
 
-		// Timer-based fallback removed as requested.
+		// Fallback: if OnTexture never arrived (e.g. fired before we subscribed), force warmup after timeout.
+		if ( _warmupPendingSince > WebWarmupFallbackSeconds )
+		{
+			ScLog( $"warmup fallback fired after {_warmupPendingSince:F1}s (OnTexture never arrived)" );
+			_warmupPendingSince = 0;
+			RunWebWarmup( surface );
+		}
 	}
 
 	private void TrySubscribeWarmupTextureHook( WebSurface surface )
@@ -608,12 +663,12 @@ public sealed class VehicleMusicPanel : Component
 		_webWarmupDone = true;
 
 		surface.InBackgroundMode = false;
-		surface.HasKeyFocus = true;
-		surface.HasKeyFocus = false;
 
-		ScLog( "warmup done (surface out of background, key focus pulsed)" );
+		ScLog( "warmup done (surface activated)" );
 
-		if ( _shouldAutoplayOnWarmup )
+		// Only autoplay when SC widget is confirmed ready via SC_READY signal.
+		// If widget isn't ready yet, SC_READY will trigger BridgePlayIfPaused when it arrives.
+		if ( _shouldAutoplayOnWarmup && _scWidgetReady )
 		{
 			_shouldAutoplayOnWarmup = false;
 			BridgePlayIfPaused();
@@ -634,6 +689,7 @@ public sealed class VehicleMusicPanel : Component
 		_webWarmupDone = false;
 		_warmupAwaitingTexture = false;
 		_warmupPendingSince = 0;
+		_scWidgetReady = false;
 		_activeRadio = null;
 		_lastSyncTitle = null;
 		_shouldAutoplayOnWarmup = false;

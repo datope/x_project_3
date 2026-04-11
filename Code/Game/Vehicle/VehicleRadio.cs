@@ -36,6 +36,16 @@ public sealed class VehicleRadio : Component
 	private string _lastKnownTrackUrl;
 	private string _pendingFetchUrl;
 
+	// ── Seek sync ──────────────────────────────────────────────────────────────
+	/// <summary> Target seek position in seconds (set on track change or user seek). </summary>
+	public float SeekTarget { get; private set; }
+	/// <summary> Game-time (Time.Now) at the moment the seek event was received. Used to compensate for HTTP fetch latency. </summary>
+	public float SeekReceivedAt { get; private set; }
+	/// <summary> Whether a seek is pending application by RadioAudioSystem. </summary>
+	public bool SeekPending { get; private set; }
+
+	public void ClearSeekPending() => SeekPending = false;
+
 	private static void RadioLog( string msg )
 	{
 		if ( Sandbox.UI.VehicleMusicPanel.IsScDebug ) Log.Info( $"[SC Radio] {msg}" );
@@ -70,7 +80,7 @@ public sealed class VehicleRadio : Component
 		return GameObject.Network.Owner == Rpc.Caller;
 	}
 
-	public void OnTrackChanged( string trackUrl, string playlistUrl, string backendApiBase )
+	public void OnTrackChanged( string trackUrl, string playlistUrl, string backendApiBase, float currentTime = 0f )
 	{
 		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
@@ -80,14 +90,28 @@ public sealed class VehicleRadio : Component
 
 		if ( _lastKnownTrackUrl == trackUrl )
 		{
-			RadioLog( $"OnTrackChanged: тот же трек, пропускаю | {trackUrl}" );
+			RadioLog( $"[VR] OnTrackChanged: Same track, skipping | {trackUrl}" );
 			return;
 		}
 
-		RadioLog( $"OnTrackChanged: новый трек | 2D: {trackUrl}" );
+		RadioLog( $"[VR] OnTrackChanged: NEW TRACK | url={trackUrl} | startTime={currentTime:F2}s" );
 		_lastKnownTrackUrl = trackUrl;
 
+		SeekTarget = currentTime;
+		SeekReceivedAt = Time.Now;
+		SeekPending = true;
+
 		FetchAndPlayStream( trackUrl, playlistUrl, backendApiBase );
+	}
+
+	/// <summary> Called when the user scrubs the 2D player. Immediately seeks the active 3D stream. </summary>
+	public void OnSeekRequested( float currentTime )
+	{
+		if ( !IsCallerAuthorized() ) return;
+		RadioLog( $"[VR] OnSeekRequested: {currentTime:F2}s" );
+		SeekTarget = currentTime;
+		SeekReceivedAt = Time.Now;
+		SeekPending = true;
 	}
 
 	public void OnStateChanged( bool isPlaying, float volume )
