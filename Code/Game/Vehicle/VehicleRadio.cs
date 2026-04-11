@@ -97,21 +97,24 @@ public sealed class VehicleRadio : Component
 		RadioLog( $"[VR] OnTrackChanged: NEW TRACK | url={trackUrl} | startTime={currentTime:F2}s" );
 		_lastKnownTrackUrl = trackUrl;
 
-		SeekTarget = currentTime;
-		SeekReceivedAt = Time.Now;
-		SeekPending = true;
-
-		FetchAndPlayStream( trackUrl, playlistUrl, backendApiBase );
+		FetchAndPlayStream( trackUrl, playlistUrl, backendApiBase, currentTime );
 	}
 
-	/// <summary> Called when the user scrubs the 2D player. Immediately seeks the active 3D stream. </summary>
+	/// <summary> Called when the user scrubs the 2D player. Instead of seeking, we refetch the m3u8 trimmed from the backend. </summary>
 	public void OnSeekRequested( float currentTime )
 	{
 		if ( !IsCallerAuthorized() ) return;
-		RadioLog( $"[VR] OnSeekRequested: {currentTime:F2}s" );
-		SeekTarget = currentTime;
-		SeekReceivedAt = Time.Now;
-		SeekPending = true;
+		RadioLog( $"[VR] OnSeekRequested: {currentTime:F2}s - Requesting refetch with startTime" );
+		
+		// If we know the current track, refetch it with the new startTime
+		if ( !string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) )
+		{
+			// Need to get backendApiBase from somewhere. Assuming it's still available via the active music panel.
+			var musicPanel = Scene.GetAllComponents<Sandbox.UI.VehicleMusicPanel>().FirstOrDefault();
+			var baseUrl = musicPanel != null ? musicPanel.WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app";
+			
+			FetchAndPlayStream( _lastKnownTrackUrl, CurrentPlaylistUrl, baseUrl, currentTime );
+		}
 	}
 
 	public void OnStateChanged( bool isPlaying, float volume )
@@ -122,18 +125,23 @@ public sealed class VehicleRadio : Component
 		Volume = System.Math.Clamp( volume, 0f, 100f );
 	}
 
-	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase )
+	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase, float startTime = 0f )
 	{
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 		// Only the network owner can write [Sync] properties
 		if ( GameObject.Network.Owner != Connection.Local ) return;
 
 		_pendingFetchUrl = trackUrl;
-		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl}" );
+		var urlWithParam = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
+		if ( startTime > 0 )
+		{
+			urlWithParam += $"&startTime={startTime.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+		}
+		
+		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl} | start={startTime:F1}s" );
 		try
 		{
-			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
-			var response = await Http.RequestAsync( requestUrl, "GET" );
+			var response = await Http.RequestAsync( urlWithParam, "GET" );
 
 			if ( _pendingFetchUrl != trackUrl )
 			{
@@ -149,8 +157,17 @@ public sealed class VehicleRadio : Component
 				{
 					var shortUrl = result.StreamUrl.Length > 80 ? result.StreamUrl[..80] + "…" : result.StreamUrl;
 					RadioLog( $"FetchAndPlayStream: ОК → 3D m3u8: {shortUrl}" );
-					StreamUrl = result.StreamUrl;
-					IsPlaying = true;
+					
+					// Forcing a property change so the system recreation triggers even if URL string is same 
+					// (e.g. data: stream with different content but similar start, or just to force a fresh MusicPlayer)
+					StreamUrl = "";
+					await Task.DelayRealtimeSeconds(0.05f); // Tiny delay to ensure property sync triggers change detector
+					
+					if ( _pendingFetchUrl == trackUrl )
+					{
+						StreamUrl = result.StreamUrl;
+						IsPlaying = true;
+					}
 				}
 				else
 				{

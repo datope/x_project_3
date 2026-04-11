@@ -173,65 +173,10 @@ public sealed class RadioAudioSystem : Component
 			stream.Player?.Dispose();
 			stream.Player = MusicPlayer.PlayUrl( radio.StreamUrl );
 			stream.PlayingUrl = radio.StreamUrl;
-			stream.SeekApplied = false;
-			stream.SeekRetryUntil = Time.Now + 3f;
-			RadioLog( $"[RAS] MusicPlayer (re)created for {radio.GameObject.Name} | url={radio.StreamUrl}" );
+			RadioLog( $"[RAS] MusicPlayer (re)created for {radio.GameObject.Name} | url={radio.StreamUrl.Substring(0, Math.Min(50, radio.StreamUrl.Length))}..." );
 		}
 
 		if ( stream.Player == null ) return;
-
-		// Apply seek with time compensation (accounts for HTTP fetch latency)
-		if ( radio.SeekPending )
-		{
-			var elapsed = Time.Now - radio.SeekReceivedAt;
-			var seekTo = radio.SeekTarget + elapsed;
-			RadioLog( $"[RAS] SeekPending on {radio.GameObject.Name}: target={radio.SeekTarget:F2}s, elapsed={elapsed:F2}s → seekTo={seekTo:F2}s" );
-			try 
-			{ 
-				stream.Player.Seek( seekTo ); 
-				RadioLog( $"[RAS] stream.Player.Seek() called." );
-			} 
-			catch ( Exception e ) 
-			{ 
-				RadioLog( $"[RAS] stream.Player.Seek() EXCEPTION: {e.Message}" ); 
-			}
-			stream.SeekApplied = false;
-			stream.SeekRetryUntil = Time.Now + 3f;
-			radio.ClearSeekPending();
-		}
-
-		// Retry seek until PlaybackTime confirms it worked (or deadline passes)
-		if ( !stream.SeekApplied )
-		{
-			if ( Time.Now < stream.SeekRetryUntil )
-			{
-				if ( stream.Player.PlaybackTime >= 0.5f )
-				{
-					RadioLog( $"[RAS] Seek verified for {radio.GameObject.Name}. PlaybackTime={stream.Player.PlaybackTime:F2}s. Stopping retries." );
-					stream.SeekApplied = true;
-				}
-				else
-				{
-					var elapsed = Time.Now - radio.SeekReceivedAt;
-					var seekTo = radio.SeekTarget + elapsed;
-					try 
-					{ 
-						stream.Player.Seek( seekTo ); 
-						// To avoid spamming log every frame, only log randomly ~1/60 frames
-						if ( Random.Shared.Next( 60 ) == 0 )
-						{
-							RadioLog( $"[RAS] Retry Seek() to {seekTo:F2}s... PlaybackTime={stream.Player.PlaybackTime:F2}s" );
-						}
-					} 
-					catch { }
-				}
-			}
-			else
-			{
-				RadioLog( $"[RAS] Seek retry timeout for {radio.GameObject.Name}. Final PlaybackTime={stream.Player.PlaybackTime:F2}s" );
-				stream.SeekApplied = true;
-			}
-		}
 
 		var driverSeat = radio.Components.Get<BaseChair>( FindMode.EverythingInSelfAndDescendants );
 		stream.Player.Position    = driverSeat.IsValid() ? driverSeat.WorldPosition : radio.WorldPosition;
