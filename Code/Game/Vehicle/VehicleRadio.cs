@@ -109,7 +109,7 @@ public sealed class VehicleRadio : Component
 			}
 			else
 			{
-				_musicPlayer.Volume = (Volume / 100f) * 10f;
+				_musicPlayer.Volume = (Volume / 100f) * 0.2f;
 			}
 		}
 	}
@@ -172,9 +172,7 @@ public sealed class VehicleRadio : Component
 
 		_lastKnownTrackUrl = trackUrl;
 
-		// Всегда запрашиваем по playlistUrl — play-dl парсит плейлисты без 403
-		var fetchUrl = string.IsNullOrWhiteSpace( playlistUrl ) ? trackUrl : playlistUrl;
-		FetchAndPlayStream( fetchUrl, backendApiBase );
+		FetchAndPlayStream( trackUrl, playlistUrl, backendApiBase );
 	}
 
 	[Rpc.Broadcast( NetFlags.HostOnly )]
@@ -185,17 +183,17 @@ public sealed class VehicleRadio : Component
 		Volume = System.Math.Clamp( volume, 0f, 100f );
 	}
 
-	private async void FetchAndPlayStream( string scUrl, string backendApiBase )
+	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase )
 	{
-		if ( string.IsNullOrWhiteSpace( scUrl ) ) return;
+		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 
-		_pendingFetchUrl = scUrl;
+		_pendingFetchUrl = trackUrl;
 		try
 		{
-			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( scUrl )}";
+			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
 			var response = await Http.RequestAsync( requestUrl, "GET" );
 
-			if ( _pendingFetchUrl != scUrl ) return; // Гонка: уже запросили другой трек
+			if ( _pendingFetchUrl != trackUrl ) return; // Гонка: уже запросили другой трек
 
 			if ( (int)response.StatusCode == 200 )
 			{
