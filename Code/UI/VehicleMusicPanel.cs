@@ -447,6 +447,10 @@ public sealed class VehicleMusicPanel : Component
 		var initialMute = _visible ? 0 : 1;
 		_web.Url = $"{url}#sbox-scmute={initialMute}";
 		ResetWebWarmupState();
+		// If URL changes while the panel is already visible, the warmup cycle restarts.
+		// Mark autoplay so BridgePlayIfPaused fires once the new page warms up.
+		if ( _visible )
+			_shouldAutoplayOnWarmup = true;
 	}
 
 	private void ApplyPointer()

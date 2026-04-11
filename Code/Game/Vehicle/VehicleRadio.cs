@@ -8,120 +8,40 @@ using System.Threading.Tasks;
 namespace Sandbox.Driving;
 
 /// <summary>
-/// 3D Радио для машины. Скачивает прямую HLS-ссылку (m3u8) через наш f4menu-web API и играет её через MusicPlayer.
+/// Networked radio state for a vehicle. Audio playback is handled by RadioAudioSystem.
 /// </summary>
 [Title( "Vehicle Radio" )]
 [Category( "Vehicle" )]
 [Icon( "radio" )]
 public sealed class VehicleRadio : Component
 {
-	[Sync, Change( nameof(OnStreamUrlChanged) )] public string StreamUrl { get; set; }
+	[Sync] public string StreamUrl { get; set; }
 	[Sync] public string CurrentPlaylistUrl { get; set; }
-	[Sync, Change( nameof(OnPlayStateChanged) )] public bool IsPlaying { get; set; }
+	[Sync] public bool IsPlaying { get; set; }
 	[Sync] public float Volume { get; set; } = 100f;
 
-	private MusicPlayer _musicPlayer;
-	private string _currentPlayingUrl;
-	private static Mixer _radioMixer;
+	/// <summary> Maximum distance (units) at which the radio can be heard. </summary>
+	public const float AudioMaxDistance = 1500f;
 
-	protected override void OnStart()
+	/// <summary> Falloff curve shared with RadioAudioSystem. Normalized 0–1 where 1 = AudioMaxDistance. </summary>
+	public static readonly Curve AudioFalloff = new( new System.Collections.Generic.List<Curve.Frame>
 	{
-		_radioMixer ??= Mixer.FindMixerByName( "Radio" ) ?? Mixer.Default;
+		new( 0f,     1f    ),   // at source — 100 %
+		new( 0.025f, 0.5f  ),   // ~37 m — 50 %
+		new( 0.1f,   0.1f  ),   // ~150 m — 10 %
+		new( 0.2f,   0.02f ),   // ~300 m — 2 %
+		new( 1f,     0f    ),   // 1500 m — silence
+	} );
+
+	private string _lastKnownTrackUrl;
+	private string _pendingFetchUrl;
+
+	private static void RadioLog( string msg )
+	{
+		if ( Sandbox.UI.VehicleMusicPanel.IsScDebug ) Log.Info( $"[SC Radio] {msg}" );
 	}
 
-	private void OnStreamUrlChanged( string oldUrl, string newUrl )
-	{
-		RestartPlayer();
-	}
-
-	private void OnPlayStateChanged( bool oldState, bool newState )
-	{
-		RestartPlayer();
-	}
-
-	private void RestartPlayer()
-	{
-		_musicPlayer?.Stop();
-		_musicPlayer?.Dispose();
-		_musicPlayer = null;
-		_currentPlayingUrl = null;
-	}
-
-	protected override void OnUpdate()
-	{
-		if ( Application.IsHeadless ) return;
-
-		bool shouldPlay = IsPlaying && !string.IsNullOrWhiteSpace( StreamUrl );
-		
-		// Если игрок далеко, не качаем аудиопоток
-		bool inRange = false;
-		if ( Scene.Camera.IsValid() )
-		{
-			inRange = Scene.Camera.WorldPosition.DistanceSquared( WorldPosition ) < 1500000;
-		}
-
-		if ( shouldPlay && inRange )
-		{
-			if ( _musicPlayer == null || _currentPlayingUrl != StreamUrl )
-			{
-				_musicPlayer?.Stop();
-				_musicPlayer?.Dispose();
-				_musicPlayer = MusicPlayer.PlayUrl( StreamUrl );
-				if ( _musicPlayer != null )
-				{
-					_musicPlayer.Distance = 1500;
-					_musicPlayer.Falloff = new Curve( new System.Collections.Generic.List<Curve.Frame>
-					{
-						new( 0f, 1f ),    // Возле самой машины (0 м) громкость 100%
-						new( 0.025f, 0.5f ), // В радиусе ~1 метров громкость падает до 50%
-						new( 0.1f, 0.1f ),  // В радиусе ~4 метров звук падает до 10% (быстрое затухание)
-						new( 0.2f, 0.02f ),  // В радиусе ~8 метров звук падает до 2%
-						new( 1f, 0f ),    // На максимальной дистанции (38 метров) - полная тишина
-					} );
-					_currentPlayingUrl = StreamUrl;
-					// SeekTime игнорируем, т.к. прокси сам отдаст поток с нужного времени (EXT-X-START)
-				}
-			}
-		}
-		else
-		{
-			if ( _musicPlayer != null )
-			{
-				_musicPlayer?.Stop();
-				_musicPlayer?.Dispose();
-				_musicPlayer = null;
-				_currentPlayingUrl = null;
-			}
-		}
-
-		if ( _musicPlayer != null )
-		{
-			_radioMixer ??= Mixer.FindMixerByName( "Radio" ) ?? Mixer.Default;
-
-			// Для всех звук идет из машины (3D)
-			var driverSeat = Components.Get<BaseChair>( FindMode.EverythingInSelfAndDescendants );
-			_musicPlayer.Position = driverSeat.IsValid() ? driverSeat.WorldPosition : WorldPosition;
-			_musicPlayer.ListenLocal = false;
-			_musicPlayer.TargetMixer = _radioMixer;
-			
-			if ( IsLocalPlayerInside() )
-			{
-				_musicPlayer.Volume = 0f;
-			}
-			else
-			{
-				_musicPlayer.Volume = (Volume / 100f) * 0.2f;
-			}
-		}
-	}
-
-	protected override void OnDestroy()
-	{
-		_musicPlayer?.Stop();
-		_musicPlayer?.Dispose();
-		_musicPlayer = null;
-	}
-
+	/// <summary> Returns true if the local player is sitting inside this vehicle. </summary>
 	public bool IsLocalPlayerInside()
 	{
 		var localPlayer = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
@@ -133,38 +53,23 @@ public sealed class VehicleRadio : Component
 		return chair.GameObject.IsDescendant( GameObject );
 	}
 
-	/// <summary>
-	/// Returns true if the RPC caller is currently sitting in this vehicle (or we fallback to Network.Owner).
-	/// </summary>
+	/// <summary> Returns true if the caller is authorized to control this radio (sitting in the car or is the owner). </summary>
 	private bool IsCallerAuthorized()
 	{
 		if ( Rpc.Caller == null ) return true; // Host / local call
 
-		// Check if the caller is sitting in this vehicle's chairs
 		var allChairs = Components.GetAll<BaseChair>( FindMode.EverythingInSelfAndDescendants );
 		foreach ( var chair in allChairs )
 		{
 			if ( !chair.IsOccupied ) continue;
 			var occupant = chair.GetOccupant();
 			if ( occupant.IsValid() && occupant.Network.Owner == Rpc.Caller )
-			{
 				return true;
-			}
 		}
 
-		// Fallback: If no one is sitting, or we couldn't find them, check if they own the car object
 		return GameObject.Network.Owner == Rpc.Caller;
 	}
 
-	private string _lastKnownTrackUrl;
-	private string _pendingFetchUrl;
-
-	private static void RadioLog( string msg )
-	{
-		if ( Sandbox.UI.VehicleMusicPanel.IsScDebug ) Log.Info( $"[SC Radio] {msg}" );
-	}
-
-	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void OnTrackChanged( string trackUrl, string playlistUrl, string backendApiBase )
 	{
 		if ( !IsCallerAuthorized() ) return;
@@ -185,7 +90,6 @@ public sealed class VehicleRadio : Component
 		FetchAndPlayStream( trackUrl, playlistUrl, backendApiBase );
 	}
 
-	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void OnStateChanged( bool isPlaying, float volume )
 	{
 		if ( !IsCallerAuthorized() ) return;
@@ -197,13 +101,14 @@ public sealed class VehicleRadio : Component
 	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase )
 	{
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
+		// Only the network owner can write [Sync] properties
+		if ( GameObject.Network.Owner != Connection.Local ) return;
 
 		_pendingFetchUrl = trackUrl;
 		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl}" );
 		try
 		{
 			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
-
 			var response = await Http.RequestAsync( requestUrl, "GET" );
 
 			if ( _pendingFetchUrl != trackUrl )

@@ -716,6 +716,38 @@
           "Children": []
         },
         {
+          "__guid": "a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "RadioAudioSystem",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.Driving.RadioAudioSystem",
+              "__guid": "a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d6",
+              "__enabled": true,
+              "Flags": 0,
+              "SwitchThreshold": 1.25,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "71348637-8898-4824-8142-615a2060759c",
           "__version": 2,
           "Flags": 0,
