@@ -181,10 +181,12 @@ public sealed class RadioAudioSystem : Component
 		var driverSeat = radio.Components.Get<BaseChair>( FindMode.EverythingInSelfAndDescendants );
 		stream.Player.Position    = driverSeat.IsValid() ? driverSeat.WorldPosition : radio.WorldPosition;
 		stream.Player.ListenLocal = false;
-		stream.Player.TargetMixer = _radioMixer;
+		stream.Player.TargetMixer = null;
 		stream.Player.Distance    = VehicleRadio.AudioMaxDistance;
 		stream.Player.Falloff     = VehicleRadio.AudioFalloff;
-		stream.Player.Volume      = radio.IsLocalPlayerInside() ? 0f : ( radio.Volume / 100f ) * 0.2f;
+		
+		var radioVol = _radioMixer != null ? _radioMixer.Volume : 1f;
+		stream.Player.Volume      = radio.IsLocalPlayerInside() ? 0f : ( radio.Volume / 100f ) * 0.2f * radioVol;
 	}
 
 	protected override void OnDestroy()
