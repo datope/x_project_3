@@ -72,6 +72,7 @@ public sealed class VehicleMusicPanel : Component
 
 	private float _currentVolume = 30f;
 	private string _lastSyncTitle;
+	private bool _shouldAutoplayOnWarmup;
 
 	private static bool _scDebug;
 
@@ -131,6 +132,11 @@ public sealed class VehicleMusicPanel : Component
 				_web.Style.Display = DisplayMode.Flex;
 				RequestWarmupAfterWebLoad();
 				BridgeMute( false );
+
+				if ( _webWarmupDone )
+					BridgePlayIfPaused();
+				else
+					_shouldAutoplayOnWarmup = true;
 			}
 		}
 		else
@@ -517,6 +523,16 @@ public sealed class VehicleMusicPanel : Component
 		_web.Url = $"{baseUrl}#sbox-scplay={_bridgeNonce}";
 	}
 
+	private void BridgePlayIfPaused()
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		_bridgeNonce++;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		ScLog( $"playifpaused bridge → #sbox-scplayifpaused={_bridgeNonce}" );
+		_web.Url = $"{baseUrl}#sbox-scplayifpaused={_bridgeNonce}";
+	}
+
 	private void ResetWebWarmupState()
 	{
 		UnsubscribeWarmupTextureHook();
@@ -589,6 +605,12 @@ public sealed class VehicleMusicPanel : Component
 		surface.HasKeyFocus = false;
 
 		ScLog( "warmup done (surface out of background, key focus pulsed)" );
+
+		if ( _shouldAutoplayOnWarmup )
+		{
+			_shouldAutoplayOnWarmup = false;
+			BridgePlayIfPaused();
+		}
 	}
 
 	private void TeardownWebPanelCompletely()
@@ -607,6 +629,7 @@ public sealed class VehicleMusicPanel : Component
 		_warmupPendingSince = 0;
 		_activeRadio = null;
 		_lastSyncTitle = null;
+		_shouldAutoplayOnWarmup = false;
 	}
 
 	private void TickArrowBridge()
