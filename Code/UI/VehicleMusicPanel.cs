@@ -83,6 +83,7 @@ public sealed class VehicleMusicPanel : Component
 		Log.Info( $"[SC] debug {(_scDebug ? "ON" : "OFF")}" );
 	}
 
+	public static bool IsScDebug => _scDebug;
 	private static void ScLog( string msg ) { if ( _scDebug ) Log.Info( $"[SC] {msg}" ); }
 
 	protected override void OnStart()
@@ -222,7 +223,7 @@ public sealed class VehicleMusicPanel : Component
 				var data = System.Text.Json.JsonSerializer.Deserialize<ScTrackData>( title.Substring( 9 ) );
 				if ( data != null && !string.IsNullOrWhiteSpace( data.trackUrl ) )
 				{
-					ScLog( $"SC_TRACK → {data.trackUrl}" );
+					ScLog( $"▶ TRACK CHANGE | 2D: {data.trackUrl} | playing={data.playing} vol={data.volume:F0}" );
 					radio.OnTrackChanged( data.trackUrl, data.playlistUrl ?? "", WebPlayerBaseUrl );
 					radio.OnStateChanged( data.playing, data.volume );
 				}
@@ -236,7 +237,7 @@ public sealed class VehicleMusicPanel : Component
 				var data = System.Text.Json.JsonSerializer.Deserialize<ScStateData>( title.Substring( 9 ) );
 				if ( data != null )
 				{
-					ScLog( $"SC_STATE → playing={data.playing} vol={data.volume}" );
+					ScLog( $"⏯ STATE | 2D: {(data.playing ? "playing" : "paused")} vol={data.volume:F0}" );
 					radio.OnStateChanged( data.playing, data.volume );
 				}
 			}
@@ -249,7 +250,8 @@ public sealed class VehicleMusicPanel : Component
 				var data = System.Text.Json.JsonSerializer.Deserialize<ScSeekData>( title.Substring( 8 ) );
 				if ( data != null )
 				{
-					ScLog( $"SC_SEEK → positionMs={data.positionMs}" );
+					var sec = data.positionMs / 1000.0;
+					ScLog( $"⏩ SEEK | 2D перемотался на {sec:F1}s → запрашиваю 3D поток с {sec:F1}s" );
 					radio.OnSeekChanged( data.positionMs, WebPlayerBaseUrl );
 				}
 			}

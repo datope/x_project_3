@@ -1,5 +1,6 @@
 using Sandbox;
 using Sandbox.Audio;
+using System;
 using System.Linq;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -158,6 +159,11 @@ public sealed class VehicleRadio : Component
 	private string _lastKnownTrackUrl;
 	private string _pendingFetchUrl;
 
+	private static void RadioLog( string msg )
+	{
+		if ( Sandbox.UI.VehicleMusicPanel.IsScDebug ) Log.Info( $"[SC Radio] {msg}" );
+	}
+
 	[Rpc.Broadcast( NetFlags.HostOnly )]
 	public void OnTrackChanged( string trackUrl, string playlistUrl, string backendApiBase )
 	{
@@ -168,8 +174,12 @@ public sealed class VehicleRadio : Component
 			CurrentPlaylistUrl = playlistUrl;
 
 		if ( _lastKnownTrackUrl == trackUrl )
-			return; // Тот же трек, перезапускать не нужно
+		{
+			RadioLog( $"OnTrackChanged: тот же трек, пропускаю | {trackUrl}" );
+			return;
+		}
 
+		RadioLog( $"OnTrackChanged: новый трек | 2D: {trackUrl}" );
 		_lastKnownTrackUrl = trackUrl;
 
 		FetchAndPlayStream( trackUrl, playlistUrl, backendApiBase );
@@ -179,6 +189,7 @@ public sealed class VehicleRadio : Component
 	public void OnStateChanged( bool isPlaying, float volume )
 	{
 		if ( !IsCallerAuthorized() ) return;
+		RadioLog( $"OnStateChanged: 3D → {(isPlaying ? "playing" : "paused")} vol={volume:F0} | stream={(string.IsNullOrEmpty(StreamUrl) ? "нет" : "есть")}" );
 		IsPlaying = isPlaying;
 		Volume = System.Math.Clamp( volume, 0f, 100f );
 	}
@@ -187,9 +198,15 @@ public sealed class VehicleRadio : Component
 	public void OnSeekChanged( int positionMs, string backendApiBase )
 	{
 		if ( !IsCallerAuthorized() ) return;
-		if ( string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) ) return;
+		if ( string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) )
+		{
+			RadioLog( "OnSeekChanged: нет текущего трека, игнорирую" );
+			return;
+		}
 
-		FetchAndPlayStream( _lastKnownTrackUrl, null, backendApiBase, positionMs / 1000.0 );
+		var seekSec = positionMs / 1000.0;
+		RadioLog( $"OnSeekChanged: 2D @ {seekSec:F1}s → перезапускаю 3D поток с {seekSec:F1}s" );
+		FetchAndPlayStream( _lastKnownTrackUrl, null, backendApiBase, seekSec );
 	}
 
 	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase, double seekSec = 0.0 )
@@ -197,6 +214,8 @@ public sealed class VehicleRadio : Component
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 
 		_pendingFetchUrl = trackUrl;
+		var seekLabel = seekSec > 0.0 ? $" seekSec={seekSec:F1}" : "";
+		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl}{seekLabel}" );
 		try
 		{
 			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
@@ -205,7 +224,11 @@ public sealed class VehicleRadio : Component
 
 			var response = await Http.RequestAsync( requestUrl, "GET" );
 
-			if ( _pendingFetchUrl != trackUrl ) return; // Гонка: уже запросили другой трек
+			if ( _pendingFetchUrl != trackUrl )
+			{
+				RadioLog( "FetchAndPlayStream: гонка — ответ устарел, сбрасываю" );
+				return;
+			}
 
 			if ( (int)response.StatusCode == 200 )
 			{
@@ -213,12 +236,25 @@ public sealed class VehicleRadio : Component
 				var result = System.Text.Json.JsonSerializer.Deserialize<ScStreamResponse>( content );
 				if ( !string.IsNullOrWhiteSpace( result?.StreamUrl ) )
 				{
+					var shortUrl = result.StreamUrl.Length > 80 ? result.StreamUrl[..80] + "…" : result.StreamUrl;
+					RadioLog( $"FetchAndPlayStream: ОК → 3D m3u8: {shortUrl}" );
 					StreamUrl = result.StreamUrl;
 					IsPlaying = true;
 				}
+				else
+				{
+					RadioLog( "FetchAndPlayStream: ответ пустой streamUrl" );
+				}
+			}
+			else
+			{
+				RadioLog( $"FetchAndPlayStream: HTTP {(int)response.StatusCode} — поток не получен" );
 			}
 		}
-		catch { }
+		catch ( Exception e )
+		{
+			RadioLog( $"FetchAndPlayStream: исключение — {e.Message}" );
+		}
 	}
 
 	private class ScStreamResponse
