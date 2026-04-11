@@ -242,6 +242,19 @@ public sealed class VehicleMusicPanel : Component
 			}
 			catch { }
 		}
+		else if ( title.StartsWith( "SC_SEEK:" ) )
+		{
+			try
+			{
+				var data = System.Text.Json.JsonSerializer.Deserialize<ScSeekData>( title.Substring( 8 ) );
+				if ( data != null )
+				{
+					ScLog( $"SC_SEEK → positionMs={data.positionMs}" );
+					radio.OnSeekChanged( data.positionMs, WebPlayerBaseUrl );
+				}
+			}
+			catch { }
+		}
 	}
 
 	private sealed class ScTrackData
@@ -256,6 +269,11 @@ public sealed class VehicleMusicPanel : Component
 	{
 		public bool playing { get; set; }
 		public float volume { get; set; }
+	}
+
+	private sealed class ScSeekData
+	{
+		public int positionMs { get; set; }
 	}
 
 	protected override void OnDestroy()
@@ -423,16 +441,18 @@ public sealed class VehicleMusicPanel : Component
 		var radio = GetCurrentVehicleRadio();
 		var raw = "";
 
-		if ( radio.IsValid() && !string.IsNullOrWhiteSpace( radio.CurrentPlaylistUrl ) )
+		var pd = PlayerData.For( Connection.Local );
+		if ( pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl ) )
+		{
+			raw = pd.SoundCloudPlaylistUrl;
+		}
+		else if ( radio.IsValid() && !string.IsNullOrWhiteSpace( radio.CurrentPlaylistUrl ) )
 		{
 			raw = radio.CurrentPlaylistUrl;
 		}
 		else
 		{
-			var pd = PlayerData.For( Connection.Local );
-			raw = pd?.IsValid() == true && !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
-				? pd.SoundCloudPlaylistUrl
-				: DefaultPlaylistUrl;
+			raw = DefaultPlaylistUrl;
 		}
 
 		var url = SoundCloudPlaylistHelper.BuildWebWrapperUrl( WebPlayerBaseUrl, raw );

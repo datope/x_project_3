@@ -183,7 +183,16 @@ public sealed class VehicleRadio : Component
 		Volume = System.Math.Clamp( volume, 0f, 100f );
 	}
 
-	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase )
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	public void OnSeekChanged( int positionMs, string backendApiBase )
+	{
+		if ( !IsCallerAuthorized() ) return;
+		if ( string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) ) return;
+
+		FetchAndPlayStream( _lastKnownTrackUrl, null, backendApiBase, positionMs / 1000.0 );
+	}
+
+	private async void FetchAndPlayStream( string trackUrl, string playlistUrl, string backendApiBase, double seekSec = 0.0 )
 	{
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 
@@ -191,6 +200,9 @@ public sealed class VehicleRadio : Component
 		try
 		{
 			var requestUrl = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
+			if ( seekSec > 0.0 )
+				requestUrl += $"&seekSec={seekSec:F1}";
+
 			var response = await Http.RequestAsync( requestUrl, "GET" );
 
 			if ( _pendingFetchUrl != trackUrl ) return; // Гонка: уже запросили другой трек
