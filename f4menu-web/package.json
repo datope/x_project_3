@@ -30,6 +30,7 @@
     "cors": "^2.8.5",
     "express": "^4.21.2",
     "lucide-react": "^0.577.0",
+    "node-fetch": "^3.3.2",
     "play-dl": "^1.9.7",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

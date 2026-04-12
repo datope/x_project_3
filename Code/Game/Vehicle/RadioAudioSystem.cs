@@ -31,10 +31,6 @@ public sealed class RadioAudioSystem : Component
 	{
 		public MusicPlayer Player;
 		public string PlayingUrl;
-		/// <summary> Whether the initial seek after PlayUrl was successfully applied. </summary>
-		public bool SeekApplied;
-		/// <summary> Game-time deadline for seek retries (give up after this). </summary>
-		public float SeekRetryUntil;
 	}
 
 	private readonly Dictionary<VehicleRadio, ActiveStream> _active = new();
@@ -186,7 +182,11 @@ public sealed class RadioAudioSystem : Component
 		stream.Player.Falloff     = VehicleRadio.AudioFalloff;
 		
 		var radioVol = _radioMixer != null ? _radioMixer.Volume : 1f;
-		stream.Player.Volume      = radio.IsLocalPlayerInside() ? 0f : ( radio.Volume / 100f ) * 0.2f * radioVol;
+		
+		bool isMyCar = radio.GameObject.Network.Owner == Connection.Local;
+		bool shouldMute3D = radio.IsLocalPlayerInside() && isMyCar;
+		
+		stream.Player.Volume      = shouldMute3D ? 0f : ( radio.Volume / 100f ) * 0.2f * radioVol;
 	}
 
 	protected override void OnDestroy()

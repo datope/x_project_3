@@ -85,7 +85,7 @@ public partial class Lada2108Wheel : Component
 	[Sync( SyncFlags.Interpolate )] public float RollAngle { get; protected set; }
 
 
-	public Lada2108Base Vehicle { get; private set; }
+	public Lada2108Base Vehicle { get; set; }
 	private bool _warnedMissingVehicle;
 
 	/// <summary>Копия углов руля шасси (<c>SteerAngle</c>) в момент <see cref="UpdateVisuals"/>.</summary>

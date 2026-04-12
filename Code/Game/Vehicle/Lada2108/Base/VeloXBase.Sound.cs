@@ -405,6 +405,9 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 
 	protected override void OnDestroy()
 	{
+		if ( PhysicalCar.IsValid() )
+			PhysicalCar.Destroy();
+
 		base.OnDestroy();
 		_hornLoop.StopAll();
 		_tormojenieLoop.StopAll();
@@ -473,10 +476,17 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 
 	void ICollisionListener.OnCollisionStart( Collision collision )
 	{
+		var speed = MathF.Abs( collision.Contact.NormalSpeed );
+
+		if ( XcPhyDebug )
+		{
+			var posErrorLen = PhysicalCar.IsValid() ? (NetPosition - PhysicalCar.WorldPosition).Length : 0f;
+			Log.Info( $"[XcPhyDebug] УДАР: {GameObject.Name} об {collision.Other.GameObject?.Name} | Скорость: {speed:0.0} | Отклонение сети: {posErrorLen:0.0} дюймов" );
+		}
+
 		if ( Application.IsHeadless )
 			return;
 
-		var speed = MathF.Abs( collision.Contact.NormalSpeed );
 		if ( speed < LightCrashMinSpeed )
 			return;
 

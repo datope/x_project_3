@@ -104,6 +104,25 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 
 	}
 
+	protected override void OnStart()
+	{
+		base.OnStart();
+		if ( BodyRenderer is null || !BodyRenderer.IsValid() )
+		{
+			var searchRoot = (Controller is not null && Controller.PhysicalCar.IsValid()) ? Controller.PhysicalCar : GameObject;
+			foreach ( var child in searchRoot.Children )
+			{
+				if ( child.Name != "body_visual" )
+					continue;
+				if ( child.Components.TryGet<ModelRenderer>( out var mr ) )
+				{
+					BodyRenderer = mr;
+					break;
+				}
+			}
+		}
+	}
+
 	protected override void OnAwake()
 	{
 		base.OnAwake();

@@ -139,7 +139,7 @@ public sealed class VehicleMusicPanel : Component
 				BridgeMute( false );
 
 				if ( _scWidgetReady )
-					BridgePlayIfPaused();
+					_ = DelayedPlayIfPaused();
 				else
 					_shouldAutoplayOnWarmup = true;
 			}
@@ -231,7 +231,7 @@ public sealed class VehicleMusicPanel : Component
 			else if ( _shouldAutoplayOnWarmup )
 			{
 				_shouldAutoplayOnWarmup = false;
-				BridgePlayIfPaused();
+				_ = DelayedPlayIfPaused();
 			}
 			return;
 		}
@@ -587,6 +587,13 @@ public sealed class VehicleMusicPanel : Component
 		_web.Url = $"{baseUrl}#sbox-scplayifpaused={_bridgeNonce}";
 	}
 
+	private async System.Threading.Tasks.Task DelayedPlayIfPaused()
+	{
+		// Даем браузеру долю секунды, чтобы он успел получить и обработать предыдущий хеш (например, снятие мута)
+		await System.Threading.Tasks.Task.Delay( 100 );
+		BridgePlayIfPaused();
+	}
+
 	private void ResetWebWarmupState()
 	{
 		UnsubscribeWarmupTextureHook();
@@ -671,7 +678,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( _shouldAutoplayOnWarmup && _scWidgetReady )
 		{
 			_shouldAutoplayOnWarmup = false;
-			BridgePlayIfPaused();
+			_ = DelayedPlayIfPaused();
 		}
 	}
 

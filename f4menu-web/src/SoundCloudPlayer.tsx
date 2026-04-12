@@ -81,6 +81,26 @@ export default function SoundCloudPlayer() {
   const isMutedRef = useRef(false);
   const lastTrackUrlRef = useRef('');
   const lastPlayingRef = useRef(false);
+  const lastUserActionTimeRef = useRef(Date.now());
+
+  // ── Глобальный трекер активности юзера ──
+  useEffect(() => {
+    const handleAction = () => {
+      lastUserActionTimeRef.current = Date.now();
+    };
+    // Слушаем фазу capture, чтобы поймать события даже если они уходят в iframe
+    window.addEventListener('mousedown', handleAction, true);
+    window.addEventListener('keydown', handleAction, true);
+    window.addEventListener('touchstart', handleAction, true);
+    window.addEventListener('pointerdown', handleAction, true);
+
+    return () => {
+      window.removeEventListener('mousedown', handleAction, true);
+      window.removeEventListener('keydown', handleAction, true);
+      window.removeEventListener('touchstart', handleAction, true);
+      window.removeEventListener('pointerdown', handleAction, true);
+    };
+  }, []);
 
   const applyVolume = useCallback((v: number) => {
     const w = widgetRef.current;
@@ -94,6 +114,7 @@ export default function SoundCloudPlayer() {
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
+      lastUserActionTimeRef.current = Date.now();
       const next = Math.max(0, Math.min(100, volumeRef.current + (e.deltaY < 0 ? 5 : -5)));
       volumeRef.current = next;
       setVolume(next);
@@ -157,7 +178,14 @@ export default function SoundCloudPlayer() {
             let playlistUrl = '';
             try { playlistUrl = new URL(playerUrl).searchParams.get('url') || ''; } catch { /* ignore */ }
             lastTrackUrlRef.current = trackUrl;
-            document.title = 'SC_TRACK:' + JSON.stringify({ trackUrl, playlistUrl, playing: true, volume: volumeRef.current });
+            const emitTrack = (currentTime: number) => {
+              document.title = 'SC_TRACK:' + JSON.stringify({ trackUrl, playlistUrl, playing: true, volume: volumeRef.current, currentTime });
+            };
+            if (typeof w.getPosition === 'function') {
+              try { w.getPosition((posMs: number) => emitTrack(posMs / 1000)); } catch { emitTrack(0); }
+            } else {
+              emitTrack(0);
+            }
           });
         } catch { /* ignore */ }
       }, 600);
@@ -242,6 +270,7 @@ export default function SoundCloudPlayer() {
       const widget = factory(el);
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
+        document.title = 'SC_READY'; // Emit ready signal for host
         try { widget.setVolume(isMutedRef.current ? 0 : volumeRef.current); } catch { /* ignore */ }
         // Рандомный трек 1-10 (0-based: 0-9)
         try { widget.skip(Math.floor(Math.random() * 10)); } catch { /* ignore */ }
@@ -259,15 +288,38 @@ export default function SoundCloudPlayer() {
               try { playlistUrl = new URL(playerUrl).searchParams.get('url') || ''; } catch { /* ignore */ }
               if (trackUrl && trackUrl !== lastTrackUrlRef.current) {
                 lastTrackUrlRef.current = trackUrl;
-                document.title = 'SC_TRACK:' + JSON.stringify({ trackUrl, playlistUrl, playing: true, volume: volumeRef.current });
+                const emitTrack = (currentTime: number) => {
+                  document.title = 'SC_LOG:[WEB] Emit SC_TRACK, time=' + currentTime.toFixed(2);
+                  document.title = 'SC_TRACK:' + JSON.stringify({ trackUrl, playlistUrl, playing: true, volume: volumeRef.current, currentTime });
+                };
+                if (typeof widget.getPosition === 'function') {
+                  try { widget.getPosition((posMs: number) => emitTrack(posMs / 1000)); } catch { emitTrack(0); }
+                } else {
+                  emitTrack(0);
+                }
               }
             });
           } catch { /* ignore */ }
         });
 
+        widget.bind(factory.Events.SEEK, (data?: ScEventData) => {
+          if (!data) return;
+          const ct = data.currentPosition / 1000;
+          document.title = 'SC_LOG:[WEB] Widget SEEK event fired, time=' + ct.toFixed(2);
+          document.title = 'SC_SEEK:' + JSON.stringify({ currentTime: ct });
+        });
+
         widget.bind(factory.Events.PAUSE, () => {
-          lastPlayingRef.current = false;
-          document.title = 'SC_STATE:' + JSON.stringify({ playing: false, volume: volumeRef.current });
+          const timeSinceLastAction = Date.now() - lastUserActionTimeRef.current;
+          if (timeSinceLastAction < 1500) {
+            lastPlayingRef.current = false;
+            document.title = 'SC_STATE:' + JSON.stringify({ playing: false, volume: volumeRef.current });
+          } else {
+            document.title = 'SC_LOG:[WEB] Ignored PAUSE event (no recent user input). Auto-resuming in 50ms...'; // Trigger update
+            setTimeout(() => {
+              try { widget.play(); } catch { /* ignore */ }
+            }, 50);
+          }
         });
 
         applyBridgeHashToggle();
@@ -295,6 +347,7 @@ export default function SoundCloudPlayer() {
   useEffect(() => {
     if (!playerUrl) return;
     const onHash = () => {
+      lastUserActionTimeRef.current = Date.now();
       applyBridgeHashToggle();
       applyBridgeHashPause();
       applyBridgeHashPlay();
