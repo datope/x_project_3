@@ -77,6 +77,8 @@ public sealed class VehicleMusicPanel : Component
 
 	private static bool _scDebug;
 
+	private int _lastPlayerCount = -1;
+
 	[ConCmd( "scdebug" )]
 	public static void ConCmdScDebug( int level = 1 )
 	{
@@ -98,6 +100,13 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( Scene.IsEditor )
 			return;
+
+		var currentPlayers = Scene.GetAll<Player>().Count();
+		if ( _lastPlayerCount != -1 && currentPlayers > _lastPlayerCount )
+		{
+			BridgeClientConnected();
+		}
+		_lastPlayerCount = currentPlayers;
 
 		EnsureWeb();
 		if ( _web is null || !_web.IsValid() )
@@ -757,6 +766,16 @@ public sealed class VehicleMusicPanel : Component
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";
+	}
+
+	private void BridgeClientConnected()
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		ScLog( "→ sbox-scclientconnect" );
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scclientconnect={_bridgeNonce}";
 	}
 
 	private void BridgeMute( bool mute )
