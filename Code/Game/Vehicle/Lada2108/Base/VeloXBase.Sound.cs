@@ -474,58 +474,59 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 	void ICollisionListener.OnCollisionStart( Collision collision )
 	{
 		var speed = MathF.Abs( collision.Contact.NormalSpeed );
+		var otherGo = collision.Other.GameObject;
+		var otherPhysicsBody = collision.Other.Body;
 
 		if ( XcPhyDebug )
 		{
-			var otherGo = collision.Other.GameObject;
-			var otherBody = collision.Other.Body;
-			var otherProxy = otherGo.Network.IsProxy;
+			var otherProxy = otherGo.IsValid() && otherGo.Network.IsProxy;
 			
 			Log.Info( $"====== XCPHYDEBUG: COLLISION ======" );
 			Log.Info( $"[ME] Name: {GameObject.Name}, IsProxy: {IsProxy}, Mass: {Body.PhysicsBody.Mass}, Friction: {Collider.Friction}, CCD: {Body.EnhancedCcd}" );
 			Log.Info( $"[ME] Velocity: {Body.Velocity}, AngularVel: {Body.AngularVelocity}" );
 			
-			if ( otherBody.IsValid() )
+			if ( otherPhysicsBody.IsValid() )
 			{
 				var otherCollider = collision.Other.Shape.Collider as Collider;
-				Log.Info( $"[OTHER] Name: {otherGo.Name}, IsProxy: {otherProxy}, Mass: {otherBody.Mass}, Friction: {(otherCollider != null ? otherCollider.Friction.ToString() : "N/A")}" );
-				Log.Info( $"[OTHER] Velocity: {otherBody.Velocity}, AngularVel: {otherBody.AngularVelocity}" );
+				Log.Info( $"[OTHER] Name: {(otherGo.IsValid() ? otherGo.Name : "Map/World")}, IsProxy: {otherProxy}, Mass: {otherPhysicsBody.Mass}, Friction: {(otherCollider != null ? otherCollider.Friction.ToString() : "N/A")}" );
+				Log.Info( $"[OTHER] Velocity: {otherPhysicsBody.Velocity}, AngularVel: {otherPhysicsBody.AngularVelocity}" );
 			}
 			else
 			{
-				Log.Info( $"[OTHER] Name: {otherGo.Name}, No RigidBody (Static object?)" );
+				Log.Info( $"[OTHER] Name: {(otherGo.IsValid() ? otherGo.Name : "Map/World")}, No RigidBody (Static object?)" );
 			}
 			
 			Log.Info( $"[IMPACT] NormalSpeed: {collision.Contact.NormalSpeed:0.00}, Speed: {collision.Contact.Speed}" );
 			Log.Info( $"===================================" );
 		}
 
-		var otherPhysicsBody = collision.Other.Body;
-		if ( !IsProxy && otherPhysicsBody.IsValid() && collision.Other.GameObject.Network.IsProxy )
+		if ( !IsProxy && otherGo.IsValid() && otherGo.Network.IsProxy && otherPhysicsBody.IsValid() )
 		{
 			if ( Body.IsValid() && Body.PhysicsBody.IsValid() )
 			{
-				if ( speed > 20f ) // Минимальная скорость сближения (~2 км/ч) для тарана
+				if ( speed > 20f ) // Минимальная скорость сближения (~2 км/ч)
 				{
 					var impulseNormal = -collision.Contact.Normal;
 					
-					// Считаем скорость каждой машины именно в направлении удара
-					var myVelocityAlongNormal = Body.Velocity.Dot( impulseNormal );
-					var otherVelocityAlongNormal = otherPhysicsBody.Velocity.Dot( impulseNormal );
+					var myVelDot = Body.Velocity.Dot( impulseNormal );
+					var otherVelDot = otherPhysicsBody.Velocity.Dot( impulseNormal );
 
-					// Агрессор тот, чья скорость в сторону удара больше
-					if ( myVelocityAlongNormal > otherVelocityAlongNormal )
+					if ( myVelDot > otherVelDot )
 					{
-						var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.7f;
+						var flatNormal = impulseNormal.WithZ( 0 );
+						if ( flatNormal.LengthSquared > 0.01f )
+							impulseNormal = flatNormal.Normal;
+
+						var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.4f;
 
 						if ( XcPhyDebug )
 						{
 							Log.Info( $"====== XCPHYDEBUG: RAMMING ======" );
-							Log.Info( $"[RAM] I am aggressor! MyVelDot: {myVelocityAlongNormal:0.0}, TheirVelDot: {otherVelocityAlongNormal:0.0}" );
+							Log.Info( $"[RAM] I am aggressor! MyVelDot: {myVelDot:0.0}, TheirVelDot: {otherVelDot:0.0}" );
 							Log.Info( $"[RAM] Pushing them. Normal: {impulseNormal}, Speed: {speed:0.00}, Impulse: {impulse}" );
 						}
 
-						var otherRb = collision.Other.GameObject.Components.Get<Rigidbody>( FindMode.EverythingInSelfAndAncestors );
+						var otherRb = otherGo.Components.Get<Rigidbody>( FindMode.EverythingInSelfAndAncestors );
 						if ( otherRb.IsValid() )
 						{
 							ApplyCollisionImpulse( otherRb, collision.Contact.Point, impulse );
