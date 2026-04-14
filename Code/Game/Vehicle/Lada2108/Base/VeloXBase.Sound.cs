@@ -505,21 +505,31 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 		{
 			if ( Body.IsValid() && Body.PhysicsBody.IsValid() )
 			{
-				if ( Body.Velocity.LengthSquared > otherPhysicsBody.Velocity.LengthSquared )
+				if ( speed > 20f ) // Минимальная скорость сближения (~2 км/ч) для тарана
 				{
 					var impulseNormal = -collision.Contact.Normal;
-					var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.7f;
+					
+					// Считаем скорость каждой машины именно в направлении удара
+					var myVelocityAlongNormal = Body.Velocity.Dot( impulseNormal );
+					var otherVelocityAlongNormal = otherPhysicsBody.Velocity.Dot( impulseNormal );
 
-					if ( XcPhyDebug )
+					// Агрессор тот, чья скорость в сторону удара больше
+					if ( myVelocityAlongNormal > otherVelocityAlongNormal )
 					{
-						Log.Info( $"====== XCPHYDEBUG: RAMMING ======" );
-						Log.Info( $"[RAM] I am aggressor! Pushing them. Normal: {impulseNormal}, Speed: {speed:0.00}, Impulse: {impulse}" );
-					}
+						var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.7f;
 
-					var otherRb = collision.Other.GameObject.Components.Get<Rigidbody>( FindMode.EverythingInSelfAndAncestors );
-					if ( otherRb.IsValid() )
-					{
-						ApplyCollisionImpulse( otherRb, collision.Contact.Point, impulse );
+						if ( XcPhyDebug )
+						{
+							Log.Info( $"====== XCPHYDEBUG: RAMMING ======" );
+							Log.Info( $"[RAM] I am aggressor! MyVelDot: {myVelocityAlongNormal:0.0}, TheirVelDot: {otherVelocityAlongNormal:0.0}" );
+							Log.Info( $"[RAM] Pushing them. Normal: {impulseNormal}, Speed: {speed:0.00}, Impulse: {impulse}" );
+						}
+
+						var otherRb = collision.Other.GameObject.Components.Get<Rigidbody>( FindMode.EverythingInSelfAndAncestors );
+						if ( otherRb.IsValid() )
+						{
+							ApplyCollisionImpulse( otherRb, collision.Contact.Point, impulse );
+						}
 					}
 				}
 			}
