@@ -1,12 +1,15 @@
-using Sandbox.Physics;
+﻿using Sandbox.Physics;
+using Sandbox.Rendering;
 
-public partial class Physgun : BaseCarryable
+public partial class Physgun
 {
 	[Property, RequireComponent] public HighlightOutline BeamHighlight { get; set; }
 
 	[Property, Group( "Sound" )] SoundEvent ReleasedSound { get; set; }
 	[Property, Group( "Sound" )] SoundEvent ButtonInSound { get; set; }
 	[Property, Group( "Sound" )] SoundEvent ButtonOutSound { get; set; }
+
+	[Property] public float Range { get; set; } = 8196f;
 
 	public struct GrabState
 	{
@@ -39,12 +42,24 @@ public partial class Physgun : BaseCarryable
 		public readonly bool IsValid() => GameObject.IsValid();
 
 		public readonly Rigidbody Body => GameObject?.GetComponent<Rigidbody>();
+
+		public override readonly int GetHashCode()
+		{
+			return HashCode.Combine(
+				Active,
+				Pulling,
+				GameObject,
+				LocalOffset,
+				LocalNormal,
+				GrabOffset,
+				GrabDistance
+			);
+		}
 	}
 
-	[Sync]
-	public GrabState _state { get; set; } = default;
+	[Sync] public GrabState _state { get; set; } = default;
 
-	public GrabState _stateHovered { get; set; } = default;
+	[Sync] public GrabState _stateHovered { get; set; } = default;
 
 	bool _preventReselect = false;
 
@@ -52,6 +67,8 @@ public partial class Physgun : BaseCarryable
 	bool _isSnapping;
 	Rotation _spinRotation;
 	Rotation _snapRotation;
+
+	bool _launched;
 
 	/// <summary>
 	/// The force applied to pull objects to us.
@@ -96,6 +113,9 @@ public partial class Physgun : BaseCarryable
 	public override void OnControl( Player player )
 	{
 		base.OnControl( player );
+
+		UpdateViewmodelScreen();
+		UpdateScreenGraph();
 
 		if ( Scene.TimeScale == 0 )
 			return;
@@ -192,7 +212,9 @@ public partial class Physgun : BaseCarryable
 
 				if ( _isSnapping )
 				{
-					var eyeRotation = _state.Pulling ? player.EyeTransform.Rotation : Rotation.FromYaw( player.Controller.EyeAngles.yaw );
+					var eyeRotation = _state.Pulling
+						? player.EyeTransform.Rotation
+						: Rotation.FromYaw( player.Controller.EyeAngles.yaw );
 
 					// convert rotation to worldspace
 					spinRotation = eyeRotation * spinRotation;
@@ -242,11 +264,7 @@ public partial class Physgun : BaseCarryable
 
 			if ( distance <= PullDistance )
 			{
-				_state = sh with
-				{
-					Active = true,
-					Pulling = true,
-				};
+				_state = sh with { Active = true, Pulling = true, };
 			}
 		}
 
@@ -321,6 +339,7 @@ public partial class Physgun : BaseCarryable
 
 		_state = default;
 		_stateHovered = default;
+		_launched = default;
 	}
 
 	protected override void OnFixedUpdate()
@@ -337,14 +356,15 @@ public partial class Physgun : BaseCarryable
 				_stateHovered.Body.ApplyForceAt( _stateHovered.EndPoint, force );
 			}
 
+			_launched = false;
+
 			return;
 		}
 
-		_body ??= new PhysicsBody( Scene.PhysicsWorld )
-		{
-			BodyType = PhysicsBodyType.Keyframed,
-			AutoSleep = false
-		};
+		// If we just launched, don't add a joint until state has let go.
+		if ( _launched ) return;
+
+		_body ??= new PhysicsBody( Scene.PhysicsWorld ) { BodyType = PhysicsBodyType.Keyframed, AutoSleep = false };
 
 		var eyeTransform = Owner.EyeTransform;
 		var grabDistance = ClampGrabDistance( _state.Body, _state.EndPoint, eyeTransform, _state.GrabDistance );
@@ -390,9 +410,9 @@ public partial class Physgun : BaseCarryable
 	{
 		state = default;
 
-		var tr = Scene.Trace.Ray( aim.Position, aim.Position + aim.Forward * 1000 )
-				.IgnoreGameObjectHierarchy( GameObject.Root )
-				.Run();
+		var tr = Scene.Trace.Ray( aim.Position, aim.Position + aim.Forward * Range )
+			.IgnoreGameObjectHierarchy( GameObject.Root )
+			.Run();
 
 		state.LocalOffset = tr.EndPosition;
 		state.LocalNormal = tr.Normal;
@@ -403,6 +423,11 @@ public partial class Physgun : BaseCarryable
 
 		var go = tr.Body.GameObject;
 		if ( !go.IsValid() || go.IsDestroyed ) return false;
+
+		// Ask the object if it allows being grabbed (Ownable and others can reject via IPhysgunEvent)
+		var grabEvent = new IPhysgunEvent.GrabEvent { Grabber = Network.Owner };
+		go.Root.RunEvent<IPhysgunEvent>( x => x.OnPhysgunGrab( grabEvent ) );
+		if ( grabEvent.Cancelled ) return false;
 
 		// Trace hits physics, convert to local using scaled physics transform.
 		var bodyTransform = tr.Body.Transform.WithScale( go.WorldScale );
@@ -454,7 +479,10 @@ public partial class Physgun : BaseCarryable
 
 		if ( body.IsProxy ) return;
 
-		body.MotionEnabled = false;
+		if ( Networking.IsHost )
+		{
+			body.MotionEnabled = false;
+		}
 	}
 
 	[Rpc.Host]
@@ -493,9 +521,16 @@ public partial class Physgun : BaseCarryable
 		if ( !body.IsValid() ) return;
 		if ( body.IsProxy ) return;
 
+		// We already launched.
+		if ( _launched ) return;
+
+		RemoveJoint();
+
 		var mass = body.Mass;
 		body.ApplyImpulse( force.Normal * (mass * force.Length) );
 		body.PhysicsBody?.ApplyAngularImpulse( Vector3.Random * (mass * force.Length) );
+
+		_launched = true;
 	}
 
 	static void GetConnectedBodies( GameObject source, HashSet<Rigidbody> result )

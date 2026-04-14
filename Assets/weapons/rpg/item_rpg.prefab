@@ -10,7 +10,7 @@
             {
                 "__type": "Sandbox.BoxCollider",
                 "__guid": "c91d9757-b4fa-4f39-b388-ec6129287749",
-                "Center": "-1.196789,4.456297,16",
+                "Center": "0,0,18",
                 "Friction": null,
                 "IsTrigger": true,
                 "OnComponentDestroy": null,
@@ -23,7 +23,7 @@
                 "OnObjectTriggerExit": null,
                 "OnTriggerEnter": null,
                 "OnTriggerExit": null,
-                "Scale": "79.34487,40.91259,32",
+                "Scale": "100,28,36",
                 "Static": false,
                 "Surface": null,
                 "SurfaceVelocity": "0,0,0"

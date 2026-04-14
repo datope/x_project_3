@@ -155,9 +155,9 @@ public sealed partial class Lada2108Car : Component.IDamageable
 
 		GameObject gameObject = new( enabled: false, GameObject.Name + " (gib)" )
 		{
-			WorldPosition = WorldPosition,
-			WorldRotation = WorldRotation,
-			WorldScale = WorldScale
+			WorldPosition = BodyRenderer.WorldPosition,
+			WorldRotation = BodyRenderer.WorldRotation,
+			WorldScale = BodyRenderer.WorldScale
 		};
 
 		Gib gib = gameObject.Components.Create<Gib>( startEnabled: false );

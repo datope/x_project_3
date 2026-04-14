@@ -8,18 +8,26 @@ alwaysApply: true
 
 s&box uses C# with a **component-based scene system** (similar to Unity). Code runs in a sandboxed .NET environment.
 
-## Local Reference Files
+## Reference Files
+
+### Steam install (C# source & samples)
 - `E:\Steam\steamapps\common\sbox\addons\base\code\` — base library source (best API reference)
 - `E:\Steam\steamapps\common\sbox\samples\` — official sample projects
-- `C:\Users\User\Documents\s&box projects\x_project_3\docs\sbox\` — **106 locally cached doc pages** (scraped from sbox.game/dev/doc)
- - Key files: `systems-networking-multiplayer-*.txt`, `scene-components-*.txt`, `systems-ui-*.txt`, `systems-input-*.txt`
-- `C:\Users\User\Documents\s&box projects\x_project_3\docs\sbox-api\` — **1278 API reference pages** (scraped from sbox.game/api)
- - Every class/struct/enum in `Sandbox.*` and `Editor.*` namespaces
- - Examples: `Sandbox.GameObject.txt`, `Sandbox.Component.txt`, `Sandbox.Scene.txt`, `Sandbox.Vector3.txt`
-- Online docs: https://sbox.game/dev/doc
-- Online API: https://sbox.game/api
 
-> **RULE: In ANY unclear situation — unknown API, unfamiliar class, uncertain behavior, missing context — ALWAYS read the relevant local doc files FIRST before answering or writing code. Check `docs/sbox-api/` for API/class questions and `docs/sbox/` for general concepts and systems. Do not guess or rely solely on training data.**
+### Developer documentation (concepts, systems, guides)
+- **Official source:** [Facepunch/sbox-docs](https://github.com/Facepunch/sbox-docs) — Markdown in `docs/` is what ships to [sbox.game/dev/doc](https://sbox.game/dev/doc).
+- **RULE:** For anything that is *not* a specific API type/member (scene system, networking guides, UI, input, etc.) — consult **sbox-docs on GitHub** (or the rendered site). Do not rely on training data alone.
+
+### API reference (`Sandbox.*`, `Editor.*`) — **local only in this repo**
+- **`docs/sbox-api/`** in the workspace — cached `.txt` pages from [sbox.game/api](https://sbox.game/api) (classes, structs, enums, members).
+- Examples: `Sandbox.GameObject.txt`, `Sandbox.Component.txt`, `Sandbox.Scene.txt`, `Sandbox.Vector3.txt`
+- **RULE:** For unknown classes, members, signatures, or API behavior — **always read the matching file under `docs/sbox-api/` first** before answering or writing code.
+
+### Online (mirrors)
+- Docs site: https://sbox.game/dev/doc
+- API site: https://sbox.game/api
+
+> **Summary:** API → local `docs/sbox-api/`. Everything else → [sbox-docs](https://github.com/Facepunch/sbox-docs) or https://sbox.game/dev/doc.
 
 ---
 

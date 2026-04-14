@@ -313,8 +313,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	}
 
 	/// <summary>
-	/// Cloud/model spawn path matches <see href="https://github.com/Softsplit/sandbox-plus-plus">Softsplit sandbox-plus-plus</see>:
-	/// stats + sound only for <see cref="Connection.Local"/> caller; only the host resolves packages and spawns.
+	/// Cloud/model spawn: stats and spawn sound only for <see cref="Connection.Local"/> caller; only the host resolves packages and spawns.
 	/// </summary>
 	[Rpc.Broadcast]
 	public static async void Spawn( string path_or_ident )

@@ -136,7 +136,7 @@ public partial class BaseWeapon : BaseCarryable
 
 	public override void OnControl( Player player )
 	{
-		bool wantsToCancelReload = Input.Pressed( "Attack1" ) || Input.Pressed( "Attack2" );
+		bool wantsToCancelReload = Input.Pressed( "attack1" ) || Input.Pressed( "attack2" );
 		if ( CanCancelReload && IsReloading() && wantsToCancelReload && HasAmmo() )
 		{
 			CancelReload();
@@ -239,5 +239,22 @@ public partial class BaseWeapon : BaseCarryable
 
 	protected Color CrosshairCanShoot => Color.Yellow;
 	protected Color CrosshairNoShoot => Color.Red;
+
+	/// <summary>
+	/// The input that fires the primary attack when this weapon is controlled via a seat / mount.
+	/// </summary>
+	[Property, Sync, ClientEditable, Group( "Inputs" )] public ClientInput ShootInput { get; set; }
+
+	/// <summary>
+	/// The input that fires the secondary attack when this weapon is controlled via a seat / mount.
+	/// </summary>
+	[Property, Sync, ClientEditable, Group( "Inputs" )] public ClientInput SecondaryInput { get; set; }
+
+	/// <summary>
+	/// Vehicle / mounted control path without <see cref="Player"/> (optional).
+	/// </summary>
+	public virtual void OnControl()
+	{
+	}
 
 }

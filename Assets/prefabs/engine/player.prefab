@@ -200,8 +200,7 @@
 						"Colorize": false,
 						"TargetColor": "0,1,0,1",
 						"CacheToDisk": true
-					},
-					"compiled": "textures/generated/imagefile/df06905f3db7ee89.vtex"
+					}
 				}
 			},
 			{

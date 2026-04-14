@@ -20,7 +20,7 @@
 				"__guid": "c91d9757-b4fa-4f39-b388-ec6129287749",
 				"__enabled": true,
 				"Flags": 0,
-				"Center": "2.142889,4.165474,16",
+				"Center": "0,0,14",
 				"ColliderFlags": 0,
 				"Elasticity": null,
 				"Friction": null,
@@ -36,7 +36,7 @@
 				"OnTriggerEnter": null,
 				"OnTriggerExit": null,
 				"RollingResistance": null,
-				"Scale": "50.9895,40.33095,32",
+				"Scale": "56,18,32",
 				"Static": false,
 				"Surface": null,
 				"SurfaceVelocity": "0,0,0"

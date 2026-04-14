@@ -85,6 +85,8 @@ public partial class BaseCarryable : Component, IKillIcon
 		}
 	}
 
+	public bool HasOwner => Owner.IsValid();
+
 	/// <summary>
 	/// Where shoot effects come from. Either the point on the world model or the viewmodel, whichever is currently being used.
 	/// </summary>

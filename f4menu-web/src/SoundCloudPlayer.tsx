@@ -81,32 +81,13 @@ export default function SoundCloudPlayer() {
   const isMutedRef = useRef(false);
   const lastTrackUrlRef = useRef('');
   const lastPlayingRef = useRef(false);
-  const lastUserActionTimeRef = useRef(Date.now());
-
-  // ── Глобальный трекер активности юзера ──
-  useEffect(() => {
-    const handleAction = () => {
-      lastUserActionTimeRef.current = Date.now();
-    };
-    // Слушаем фазу capture, чтобы поймать события даже если они уходят в iframe
-    window.addEventListener('mousedown', handleAction, true);
-    window.addEventListener('keydown', handleAction, true);
-    window.addEventListener('touchstart', handleAction, true);
-    window.addEventListener('pointerdown', handleAction, true);
-
-    return () => {
-      window.removeEventListener('mousedown', handleAction, true);
-      window.removeEventListener('keydown', handleAction, true);
-      window.removeEventListener('touchstart', handleAction, true);
-      window.removeEventListener('pointerdown', handleAction, true);
-    };
-  }, []);
+  const lastConnectTimeRef = useRef(0);
 
   const applyVolume = useCallback((v: number) => {
     const w = widgetRef.current;
     if (!w) return;
     try { w.setVolume(isMutedRef.current ? 0 : v); } catch { /* ignore */ }
-  }, []);
+  }, []); // Volume apply helper
 
   // ── Wheel listener на контейнере ──
   useEffect(() => {
@@ -114,7 +95,6 @@ export default function SoundCloudPlayer() {
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      lastUserActionTimeRef.current = Date.now();
       const next = Math.max(0, Math.min(100, volumeRef.current + (e.deltaY < 0 ? 5 : -5)));
       volumeRef.current = next;
       setVolume(next);
@@ -220,6 +200,12 @@ export default function SoundCloudPlayer() {
     finish();
   }, []);
 
+  const applyBridgeHashClientConnect = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scclientconnect=')) return;
+    lastConnectTimeRef.current = Date.now();
+    finish();
+  }, []);
+
   const applyBridgeHashVolume = useCallback(() => {
     if (!window.location.hash.includes('sbox-scvolume=')) return;
     const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
@@ -278,6 +264,8 @@ export default function SoundCloudPlayer() {
         // ── Event-driven sync to host ──
         widget.bind(factory.Events.PLAY, () => {
           lastPlayingRef.current = true;
+          lastMusicControlTimeRef.current = Date.now(); // Обновляем при успешном PLAY
+
           // Emit play state immediately so the host knows we're playing even before getCurrentSound resolves.
           document.title = 'SC_STATE:' + JSON.stringify({ playing: true, volume: volumeRef.current });
 
@@ -310,18 +298,19 @@ export default function SoundCloudPlayer() {
         });
 
         widget.bind(factory.Events.PAUSE, () => {
-          const timeSinceLastAction = Date.now() - lastUserActionTimeRef.current;
-          if (timeSinceLastAction < 1500) {
-            lastPlayingRef.current = false;
-            document.title = 'SC_STATE:' + JSON.stringify({ playing: false, volume: volumeRef.current });
-          } else {
-            document.title = 'SC_LOG:[WEB] Ignored PAUSE event (no recent user input). Auto-resuming in 50ms...'; // Trigger update
+          const timeSinceConnect = Date.now() - lastConnectTimeRef.current;
+          if (timeSinceConnect < 3000 && lastConnectTimeRef.current > 0 && lastPlayingRef.current) {
+            document.title = 'SC_LOG:[WEB] Ignored PAUSE event (client connected recently). Auto-resuming in 50ms...'; // Trigger update
             setTimeout(() => {
               try { widget.play(); } catch { /* ignore */ }
             }, 50);
+          } else {
+            lastPlayingRef.current = false;
+            document.title = 'SC_STATE:' + JSON.stringify({ playing: false, volume: volumeRef.current });
           }
         });
 
+        applyBridgeHashClientConnect();
         applyBridgeHashToggle();
         applyBridgeHashPause();
         applyBridgeHashPlay();
@@ -335,7 +324,7 @@ export default function SoundCloudPlayer() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
 
   // ── Effects ─────────────────────────────────────────────────────────────────
 
@@ -347,7 +336,7 @@ export default function SoundCloudPlayer() {
   useEffect(() => {
     if (!playerUrl) return;
     const onHash = () => {
-      lastUserActionTimeRef.current = Date.now();
+      applyBridgeHashClientConnect();
       applyBridgeHashToggle();
       applyBridgeHashPause();
       applyBridgeHashPlay();
@@ -360,7 +349,7 @@ export default function SoundCloudPlayer() {
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
 
   useEffect(() => {
     if (!playerUrl) return;
@@ -407,4 +396,5 @@ export default function SoundCloudPlayer() {
       ) : null}
     </div>
   );
-}
+} 
+ 
