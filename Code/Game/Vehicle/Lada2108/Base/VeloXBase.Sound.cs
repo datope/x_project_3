@@ -506,23 +506,28 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 			{
 				if ( speed > 20f ) // Минимальная скорость сближения (~2 км/ч)
 				{
+					// Normal всегда указывает от Other к нам. Инвертируем, чтобы получить вектор удара от нас к Other.
 					var impulseNormal = -collision.Contact.Normal;
 					
+					// Считаем силу удара, беря скорость машин и проецируя её на вектор нормали удара
 					var myVelDot = Body.Velocity.Dot( impulseNormal );
 					var otherVelDot = otherPhysicsBody.Velocity.Dot( impulseNormal );
 
-					if ( myVelDot > otherVelDot )
+					// Если другая машина почти стоит (ее общая скорость меньше ~5 км/ч), 
+					// или мы в сторону удара двигались быстрее, чем она
+					if ( otherPhysicsBody.Velocity.LengthSquared < 1000f || myVelDot > otherVelDot )
 					{
 						var flatNormal = impulseNormal.WithZ( 0 );
 						if ( flatNormal.LengthSquared > 0.01f )
 							impulseNormal = flatNormal.Normal;
 
-						var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.4f;
+						// Увеличил множитель, так как неподвижные машины тяжелее сдвинуть
+						var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.8f;
 
 						if ( XcPhyDebug )
 						{
 							Log.Info( $"====== XCPHYDEBUG: RAMMING ======" );
-							Log.Info( $"[RAM] I am aggressor! MyVelDot: {myVelDot:0.0}, TheirVelDot: {otherVelDot:0.0}" );
+							Log.Info( $"[RAM] I am aggressor! MyVelDot: {myVelDot:0.0}, TheirVelDot: {otherVelDot:0.0}, TheirSpeed: {otherPhysicsBody.Velocity.Length:0.0}" );
 							Log.Info( $"[RAM] Pushing them. Normal: {impulseNormal}, Speed: {speed:0.00}, Impulse: {impulse}" );
 						}
 
