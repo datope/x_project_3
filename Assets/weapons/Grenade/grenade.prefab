@@ -20,6 +20,8 @@
         "__guid": "ab522638-2fd4-40a8-b165-36922f5ec630",
         "__enabled": true,
         "Flags": 0,
+        "SyncedInventoryIconPath": "ui/inventory/grenade.png",
+        "AmmoResource": "ammotype/grenade.ammo",
         "CanCancelReload": false,
         "ClipContents": 17,
         "ClipMaxSize": 17,
@@ -62,10 +64,8 @@
           "compiled": null
         },
         "DisplayName": "Grenade",
-        "DroppedGameObject": {
-          "_type": "gameobject",
-          "go": "00edf338-ad8d-4472-9725-250b57efbaba"
-        },
+        "InventoryOrder": 0,
+        "InventorySlot": 2,
         "Force": 1,
         "HoldType": "HoldItem",
         "IncrementalReloading": false,
@@ -173,95 +173,7 @@
         "StartAsleep": false
       }
     ],
-    "Children": [
-      {
-        "__guid": "00edf338-ad8d-4472-9725-250b57efbaba",
-        "__version": 2,
-        "Flags": 0,
-        "Name": "standalone_wm",
-        "Position": "0,0,0",
-        "Rotation": "0,0,0,1",
-        "Scale": "1,1,1",
-        "Tags": "",
-        "Enabled": true,
-        "NetworkMode": 2,
-        "NetworkFlags": 0,
-        "NetworkOrphaned": 0,
-        "NetworkTransmit": true,
-        "OwnerTransfer": 1,
-        "Components": [
-          {
-            "__type": "WorldModel",
-            "__guid": "3dd2497e-bb05-416d-81fe-0c469d0ff591",
-            "__enabled": true,
-            "Flags": 0,
-            "EjectBrass": null,
-            "EjectTransform": null,
-            "MuzzleEffect": null,
-            "MuzzleTransform": null,
-            "OnComponentDestroy": null,
-            "OnComponentDisabled": null,
-            "OnComponentEnabled": null,
-            "OnComponentFixedUpdate": null,
-            "OnComponentStart": null,
-            "OnComponentUpdate": null,
-            "Renderer": {
-              "_type": "component",
-              "component_id": "836c4b2b-6b6c-4409-adc1-909a6fbfe8ba",
-              "go": "00edf338-ad8d-4472-9725-250b57efbaba",
-              "component_type": "SkinnedModelRenderer"
-            },
-            "TracerEffect": null
-          },
-          {
-            "__type": "Sandbox.SkinnedModelRenderer",
-            "__guid": "836c4b2b-6b6c-4409-adc1-909a6fbfe8ba",
-            "__enabled": true,
-            "Flags": 0,
-            "AnimationGraph": null,
-            "BodyGroups": 9513,
-            "BoneMergeTarget": null,
-            "CreateAttachments": true,
-            "CreateBoneObjects": false,
-            "LodOverride": null,
-            "MaterialGroup": null,
-            "MaterialOverride": null,
-            "Materials": null,
-            "Model": "models/weapons/sbox_grenade_explosive/w_he_grenade.vmdl",
-            "Morphs": {},
-            "OnComponentDestroy": null,
-            "OnComponentDisabled": null,
-            "OnComponentEnabled": null,
-            "OnComponentFixedUpdate": null,
-            "OnComponentStart": null,
-            "OnComponentUpdate": null,
-            "Parameters": {
-              "bools": {},
-              "ints": {},
-              "floats": {},
-              "vectors": {},
-              "rotations": {}
-            },
-            "PlaybackRate": 1,
-            "RenderOptions": {
-              "GameLayer": true,
-              "OverlayLayer": false,
-              "BloomLayer": false,
-              "AfterUILayer": false
-            },
-            "RenderType": "On",
-            "Sequence": {
-              "Name": null,
-              "Looping": true,
-              "Blending": false
-            },
-            "Tint": "1,1,1,1",
-            "UseAnimGraph": false
-          }
-        ],
-        "Children": []
-      }
-    ],
+    "Children": [],
     "__properties": {
       "NetworkInterpolation": true,
       "TimeScale": 1,

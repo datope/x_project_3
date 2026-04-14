@@ -52,10 +52,13 @@ namespace Sandbox.UI
 			_mapCamera.RenderExcludeTags.Add( "hud" );
 
 			// Create the render texture
-			MapTexture = Texture.CreateRenderTarget()
-				.WithSize( 512, 512 )
-				.WithInitialColor( Color.Black )
-				.Create();
+			if ( MapTexture == null )
+			{
+				MapTexture = Texture.CreateRenderTarget()
+					.WithSize( 512, 512 )
+					.WithInitialColor( Color.Black )
+					.Create();
+			}
 
 			_mapCamera.RenderTarget = MapTexture;
 		}

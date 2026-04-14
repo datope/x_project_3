@@ -1,0 +1,8 @@
+{
+	"AmmoType": "Grenade",
+	"MaxAmount": 10,
+	"Icon": "flare",
+	"SvgIcon": "",
+	"__references": [],
+	"__version": 0
+}

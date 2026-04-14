@@ -20,6 +20,7 @@
         "__guid": "a1b2c3d4-1112-4aaa-b112-111111111112",
         "__enabled": true,
         "Flags": 0,
+        "SyncedInventoryIconPath": "ui/inventory/sniper.png",
         "Bullet": {
           "Damage": 100,
           "BulletRadius": 1,
@@ -74,10 +75,8 @@
           "compiled": "textures/generated/imagefile/91f409238f4c7e11.vtex"
         },
         "DisplayName": "Sniper",
-        "DroppedGameObject": {
-          "_type": "gameobject",
-          "go": "2ad75b15-d73d-4018-bc22-7407f67f909e"
-        },
+        "InventoryOrder": 0,
+        "InventorySlot": 5,
         "HoldType": "Rifle",
         "IncrementalReloading": false,
         "ItemPrefab": {
@@ -192,138 +191,7 @@
         "StartAsleep": false
       }
     ],
-    "Children": [
-      {
-        "__guid": "2ad75b15-d73d-4018-bc22-7407f67f909e",
-        "__version": 2,
-        "Flags": 0,
-        "Name": "standalone_wm",
-        "Position": "0,0,0",
-        "Rotation": "0,0,0,1",
-        "Scale": "1,1,1",
-        "Tags": "",
-        "Enabled": true,
-        "NetworkMode": 2,
-        "NetworkFlags": 0,
-        "NetworkOrphaned": 0,
-        "NetworkTransmit": true,
-        "OwnerTransfer": 1,
-        "Components": [
-          {
-            "__type": "WorldModel",
-            "__guid": "3be86c26-e84e-5129-cd33-851808809b1f",
-            "__enabled": true,
-            "Flags": 0,
-            "EjectBrass": null,
-            "EjectTransform": {
-              "_type": "gameobject",
-              "go": "7fc2a06a-228c-956d-0177-c95c4cc4df53"
-            },
-            "MuzzleEffect": null,
-            "MuzzleTransform": {
-              "_type": "gameobject",
-              "go": "6eb19f59-117b-845c-f066-b84b3bb3ce42"
-            },
-            "OnComponentDestroy": null,
-            "OnComponentDisabled": null,
-            "OnComponentEnabled": null,
-            "OnComponentFixedUpdate": null,
-            "OnComponentStart": null,
-            "OnComponentUpdate": null,
-            "Renderer": {
-              "_type": "component",
-              "component_id": "4cf97d37-f95f-623a-de44-96291991ac20",
-              "go": "2ad75b15-d73d-4018-bc22-7407f67f909e",
-              "component_type": "SkinnedModelRenderer"
-            },
-            "TracerEffect": null
-          },
-          {
-            "__type": "Sandbox.SkinnedModelRenderer",
-            "__guid": "4cf97d37-f95f-623a-de44-96291991ac20",
-            "__enabled": true,
-            "Flags": 0,
-            "AnimationGraph": null,
-            "BodyGroups": 9513,
-            "BoneMergeTarget": null,
-            "CreateAttachments": true,
-            "CreateBoneObjects": false,
-            "LodOverride": null,
-            "MaterialGroup": null,
-            "MaterialOverride": null,
-            "Materials": null,
-            "Model": "models/weapons/sbox_sniper_m700/w_m700.vmdl",
-            "Morphs": {},
-            "OnComponentDestroy": null,
-            "OnComponentDisabled": null,
-            "OnComponentEnabled": null,
-            "OnComponentFixedUpdate": null,
-            "OnComponentStart": null,
-            "OnComponentUpdate": null,
-            "Parameters": {
-              "bools": {},
-              "ints": {},
-              "floats": {},
-              "vectors": {},
-              "rotations": {}
-            },
-            "PlaybackRate": 1,
-            "RenderOptions": {
-              "GameLayer": true,
-              "OverlayLayer": false,
-              "BloomLayer": false,
-              "AfterUILayer": false
-            },
-            "RenderType": "On",
-            "Sequence": {
-              "Name": null,
-              "Looping": true,
-              "Blending": false
-            },
-            "Tint": "1,1,1,1",
-            "UseAnimGraph": false
-          }
-        ],
-        "Children": [
-          {
-            "__guid": "6eb19f59-117b-845c-f066-b84b3bb3ce42",
-            "__version": 2,
-            "Flags": 8,
-            "Name": "muzzle",
-            "Position": "0,0,0",
-            "Rotation": "0,0,0,1",
-            "Scale": "1,1,1",
-            "Tags": "",
-            "Enabled": true,
-            "NetworkMode": 2,
-            "NetworkFlags": 0,
-            "NetworkOrphaned": 0,
-            "NetworkTransmit": true,
-            "OwnerTransfer": 1,
-            "Components": [],
-            "Children": []
-          },
-          {
-            "__guid": "7fc2a06a-228c-956d-0177-c95c4cc4df53",
-            "__version": 2,
-            "Flags": 8,
-            "Name": "eject",
-            "Position": "0,0,0",
-            "Rotation": "0,0,0,1",
-            "Scale": "1,1,1",
-            "Tags": "",
-            "Enabled": true,
-            "NetworkMode": 2,
-            "NetworkFlags": 0,
-            "NetworkOrphaned": 0,
-            "NetworkTransmit": true,
-            "OwnerTransfer": 1,
-            "Components": [],
-            "Children": []
-          }
-        ]
-      }
-    ],
+    "Children": [],
     "__properties": {
       "NetworkInterpolation": true,
       "TimeScale": 1,
