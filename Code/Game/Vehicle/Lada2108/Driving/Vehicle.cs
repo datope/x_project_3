@@ -109,7 +109,7 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 		base.OnStart();
 		if ( BodyRenderer is null || !BodyRenderer.IsValid() )
 		{
-			var searchRoot = (Controller is not null && Controller.PhysicalCar.IsValid()) ? Controller.PhysicalCar : GameObject;
+			var searchRoot = GameObject;
 			foreach ( var child in searchRoot.Children )
 			{
 				if ( child.Name != "body_visual" )

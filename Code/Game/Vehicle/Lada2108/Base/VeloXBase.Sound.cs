@@ -405,9 +405,6 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 
 	protected override void OnDestroy()
 	{
-		if ( PhysicalCar.IsValid() )
-			PhysicalCar.Destroy();
-
 		base.OnDestroy();
 		_hornLoop.StopAll();
 		_tormojenieLoop.StopAll();
@@ -480,8 +477,52 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 
 		if ( XcPhyDebug )
 		{
-			var posErrorLen = PhysicalCar.IsValid() ? (NetPosition - PhysicalCar.WorldPosition).Length : 0f;
-			Log.Info( $"[XcPhyDebug] УДАР: {GameObject.Name} об {collision.Other.GameObject?.Name} | Скорость: {speed:0.0} | Отклонение сети: {posErrorLen:0.0} дюймов" );
+			var otherGo = collision.Other.GameObject;
+			var otherBody = collision.Other.Body;
+			var otherProxy = otherGo.Network.IsProxy;
+			
+			Log.Info( $"====== XCPHYDEBUG: COLLISION ======" );
+			Log.Info( $"[ME] Name: {GameObject.Name}, IsProxy: {IsProxy}, Mass: {Body.PhysicsBody.Mass}, Friction: {Collider.Friction}, CCD: {Body.EnhancedCcd}" );
+			Log.Info( $"[ME] Velocity: {Body.Velocity}, AngularVel: {Body.AngularVelocity}" );
+			
+			if ( otherBody.IsValid() )
+			{
+				var otherCollider = collision.Other.Shape.Collider as Collider;
+				Log.Info( $"[OTHER] Name: {otherGo.Name}, IsProxy: {otherProxy}, Mass: {otherBody.Mass}, Friction: {(otherCollider != null ? otherCollider.Friction.ToString() : "N/A")}" );
+				Log.Info( $"[OTHER] Velocity: {otherBody.Velocity}, AngularVel: {otherBody.AngularVelocity}" );
+			}
+			else
+			{
+				Log.Info( $"[OTHER] Name: {otherGo.Name}, No RigidBody (Static object?)" );
+			}
+			
+			Log.Info( $"[IMPACT] NormalSpeed: {collision.Contact.NormalSpeed:0.00}, Speed: {collision.Contact.Speed}" );
+			Log.Info( $"===================================" );
+		}
+
+		var otherPhysicsBody = collision.Other.Body;
+		if ( !IsProxy && otherPhysicsBody.IsValid() && collision.Other.GameObject.Network.IsProxy )
+		{
+			if ( Body.IsValid() && Body.PhysicsBody.IsValid() )
+			{
+				if ( Body.Velocity.LengthSquared > otherPhysicsBody.Velocity.LengthSquared )
+				{
+					var impulseNormal = -collision.Contact.Normal;
+					var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.7f;
+
+					if ( XcPhyDebug )
+					{
+						Log.Info( $"====== XCPHYDEBUG: RAMMING ======" );
+						Log.Info( $"[RAM] I am aggressor! Pushing them. Normal: {impulseNormal}, Speed: {speed:0.00}, Impulse: {impulse}" );
+					}
+
+					var otherRb = collision.Other.GameObject.Components.Get<Rigidbody>( FindMode.EverythingInSelfAndAncestors );
+					if ( otherRb.IsValid() )
+					{
+						ApplyCollisionImpulse( otherRb, collision.Contact.Point, impulse );
+					}
+				}
+			}
 		}
 
 		if ( Application.IsHeadless )

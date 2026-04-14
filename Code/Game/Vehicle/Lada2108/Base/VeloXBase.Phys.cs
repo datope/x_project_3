@@ -22,7 +22,6 @@ public abstract partial class Lada2108Base
 		if ( Wheels is null || Wheels.Count == 0 )
 			return;
 
-		// Как meteorlab.s_2114_4k Base/VeloXBase.Phys.cs (стоп кроллингу без ввода).
 		if ( TotalSpeed < 10 && !AnyInput )
 		{
 			Body.Velocity = 0;

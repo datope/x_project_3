@@ -43,7 +43,7 @@
                 "Flags": 0,
                 "AngularDamping": 0.045,
                 "EnableImpactDamage": true,
-                "EnhancedCcd": true,
+                "EnhancedCcd": false,
                 "Gravity": true,
                 "GravityScale": 1,
                 "ImpactDamage": 0,
