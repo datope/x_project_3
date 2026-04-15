@@ -87,7 +87,7 @@ public partial class Vehicle : Component, Component.IPressable, PlayerController
 
 		public override Transform CalculateEyeTransform( PlayerController controller )
 		{
-			if ( !controller.IsProxy && controller.ThirdPerson )
+			if ( !controller.IsProxy && ( VehicleFix3rdView.Enabled || controller.ThirdPerson ) )
 				return Vehicle.CameraUpdate( controller );
 
 			return base.CalculateEyeTransform( controller );

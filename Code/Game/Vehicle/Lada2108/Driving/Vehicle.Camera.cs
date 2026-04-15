@@ -173,9 +173,13 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 		Rotation totalRotation = Rotation.From( finalAngles );
 		var driverSeat = Seats?.Find( s => s.IsValid() && s.IsDriver );
 		var eyeGo = driverSeat?.EyePosition;
-		Vector3 basePos = VehicleFix3rdView.Enabled
-			? WorldPosition + WorldRotation.Up * CameraOffset.z
-			: (eyeGo.IsValid() ? eyeGo.WorldPosition : WorldPosition + WorldRotation.Up * CameraOffset.z);
+		Vector3 basePos;
+		if ( VehicleFix3rdView.Enabled && !controller.ThirdPerson )
+			basePos = eyeGo.IsValid() ? eyeGo.WorldPosition : controller.EyePosition;
+		else if ( VehicleFix3rdView.Enabled )
+			basePos = WorldPosition + WorldRotation.Up * CameraOffset.z;
+		else
+			basePos = eyeGo.IsValid() ? eyeGo.WorldPosition : WorldPosition + WorldRotation.Up * CameraOffset.z;
 		var pos = basePos +
 		  totalRotation.Right * shakeOffset.y +
 		  totalRotation.Up * shakeOffset.z;

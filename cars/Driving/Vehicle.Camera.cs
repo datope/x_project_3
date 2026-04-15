@@ -170,10 +170,19 @@ public partial class Vehicle : Component.ICollisionListener
 		);
 
 		Rotation totalRotation = Rotation.From( finalAngles );
-		var verticalBase = VehicleFix3rdView.Enabled ? WorldRotation.Up * CameraOffset.z : totalRotation.Up * CameraOffset.z;
-		var pos = WorldPosition + verticalBase +
-		  totalRotation.Right * shakeOffset.y +
-		  totalRotation.Up * shakeOffset.z;
+		Vector3 pos;
+		if ( VehicleFix3rdView.Enabled && !controller.ThirdPerson )
+		{
+			pos = controller.EyePosition;
+			pos += totalRotation.Right * shakeOffset.y + totalRotation.Up * shakeOffset.z;
+		}
+		else
+		{
+			var verticalBase = VehicleFix3rdView.Enabled ? WorldRotation.Up * CameraOffset.z : totalRotation.Up * CameraOffset.z;
+			pos = WorldPosition + verticalBase +
+			  totalRotation.Right * shakeOffset.y +
+			  totalRotation.Up * shakeOffset.z;
+		}
 
 		controller.EyeAngles = controller.WorldTransform.RotationToLocal( totalRotation );
 		Scene.Camera.FieldOfView = currentFOV;
