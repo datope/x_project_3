@@ -23,6 +23,10 @@ public partial class Vehicle : Component.ICollisionListener
 	public bool cameraInvertY = false;
 
 	private TimeSince timeSinceLastInput;
+	private bool _fixSmoothTargetsInited;
+	private float _fixSmoothedTargetYaw;
+	private float _fixSmoothedTargetPitch;
+	private float _fixSmoothedTargetRoll;
 
 
 	public float minCollisionForce = 50f;
@@ -78,8 +82,14 @@ public partial class Vehicle : Component.ICollisionListener
 
 		return CameraSetup( controller );
 	}
+	[ConVar( "fix3rdview" )]
+	public static bool Fix3rdView { get; set; } = false;
+
 	private void UpdateCameraAngles( PlayerController controller )
 	{
+		if ( Fix3rdView )
+			return;
+
 		Angles input = Input.AnalogLook;
 		bool hasInput = input.yaw != 0f || input.pitch != 0f;
 
@@ -98,15 +108,63 @@ public partial class Vehicle : Component.ICollisionListener
 	private float centerStrength;
 	private Transform CameraSetup( PlayerController controller )
 	{
-		float decay = Math.Clamp( (Controller.TotalSpeed - 155) * 0.002f, 0, 1 ) * 2.25f * centerStrength;
+		if ( Fix3rdView )
+		{
+			var carAngles = WorldRotation.Angles();
+			var velAngles = Vector3.VectorAngle( Controller.Velocity );
+			float speed = Controller.Velocity.Length;
 
-		if ( timeSinceLastInput > returnDelay )
-			centerStrength = ExpDecay( centerStrength, 1, 2, Time.Delta );
+			const float minSpeed = 80f;
+			const float blendRange = 200f;
+			float velocityWeight = 0f;
+			if ( speed > minSpeed )
+				velocityWeight = Math.Clamp( (speed - minSpeed) / blendRange, 0f, 1f );
 
-		var ang = Vector3.VectorAngle( Controller.Velocity );
-		cameraPitch = ExpDecayAngle( cameraPitch, ang.pitch, decay, Time.Delta );
-		cameraYaw = ExpDecayAngle( cameraYaw, ang.yaw, decay, Time.Delta );
-		cameraRoll = ExpDecayAngle( cameraRoll, ang.roll, 8, Time.Delta );
+			const float pitchOffset = 10f;
+			float rawYaw = LerpAngleShortest( carAngles.yaw, velAngles.yaw, velocityWeight );
+			float rawPitch = LerpAngleShortest( carAngles.pitch + pitchOffset, velAngles.pitch + pitchOffset, velocityWeight );
+			float rawRoll = carAngles.roll;
+
+			if ( !_fixSmoothTargetsInited )
+			{
+				_fixSmoothedTargetYaw = cameraYaw;
+				_fixSmoothedTargetPitch = cameraPitch;
+				_fixSmoothedTargetRoll = cameraRoll;
+				_fixSmoothTargetsInited = true;
+			}
+
+			const float fixTargetSmoothYaw = 2f;
+			const float fixTargetSmoothPitch = 2.5f;
+			const float fixTargetSmoothRoll = 2.5f;
+			_fixSmoothedTargetYaw = ExpDecayAngle( _fixSmoothedTargetYaw, rawYaw, fixTargetSmoothYaw, Time.Delta );
+			_fixSmoothedTargetPitch = ExpDecayAngle( _fixSmoothedTargetPitch, rawPitch, fixTargetSmoothPitch, Time.Delta );
+			_fixSmoothedTargetRoll = ExpDecayAngle( _fixSmoothedTargetRoll, rawRoll, fixTargetSmoothRoll, Time.Delta );
+
+			const float smallAngleDegrees = 5f;
+			const float followYaw = 2.2f;
+			const float followPitch = 5f;
+			const float followRoll = 6f;
+			const float slowFollowYaw = 0.45f;
+			const float slowFollowPitch = 0.65f;
+			const float slowFollowRoll = 0.65f;
+
+			cameraPitch = UpdateFix3rdAngleFollow( cameraPitch, _fixSmoothedTargetPitch, followPitch, slowFollowPitch, smallAngleDegrees, Time.Delta );
+			cameraYaw = UpdateFix3rdAngleFollow( cameraYaw, _fixSmoothedTargetYaw, followYaw, slowFollowYaw, smallAngleDegrees, Time.Delta );
+			cameraRoll = UpdateFix3rdAngleFollow( cameraRoll, _fixSmoothedTargetRoll, followRoll, slowFollowRoll, smallAngleDegrees, Time.Delta );
+		}
+		else
+		{
+			_fixSmoothTargetsInited = false;
+			float decay = Math.Clamp( (Controller.TotalSpeed - 155) * 0.002f, 0, 1 ) * 2.25f * centerStrength;
+
+			if ( timeSinceLastInput > returnDelay )
+				centerStrength = ExpDecay( centerStrength, 1, 2, Time.Delta );
+
+			var ang = Vector3.VectorAngle( Controller.Velocity );
+			cameraPitch = ExpDecayAngle( cameraPitch, ang.pitch, decay, Time.Delta );
+			cameraYaw = ExpDecayAngle( cameraYaw, ang.yaw, decay, Time.Delta );
+			cameraRoll = ExpDecayAngle( cameraRoll, ang.roll, 8, Time.Delta );
+		}
 		Angles finalAngles = new(
 			cameraPitch + punchPitch,
 			cameraYaw + punchYaw,
@@ -114,7 +172,8 @@ public partial class Vehicle : Component.ICollisionListener
 		);
 
 		Rotation totalRotation = Rotation.From( finalAngles );
-		var pos = WorldPosition + totalRotation.Up * CameraOffset.z +
+		var verticalBase = Fix3rdView ? WorldRotation.Up * CameraOffset.z : totalRotation.Up * CameraOffset.z;
+		var pos = WorldPosition + verticalBase +
 		  totalRotation.Right * shakeOffset.y +
 		  totalRotation.Up * shakeOffset.z;
 
@@ -169,7 +228,7 @@ public partial class Vehicle : Component.ICollisionListener
 
 		currentFOV = ExpDecay( currentFOV, targetFOV, 2, dt );
 
-		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength;
+		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength * (Fix3rdView ? 0f : 1f);
 
 		shakeOffset.y = MathF.Cos( Time.Now * 1.5f ) * 4 * mult;
 		shakeOffset.z = (MathF.Cos( Time.Now * 2 ) * 1.8f +
@@ -180,6 +239,32 @@ public partial class Vehicle : Component.ICollisionListener
 	{
 		return ((((b - a) % 360) + 540) % 360) - 180;
 	}
+
+	private static float LerpAngleShortest( float a, float b, float t )
+	{
+		return a + AngleDifference( a, b ) * t;
+	}
+
+	/// <summary>
+	/// При ошибке &lt; smallAngleDegrees — медленный догон, иначе быстрый. Сырые цели заранее сглажены (разворот/задний ход без рывка).
+	/// </summary>
+	private static float UpdateFix3rdAngleFollow(
+		float current,
+		float target,
+		float fastDecay,
+		float slowDecay,
+		float smallAngleDegrees,
+		float dt )
+	{
+		float diff = AngleDifference( current, target );
+		float absDiff = Math.Abs( diff );
+
+		if ( absDiff >= smallAngleDegrees )
+			return ExpDecayAngle( current, target, fastDecay, dt );
+
+		return ExpDecayAngle( current, target, slowDecay, dt );
+	}
+
 	private static float ExpDecay( float a, float b, float decay, float dt )
 	{
 		return b + (a - b) * MathF.Exp( -decay * dt );
