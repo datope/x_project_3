@@ -1,0 +1,54 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+    <div class="bar">
+        <div class="hint">
+            <div class="key">B</div>
+            <div class="label">Fixed camera</div>
+        </div>
+        <div class="hint">
+            <div class="key">X</div>
+            <div class="label">3rd / 1st person</div>
+        </div>
+        <div class="hint">
+            <div class="key">F</div>
+            <div class="label">Honk</div>
+        </div>
+        <div class="hint">
+            <div class="key">O</div>
+            <div class="label">Hide controls</div>
+        </div>
+    </div>
+
+    <div class="collapsed-bar">
+        <div class="hint">
+            <div class="key">O</div>
+            <div class="label">Show controls</div>
+        </div>
+    </div>
+</root>
+
+@code
+{
+    bool IsOpen { get; set; } = true;
+
+    protected override void OnUpdate()
+    {
+        Panel.AcceptsFocus = false;
+
+        var inSeat = Player.IsLocalPlayerInSeat();
+        Panel.Style.Bottom = 24f * Hud.Scale;
+
+        if ( inSeat && Input.Keyboard.Pressed( "O" ) )
+        {
+            IsOpen = !IsOpen;
+            StateHasChanged();
+        }
+
+        SetClass( "hide", !inSeat || (Player.FindLocalPlayer()?.WantsHideHud ?? false) );
+        SetClass( "collapsed", !IsOpen );
+    }
+}

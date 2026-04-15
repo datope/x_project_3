@@ -10,6 +10,16 @@ using Sandbox.UI.Inventory;
 public sealed partial class Player : Component, Component.IDamageable, PlayerController.IEvents
 {
 	public static Player FindLocalPlayer() => Game.ActiveScene.GetAllComponents<Player>().Where( x => x.IsLocalPlayer ).FirstOrDefault();
+
+	/// <summary> Локальный игрок сидит в любом <see cref="BaseChair"/> (в т.ч. машина). </summary>
+	public static bool IsLocalPlayerInSeat()
+	{
+		var player = FindLocalPlayer();
+		if ( player?.Controller is not { } pc || !pc.IsValid() )
+			return false;
+		return player.Scene.GetAll<BaseChair>().Any( x => x.IsOccupied && x.GetOccupant() == pc );
+	}
+
 	public static T FindLocalWeapon<T>() where T : BaseCarryable => FindLocalPlayer()?.GetComponentInChildren<T>( true );
 	public static T FindLocalToolMode<T>() where T : ToolMode => FindLocalPlayer()?.GetComponentInChildren<T>( true );
 

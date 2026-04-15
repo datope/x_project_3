@@ -47,14 +47,16 @@
         // Нижний край стрипа = нижний край health (см. Player.cs: healthY = Screen.Size.y - 24f * Hud.Scale)
         Panel.Style.Bottom = 24f * Hud.Scale;
 
+        var inSeat = Player.IsLocalPlayerInSeat();
+
         // Use raw keyboard input to avoid needing to define an action in project settings
-        if ( Input.Keyboard.Pressed( "O" ) )
+        if ( !inSeat && Input.Keyboard.Pressed( "O" ) )
         {
             IsOpen = !IsOpen;
             StateHasChanged();
         }
 
-        SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || inSeat );
         SetClass( "collapsed", !IsOpen );
     }
 }

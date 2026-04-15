@@ -146,6 +146,20 @@ public partial class Vehicle : Component, Component.IPressable, PlayerController
 	}
 
 	private PlayerController lastDriver;
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+
+		if ( !IsProxy && Driver.IsValid() && !Driver.IsProxy )
+		{
+			if ( Input.Keyboard.Pressed( "b" ) )
+			{
+				VehicleFix3rdView.Enabled = !VehicleFix3rdView.Enabled;
+			}
+		}
+	}
+
 	protected override void OnFixedUpdate()
 	{
 		UpdateLights();

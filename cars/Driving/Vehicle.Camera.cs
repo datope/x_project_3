@@ -82,12 +82,10 @@ public partial class Vehicle : Component.ICollisionListener
 
 		return CameraSetup( controller );
 	}
-	[ConVar( "fix3rdview" )]
-	public static bool Fix3rdView { get; set; } = false;
 
 	private void UpdateCameraAngles( PlayerController controller )
 	{
-		if ( Fix3rdView )
+		if ( VehicleFix3rdView.Enabled )
 			return;
 
 		Angles input = Input.AnalogLook;
@@ -108,7 +106,7 @@ public partial class Vehicle : Component.ICollisionListener
 	private float centerStrength;
 	private Transform CameraSetup( PlayerController controller )
 	{
-		if ( Fix3rdView )
+		if ( VehicleFix3rdView.Enabled )
 		{
 			var carAngles = WorldRotation.Angles();
 			var velAngles = Vector3.VectorAngle( Controller.Velocity );
@@ -172,7 +170,7 @@ public partial class Vehicle : Component.ICollisionListener
 		);
 
 		Rotation totalRotation = Rotation.From( finalAngles );
-		var verticalBase = Fix3rdView ? WorldRotation.Up * CameraOffset.z : totalRotation.Up * CameraOffset.z;
+		var verticalBase = VehicleFix3rdView.Enabled ? WorldRotation.Up * CameraOffset.z : totalRotation.Up * CameraOffset.z;
 		var pos = WorldPosition + verticalBase +
 		  totalRotation.Right * shakeOffset.y +
 		  totalRotation.Up * shakeOffset.z;
@@ -228,7 +226,7 @@ public partial class Vehicle : Component.ICollisionListener
 
 		currentFOV = ExpDecay( currentFOV, targetFOV, 2, dt );
 
-		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength * (Fix3rdView ? 0f : 1f);
+		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength * (VehicleFix3rdView.Enabled ? 0f : 1f);
 
 		shakeOffset.y = MathF.Cos( Time.Now * 1.5f ) * 4 * mult;
 		shakeOffset.z = (MathF.Cos( Time.Now * 2 ) * 1.8f +

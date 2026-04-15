@@ -1,4 +1,5 @@
 using System;
+using Sandbox.Driving;
 
 namespace Lada2108.Driving;
 
@@ -82,12 +83,10 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 
 		return CameraSetup( controller );
 	}
-	[ConVar( "fix3rdview" )]
-	public static bool Fix3rdView { get; set; } = false;
 
 	private void UpdateCameraAngles( PlayerController controller )
 	{
-		if ( Fix3rdView )
+		if ( VehicleFix3rdView.Enabled )
 			return;
 
 		Angles input = Input.AnalogLook;
@@ -108,7 +107,7 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 	private float centerStrength;
 	private Transform CameraSetup( PlayerController controller )
 	{
-		if ( Fix3rdView )
+		if ( VehicleFix3rdView.Enabled )
 		{
 			var carAngles = WorldRotation.Angles();
 			var velAngles = Vector3.VectorAngle( Controller.Velocity );
@@ -174,7 +173,7 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 		Rotation totalRotation = Rotation.From( finalAngles );
 		var driverSeat = Seats?.Find( s => s.IsValid() && s.IsDriver );
 		var eyeGo = driverSeat?.EyePosition;
-		Vector3 basePos = Fix3rdView
+		Vector3 basePos = VehicleFix3rdView.Enabled
 			? WorldPosition + WorldRotation.Up * CameraOffset.z
 			: (eyeGo.IsValid() ? eyeGo.WorldPosition : WorldPosition + WorldRotation.Up * CameraOffset.z);
 		var pos = basePos +
@@ -232,7 +231,7 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 
 		currentFOV = ExpDecay( currentFOV, targetFOV, 2, dt );
 
-		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength * (Fix3rdView ? 0f : 1f);
+		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength * (VehicleFix3rdView.Enabled ? 0f : 1f);
 
 		shakeOffset.y = MathF.Cos( Time.Now * 1.5f ) * 4 * mult;
 		shakeOffset.z = (MathF.Cos( Time.Now * 2 ) * 1.8f +

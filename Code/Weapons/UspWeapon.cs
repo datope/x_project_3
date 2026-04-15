@@ -6,7 +6,7 @@ public class UspWeapon : BaseBulletWeapon
 	[Property] public float PrimaryFireRate { get; set; } = 0.15f;
 	[Property] public float SecondaryFireRate { get; set; } = 0.2f;
 
-	protected TimeSince TimeSinceShoot = 0f;
+	// using base TimeSinceShoot
 
 	protected override float GetPrimaryFireRate() => PrimaryFireRate;
 	protected override float GetSecondaryFireRate() => SecondaryFireRate;
@@ -72,7 +72,7 @@ public class UspWeapon : BaseBulletWeapon
 	}
 
 	// returns 0 for no aim spread, 1 for full aim cone
-	float GetAimConeAmount()
+	protected new float GetAimConeAmount()
 	{
 		return TimeSinceShoot.Relative.Remap( 0, 0.5f, 1, 0 );
 	}

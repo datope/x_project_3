@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Lada2108;
+using Sandbox.Driving;
 
 namespace Lada2108.Driving;
 
@@ -193,6 +194,20 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 	}
 
 	private PlayerController lastDriver;
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+
+		if ( !IsProxy && Driver.IsValid() && !Driver.IsProxy )
+		{
+			if ( Input.Keyboard.Pressed( "b" ) )
+			{
+				VehicleFix3rdView.Enabled = !VehicleFix3rdView.Enabled;
+			}
+		}
+	}
+
 	protected override void OnFixedUpdate()
 	{
 		UpdateLights();
