@@ -315,8 +315,8 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 		if ( Application.IsHeadless )
 			return;
 
-		// Клаксон — только у владельца
-		if ( !IsProxy )
+		// Клаксон — только у владельца и если он за рулем
+		if ( !IsProxy && IsDriver )
 			UpdateHornInput();
 
 		UpdateOverlapLoop( _hornLoop, HornSoundPath, _hornActive ? 1f : 0f, 1f, 0f, HornLoopEnd, true, true );
