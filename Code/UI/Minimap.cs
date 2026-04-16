@@ -1,7 +1,6 @@
 using Sandbox;
 using Sandbox.UI;
 using System;
-using System.Linq;
 
 namespace Sandbox.UI
 {
@@ -16,8 +15,10 @@ namespace Sandbox.UI
 		[Property] public float MaxZoom { get; set; } = 200000f;
 		[Property] public float ZoomStep { get; set; } = 10000f;
 
+		public float CurrentZoom => _currentZoom;
+
 		public Texture MapTexture { get; private set; }
-		private CameraComponent _mapCamera;
+		public CameraComponent MapCamera { get; private set; }
 		private GameObject _cameraObject;
 		private float _currentZoom;
 
@@ -32,24 +33,23 @@ namespace Sandbox.UI
 			var localPlayer = Player.FindLocalPlayer();
 			if ( !localPlayer.IsValid() ) return;
 
-			// Create a child object for the camera
+			// Not parented to player: world rotation stays fixed (no roll from vehicle flips).
 			_cameraObject = new GameObject( true, "Minimap Camera" );
 			_cameraObject.Flags = GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
-			_cameraObject.Parent = localPlayer.GameObject;
-			_cameraObject.LocalPosition = Vector3.Up * CameraHeight;
-			_cameraObject.LocalRotation = Rotation.FromPitch( 90 ); // Look straight down
+			_cameraObject.WorldPosition = localPlayer.GameObject.WorldPosition + Vector3.Up * CameraHeight;
+			_cameraObject.WorldRotation = Rotation.FromPitch( 90 );
 
 			// Setup the camera component
-			_mapCamera = _cameraObject.AddComponent<CameraComponent>();
-			_mapCamera.Orthographic = true;
-			_mapCamera.OrthographicHeight = _currentZoom;
-			_mapCamera.ZNear = 10f;
-			_mapCamera.ZFar = CameraHeight + 20000f;
-			_mapCamera.EnablePostProcessing = false; // Keep it lightweight
-			_mapCamera.BackgroundColor = Color.Black;
-			_mapCamera.ClearFlags = ClearFlags.All;
-			_mapCamera.RenderExcludeTags.Add( "ui" );
-			_mapCamera.RenderExcludeTags.Add( "hud" );
+			MapCamera = _cameraObject.AddComponent<CameraComponent>();
+			MapCamera.Orthographic = true;
+			MapCamera.OrthographicHeight = _currentZoom;
+			MapCamera.ZNear = 10f;
+			MapCamera.ZFar = CameraHeight + 20000f;
+			MapCamera.EnablePostProcessing = false; // Keep it lightweight
+			MapCamera.BackgroundColor = Color.Black;
+			MapCamera.ClearFlags = ClearFlags.All;
+			MapCamera.RenderExcludeTags.Add( "ui" );
+			MapCamera.RenderExcludeTags.Add( "hud" );
 
 			// Create the render texture
 			if ( MapTexture == null )
@@ -60,32 +60,25 @@ namespace Sandbox.UI
 					.Create();
 			}
 
-			_mapCamera.RenderTarget = MapTexture;
+			MapCamera.RenderTarget = MapTexture;
 		}
 
 		protected override void OnUpdate()
 		{
-			if ( !_mapCamera.IsValid() )
+			if ( !MapCamera.IsValid() )
 			{
 				InitCamera();
 				return;
 			}
 
 			// Update zoom
-			_mapCamera.OrthographicHeight = MathX.Lerp( _mapCamera.OrthographicHeight, _currentZoom, Time.Delta * 10f );
+			MapCamera.OrthographicHeight = MathX.Lerp( MapCamera.OrthographicHeight, _currentZoom, Time.Delta * 10f );
 
-			// Keep camera rotation fixed to North (0) if you want a static map,
-			// or let it follow player rotation if you want the map to rotate.
-			// The user wants: "карта должна поворачиваться вместе с игроком"
-			// Since the camera is a child of the player, it will rotate automatically.
-			// But if we want the player arrow to always point UP in UI, 
-			// the camera should follow player's Yaw.
-			
 			var player = Player.FindLocalPlayer();
 			if ( player.IsValid() )
 			{
-				// Ensure height stays consistent even if player crouches etc. (though child bone might move)
-				_cameraObject.LocalPosition = Vector3.Up * CameraHeight;
+				_cameraObject.WorldPosition = player.GameObject.WorldPosition + Vector3.Up * CameraHeight;
+				_cameraObject.WorldRotation = Rotation.FromPitch( 90 );
 			}
 		}
 

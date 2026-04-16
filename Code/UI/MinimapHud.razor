@@ -12,7 +12,70 @@
         {
             <div class="map-view">
                 <Image Texture=@MinimapSource.MapTexture class="map-image" />
-                <div class="player-marker"></div>
+                @foreach ( var icon in MinimapIcon.All )
+                {
+                    <div class="map-icon" style=@CalculateIconStyle(icon)>
+                        <img src=@icon.IconPath />
+                    </div>
+                }
+
+                @if ( MapDebug )
+                {
+                    var player = Player.FindLocalPlayer();
+                    if ( player.IsValid() )
+                    {
+                        var playerPos = player.GameObject.WorldPosition.WithZ(0);
+                        var extent = MinimapSource.CurrentZoom;
+
+                        // Подбираем шаг сетки чтобы влезало ~5 линий по каждой оси
+                        float targetStep = extent * 2f / 5f;
+                        float magnitude = (float)System.Math.Pow(10, System.Math.Floor(System.Math.Log10(targetStep)));
+                        float residual = targetStep / magnitude;
+                        float step = magnitude;
+                        if (residual > 5) step = 10 * magnitude;
+                        else if (residual > 2) step = 5 * magnitude;
+                        else if (residual > 1) step = 2 * magnitude;
+
+                        float yaw = player.GameObject.WorldRotation.Yaw();
+                        string yawStr = yaw.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        string invYawStr = (-yaw).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+                        <div class="debug-world-layer" style="transform: rotate(@(yawStr)deg);">
+                            @foreach ( var wx in GetGridLines( playerPos.x, extent * 1.2f, step ) )
+                            {
+                                float topPct = (0.5f - (wx - playerPos.x) / extent) * 100f;
+                                if (topPct < -5f || topPct > 105f) continue;
+                                string topStr = topPct.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                <div class="debug-line-x" style="top: @(topStr)%;">
+                                    <div class="debug-label" style="left: 4%; transform: translate(0, -50%) rotate(@(invYawStr)deg);">X:@wx</div>
+                                    <div class="debug-label" style="left: 88%; transform: translate(0, -50%) rotate(@(invYawStr)deg);">X:@wx</div>
+                                </div>
+                            }
+                            @foreach ( var wy in GetGridLines( playerPos.y, extent * 1.2f, step ) )
+                            {
+                                float leftPct = (0.5f - (wy - playerPos.y) / extent) * 100f;
+                                if (leftPct < -5f || leftPct > 105f) continue;
+                                string leftStr = leftPct.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                <div class="debug-line-y" style="left: @(leftStr)%;">
+                                    <div class="debug-label" style="top: 4%; transform: translate(-50%, 0) rotate(@(invYawStr)deg);">Y:@wy</div>
+                                    <div class="debug-label" style="top: 88%; transform: translate(-50%, 0) rotate(@(invYawStr)deg);">Y:@wy</div>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+
+                <div class="player-marker">
+                    @if ( MapDebug )
+                    {
+                        var player = Player.FindLocalPlayer();
+                        if ( player.IsValid() )
+                        {
+                            var playerPos = player.GameObject.WorldPosition;
+                            <div class="player-coords">@((int)playerPos.x), @((int)playerPos.y)</div>
+                        }
+                    }
+                </div>
             </div>
         }
     </div>
@@ -20,6 +83,19 @@
 
 @code
 {
+    [ConVar("mapdebug")]
+    public static bool MapDebug { get; set; } = false;
+
+    private System.Collections.Generic.IEnumerable<float> GetGridLines(float center, float extent, float step)
+    {
+        float start = (float)System.Math.Floor((center - extent) / step) * step;
+        float end = (float)System.Math.Ceiling((center + extent) / step) * step;
+        for (float val = start; val <= end; val += step)
+        {
+            yield return val;
+        }
+    }
+
     private Minimap MinimapSource;
     private bool IsVisible => ! (Player.FindLocalPlayer()?.WantsHideHud ?? false);
 
@@ -40,6 +116,42 @@
             if ( Input.Pressed( "slot7" ) ) MinimapSource.ZoomIn(); // Можно переназначить на другие клавиши
             if ( Input.Pressed( "slot8" ) ) MinimapSource.ZoomOut();
         }
+
+        StateHasChanged();
+    }
+
+    private string CalculateIconStyle( MinimapIcon icon )
+    {
+        var player = Player.FindLocalPlayer();
+        if ( !player.IsValid() || MinimapSource.MapCamera == null ) return "display: none;";
+
+        var targetPos = icon.GameObject.WorldPosition.WithZ(0);
+        var playerPos = player.GameObject.WorldPosition.WithZ(0);
+        
+        var delta = targetPos - playerPos;
+        var flatRotation = Rotation.FromYaw( player.GameObject.WorldRotation.Yaw() );
+        var localDelta = flatRotation.Inverse * delta;
+
+        var extent = MinimapSource.CurrentZoom;
+        float nx = localDelta.x / extent; // Forward
+        float ny = localDelta.y / extent; // Left
+
+        bool outOfBounds = System.Math.Abs(nx) > 0.5f || System.Math.Abs(ny) > 0.5f;
+
+        if ( outOfBounds )
+        {
+            float max = System.Math.Max( System.Math.Abs(nx), System.Math.Abs(ny) );
+            nx = (nx / max) * 0.45f;
+            ny = (ny / max) * 0.45f;
+        }
+
+        float topPercent = (0.5f - nx) * 100f;
+        float leftPercent = (0.5f - ny) * 100f;
+
+        float opacity = outOfBounds ? 0.6f : 1.0f;
+        float scale = icon.IconScale;
+
+        return $"left: {leftPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; top: {topPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; opacity: {opacity.ToString(System.Globalization.CultureInfo.InvariantCulture)}; transform: translate(-50%, -50%) scale({scale.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
     }
 
     protected override int BuildHash()

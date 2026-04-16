@@ -18,6 +18,11 @@
       "OwnerTransfer": 1,
       "Components": [
         {
+          "__type": "MinimapStaticIconsSpawner",
+          "__guid": "8a71d02c-7f51-4e4b-873f-2b0e6b5d38c1",
+          "__enabled": true
+        },
+        {
           "__type": "Sandbox.ScreenPanel",
           "__guid": "42a0b84e-b84b-4e0f-9cae-4fa995ba60a2",
           "__enabled": true,
