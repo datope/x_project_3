@@ -195,6 +195,8 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 
 	private PlayerController lastDriver;
 
+	private const float MaxRenderDistanceSq = 11800f * 11800f; // ~300 м
+
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
@@ -204,6 +206,19 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 			if ( Input.Keyboard.Pressed( "b" ) )
 			{
 				VehicleFix3rdView.Enabled = !VehicleFix3rdView.Enabled;
+			}
+		}
+
+		if ( IsProxy )
+		{
+			var cam = Scene.Camera;
+			if ( cam.IsValid() )
+			{
+				var visible = (GameObject.WorldPosition - cam.WorldPosition).LengthSquared < MaxRenderDistanceSq;
+				if ( BodyRenderer.IsValid() )
+					BodyRenderer.Enabled = visible;
+				foreach ( var wr in WheelsRenderers )
+					if ( wr.IsValid() ) wr.Enabled = visible;
 			}
 		}
 	}
