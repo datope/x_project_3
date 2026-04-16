@@ -9,9 +9,6 @@ Layer0
 	F_SELF_ILLUM 1
 	F_SPECULAR 1
 
-	//---- Translucent ----
-	F_TRANSLUCENT 1
-
 	//---- Ambient Occlusion ----
 	g_flAmbientOcclusionDirectDiffuse "1.000"
 	g_flAmbientOcclusionDirectSpecular "1.000"
@@ -51,10 +48,6 @@ Layer0
 	g_vTexCoordOffset "[0.000 0.000]"
 	g_vTexCoordScale "[1.000 1.000]"
 	g_vTexCoordScrollSpeed "[0.000 0.000]"
-
-	//---- Translucent ----
-	g_flOpacityScale "0.694"
-	TextureTranslucency "materials/default/default_trans.tga"
 
 	SystemAttributes
 	{

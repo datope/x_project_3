@@ -95,6 +95,7 @@
     }
 
     private Minimap MinimapSource;
+    private string _lastMarkerStyle = "display: none;";
     private bool IsVisible => ! (Player.FindLocalPlayer()?.WantsHideHud ?? false);
 
     protected override void OnStart()
@@ -144,14 +145,15 @@
     private string GetPlayerMarkerStyle()
     {
         var player = Player.FindLocalPlayer();
-        if ( !player.IsValid() || MinimapSource == null ) return "display: none;";
+        if ( !player.IsValid() || MinimapSource == null ) return _lastMarkerStyle;
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
 
         if ( Minimap.MmapFix == 0 )
         {
             var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, GetPlayerFacingYaw( player ) );
-            return $"transform: translate(-50%, -50%) rotate({(-lag).ToString(inv)}deg);";
+            _lastMarkerStyle = $"transform: translate(-50%, -50%) rotate({(-lag).ToString(inv)}deg);";
+            return _lastMarkerStyle;
         }
 
         var yaw = GetPlayerFacingYaw( player );
@@ -160,13 +162,13 @@
         var baseDeg = -deg;
         var offset = Player.IsLocalPlayerInSeat() ? 270f : 270f;
         var finalDeg = baseDeg + offset;
-        return $"transform: translate(-50%, -50%) rotate({finalDeg.ToString(inv)}deg);";
+        _lastMarkerStyle = $"transform: translate(-50%, -50%) rotate({finalDeg.ToString(inv)}deg);";
+        return _lastMarkerStyle;
     }
 
     private string CalculateIconStyle( MinimapIcon icon )
     {
-        var player = Player.FindLocalPlayer();
-        if ( !player.IsValid() || MinimapSource.MapCamera == null ) return "display: none;";
+        if ( MinimapSource.MapCamera == null ) return "display: none;";
 
         var sn = MinimapSource.MapCamera.PointToScreenNormal( icon.GameObject.WorldPosition );
 

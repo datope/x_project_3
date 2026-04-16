@@ -20,7 +20,11 @@
         {
           "__type": "MinimapStaticIconsSpawner",
           "__guid": "8a71d02c-7f51-4e4b-873f-2b0e6b5d38c1",
-          "__enabled": true
+          "__enabled": true,
+          "IconsParent": {
+            "_type": "gameobject",
+            "go": "a8f7e6d5-c4b3-2a10-9f8e-7d6c5b4a3021"
+          }
         },
         {
           "__type": "Sandbox.ScreenPanel",
@@ -42,6 +46,24 @@
         }
       ],
       "Children": [
+        {
+          "__guid": "a8f7e6d5-c4b3-2a10-9f8e-7d6c5b4a3021",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Minimap icons",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": []
+        },
         {
           "__guid": "b8908627-9bb6-45c0-a569-f7b2f4178cdd",
           "__version": 2,

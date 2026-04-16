@@ -4,6 +4,9 @@ using Sandbox;
 [Category("UI")]
 public sealed class MinimapStaticIconsSpawner : Component
 {
+	/// <summary>Пустой объект в сцене — сюда цепляются спавненные маркеры, чтобы не засорять иерархию.</summary>
+	[Property, Group( "Organize" )] public GameObject IconsParent { get; set; }
+
 	private static readonly Vector3[] TuningSalonPositions =
 	{
 		new Vector3( -25399.416f, 103455.43f, 900f ),
@@ -16,6 +19,8 @@ public sealed class MinimapStaticIconsSpawner : Component
 		for ( var i = 0; i < TuningSalonPositions.Length; i++ )
 		{
 			var go = new GameObject( true, $"Minimap Icon - Tuning Salon {i + 1}" );
+			if ( IconsParent.IsValid() )
+				go.Parent = IconsParent;
 			go.WorldPosition = TuningSalonPositions[i];
 
 			var icon = go.AddComponent<Sandbox.UI.MinimapIcon>();

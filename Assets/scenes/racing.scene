@@ -40,363 +40,11 @@
       "Children": []
     },
     {
-      "__guid": "87d7dc49-c107-4624-b697-81ed31588e59",
+      "__guid": "5017acb0-9e0a-415e-aac3-743102963268",
       "__version": 2,
       "Flags": 0,
-      "Name": "info_player_start",
-      "Position": "-18435.0195,95405.1719,163.840607",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "abd76de7-10f5-4963-b879-c3c689c78ec9",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "4eef8d5b-2369-4baf-b48f-b817c4f39700",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start",
-      "Position": "-18269.7695,95434.0625,165.707794",
-      "Rotation": "0,0,-0.866025388,0.500000119",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "ab248bd5-94c7-41d3-8285-4c97f979be0a",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "67f06f39-d42e-4849-9127-50c2127608a2",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start",
-      "Position": "-18452.7695,95509.3906,165.5784",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "71166bf6-c6c2-4622-8f19-b74268686c21",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "491bd2ec-d38b-4c66-b150-f879788810af",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (1)",
-      "Position": "-18592.8008,95476.9297,167.561707",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "a30857ea-2179-4e32-80b7-3bdaa3f65202",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "8edf6c77-0f7e-4084-b194-a1e5af7662d1",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (2)",
-      "Position": "-18416.2793,95271.8516,162.922302",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "09c1e069-90d1-4ef9-b5d2-9e938b7d59d3",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "57333fe5-7159-4256-a139-c3c00b60b3f7",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (3)",
-      "Position": "-18544.8105,95336.9219,164.813095",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "cb8ac303-4848-45fe-a58a-138896779a06",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "9783890e-da33-4a62-91df-fa3df32cc7f6",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (4)",
-      "Position": "-18219.4902,95303.5625,161.165604",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "06fec6a5-6c4f-486f-92fd-905ea6a9df70",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "a81e9fb9-bdb1-411e-b5b4-dbbfe301de6f",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (5)",
-      "Position": "-18309.9609,95148.9375,163.4617",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "1da67329-5650-4960-8e09-a8a4b83faddf",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "f1a43788-fe5c-4599-88d4-1d9edabefbc0",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (6)",
-      "Position": "-18637.1191,95376.0234,167.380402",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "5b381654-0466-48b7-9549-83ac2342baea",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "67e7f72e-dfaf-471e-a48c-0aeac05a151f",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (7)",
-      "Position": "-18188.5098,95200.1172,161.957596",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "0acf4806-3fd6-4d0f-8bae-f3ff54cd5ac5",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "5246f0a6-7f42-4ddc-9b34-59deba240004",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "info_player_start (8)",
-      "Position": "-18237.2207,95366.4531,160.686401",
-      "Rotation": "0,0,0.923879504,-0.382683307",
-      "Scale": "1,1,1",
-      "Tags": "",
-      "Enabled": true,
-      "NetworkMode": 2,
-      "NetworkFlags": 0,
-      "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
-      "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "Sandbox.SpawnPoint",
-          "__guid": "b42a72bc-aede-4ce1-9606-84440d70828c",
-          "__enabled": true,
-          "Flags": 0,
-          "Color": "0.8902,0.31765,0.05098,1",
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
-      "Children": []
-    },
-    {
-      "__guid": "8d4e2c10-9f3a-4b1e-8c7d-6a5b4c3d2e1a",
-      "__version": 2,
-      "Flags": 0,
-      "Name": "Tuneshop floating wrench",
-      "Position": "-25345.6,103531.7,445.9",
+      "Name": "MapObjects",
+      "Position": "-18758.7051,95167.2656,264.2995",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "",
@@ -406,26 +54,488 @@
       "NetworkOrphaned": 0,
       "NetworkTransmit": true,
       "OwnerTransfer": 1,
-      "Components": [
+      "Components": [],
+      "Children": [
         {
-          "__type": "TuneshopFloatingWrench",
-          "__guid": "7c3d1e20-8e4b-5c2f-9d8e-7b6a5a4b3c2b",
-          "__enabled": true,
+          "__guid": "8d4e2c10-9f3a-4b1e-8c7d-6a5b4c3d2e1a",
+          "__version": 2,
           "Flags": 0,
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null,
-          "BobAmplitude": 40,
-          "BobSpeed": 1.2,
-          "ModelPath": "models/map/wrench.vmdl",
-          "ModelScale": 3,
-          "SpinSpeedDegPerSec": 45
+          "Name": "Tuneshop floating wrench",
+          "Position": "-6586.89453,8364.4375,181.600494",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "TuneshopFloatingWrench",
+              "__guid": "7c3d1e20-8e4b-5c2f-9d8e-7b6a5a4b3c2b",
+              "__enabled": true,
+              "Flags": 0,
+              "BobAmplitude": 40,
+              "BobSpeed": 1.2,
+              "ModelPath": "models/map/wrench.vmdl",
+              "ModelScale": 3,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "SpinSpeedDegPerSec": 45
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "e1f2a3b4-c5d6-4789-a012-3b4c5d6e7f80",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Tuneshop floating wrench",
+          "Position": "-1807.2949,-46924.7656,706.6005",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "TuneshopFloatingWrench",
+              "__guid": "e1f2a3b4-c5d6-4789-a012-3b4c5d6e7f81",
+              "__enabled": true,
+              "Flags": 0,
+              "BobAmplitude": 40,
+              "BobSpeed": 1.2,
+              "ModelPath": "models/map/wrench.vmdl",
+              "ModelScale": 3,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "SpinSpeedDegPerSec": 45
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "f2a3b4c5-d6e7-4890-b123-4c5d6e7f8090",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Tuneshop floating wrench",
+          "Position": "20506.4051,29411.7344,166.2005",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "TuneshopFloatingWrench",
+              "__guid": "f2a3b4c5-d6e7-4890-b123-4c5d6e7f8091",
+              "__enabled": true,
+              "Flags": 0,
+              "BobAmplitude": 40,
+              "BobSpeed": 1.2,
+              "ModelPath": "models/map/wrench.vmdl",
+              "ModelScale": 3,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "SpinSpeedDegPerSec": 45
+            }
+          ],
+          "Children": []
         }
-      ],
-      "Children": []
+      ]
+    },
+    {
+      "__guid": "85bd7202-2f8e-4991-997c-13aa5d81fa6c",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "SpawnPoints",
+      "Position": "-18758.7051,95167.2656,264.2995",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [],
+      "Children": [
+        {
+          "__guid": "87d7dc49-c107-4624-b697-81ed31588e59",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start",
+          "Position": "323.685547,237.90625,-100.458893",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "abd76de7-10f5-4963-b879-c3c689c78ec9",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "4eef8d5b-2369-4baf-b48f-b817c4f39700",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start",
+          "Position": "488.935547,266.796875,-98.5917053",
+          "Rotation": "0,0,-0.866025388,0.500000119",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "ab248bd5-94c7-41d3-8285-4c97f979be0a",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "67f06f39-d42e-4849-9127-50c2127608a2",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start",
+          "Position": "305.935547,342.125,-98.7210999",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "71166bf6-c6c2-4622-8f19-b74268686c21",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "8edf6c77-0f7e-4084-b194-a1e5af7662d1",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (2)",
+          "Position": "342.425781,104.585938,-101.377197",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "09c1e069-90d1-4ef9-b5d2-9e938b7d59d3",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "491bd2ec-d38b-4c66-b150-f879788810af",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (1)",
+          "Position": "165.904297,309.664062,-96.737793",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "a30857ea-2179-4e32-80b7-3bdaa3f65202",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "57333fe5-7159-4256-a139-c3c00b60b3f7",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (3)",
+          "Position": "213.894531,169.65625,-99.4864044",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "cb8ac303-4848-45fe-a58a-138896779a06",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "a81e9fb9-bdb1-411e-b5b4-dbbfe301de6f",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (5)",
+          "Position": "448.744141,-18.328125,-100.837799",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "1da67329-5650-4960-8e09-a8a4b83faddf",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "9783890e-da33-4a62-91df-fa3df32cc7f6",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (4)",
+          "Position": "539.214844,136.296875,-103.133896",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "06fec6a5-6c4f-486f-92fd-905ea6a9df70",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "f1a43788-fe5c-4599-88d4-1d9edabefbc0",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (6)",
+          "Position": "121.585938,208.757812,-96.9190979",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "5b381654-0466-48b7-9549-83ac2342baea",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "67e7f72e-dfaf-471e-a48c-0aeac05a151f",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (7)",
+          "Position": "570.195312,32.8515625,-102.341904",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "0acf4806-3fd6-4d0f-8bae-f3ff54cd5ac5",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "5246f0a6-7f42-4ddc-9b34-59deba240004",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "info_player_start (8)",
+          "Position": "521.484375,199.1875,-103.613098",
+          "Rotation": "0,0,0.923879504,-0.382683307",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.SpawnPoint",
+              "__guid": "b42a72bc-aede-4ce1-9606-84440d70828c",
+              "__enabled": true,
+              "Flags": 0,
+              "Color": "0.8902,0.31765,0.05098,1",
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        }
+      ]
     }
   ],
   "SceneProperties": {
@@ -448,13 +558,13 @@
       "CustomBounds": false
     },
     "GameObjectSystems": {
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
+      },
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
           "$blob": "e44ab6bb-c3af-4a9b-8111-3e69e52c83ff"
         }
-      },
-      "Sandbox.MovieMaker.MovieRecorderSystem": {
-        "DisableClientRecording": false
       }
     }
   },
