@@ -1,5 +1,6 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using System.Linq;
 @inherits PanelComponent
 
 <root class="@(IsVisible ? "" : "hidden")">
@@ -36,7 +37,7 @@
                         else if (residual > 2) step = 5 * magnitude;
                         else if (residual > 1) step = 2 * magnitude;
 
-                        <div class="debug-world-layer">
+                        <div class="debug-world-layer" style=@GetDebugGridLayerStyle()>
                             @foreach ( var wx in GetGridLines( playerPos.x, extent * 1.2f, step ) )
                             {
                                 float topPct = (0.5f - (wx - playerPos.x) / extent) * 100f;
@@ -61,7 +62,8 @@
                     }
                 }
 
-                <div class="player-marker">
+                <div class="player-marker" style=@GetPlayerMarkerStyle()>
+                    <img src="/ui/minimap/navigation.png" alt="" />
                     @if ( MapDebug )
                     {
                         var player = Player.FindLocalPlayer();
@@ -116,33 +118,74 @@
         StateHasChanged();
     }
 
+    /// <summary> Eye yaw on foot; seat/vehicle yaw when in a <see cref="BaseChair"/>. </summary>
+    private static float GetPlayerFacingYaw( Player player )
+    {
+        if ( !player.Controller.IsValid() )
+            return player.EyeTransform.Rotation.Yaw();
+
+        var chair = player.Scene.GetAll<BaseChair>()
+            .FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == player.Controller );
+        if ( chair.IsValid() )
+            return chair.GameObject.WorldRotation.Yaw();
+
+        return player.EyeTransform.Rotation.Yaw();
+    }
+
+    private string GetDebugGridLayerStyle()
+    {
+        if ( Minimap.MmapFix != 0 || MinimapSource == null )
+            return "";
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return $"transform: rotate({MinimapSource.SmoothedMapYaw.ToString(inv)}deg); transform-origin: 50% 50%;";
+    }
+
+    /// <summary> mmapfix 1: север сверху + поворот стрелки. mmapfix 0: карта крутится — стрелка только компенсирует лаг сглаживания камеры. </summary>
+    private string GetPlayerMarkerStyle()
+    {
+        var player = Player.FindLocalPlayer();
+        if ( !player.IsValid() || MinimapSource == null ) return "display: none;";
+
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+        if ( Minimap.MmapFix == 0 )
+        {
+            var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, GetPlayerFacingYaw( player ) );
+            return $"transform: translate(-50%, -50%) rotate({(-lag).ToString(inv)}deg);";
+        }
+
+        var yaw = GetPlayerFacingYaw( player );
+        var forward = Rotation.FromYaw( yaw ).Forward;
+        var deg = MathX.RadianToDegree( MathF.Atan2( -forward.x, forward.y ) );
+        var baseDeg = -deg;
+        var offset = Player.IsLocalPlayerInSeat() ? 270f : 270f;
+        var finalDeg = baseDeg + offset;
+        return $"transform: translate(-50%, -50%) rotate({finalDeg.ToString(inv)}deg);";
+    }
+
     private string CalculateIconStyle( MinimapIcon icon )
     {
         var player = Player.FindLocalPlayer();
         if ( !player.IsValid() || MinimapSource.MapCamera == null ) return "display: none;";
 
-        var targetPos = icon.GameObject.WorldPosition.WithZ(0);
-        var playerPos = player.GameObject.WorldPosition.WithZ(0);
-        
-        var delta = targetPos - playerPos;
-        var flatRotation = Rotation.FromYaw( player.GameObject.WorldRotation.Yaw() );
-        var localDelta = flatRotation.Inverse * delta;
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( icon.GameObject.WorldPosition );
 
-        var extent = MinimapSource.CurrentZoom;
-        float nx = localDelta.x / extent; // Forward
-        float ny = localDelta.y / extent; // Left
-
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
         bool outOfBounds = System.Math.Abs(nx) > 0.5f || System.Math.Abs(ny) > 0.5f;
 
         if ( outOfBounds )
         {
-            float max = System.Math.Max( System.Math.Abs(nx), System.Math.Abs(ny) );
-            nx = (nx / max) * 0.45f;
-            ny = (ny / max) * 0.45f;
+            var dir = new Vector2( nx, ny ).Normal;
+            float absX = System.Math.Abs( dir.x );
+            float absY = System.Math.Abs( dir.y );
+            float max = System.Math.Max( absX, absY );
+            nx = (dir.x / max) * 0.45f;
+            ny = (dir.y / max) * 0.45f;
         }
 
-        float topPercent = (0.5f - nx) * 100f;
-        float leftPercent = (0.5f - ny) * 100f;
+        float leftPercent = (nx + 0.5f) * 100f;
+        float topPercent = (ny + 0.5f) * 100f;
 
         float opacity = outOfBounds ? 0.6f : 1.0f;
         float scale = icon.IconScale;
