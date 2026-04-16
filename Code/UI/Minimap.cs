@@ -9,6 +9,9 @@ namespace Sandbox.UI
 	[Icon( "map" )]
 	public sealed class Minimap : Component
 	{
+		/// <summary> Must match render-target size so ortho frustum aspect does not follow main <see cref="Screen" /> resolution. </summary>
+		private const int RenderTargetSize = 512;
+
 		[Property] public float CameraHeight { get; set; } = 20000f;
 		[Property] public float DefaultZoom { get; set; } = 6000f;
 		[Property] public float MinZoom { get; set; } = 1000f;
@@ -55,12 +58,14 @@ namespace Sandbox.UI
 			if ( MapTexture == null )
 			{
 				MapTexture = Texture.CreateRenderTarget()
-					.WithSize( 512, 512 )
+					.WithSize( RenderTargetSize, RenderTargetSize )
 					.WithInitialColor( Color.Black )
 					.Create();
 			}
 
 			MapCamera.RenderTarget = MapTexture;
+			// Lock projection aspect to RT (square). Otherwise engine may use main viewport size and minimap "zoom"/warp changes with display resolution.
+			MapCamera.CustomSize = new Vector2( RenderTargetSize, RenderTargetSize );
 		}
 
 		protected override void OnUpdate()

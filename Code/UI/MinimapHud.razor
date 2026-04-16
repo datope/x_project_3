@@ -36,19 +36,15 @@
                         else if (residual > 2) step = 5 * magnitude;
                         else if (residual > 1) step = 2 * magnitude;
 
-                        float yaw = player.GameObject.WorldRotation.Yaw();
-                        string yawStr = yaw.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                        string invYawStr = (-yaw).ToString(System.Globalization.CultureInfo.InvariantCulture);
-
-                        <div class="debug-world-layer" style="transform: rotate(@(yawStr)deg);">
+                        <div class="debug-world-layer">
                             @foreach ( var wx in GetGridLines( playerPos.x, extent * 1.2f, step ) )
                             {
                                 float topPct = (0.5f - (wx - playerPos.x) / extent) * 100f;
                                 if (topPct < -5f || topPct > 105f) continue;
                                 string topStr = topPct.ToString(System.Globalization.CultureInfo.InvariantCulture);
                                 <div class="debug-line-x" style="top: @(topStr)%;">
-                                    <div class="debug-label" style="left: 4%; transform: translate(0, -50%) rotate(@(invYawStr)deg);">X:@wx</div>
-                                    <div class="debug-label" style="left: 88%; transform: translate(0, -50%) rotate(@(invYawStr)deg);">X:@wx</div>
+                                    <div class="debug-label" style="left: 4%; transform: translate(0, -50%);">X:@wx</div>
+                                    <div class="debug-label" style="left: 88%; transform: translate(0, -50%);">X:@wx</div>
                                 </div>
                             }
                             @foreach ( var wy in GetGridLines( playerPos.y, extent * 1.2f, step ) )
@@ -57,8 +53,8 @@
                                 if (leftPct < -5f || leftPct > 105f) continue;
                                 string leftStr = leftPct.ToString(System.Globalization.CultureInfo.InvariantCulture);
                                 <div class="debug-line-y" style="left: @(leftStr)%;">
-                                    <div class="debug-label" style="top: 4%; transform: translate(-50%, 0) rotate(@(invYawStr)deg);">Y:@wy</div>
-                                    <div class="debug-label" style="top: 88%; transform: translate(-50%, 0) rotate(@(invYawStr)deg);">Y:@wy</div>
+                                    <div class="debug-label" style="top: 4%; transform: translate(-50%, 0);">Y:@wy</div>
+                                    <div class="debug-label" style="top: 88%; transform: translate(-50%, 0);">Y:@wy</div>
                                 </div>
                             }
                         </div>
