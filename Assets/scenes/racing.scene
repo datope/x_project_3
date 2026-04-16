@@ -47,7 +47,7 @@
       "Position": "-18758.7051,95167.2656,264.2995",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
-      "Tags": "",
+      "Tags": "mapobject",
       "Enabled": true,
       "NetworkMode": 2,
       "NetworkFlags": 0,

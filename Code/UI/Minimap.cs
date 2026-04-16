@@ -17,11 +17,11 @@ namespace Sandbox.UI
 		/// <summary> Must match render-target size so ortho frustum aspect does not follow main <see cref="Screen" /> resolution. </summary>
 		private const int RenderTargetSize = 512;
 
-		[Property] public float CameraHeight { get; set; } = 20000f;
-		[Property] public float DefaultZoom { get; set; } = 6000f;
+		[Property] public float CameraHeight { get; set; } = 12000f;
+		[Property] public float DefaultZoom { get; set; } = 10000f;
 		[Property] public float MinZoom { get; set; } = 1000f;
-		[Property] public float MaxZoom { get; set; } = 200000f;
-		[Property] public float ZoomStep { get; set; } = 10000f;
+		[Property] public float MaxZoom { get; set; } = 75000f;
+		[Property] public float ZoomStep { get; set; } = 2500f;
 		[Property] public float MapYawLerpSpeed { get; set; } = 12f;
 
 		public float CurrentZoom => _currentZoom;
@@ -33,6 +33,8 @@ namespace Sandbox.UI
 		private GameObject _cameraObject;
 		private float _currentZoom;
 		private float _smoothedMapYaw;
+		private float _timeSinceRender;
+		private const float RenderInterval = 0.05f; // 20fps
 
 		protected override void OnStart()
 		{
@@ -58,12 +60,17 @@ namespace Sandbox.UI
 			MapCamera.Orthographic = true;
 			MapCamera.OrthographicHeight = _currentZoom;
 			MapCamera.ZNear = 10f;
-			MapCamera.ZFar = CameraHeight + 20000f;
+			MapCamera.ZFar = CameraHeight + 5000f;
 			MapCamera.EnablePostProcessing = false; // Keep it lightweight
 			MapCamera.BackgroundColor = Color.Black;
 			MapCamera.ClearFlags = ClearFlags.All;
 			MapCamera.RenderExcludeTags.Add( "ui" );
 			MapCamera.RenderExcludeTags.Add( "hud" );
+			MapCamera.RenderExcludeTags.Add( "car" );
+			MapCamera.RenderExcludeTags.Add( "player" );
+			MapCamera.RenderExcludeTags.Add( "firstperson" );
+			MapCamera.RenderExcludeTags.Add( "thirdperson" );
+			MapCamera.RenderExcludeTags.Add( "mapobject" );
 
 			// Create the render texture
 			if ( MapTexture == null )
@@ -100,9 +107,6 @@ namespace Sandbox.UI
 				return;
 			}
 
-			// Update zoom
-			MapCamera.OrthographicHeight = MathX.Lerp( MapCamera.OrthographicHeight, _currentZoom, Time.Delta * 10f );
-
 			var player = Player.FindLocalPlayer();
 			if ( !player.IsValid() )
 				return;
@@ -117,6 +121,15 @@ namespace Sandbox.UI
 			}
 			else
 				_cameraObject.WorldRotation = Rotation.FromPitch( 90 );
+
+			_timeSinceRender += Time.Delta;
+			var shouldRender = _timeSinceRender >= RenderInterval;
+			MapCamera.Enabled = shouldRender;
+			if ( shouldRender )
+			{
+				MapCamera.OrthographicHeight = _currentZoom;
+				_timeSinceRender = 0f;
+			}
 		}
 
 		public void ZoomIn()
