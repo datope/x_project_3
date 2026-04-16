@@ -1,0 +1,56 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using Lada2108.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	<div class="tuneshop-card">
+		<div class="glow" />
+		<div class="inner">
+			<div class="accent" />
+			<div class="content">
+				<div class="key">@TuneKeyLabel</div>
+				<div class="text-block">
+					<div class="title">Тюнинг</div>
+					<div class="subtitle">@LabelText</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private string TuneKeyLabel { get; set; } = "T";
+	private bool InZone;
+	private bool Show;
+	private const string LabelText = "Нажмите, чтобы открыть тюн‑шоп";
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		InZone = Game.ActiveScene?.GetAllComponents<TuneshopEnterVolume>()
+			.Any( z => z is { IsValid: true } && z.IsLocalPlayerInZone() ) ?? false;
+
+		var tuneOpen = Lada2108DriveTuneHud.TuneHud != 0;
+		Show = InZone && !TuneshopTuneSession.IsActive && !tuneOpen;
+
+		var key = Input.GetButtonOrigin( "TuneshopTune" );
+		if ( string.IsNullOrWhiteSpace( key ) )
+			key = "T";
+
+		TuneKeyLabel = key;
+		Panel.Style.Bottom = 78f * Hud.Scale;
+
+		SetClass( "hide", !Show || (Player.FindLocalPlayer()?.WantsHideHud ?? false) );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( InZone, Show, TuneKeyLabel, Lada2108DriveTuneHud.TuneHud, TuneshopTuneSession.IsActive, Player.FindLocalPlayer()?.WantsHideHud );
+}

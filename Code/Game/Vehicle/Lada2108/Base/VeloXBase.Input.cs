@@ -1,5 +1,7 @@
 using Sandbox;
 using System;
+using Lada2108.Driving;
+
 namespace Lada2108;
 
 public abstract partial class Lada2108Base
@@ -110,6 +112,13 @@ public abstract partial class Lada2108Base
 	}
 	protected void UpdateInput()
 	{
+		if ( TuneshopTuneSession.ShouldBlockChassisInput( this ) )
+		{
+			ResetInput();
+			Handbrake = 1;
+			return;
+		}
+
 		if ( IsDriverActive )
 		{
 

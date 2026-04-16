@@ -1,5 +1,5 @@
 ---
-description: s&box game development - API patterns, component system, lifecycle, networking
+description: s&box game development - API patterns, component system, lifecycle, networking, racing/system scenes
 globs: **/*.cs
 alwaysApply: true
 ---
@@ -227,6 +227,52 @@ if ( tr.Hit )
 - `Scene.IsEditor` — skip game logic in editor preview.
 - Prefabs are `GameObject` assets; clone them with `.Clone(transform)`.
 - Use `Log.Info()`, `Log.Warning()`, `Log.Error()` (not `Console.WriteLine`).
+
+---
+
+## Project scenes (racing vs system)
+
+This game uses **two scene files** wired in `xproject.sbproj` → `Metadata`:
+
+| Key | Asset | Role |
+|-----|-------|------|
+| `StartupScene`, `MapStartupScene`, `DedicatedServerStartupScene` | `scenes/racing.scene` | **Game / map scene** — world content, map instance, spawns. |
+| `SystemScene` | `scenes/system.scene` | **System scene** — always-loaded overlay: global HUD, persistent UI, and project-wide services. |
+
+Both load together: **racing** is the playable level; **system** sits on top and does not replace the map. Scene assets live under `Assets/scenes/`; each `.scene` may have a sibling `*.scene_d` (editor/cache data) — commit both when the scene changes.
+
+### `Assets/scenes/racing.scene` — what goes here
+
+Use for **anything tied to the current map / world space**.
+
+| Root object | Purpose |
+|-------------|---------|
+| **`Map`** | `MapInstance` — loads the `.vmap` (`MapName`). Geometry, lighting, and collision from the packaged map. |
+| **`MapObjects`** | Children are **in-world** objects (props, markers, map-specific components). Use **world** positions. Example: decorative logic under `mapobject` tag on the parent. |
+| **`SpawnPoints`** | Player spawns: child objects named `info_player_start` (position + rotation). |
+
+Do **not** put persistent screen HUD or global Razor panels here — use `system.scene`.
+
+### `Assets/scenes/system.scene` — what goes here
+
+Use for **global UI and long-lived systems** that should survive regardless of map-specific layout.
+
+| Root object | Purpose |
+|-------------|---------|
+| **`Hud`** | Tags `ui`, `hud`. Holds `ScreenPanel` and children: inventory, spawn menu, chat, minimap, Razor HUDs, hints, etc. Add new **global** UI components under this hierarchy (see **UI Components Deployment** below). |
+| **`Minimap icons`** (under `Hud`) | World-space `MinimapIcon` children — positions must match **world** coordinates on the racing map. |
+| **`Camera`** | Editor / system camera for the system scene. |
+| Other root `GameObject`s | Optional hosts for networked or global services (radio, sync, etc.) — follow existing patterns in the scene. |
+
+### Quick placement rule
+
+| Need | Scene | Typical parent |
+|------|--------|----------------|
+| Loaded map / terrain / baked map content | `racing.scene` | `Map` |
+| 3D objects, triggers, map props in world space | `racing.scene` | `MapObjects` |
+| Player spawn points | `racing.scene` | `SpawnPoints` |
+| HUD, menus, permanent UI | `system.scene` | `Hud` |
+| Minimap icons for fixed world POIs | `system.scene` | `Hud` → `Minimap icons` |
 
 ---
 

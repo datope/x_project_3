@@ -163,6 +163,49 @@
             }
           ],
           "Children": []
+        },
+        {
+          "__guid": "c4b3a291-8079-4654-a321-fedcba987654",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Tuneshop enter volume",
+          "Position": "-6598.3379,8364.1875,-300",
+          "Rotation": "0,0,0,1",
+          "Scale": "0.1,0.1,0.1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "TuneshopEnterVolume",
+              "__guid": "d5c4b3a2-9180-5765-b432-10fedcba9876",
+              "__enabled": true,
+              "Flags": 0,
+              "BobAmplitude": 48,
+              "BobSpeed": 1.1,
+              "HueCyclesPerSec": 0.08,
+              "MaxRenderDistance": 11800,
+              "ModelPath": "models/map/cylinder_wide.vmdl",
+              "ModelScale": 8,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "SpinSpeedDegPerSec": 20,
+              "TintAlpha": 0.82,
+              "TintSaturation": 0.55,
+              "TintValue": 1,
+              "TriggerHalfHeight": 900,
+              "TriggerRadius": 420
+            }
+          ],
+          "Children": []
         }
       ]
     },

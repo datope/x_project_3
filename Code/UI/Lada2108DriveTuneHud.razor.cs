@@ -275,7 +275,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 				PullEditFieldsFromChassis();
 			_prevActiveTab = ActiveTab;
 
-			var wantMouse = ActiveTab == 1;
+			var wantMouse = ActiveTab == 1 || TuneshopTuneSession.IsActive;
 			if ( wantMouse && !_tuneHudForcedMouse )
 			{
 				Mouse.Visibility = MouseVisibility.Visible;
@@ -288,13 +288,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					Mouse.Visibility = MouseVisibility.Auto;
 			}
 
-			Panel.AcceptsFocus = wantMouse;
+			Panel.AcceptsFocus = ActiveTab == 1;
 
 			RefreshTelemetryLines();
 			RefreshStaticDisplay();
 		}
 		else
 		{
+			if ( TuneshopTuneSession.IsActive )
+				TuneshopTuneSession.End();
+
 			if ( _tuneHudForcedMouse )
 			{
 				_tuneHudForcedMouse = false;

@@ -76,6 +76,9 @@ public partial class Lada2108Vehicle : Component.ICollisionListener
 
 	protected virtual Transform CameraUpdate( PlayerController controller )
 	{
+		if ( TuneshopTuneSession.TryGetOrbitCamera( this, controller, out var orbitTx ) )
+			return orbitTx;
+
 		UpdateCameraAngles( controller );
 
 		float speed = Controller.Velocity.Length;

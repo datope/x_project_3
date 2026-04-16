@@ -707,6 +707,37 @@
           "Children": []
         },
         {
+          "__guid": "a9c8e7d6-b5a4-4321-8f0e-1d2c3b4a5960",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Tuneshop zone hint",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.TuneshopZoneHint",
+              "__guid": "b8d7c6e5-a4b3-4210-9f8e-7d6c5b4a3920",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "b2d1e0f0-0001-4000-8000-000000000001",
           "__version": 2,
           "Flags": 0,
