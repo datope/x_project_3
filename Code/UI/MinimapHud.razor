@@ -1,6 +1,7 @@
 @using Sandbox;
 @using Sandbox.UI;
 @using System.Linq;
+@using Lada2108.Driving;
 @inherits PanelComponent
 
 <root class="@(IsVisible ? "" : "hidden")">
@@ -96,7 +97,7 @@
 
     private Minimap MinimapSource;
     private string _lastMarkerStyle = "display: none;";
-    private bool IsVisible => ! (Player.FindLocalPlayer()?.WantsHideHud ?? false);
+    private bool IsVisible => !(Player.FindLocalPlayer()?.WantsHideHud ?? false) && !TuneshopTuneSession.IsActive;
 
     protected override void OnStart()
     {

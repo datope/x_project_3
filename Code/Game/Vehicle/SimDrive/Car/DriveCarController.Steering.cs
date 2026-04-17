@@ -1,4 +1,5 @@
 using System;
+using Lada2108;
 using SimDrive.Utils;
 
 namespace SimDrive;
@@ -10,15 +11,10 @@ public partial class DriveCarController
 	[Property, Feature( "Steer" )] public float SteerAngleOffset { get; set; }
 	[Property, Feature( "Steer" )] public float Caster { get; set; } = 25;
 
-	[ConVar( "steer_return_speed" )]
-	[Property] public static float SteerReturnSpeed { get; set; } = 6f;
-
-	[ConVar( "steer_speed" )]
-	public static float SteerInputResponse { get; set; } = 3f;
-
-
-	[ConVar( "assist_mult" )]
-	public static float MaxSteerAngleMultiplier { get; set; } = 1f;
+	// ConVars зарегистрированы на Lada2108Chassis (один глобальный набор имён).
+	private static float SteerReturnSpeed => Lada2108Chassis.SteerReturnSpeed;
+	private static float SteerInputResponse => Lada2108Chassis.SteerInputResponse;
+	private static float MaxSteerAngleMultiplier => Lada2108Chassis.MaxSteerAngleMultiplier;
 	public int CarDirection { get { return ForwardSpeed < 1 ? 0 : (VelocityAngle < 90 && VelocityAngle > -90 ? 1 : -1); } }
 	public float VelocityAngle { get; private set; }
 

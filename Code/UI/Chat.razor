@@ -1,5 +1,6 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using Lada2108.Driving;
 @inherits PanelComponent
 @implements Component.INetworkListener
 
@@ -103,7 +104,7 @@
         }
 
         SetClass( "open", IsOpen );
-        SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
     }
 
     void ChatFinished()

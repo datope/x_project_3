@@ -1,4 +1,5 @@
 using Sandbox.UI;
+using Lada2108.Driving;
 
 namespace Sandbox;
 
@@ -12,7 +13,7 @@ partial class Feed : PanelComponent
 
 	protected override void OnUpdate()
 	{
-		SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+		SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
 	}
 
 	[Rpc.Broadcast]

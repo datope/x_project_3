@@ -1,3 +1,5 @@
+using Lada2108.Driving;
+
 namespace Sandbox.UI;
 
 public class Notices : PanelComponent
@@ -41,7 +43,7 @@ public class Notices : PanelComponent
 
 	protected override void OnUpdate()
 	{
-		base.OnUpdate();
+		SetClass( "hide", TuneshopTuneSession.IsActive );
 
 		var innerBox = Panel.Box.RectInner;
 		float y = 0;

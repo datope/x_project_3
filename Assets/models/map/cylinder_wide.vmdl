@@ -11,9 +11,15 @@
 				[
 					{
 						_class = "DefaultMaterialGroup"
-						remaps = [  ]
+						remaps = 
+						[
+							{
+								from = "cylinder.vmat"
+								to = "models/map/cylinder_wide.vmat"
+							},
+						]
 						use_global_default = true
-						global_default_material = "models/map/wrench.vmat"
+						global_default_material = "models/map/cylinder_wide.vmat"
 					},
 				]
 			},

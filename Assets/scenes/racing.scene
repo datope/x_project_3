@@ -171,7 +171,7 @@
           "Name": "Tuneshop enter volume",
           "Position": "-6598.3379,8364.1875,-300",
           "Rotation": "0,0,0,1",
-          "Scale": "0.1,0.1,0.1",
+          "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
           "NetworkMode": 2,

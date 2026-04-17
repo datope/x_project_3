@@ -1,36 +1,31 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using Lada2108.Driving;
 @namespace Sandbox.UI
 @inherits PanelComponent
 
 <root>
-    <div class="bar">
-        <div class="hint">
-            <div class="key">V</div>
-            <div class="label">Voice</div>
+    <div class="controls-wrap">
+        <div class="bar">
+            <div class="chat_entry">
+                <div class="key">V</div>
+                <div class="author">Voice</div>
+                <div class="key">Enter</div>
+                <div class="author">Chat</div>
+                <div class="key">P</div>
+                <div class="author">Game menu</div>
+                <div class="key">X</div>
+                <div class="author">3rd person</div>
+                <div class="key">O</div>
+                <div class="author">Hide controls</div>
+            </div>
         </div>
-        <div class="hint">
-            <div class="key">Enter</div>
-            <div class="label">Chat</div>
-        </div>
-        <div class="hint">
-            <div class="key">P</div>
-            <div class="label">Game menu</div>
-        </div>
-        <div class="hint">
-            <div class="key">X</div>
-            <div class="label">3rd person</div>
-        </div>
-        <div class="hint">
-            <div class="key">O</div>
-            <div class="label">Hide controls</div>
-        </div>
-    </div>
 
-    <div class="collapsed-bar">
-        <div class="hint">
-            <div class="key">O</div>
-            <div class="label">Show controls</div>
+        <div class="collapsed-bar">
+            <div class="chat_entry">
+                <div class="key">O</div>
+                <div class="author">Show controls</div>
+            </div>
         </div>
     </div>
 </root>
@@ -41,22 +36,18 @@
 
     protected override void OnUpdate()
     {
-        // Ensure this panel never takes focus away from the game
         Panel.AcceptsFocus = false;
-
-        // Нижний край стрипа = нижний край health (см. Player.cs: healthY = Screen.Size.y - 24f * Hud.Scale)
         Panel.Style.Bottom = 24f * Hud.Scale;
 
         var inSeat = Player.IsLocalPlayerInSeat();
 
-        // Use raw keyboard input to avoid needing to define an action in project settings
         if ( !inSeat && Input.Keyboard.Pressed( "O" ) )
         {
             IsOpen = !IsOpen;
             StateHasChanged();
         }
 
-        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || inSeat );
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || inSeat || TuneshopTuneSession.IsActive );
         SetClass( "collapsed", !IsOpen );
     }
 }

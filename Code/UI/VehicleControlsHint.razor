@@ -1,32 +1,29 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using Lada2108.Driving;
 @namespace Sandbox.UI
 @inherits PanelComponent
 
 <root>
-    <div class="bar">
-        <div class="hint">
-            <div class="key">B</div>
-            <div class="label">Fixed camera</div>
+    <div class="vehicle-hint">
+        <div class="bar">
+            <div class="chat_entry">
+                <div class="key">B</div>
+                <div class="author">Fixed cam</div>
+                <div class="key">X</div>
+                <div class="author">3rd / 1st</div>
+                <div class="key">F</div>
+                <div class="author">Honk</div>
+                <div class="key">O</div>
+                <div class="author">Hide controls</div>
+            </div>
         </div>
-        <div class="hint">
-            <div class="key">X</div>
-            <div class="label">3rd / 1st person</div>
-        </div>
-        <div class="hint">
-            <div class="key">F</div>
-            <div class="label">Honk</div>
-        </div>
-        <div class="hint">
-            <div class="key">O</div>
-            <div class="label">Hide controls</div>
-        </div>
-    </div>
 
-    <div class="collapsed-bar">
-        <div class="hint">
-            <div class="key">O</div>
-            <div class="label">Show controls</div>
+        <div class="collapsed-bar">
+            <div class="chat_entry">
+                <div class="key">O</div>
+                <div class="author">Show controls</div>
+            </div>
         </div>
     </div>
 </root>
@@ -48,7 +45,7 @@
             StateHasChanged();
         }
 
-        SetClass( "hide", !inSeat || (Player.FindLocalPlayer()?.WantsHideHud ?? false) );
+        SetClass( "hide", !inSeat || (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
         SetClass( "collapsed", !IsOpen );
     }
 }

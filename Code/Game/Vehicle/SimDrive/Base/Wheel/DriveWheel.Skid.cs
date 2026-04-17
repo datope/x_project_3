@@ -1,21 +1,25 @@
+using Lada2108;
+using Sandbox;
+
 namespace SimDrive;
 
 
 public partial class DriveWheel
 {
+	// ConVars зарегистрированы на Lada2108Wheel (один глобальный набор имён).
+	private static float MaxSkid => Lada2108Wheel.MaxSkid;
+	private static float MinSlide => Lada2108Wheel.MinSlide;
 
-	[ConCmd( "clear_skids" )]
-	public static void ClearSkids()
+	static DriveWheel()
+	{
+		SkidClearRegistry.ClearExtraSkidQueues += ClearSkidQueue;
+	}
+
+	private static void ClearSkidQueue()
 	{
 		while ( SkidMarks.Count > 1 )
 			SkidMarks.Dequeue()?.DestroyGameObject();
 	}
-
-	[ConVar( "skidmark_max_skid" )]
-	public static float MaxSkid { get; set; } = 50.0f;
-
-	[ConVar( "skidmark_min_slide" )]
-	public static float MinSlide { get; set; } = 0.1f;
 
 
 	private static readonly Queue<LineRenderer> SkidMarks = [];

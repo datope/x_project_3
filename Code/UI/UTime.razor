@@ -1,6 +1,7 @@
 @using Sandbox;
 @using Sandbox.UI;
 @namespace Sandbox.UI
+@using Lada2108.Driving;
 @inherits PanelComponent
 
 <root>
@@ -62,7 +63,7 @@
 
     protected override void OnUpdate()
     {
-        SetClass( "hide", Player.FindLocalPlayer()?.WantsHideHud ?? false );
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
 
         var localPlayer = Player.FindLocalPlayer();
         

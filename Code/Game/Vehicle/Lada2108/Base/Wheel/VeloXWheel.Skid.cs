@@ -1,3 +1,5 @@
+using Sandbox;
+
 namespace Lada2108;
 
 
@@ -9,6 +11,7 @@ public partial class Lada2108Wheel
 	{
 		while ( SkidMarks.Count > 1 )
 			SkidMarks.Dequeue()?.DestroyGameObject();
+		SkidClearRegistry.ClearExtraSkidQueues?.Invoke();
 	}
 
 	[ConVar( "skidmark_max_skid" )]

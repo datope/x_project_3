@@ -168,6 +168,105 @@
                 }
               ],
               "Children": []
+            },
+            {
+              "__guid": "3eaf06cf-913a-48e9-8839-5d0f55706597",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Tuning Salon 1",
+              "Position": "-25306.9551,103544.023,774.218506",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "ab0ae2a0-f6f8-4d48-9839-ddb465d43ae9",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "5797ba77-8fdf-4a22-9c2c-519cd0ae12bf",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Tuning Salon 2",
+              "Position": "1816.46265,124852.508,774.218506",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "85b5c61a-e460-432a-bc64-9208488bcf84",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "ba7fbe61-3fb2-4542-b999-14c5d3645a05",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Tuning Salon 3",
+              "Position": "-20738.8262,48294.4961,774.218506",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "57a3557c-b1b2-4b4d-b163-154bfa5ba046",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
             }
           ]
         },
@@ -738,6 +837,37 @@
           "Children": []
         },
         {
+          "__guid": "a9c8d7e6-b5f4-4001-9876-fedcba012345",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Tuneshop active hint",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.TuneshopActiveHint",
+              "__guid": "f0e1d2c3-b4a5-4001-9876-567890abcdef",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "b2d1e0f0-0001-4000-8000-000000000001",
           "__version": 2,
           "Flags": 0,
@@ -1005,12 +1135,18 @@
               "__guid": "d4b5a2e1-74cc-4d75-9f32-615a2060759c",
               "__enabled": true,
               "Flags": 0,
+              "CameraHeight": 12000,
+              "DefaultZoom": 10000,
+              "MapYawLerpSpeed": 12,
+              "MaxZoom": 75000,
+              "MinZoom": 1000,
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "ZoomStep": 2500
             },
             {
               "__type": "Sandbox.UI.MinimapHud",
@@ -1034,8 +1170,8 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Camera",
-      "Position": "-8345.04199,103237.352,686.933167",
-      "Rotation": "0.0629257709,0.0274348985,-0.914503038,0.398712635",
+      "Position": "-25311.8984,103120.844,65.160408",
+      "Rotation": "0.0376326256,-0.0327702723,-0.753206849,-0.6558882",
       "Scale": "1,1,1",
       "Tags": "",
       "Enabled": true,
@@ -5565,13 +5701,13 @@
       "CustomBounds": false
     },
     "GameObjectSystems": {
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
+      },
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
           "$blob": "ddbc3c60-18af-4565-ab50-735a55b3b7ec"
         }
-      },
-      "Sandbox.MovieMaker.MovieRecorderSystem": {
-        "DisableClientRecording": false
       }
     }
   },

@@ -3,6 +3,7 @@ using Sandbox.CameraNoise;
 using Sandbox.Rendering;
 using Sandbox.UI;
 using Sandbox.UI.Inventory;
+using Lada2108.Driving;
 
 /// <summary>
 /// Holds player information like health
@@ -278,7 +279,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		if ( Scene.Camera.RenderExcludeTags.Contains( "ui" ) )
 			return;
 
-		if ( !WantsHideHud )
+		if ( !WantsHideHud && !TuneshopTuneSession.IsActive )
 		{
 			var hud = Scene.Camera.Hud;
 			// Здоровье теперь в самом низу (над отступом)

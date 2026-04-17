@@ -15,9 +15,6 @@ public sealed class TuneshopEnterVolume : Component
 
 	[Property, Group( "Model" )] public string ModelPath { get; set; } = DefaultModelPath;
 
-	/// <summary>Отдельный .vmat с мягкой маской прозрачности (без смены .vmdl).</summary>
-	[Property, Group( "Model" )] public string MaterialOverridePath { get; set; } = "materials/map/tuneshop_marker_soft.vmat";
-
 	[Property, Group( "Model" )] public float ModelScale { get; set; } = 8f;
 
 	[Property, Group( "Zone" ), Title( "Radius (horizontal)" )]
@@ -46,7 +43,6 @@ public sealed class TuneshopEnterVolume : Component
 
 	private GameObject _visual;
 	private ModelRenderer _mr;
-	private Material _materialOverrideCopy;
 	private float _yawDeg;
 
 	private TimeSince _boundsPoll;
@@ -102,24 +98,6 @@ public sealed class TuneshopEnterVolume : Component
 		_mr = _visual.Components.Create<ModelRenderer>();
 		_mr.Model = Model.Load( ModelPath );
 		_visual.LocalScale = ModelScale;
-
-		if ( !string.IsNullOrWhiteSpace( MaterialOverridePath ) )
-		{
-			var src = Material.Load( MaterialOverridePath );
-			if ( src is { IsValid: true } )
-			{
-				_materialOverrideCopy = src.CreateCopy();
-				_mr.Materials.SetOverride( 0, _materialOverrideCopy );
-			}
-			else
-				Log.Warning( $"TuneshopEnterVolume: material not found: {MaterialOverridePath}" );
-		}
-	}
-
-	protected override void OnDestroy()
-	{
-		_materialOverrideCopy = null;
-		base.OnDestroy();
 	}
 
 	protected override void OnUpdate()
