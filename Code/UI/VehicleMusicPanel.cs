@@ -207,7 +207,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( BridgeArrowKeysToNextPrev && !IsPlaylistPromptOpen )
 			TickArrowBridge();
 
-		if ( BridgeMouseWheelToVolume && !IsPlaylistPromptOpen )
+		if ( BridgeMouseWheelToVolume && !IsPlaylistPromptOpen && _interactive )
 			TickWheelVolumeBridge();
 
 		TickSyncFromWeb();

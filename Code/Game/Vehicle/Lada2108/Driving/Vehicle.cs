@@ -18,6 +18,9 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 		public Lada2108Vehicle Vehicle { get; private set; }
 		public override bool CanLeave( PlayerController player )
 		{
+			if ( TuneshopTuneSession.IsActive && TuneshopTuneSession.ActiveVehicle == Vehicle )
+				return false;
+
 			return base.CanLeave( player );
 		}
 

@@ -1,15 +1,27 @@
 TuneshopZoneHint
 {
 	position: absolute;
-	left: 0;
-	width: 100%;
-	z-index: 115;
 	pointer-events: none;
 	display: flex;
 	flex-direction: row;
-	justify-content: center;
-	align-items: flex-end;
 	transition: opacity 0.2s ease-in-out;
+
+	&.layout-zone
+	{
+		left: 0;
+		width: 100%;
+		z-index: 115;
+		justify-content: center;
+		align-items: flex-end;
+	}
+
+	&.layout-active
+	{
+		z-index: 116;
+		width: auto;
+		justify-content: flex-start;
+		align-items: flex-start;
+	}
 
 	&.hide
 	{

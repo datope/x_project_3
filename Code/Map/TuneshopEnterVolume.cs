@@ -131,8 +131,8 @@ public sealed class TuneshopEnterVolume : Component
 		if ( !TryGetLocalLadaVehicle( out var v ) )
 			return;
 
-		TuneshopTuneSession.OrbitRadius = TriggerRadius + 180f;
-		TuneshopTuneSession.OrbitCameraHeight = Math.Max( 96f, TriggerHalfHeight * 0.25f );
+		TuneshopTuneSession.OrbitRadius = (TriggerRadius + 180f) * 0.1f;
+		TuneshopTuneSession.OrbitCameraHeight = Math.Max( 20f, TriggerHalfHeight * 0.05f );
 		TuneshopTuneSession.Begin( v );
 	}
 

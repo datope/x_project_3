@@ -15,7 +15,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	[ConVar( "lada2108_tune_hud", Help = "1 = HUD Lada 2108 (динамика / статика). Вкладка: lada2108_tune_hud_tab 0|1" )]
 	public static int TuneHud { get; set; }
 
-	[ConVar( "lada2108_tune_hud_tab", Help = "Вкладка HUD Лады: 0 = Динамика, 1 = Статика. ← с «Статики» всегда назад, → с «Динамики» вперёд." )]
+	[ConVar( "lada2108_tune_hud_tab", Help = "Вкладка HUD Лады: 0 = Динамика, 1 = Статика. Q с «Статики» всегда назад, E с «Динамики» вперёд." )]
 	public static int TuneHudTab { get; set; }
 
 	[ConCmd( "lada2108_tune_hud_tab_toggle" )]
@@ -259,10 +259,15 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 			// На «Динамике» нет TextEntry — Right всегда в «Статику».
 			// На «Статике» фокус часто в поле ввода: если ждать «вне поля», Left никогда не вернёт назад.
-			if ( Input.Keyboard.Pressed( "RIGHTARROW" ) && tabForArrows == 0 )
+			if ( Input.Keyboard.Pressed( "E" ) && tabForArrows == 0 )
 				TuneHudTab = 1;
-			if ( Input.Keyboard.Pressed( "LEFTARROW" ) && tabForArrows == 1 )
+			if ( Input.Keyboard.Pressed( "Q" ) && tabForArrows == 1 )
 				TuneHudTab = 0;
+
+			if ( TuneshopTuneSession.TimeSinceOpened > 0.1f && Input.Pressed( "TuneshopTune" ) && !OtherUiWantsMouse() )
+			{
+				TuneHud = 0;
+			}
 
 			var tab = TuneHudTab;
 			if ( tab < 0 )
