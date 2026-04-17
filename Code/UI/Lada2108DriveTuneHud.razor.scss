@@ -1,250 +1,266 @@
 Lada2108DriveTuneHud
 {
 	position: absolute;
-	top: 100px;
-	left: 24px;
-	z-index: 999;
 	pointer-events: none;
-	transition: opacity 0.2s ease-in-out;
 	flex-direction: column;
-	align-items: flex-start;
-
-	&.tune-edit
-	{
-		pointer-events: all;
-
-		.lada-tune-stack
-		{
-			pointer-events: all;
-		}
-
-		.lada-tune-container
-		{
-			pointer-events: all;
-		}
-	}
+	transition: opacity 0.18s ease-in-out;
 
 	&.hide
 	{
 		opacity: 0;
 	}
 
-	.lada-tune-stack
+	// ── Main panel container ──────────────────────────────────────────────────
+	.th-panel
 	{
-		width: 420px;
-		flex-shrink: 0;
+		width: 440px;
 		flex-direction: column;
-		align-items: stretch;
-		pointer-events: none;
+		border-radius: 10px;
+		background-color: rgba( 8, 10, 14, 0.93 );
+		backdrop-filter: blur( 18px );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		box-shadow: 0 16px 48px rgba( 0, 0, 0, 0.82 );
+		pointer-events: all;
+		overflow: hidden;
 	}
 
-	.lada-tune-tabs
+	// ── Tab bar ───────────────────────────────────────────────────────────────
+	.th-tabs
 	{
 		flex-direction: row;
-		width: 100%;
-		margin-bottom: 2px;
-		pointer-events: none;
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.07 );
+		background-color: rgba( 0, 0, 0, 0.25 );
 	}
 
-	.lada-tune-tab
+	.th-tab
 	{
 		flex-grow: 1;
 		text-align: center;
-		padding: 5px 6px;
+		padding: 11px 6px;
+		font-family: Poppins, sans-serif;
 		font-size: 10px;
 		font-weight: 700;
 		text-transform: uppercase;
-		color: rgba( 255, 255, 255, 0.45 );
-		background-color: rgba( 0, 0, 0, 0.35 );
-		border: 1px solid rgba( 255, 255, 255, 0.08 );
-		font-family: 'Segoe UI', Tahoma, sans-serif;
+		letter-spacing: 0.6px;
+		color: rgba( 255, 255, 255, 0.38 );
+		cursor: pointer;
+		transition: all 0.15s ease;
+		border-bottom: 2px solid transparent;
+		pointer-events: all;
 
-		&.on
+		&:hover
 		{
-			color: #fff;
-			background-color: rgba( 40, 40, 40, 0.9 );
+			color: rgba( 255, 255, 255, 0.72 );
+			background-color: rgba( 255, 255, 255, 0.04 );
+		}
+
+		&.active
+		{
+			color: #07de20;
+			background-color: rgba( 7, 222, 32, 0.09 );
+			border-bottom: 2px solid #07de20;
 		}
 	}
 
-	.lada-tune-container
+	// ── Body (slider list) ────────────────────────────────────────────────────
+	.th-body
+	{
+		flex-direction: column;
+		padding: 4px 0 0 0;
+	}
+
+	.th-sliders
+	{
+		flex-direction: column;
+		padding: 10px 18px 4px 18px;
+	}
+
+	// ── Individual slider row ─────────────────────────────────────────────────
+	.th-slider-row
+	{
+		flex-direction: column;
+		padding-bottom: 12px;
+		margin-bottom: 10px;
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.055 );
+
+		&.th-slider-row--last
+		{
+			border-bottom: none;
+			margin-bottom: 2px;
+		}
+	}
+
+	.th-slider-head
+	{
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: 3px;
+	}
+
+	.th-param-name
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 600;
+		color: #f0f0f0;
+		letter-spacing: 0.1px;
+	}
+
+	.th-param-val
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		color: #07de20;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.th-param-desc
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 10.5px;
+		font-weight: 400;
+		color: rgba( 255, 255, 255, 0.36 );
+		line-height: 1.45em;
+		margin-bottom: 9px;
+	}
+
+	// ── SliderControl (native) ────────────────────────────────────────────────
+	SliderControl
 	{
 		width: 100%;
-		background-color: rgba( 30, 30, 30, 0.85 );
-		border: 2px solid rgba( 255, 255, 255, 0.05 );
-		padding: 6px 10px;
+		pointer-events: all;
+		flex-direction: row;
+		align-items: center;
+		min-height: 20px;
+
+		// Track background
+		.track, .slider-bar, .bar
+		{
+			background-color: rgba( 255, 255, 255, 0.11 );
+			border-radius: 4px;
+			height: 5px;
+		}
+
+		// Filled portion up to the thumb
+		.fill, .slider-fill, .progress
+		{
+			background-color: #07de20;
+			border-radius: 4px;
+			height: 5px;
+		}
+
+		// Draggable thumb
+		.thumb, .slider-thumb, .handle, .knob
+		{
+			width: 14px;
+			height: 14px;
+			border-radius: 50%;
+			background-color: #ffffff;
+			box-shadow: 0 0 0 2px rgba( 7, 222, 32, 0.55 );
+			transition: box-shadow 0.1s ease;
+		}
+
+		&:hover .thumb, &:hover .slider-thumb, &:hover .handle, &:hover .knob
+		{
+			box-shadow: 0 0 0 3px rgba( 7, 222, 32, 0.8 );
+		}
+	}
+
+	// ── Footer (buttons) ──────────────────────────────────────────────────────
+	.th-footer
+	{
+		flex-direction: row;
+		gap: 8px;
+		padding: 12px 18px 14px 18px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.07 );
+		background-color: rgba( 0, 0, 0, 0.18 );
+		pointer-events: all;
+	}
+
+	.th-btn
+	{
+		flex-grow: 1;
+		text-align: center;
+		padding: 9px 0;
+		border-radius: 6px;
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		cursor: pointer;
+		transition: all 0.14s ease;
+		pointer-events: all;
+
+		&.th-btn--primary
+		{
+			background-color: #07de20;
+			color: #050d06;
+			box-shadow: 0 2px 12px rgba( 7, 222, 32, 0.35 );
+
+			&:hover
+			{
+				filter: brightness( 1.1 );
+				box-shadow: 0 4px 18px rgba( 7, 222, 32, 0.5 );
+			}
+
+			&:active
+			{
+				filter: brightness( 0.88 );
+			}
+		}
+
+		&.th-btn--ghost
+		{
+			background-color: rgba( 255, 255, 255, 0.055 );
+			color: rgba( 255, 255, 255, 0.52 );
+			border: 1px solid rgba( 255, 255, 255, 0.09 );
+
+			&:hover
+			{
+				background-color: rgba( 255, 255, 255, 0.10 );
+				color: rgba( 255, 255, 255, 0.82 );
+				border: 1px solid rgba( 255, 255, 255, 0.18 );
+			}
+
+			&:active
+			{
+				background-color: rgba( 255, 255, 255, 0.04 );
+			}
+		}
+	}
+
+	// ── WIP stub (Drivetrain / Exterior / Sound) ──────────────────────────────
+	.th-wip
+	{
 		flex-direction: column;
-		border-radius: 4px;
-		box-shadow: 0 2px 10px rgba( 0, 0, 0, 0.6 );
-		pointer-events: none;
+		align-items: center;
+		justify-content: center;
+		padding: 36px 18px 40px 18px;
+		gap: 6px;
+	}
 
-		// Фиксированная колонка значений — панель не «трясётся» при смене цифр
-		.label-row
-		{
-			width: 100%;
-			flex-direction: row;
-			align-items: flex-start;
-			gap: 8px;
+	.th-wip-icon
+	{
+		font-size: 28px;
+		opacity: 0.25;
+		margin-bottom: 4px;
+	}
 
-			.text
-			{
-				flex: 1 1 0;
-				min-width: 0;
-			}
+	.th-wip-title
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 14px;
+		font-weight: 600;
+		color: rgba( 255, 255, 255, 0.42 );
+	}
 
-			.time
-			{
-				flex: 0 0 248px;
-				max-width: 248px;
-				text-align: right;
-				font-variant-numeric: tabular-nums;
-				font-family: 'Consolas', 'Cascadia Mono', 'Segoe UI Mono', monospace;
-				white-space: normal;
-			}
-		}
-
-		.lada-tune-chain
-		{
-			margin-top: 10px;
-			padding-top: 8px;
-			border-top: 1px solid rgba( 255, 255, 255, 0.12 );
-			flex-direction: column;
-
-			.lada-tune-chain-title
-			{
-				font-size: 10px;
-				font-weight: 700;
-				color: rgba( 255, 255, 255, 0.5 );
-				text-transform: uppercase;
-				margin-bottom: 6px;
-				font-family: 'Segoe UI', Tahoma, sans-serif;
-			}
-
-			.label-row
-			{
-				margin-bottom: 3px;
-
-				.text
-				{
-					font-size: 11px;
-					color: #9a9a9a;
-					font-family: 'Segoe UI', Tahoma, sans-serif;
-				}
-
-				.time
-				{
-					font-size: 11px;
-					font-weight: 600;
-					color: #fff;
-					text-shadow: 1px 1px 1px rgba( 0, 0, 0, 0.65 );
-				}
-			}
-		}
-
-		.labels
-		{
-			flex-direction: column;
-
-			.label-row
-			{
-				margin-bottom: 2px;
-
-				.text
-				{
-					font-size: 13px;
-					color: #bbb;
-					font-family: 'Segoe UI', Tahoma, sans-serif;
-				}
-
-				.time
-				{
-					font-size: 13px;
-					font-weight: 700;
-					color: #fff;
-					text-shadow: 1px 1px 1px rgba( 0, 0, 0, 0.8 );
-				}
-			}
-		}
-
-		.lada-tune-static-hint
-		{
-			font-size: 10px;
-			color: rgba( 255, 255, 255, 0.4 );
-			margin-bottom: 6px;
-			font-family: 'Segoe UI', Tahoma, sans-serif;
-		}
-
-		.lada-tune-edit-fields
-		{
-			.edit-row
-			{
-				margin-bottom: 4px;
-			}
-
-			.lada-tune-field
-			{
-				min-width: 88px;
-				flex-grow: 1;
-				max-width: 140px;
-				padding: 2px 6px;
-				font-size: 12px;
-				color: #fff;
-				background-color: rgba( 0, 0, 0, 0.45 );
-				border: 1px solid rgba( 255, 255, 255, 0.12 );
-				border-radius: 2px;
-				font-family: 'Segoe UI', Tahoma, sans-serif;
-			}
-		}
-
-		.lada-tune-ref
-		{
-			margin-top: 8px;
-			padding-top: 6px;
-			border-top: 1px solid rgba( 255, 255, 255, 0.08 );
-			flex-direction: column;
-
-			.ref-title
-			{
-				font-size: 10px;
-				font-weight: 700;
-				color: rgba( 255, 255, 255, 0.45 );
-				margin-bottom: 4px;
-				text-transform: uppercase;
-				font-family: 'Segoe UI', Tahoma, sans-serif;
-			}
-
-			.ref-line
-			{
-				font-size: 11px;
-				color: #aaa;
-				margin-bottom: 2px;
-				font-family: 'Segoe UI', Tahoma, sans-serif;
-			}
-		}
-
-		.lada-tune-actions
-		{
-			flex-direction: row;
-			margin-top: 8px;
-			gap: 6px;
-
-			.lada-tune-btn
-			{
-				flex-grow: 1;
-				text-align: center;
-				padding: 5px 8px;
-				font-size: 11px;
-				font-weight: 700;
-				color: #fff;
-				background-color: rgba( 60, 100, 180, 0.85 );
-				border-radius: 3px;
-				cursor: pointer;
-				font-family: 'Segoe UI', Tahoma, sans-serif;
-
-				&.secondary
-				{
-					background-color: rgba( 60, 60, 60, 0.9 );
-				}
-			}
-		}
+	.th-wip-sub
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 11px;
+		font-weight: 400;
+		color: rgba( 255, 255, 255, 0.22 );
 	}
 }

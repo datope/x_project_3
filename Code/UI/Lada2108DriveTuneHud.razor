@@ -8,99 +8,101 @@
 <root>
 	@if ( TuneHud != 0 )
 	{
-		<div class="lada-tune-stack">
-			<div class="lada-tune-tabs">
-				<div class="lada-tune-tab @(ActiveTab == 0 ? "on" : "")">Динамика</div>
-				<div class="lada-tune-tab @(ActiveTab == 1 ? "on" : "")">Статика</div>
-			</div>
+		<div class="th-panel">
 
-			<div class="lada-tune-container">
-				@if ( ActiveTab == 0 )
-				{
-					<div class="labels">
-						<div class="label-row"><label class="text">Vfwd км/ч</label><label class="time">@TelSpeedFwd</label></div>
-						<div class="label-row"><label class="text">|V| км/ч</label><label class="time">@TelSpeedAbs</label></div>
-						<div class="label-row"><label class="text">Газ / Т / РД</label><label class="time">@TelInputs</label></div>
-						<div class="label-row"><label class="text">Драйвер</label><label class="time">@TelDriverReg</label></div>
-						<div class="label-row"><label class="text">Руль</label><label class="time">@TelSteer</label></div>
-						<div class="label-row"><label class="text">DBG колесо</label><label class="time">@TelWheelDbgTitle</label></div>
-						<div class="label-row"><label class="text">DBG шасси</label><label class="time">@TelWheelDbgChassisSteer</label></div>
-						<div class="label-row"><label class="text">DBG TSteer лок</label><label class="time">@TelWheelDbgTSteerLocal</label></div>
-						<div class="label-row"><label class="text">DBG TSteer мир</label><label class="time">@TelWheelDbgTSteerWorld</label></div>
-						<div class="label-row"><label class="text">DBG hub</label><label class="time">@TelWheelDbgHub</label></div>
-						<div class="label-row"><label class="text">DBG visual</label><label class="time">@TelWheelDbgVis</label></div>
-						@if ( Lada2108Wheel.WheelPhysDebug != 0 )
-						{
-							<div class="label-row"><label class="text">DBG физ. луч</label><label class="time">@TelWheelPhysTrace</label></div>
-							<div class="label-row"><label class="text">DBG подвеска</label><label class="time">@TelWheelPhysSusp</label></div>
-						}
-						<div class="label-row"><label class="text">DBG земля (шасси)</label><label class="time">@TelGroundChassis</label></div>
-						<div class="label-row"><label class="text">DBG земля колёса</label><label class="time">@TelGroundWheels</label></div>
-						<div class="label-row"><label class="text">RPM</label><label class="time">@TelEngineRpm</label></div>
-						<div class="label-row"><label class="text">Тах %</label><label class="time">@TelEnginePct</label></div>
-						<div class="label-row"><label class="text">кВт сейчас</label><label class="time">@TelEngineKw</label></div>
-						<div class="label-row"><label class="text">кВт макс</label><label class="time">@TelEngineMaxKw</label></div>
-						<div class="label-row"><label class="text">Н·м сейчас</label><label class="time">@TelTorqueNm</label></div>
-						<div class="label-row"><label class="text">Н·м пик (кривая)</label><label class="time">@TelTorquePeak</label></div>
-						<div class="label-row"><label class="text">Ревлим</label><label class="time">@TelEngineRl</label></div>
-						<div class="label-row"><label class="text">Передача</label><label class="time">@TelGear</label></div>
-						<div class="label-row"><label class="text">Shift tgt</label><label class="time">@TelShiftTargets</label></div>
-						<div class="label-row"><label class="text">PowerMult</label><label class="time">@TelPowerMult</label></div>
-						<div class="label-row"><label class="text">RPMMult</label><label class="time">@TelRpmMult</label></div>
+		<div class="th-tabs">
+			<div class="th-tab @(ActiveTab == 0 ? "active" : "")" @onclick=@(() => { TuneHudTab = 0; })>Suspension</div>
+			<div class="th-tab @(ActiveTab == 1 ? "active" : "")" @onclick=@(() => { TuneHudTab = 1; })>Drivetrain</div>
+			<div class="th-tab @(ActiveTab == 2 ? "active" : "")" @onclick=@(() => { TuneHudTab = 2; })>Exterior</div>
+			<div class="th-tab @(ActiveTab == 3 ? "active" : "")" @onclick=@(() => { TuneHudTab = 3; })>Sound</div>
+		</div>
+			@if ( ActiveTab == 0 )
+			{
+				<div class="th-body">
+					<div class="th-sliders">
 
-						<div class="lada-tune-chain">
-							<div class="lada-tune-chain-title">Цепочка: ввод → сила на кузов</div>
-							<div class="label-row"><label class="text">W / S (сырой ввод)</label><label class="time">@TelChainKeys</label></div>
-							<div class="label-row"><label class="text">Водитель conn / локал / Id</label><label class="time">@TelChainDriver</label></div>
-							<div class="label-row"><label class="text">Газ % · swap % · дроссель ДВС %</label><label class="time">@TelChainThrottleLine</label></div>
-							<div class="label-row"><label class="text">Верт.ось · swap передач · AnyIn · зажиг.</label><label class="time">@TelChainInputFlags</label></div>
-							<div class="label-row"><label class="text">ДВС→цепь · сцепл. % · тип сцепл.</label><label class="time">@TelChainClutchLine</label></div>
-							<div class="label-row"><label class="text">Н·м: колен→сцепа · сцепа→КПП · вых КПП</label><label class="time">@TelChainTorqueLine</label></div>
-							<div class="label-row"><label class="text">Передача · i · shift</label><label class="time">@TelChainGearLine</label></div>
-							<div class="label-row"><label class="text">Σ DriveTorque · Σ|Fприкл| · FΣ мир</label><label class="time">@TelChainWheelsBody</label></div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Spring Stiffness</span>
+								<span class="th-param-val">@SliderSpring.ToString( "0" )</span>
+							</div>
+							<div class="th-param-desc">How stiff the springs are — stiffer means less body roll but a bumpier ride</div>
+							<SliderControl min="5000" max="50000" step="100" Value:bind=@SliderSpring ShowValueTooltip=@true NumberFormat="0" />
 						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rebound Damper</span>
+								<span class="th-param-val">@SliderRebound.ToString( "0" )</span>
+							</div>
+							<div class="th-param-desc">How fast the suspension bounces back up after a hit — slower means more stability</div>
+							<SliderControl min="400" max="8000" step="50" Value:bind=@SliderRebound ShowValueTooltip=@true NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Compression Damper</span>
+								<span class="th-param-val">@SliderCompression.ToString( "0" )</span>
+							</div>
+							<div class="th-param-desc">How fast the suspension squishes down over bumps — slower means a softer landing</div>
+							<SliderControl min="400" max="8000" step="50" Value:bind=@SliderCompression ShowValueTooltip=@true NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Ride Height</span>
+								<span class="th-param-val">@SliderRideHeight.ToString( "0.00" ) m</span>
+							</div>
+							<div class="th-param-desc">How far the wheel can travel down — lower is sportier but risks scraping the ground</div>
+							<SliderControl min="0.10" max="0.45" step="0.01" Value:bind=@SliderRideHeight ShowValueTooltip=@true NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Grip</span>
+								<span class="th-param-val">@SliderGrip.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Overall tire grip multiplier — higher sticks better to the road, lower makes slides easier</div>
+							<SliderControl min="0.30" max="3.00" step="0.05" Value:bind=@SliderGrip ShowValueTooltip=@true NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Forward Friction</span>
+								<span class="th-param-val">@SliderPeakF.ToString( "0" )</span>
+							</div>
+							<div class="th-param-desc">Max force before the wheels spin — lower makes burnouts easier, higher improves braking</div>
+							<SliderControl min="2000" max="28000" step="500" Value:bind=@SliderPeakF ShowValueTooltip=@true NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Side Friction</span>
+								<span class="th-param-val">@SliderPeakS.ToString( "0" )</span>
+							</div>
+							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
+							<SliderControl min="4000" max="40000" step="500" Value:bind=@SliderPeakS ShowValueTooltip=@true NumberFormat="0" />
+						</div>
+
 					</div>
-				}
-				else
-				{
-					<div class="lada-tune-static-hint">Q Динамика · Статика E &nbsp; (Q назад даже из поля ввода)</div>
-					<div class="labels lada-tune-edit-fields">
-						<div class="label-row edit-row"><label class="text">Масса кг</label><TextEntry class="lada-tune-field" Value:bind=@EditMass /></div>
-						<div class="label-row edit-row"><label class="text">Руль °</label><TextEntry class="lada-tune-field" Value:bind=@EditMaxSteer /></div>
-						<div class="label-row edit-row"><label class="text">Холостой RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditIdleRpm /></div>
-						<div class="label-row edit-row"><label class="text">Макс кВт</label><TextEntry class="lada-tune-field" Value:bind=@EditMaxKw /></div>
-						<div class="label-row edit-row"><label class="text">Отсечка RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditRevLim /></div>
-						<div class="label-row edit-row"><label class="text">Главная</label><TextEntry class="lada-tune-field" Value:bind=@EditFinal /></div>
-						<div class="label-row edit-row"><label class="text">Up RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditUpshift /></div>
-						<div class="label-row edit-row"><label class="text">Down RPM</label><TextEntry class="lada-tune-field" Value:bind=@EditDownshift /></div>
-						<div class="label-row edit-row"><label class="text">Луч подвески м (RestLength)</label><TextEntry class="lada-tune-field" Value:bind=@EditRestLength /></div>
-						<div class="label-row edit-row"><label class="text">Опуск старта луча м (hub drop)</label><TextEntry class="lada-tune-field" Value:bind=@EditTraceHubDrop /></div>
-						<div class="label-row edit-row"><label class="text">Пружина</label><TextEntry class="lada-tune-field" Value:bind=@EditSpring /></div>
-						<div class="label-row edit-row"><label class="text">Отбой (Rebound)</label><TextEntry class="lada-tune-field" Value:bind=@EditRebound /></div>
-						<div class="label-row edit-row"><label class="text">Сжатие (Compression)</label><TextEntry class="lada-tune-field" Value:bind=@EditCompression /></div>
-						<div class="label-row edit-row"><label class="text">Grip mult</label><TextEntry class="lada-tune-field" Value:bind=@EditGrip /></div>
-						<div class="label-row edit-row"><label class="text">Peak F</label><TextEntry class="lada-tune-field" Value:bind=@EditPeakF /></div>
-						<div class="label-row edit-row"><label class="text">Peak S</label><TextEntry class="lada-tune-field" Value:bind=@EditPeakS /></div>
-						<div class="label-row edit-row"><label class="text">Форс DriveTorque (0/1/да)</label><TextEntry class="lada-tune-field" Value:bind=@EditDebugDriveTorqueOn /></div>
-						<div class="label-row edit-row"><label class="text">DriveTorque тест Н·м (на моторн. колесо)</label><TextEntry class="lada-tune-field" Value:bind=@EditDebugDriveTorqueNm /></div>
+				</div>
+
+				<div class="th-footer">
+					<div class="th-btn th-btn--primary" @onclick=@ApplyToVehicle>Apply</div>
+					<div class="th-btn th-btn--ghost" @onclick=@ResetToDefaults>Reset Defaults</div>
+				</div>
+			}
+			else
+			{
+				<div class="th-body">
+					<div class="th-wip">
+						<div class="th-wip-icon">🔧</div>
+						<div class="th-wip-title">Not tuned yet</div>
+						<div class="th-wip-sub">This section is coming soon</div>
 					</div>
-					<div class="lada-tune-ref">
-						<div class="ref-title">Сверка (код / сейчас)</div>
-						<div class="ref-line">Масса: @StMassTune / @StMassLive</div>
-						<div class="ref-line">Руль: @StSteerTune / @StSteerLive</div>
-						<div class="ref-line">Холостой / макс кВт / отсечка: @StIdle / @StMaxKw / @StRevLim</div>
-						<div class="ref-line">Пик момента (мотор): @StEngPeakTorque</div>
-						<div class="ref-line">Коробка: @StFinal · @StShift</div>
-						<div class="ref-line">Колесо луч м: @StRestLenTune / @StRestLenLive · опуск старта @StHubDrop</div>
-						<div class="ref-line">Колесо: @StSpring · демпфер @StDamper · grip @StGrip · @StPeak</div>
-						<div class="ref-line">Форс DriveTorque (тест): @StDebugDrive</div>
-					</div>
-					<div class="lada-tune-actions">
-						<div class="lada-tune-btn" @onclick="@ApplyTuneFromFields">Применить</div>
-						<div class="lada-tune-btn secondary" @onclick="@PullEditFieldsFromChassis">Из машины</div>
-					</div>
-				}
-			</div>
+				</div>
+			}
+
 		</div>
 	}
 </root>
