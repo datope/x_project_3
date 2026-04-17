@@ -101,6 +101,17 @@ public static class TuneshopTuneSession
 		return chassis == ActiveVehicle.Controller;
 	}
 
+	/// <summary>
+	/// Каждый кадр выставляет <see cref="Sandbox.UI.VehicleMusicPanel"/>: в тюншопе при раскрытом плеере (M)
+	/// колесо идёт на громкость — орбита не должна зумиться тем же скроллом.
+	/// </summary>
+	public static bool OrbitDefersMouseWheelToMusicVolume { get; private set; }
+
+	public static void SetOrbitMouseWheelDeferToMusicVolume( bool defer )
+	{
+		OrbitDefersMouseWheelToMusicVolume = defer;
+	}
+
 	public static bool TryGetOrbitCamera( Lada2108Vehicle vehicle, PlayerController controller, out Transform tx )
 	{
 		tx = default;
@@ -112,6 +123,8 @@ public static class TuneshopTuneSession
 			return false;
 
 		var scroll = Input.MouseWheel.y;
+		if ( OrbitDefersMouseWheelToMusicVolume )
+			scroll = 0f;
 		if ( scroll != 0 )
 		{
 			OrbitRadius = Math.Clamp( OrbitRadius - scroll * 20f, 50f, 500f );

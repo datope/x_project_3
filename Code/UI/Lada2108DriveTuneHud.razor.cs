@@ -248,6 +248,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 	protected override void OnUpdate()
 	{
+		// Смерть, выход с сервера, загрузка без плеера и т.п. — не оставляем тюн-HUD и орбиту тюн-шопа без локального игрока.
+		if ( Player.FindLocalPlayer() is not { IsValid: true } && TuneHud != 0 )
+			TuneHud = 0;
+
 		if ( TuneHud != 0 )
 		{
 			// Сначала узнаём вкладку до обработки клавиш (convar).

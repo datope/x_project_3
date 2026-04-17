@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Lada2108.Driving;
 using Sandbox;
 using Sandbox.UI;
 
@@ -45,7 +46,7 @@ public sealed class VehicleMusicPanel : Component
 	/// <summary> LEFT/RIGHT в игре → <c>widget.prev()</c> / <c>widget.next()</c> через hash-мост. </summary>
 	[Property] public bool BridgeArrowKeysToNextPrev { get; set; } = true;
 
-	/// <summary> Колесо мыши → <c>widget.setVolume(N)</c> через hash-мост. </summary>
+	/// <summary> Колесо мыши → <c>widget.setVolume(N)</c> через hash-мост. Вне тюншопа — всегда; в тюншопе — только с раскрытым плеером (M). Свернутый плеер: колесо уходит на зум орбиты. </summary>
 	[Property] public bool BridgeMouseWheelToVolume { get; set; } = true;
 
 	/// <summary> Шаг изменения громкости за один тик колеса (0-100). </summary>
@@ -186,6 +187,7 @@ public sealed class VehicleMusicPanel : Component
 				RefreshUrl();
 				TickSyncFromWeb();
 			}
+			TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( false );
 			return;
 		}
 
@@ -207,10 +209,12 @@ public sealed class VehicleMusicPanel : Component
 		if ( BridgeArrowKeysToNextPrev && !IsPlaylistPromptOpen )
 			TickArrowBridge();
 
-		if ( BridgeMouseWheelToVolume && !IsPlaylistPromptOpen && _interactive )
+		if ( BridgeMouseWheelToVolume && !IsPlaylistPromptOpen && (!TuneshopTuneSession.IsActive || _interactive) )
 			TickWheelVolumeBridge();
 
 		TickSyncFromWeb();
+
+		TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( TuneshopTuneSession.IsActive && _interactive );
 
 		Layout();
 	}
