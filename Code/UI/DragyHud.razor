@@ -1,0 +1,61 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using Lada2108.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( IsOpen )
+	{
+		<div class="dragy-panel">
+
+			<div class="dragy-top">
+				<div class="dragy-logo"></div>
+			</div>
+
+			<div class="dragy-mid">
+				<div class="dragy-main-time">@MainTimeDisplay</div>
+			</div>
+
+			@if ( HasAnyMilestone )
+			{
+				<div class="dragy-bot">
+					@if ( _milestoneReached[0] )
+					{
+						<div class="dragy-row">
+							<div class="dragy-dot"></div>
+							<div class="dragy-label">0-60km/h</div>
+							<div class="dragy-val">@FormatTime( _milestoneTime[0] )</div>
+						</div>
+					}
+					@if ( _milestoneReached[1] )
+					{
+						<div class="dragy-row">
+							<div class="dragy-dot"></div>
+							<div class="dragy-label">0-100km/h</div>
+							<div class="dragy-val">@FormatTime( _milestoneTime[1] )</div>
+						</div>
+					}
+					@if ( _milestoneReached[2] )
+					{
+						<div class="dragy-row">
+							<div class="dragy-dot"></div>
+							<div class="dragy-label">0-200km/h</div>
+							<div class="dragy-val">@FormatTime( _milestoneTime[2] )</div>
+						</div>
+					}
+					@if ( _milestoneReached[3] )
+					{
+						<div class="dragy-row">
+							<div class="dragy-dot"></div>
+							<div class="dragy-label">0-300km/h</div>
+							<div class="dragy-val">@FormatTime( _milestoneTime[3] )</div>
+						</div>
+					}
+				</div>
+			}
+
+		</div>
+		<div class="dragy-reset-hint">Stand still for 3s to reset</div>
+	}
+</root>

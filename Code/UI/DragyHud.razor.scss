@@ -1,0 +1,129 @@
+DragyHud
+{
+	position: absolute;
+	pointer-events: none;
+	flex-direction: column;
+	align-items: center;
+	transition: opacity 0.15s ease-in-out;
+
+	&.hide
+	{
+		opacity: 0;
+	}
+
+	// ─── Outer card — no radius, clips sections flush ─────────────────────────
+	.dragy-panel
+	{
+		flex-direction: column;
+		align-items: stretch;
+		min-width: 264px;
+		border-radius: 0;
+		overflow: hidden;
+	}
+
+	// ─── Top section — logo ───────────────────────────────────────────────────
+	.dragy-top
+	{
+		background-color: rgba(4, 4, 4, 0.78);
+		padding: 7px 18px 5px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.dragy-logo
+	{
+		background-image: url( "/ui/minimap/dragy.png" );
+		background-size: contain;
+		background-repeat: no-repeat;
+		background-position: center;
+		width: 90px;
+		height: 26px;
+	}
+
+	// ─── Mid section — big timer ──────────────────────────────────────────────
+	.dragy-mid
+	{
+		background-color: rgba(4, 4, 4, 0.58);
+		padding: 0px 18px 7px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.dragy-main-time
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 66px;
+		font-weight: 700;
+		color: #ffffff;
+		text-align: center;
+		letter-spacing: -2px;
+		line-height: 1.1em;
+		text-shadow: 0 0 30px rgba(255, 255, 255, 0.18);
+	}
+
+	// ─── Bot section — milestone rows ─────────────────────────────────────────
+	.dragy-bot
+	{
+		background-color: rgba(4, 4, 4, 0.78);
+		padding: 6px 16px 9px;
+		flex-direction: column;
+		gap: 9px;
+
+		&:intro
+		{
+			opacity: 0;
+		}
+	}
+
+	.dragy-row
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 10px;
+
+		&:intro
+		{
+			opacity: 0;
+			transform: translateY(4px);
+		}
+	}
+
+	.dragy-dot
+	{
+		width: 9px;
+		height: 9px;
+		border-radius: 5px;
+		background-color: #52e052;
+		flex-shrink: 0;
+	}
+
+	.dragy-label
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 14px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.82);
+		flex-grow: 1;
+	}
+
+	.dragy-val
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 14px;
+		font-weight: 700;
+		color: #ffffff;
+		text-align: right;
+	}
+
+	// ─── Reset hint below the card ────────────────────────────────────────────
+	.dragy-reset-hint
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 400;
+		color: rgba(255, 255, 255, 0.9);
+		text-align: center;
+		margin-top: 6px;
+		letter-spacing: 0.02em;
+	}
+}
