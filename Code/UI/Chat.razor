@@ -47,7 +47,7 @@
     public record Entry( ulong steamid, string author, string message, RealTimeSince timeSinceAdded, bool isLocal = false, string timestamp = "" );
     List<Entry> Entries = new();
 
-    bool IsLocal { get; set; } = true;
+    bool IsLocal { get; set; } = false;
 
     void ToggleChatMode()
     {

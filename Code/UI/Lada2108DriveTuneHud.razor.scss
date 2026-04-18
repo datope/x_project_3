@@ -66,6 +66,8 @@ Lada2108DriveTuneHud
 	.th-body
 	{
 		flex-direction: column;
+		max-height: 780px;
+		overflow: scroll;
 		padding: 4px 0 0 0;
 	}
 

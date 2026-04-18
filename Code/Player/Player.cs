@@ -69,7 +69,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	protected override void OnStart()
 	{
-		// ConVar lada2108_tune_hud переживает перезаход; без сброса HUD тюна остаётся «включённым» без машины/сессии.
+		// Состояние TuneHud переживает перезаход; без сброса HUD тюна остаётся «включённым» без машины/сессии.
 		if ( IsLocalPlayer )
 		{
 			Lada2108DriveTuneHud.TuneHud = 0;

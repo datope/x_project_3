@@ -6,18 +6,8 @@ using Sandbox.UI;
 namespace Lada2108.Driving;
 
 /// <summary>
-/// Режим тюн-шопа из зоны: HUD как <c>lada2108_tune_hud 1</c>, блок ввода шасси, орбитальная камера, мышь для UI.
+/// Режим тюн-шопа из зоны: тюн-HUD, орбитальная камера, мышь для UI. Параметры орбиты — статические свойства ниже (зона может подстраивать радиус/высоту).
 /// </summary>
-/// <remarks>
-/// Орбита (не вкладки тюна в HUD) — в консоли:
-/// <list type="bullet">
-/// <item><c>tuneshop_orbit_yaw</c> — скорость вращения камеры вокруг машины (°/с).</item>
-/// <item><c>tuneshop_orbit_radius</c> — дистанция камеры от оси машины по горизонтали (world units).</item>
-/// <item><c>tuneshop_orbit_camera_height</c> — высота точки, на которой строится круг орбиты (вверх от позиции машины).</item>
-/// <item><c>tuneshop_orbit_look_height</c> — высота точки, куда смотрит камера (обычно центр кузова/чуть выше).</item>
-/// <item><c>tuneshop_orbit_side_bias</c> — юниты к дистанции луча влево: чем больше, тем чаще ракурс «тачка справа» (HUD слева), пока справа от машины не сильно больше воздуха.</item>
-/// </list>
-/// </remarks>
 public static class TuneshopTuneSession
 {
 	public static bool IsActive { get; private set; }
@@ -27,19 +17,14 @@ public static class TuneshopTuneSession
 	private static float _orbitYawDeg;
 	private static GameObject _hiddenMapObjects;
 
-	[ConVar( "tuneshop_orbit_yaw", Help = "Тюн-режим: скорость вращения камеры вокруг машины по горизонтали (°/с)." )]
 	public static float OrbitYawDegPerSec { get; set; } = 12f;
 
-	[ConVar( "tuneshop_orbit_radius", Help = "Тюн-режим: дистанция камеры от центра машины по горизонтали (world units)." )]
 	public static float OrbitRadius { get; set; } = 600f;
 
-	[ConVar( "tuneshop_orbit_camera_height", Help = "Тюн-режим: высота центра орбиты камеры (Z, world units)." )]
 	public static float OrbitCameraHeight { get; set; } = 96f;
 
-	[ConVar( "tuneshop_orbit_look_height", Help = "Тюн-режим: высота точки прицеливания камеры над машиной (Z)." )]
 	public static float OrbitLookHeight { get; set; } = 48f;
 
-	[ConVar( "tuneshop_orbit_side_bias", Help = "Тюн-режим: сдвиг порога лучей влево/вправо (world units). Больше — чаще ракурс с тачкой справа в кадре (HUD слева), пока справа от машины не заметно больше места." )]
 	public static float OrbitSideBiasWorldUnits { get; set; } = 120f;
 
 	public static void Begin( Lada2108Vehicle vehicle )

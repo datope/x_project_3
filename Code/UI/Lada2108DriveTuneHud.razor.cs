@@ -64,10 +64,8 @@ public static class Lada2108TuneHudSuspensionRanges
 [Category( "UI" )]
 public sealed partial class Lada2108DriveTuneHud : PanelComponent
 {
-	[ConVar( "lada2108_tune_hud", Help = "1 = tune HUD open" )]
 	public static int TuneHud { get; set; }
 
-	[ConVar( "lada2108_tune_hud_tab", Help = "Active tab: 0=Suspension 1=Drivetrain 2=Exterior 3=Sound" )]
 	public static int TuneHudTab { get; set; }
 
 	public int ActiveTab { get; private set; }
