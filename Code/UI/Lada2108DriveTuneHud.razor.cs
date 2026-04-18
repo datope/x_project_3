@@ -82,7 +82,7 @@ public static class Lada2108TuneHudPowertrainRanges
 {
 	// Engine
 	public const float MaxPowerKwMin = 50f;
-	public const float MaxPowerKwMax = 1000f;
+	public const float MaxPowerKwMax = 1500f;
 	public const float MaxPowerKwStep = 10f;
 
 	public const float RevLimiterRpmMin = 3000f;
@@ -157,6 +157,11 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 	public static int TuneHudTab { get; set; }
 
+	private const int PresetSlotLimit = 10;
+	private const int PresetModeNone = 0;
+	private const int PresetModeSave = 1;
+	private const int PresetModeLoad = 2;
+
 	public int ActiveTab { get; private set; }
 
 	private int _prevTabForInit = -1;
@@ -169,6 +174,14 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private Panel _slidersScrollPanel;
 	private Panel _scrollRailPanel;
 	private Panel _scrollThumbPanel;
+
+	private int _presetMode;
+	private bool _presetLoadDropdownOpen;
+	private bool _presetSlotsSynced;
+	private string _presetNameDraft = "";
+	private readonly string[] _presetSlotNames = new string[PresetSlotLimit];
+	private readonly VehicleTunePresetCloudDto[] _presetSlotData = new VehicleTunePresetCloudDto[PresetSlotLimit];
+	private int _selectedPresetSlot = -1;
 
 	// ─── Suspension sliders (two-way bound via :bind in razor) ───────────────
 	public float SliderSpring      { get; set; } = Lada2108Tune.Wheel.SpringStiffness;
@@ -207,6 +220,12 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderSideCd          { get; set; } = Lada2108Tune.Aero.SideCd;
 	public float SliderMaxDownforceSpeed { get; set; } = Lada2108Tune.Aero.MaxDownforceSpeed;
 
+	private string PresetNameDraft
+	{
+		get => _presetNameDraft;
+		set => _presetNameDraft = value ?? "";
+	}
+
 	private float _prevSpring, _prevRebound, _prevCompression;
 	private float _prevRideHeight, _prevGrip, _prevPeakF, _prevPeakS;
 	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
@@ -216,6 +235,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private float _prevFinalGear, _prevShiftDuration, _prevUpshiftRpm, _prevDownshiftRpm;
 	private float _prevEngagementRpm, _prevEngagementRange, _prevThrottleOffset, _prevCreepTorque;
 	private float _prevFrontalCd, _prevSideCd, _prevMaxDownforceSpeed;
+
+	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -246,6 +267,229 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 				sum += c.Box.Rect.Height;
 		}
 		return Math.Max( fromEngine, sum );
+	}
+
+	private string GetCurrentVehicleId()
+	{
+		var c = ResolveChassis();
+		if ( c is not { IsValid: true } )
+			return "";
+
+		if ( !c.Components.TryGet<Lada2108Vehicle>( out var vehicle ) || !vehicle.IsValid() )
+			return "";
+
+		return VehicleCloudId.Resolve( vehicle.GameObject );
+	}
+
+	private void SyncPresetSlotsFromCloud()
+	{
+		Array.Fill( _presetSlotData, null );
+		Array.Fill( _presetSlotNames, "" );
+
+		if ( Player.FindLocalPlayer()?.PlayerData is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) || row is null )
+			return;
+		if ( row.VehicleTunePresets is null || row.VehicleTunePresets.Count == 0 )
+			return;
+
+		foreach ( var preset in row.VehicleTunePresets
+			.Where( p => p is not null && p.Slot >= 1 && p.Slot <= PresetSlotLimit )
+			.OrderBy( p => p.Slot )
+			.ThenBy( p => p.VehicleId, StringComparer.Ordinal )
+			.Take( PresetSlotLimit ) )
+		{
+			var slotIndex = preset.Slot - 1;
+			_presetSlotData[slotIndex] = preset;
+			_presetSlotNames[slotIndex] = preset.Name ?? "";
+		}
+	}
+
+	private int GetFirstUsedPresetSlot()
+	{
+		for ( var i = 0; i < PresetSlotLimit; i++ )
+		{
+			if ( !string.IsNullOrWhiteSpace( _presetSlotNames[i] ) )
+				return i;
+		}
+
+		return -1;
+	}
+
+	private void OpenSavePresetPanel()
+	{
+		SyncPresetSlotsFromCloud();
+		_presetMode = PresetModeSave;
+		_presetLoadDropdownOpen = false;
+	}
+
+	private void OpenLoadPresetPanel()
+	{
+		SyncPresetSlotsFromCloud();
+		_presetMode = PresetModeLoad;
+		_presetLoadDropdownOpen = true;
+		_selectedPresetSlot = GetFirstUsedPresetSlot();
+	}
+
+	private void ClosePresetPanel()
+	{
+		_presetMode = PresetModeNone;
+		_presetLoadDropdownOpen = false;
+	}
+
+	private void TogglePresetDropdown()
+	{
+		if ( _presetMode != PresetModeLoad )
+			return;
+
+		_presetLoadDropdownOpen = !_presetLoadDropdownOpen;
+	}
+
+	private void SavePresetName()
+	{
+		var name = (PresetNameDraft ?? "").Trim();
+		if ( string.IsNullOrWhiteSpace( name ) )
+			return;
+
+		SyncPresetSlotsFromCloud();
+
+		var existingIndex = Array.FindIndex( _presetSlotNames, x => string.Equals( x, name, StringComparison.OrdinalIgnoreCase ) );
+		if ( existingIndex >= 0 )
+		{
+			SavePresetToSlot( existingIndex, name );
+			return;
+		}
+
+		var emptyIndex = Array.FindIndex( _presetSlotNames, string.IsNullOrWhiteSpace );
+		if ( emptyIndex < 0 )
+			return;
+
+		SavePresetToSlot( emptyIndex, name );
+	}
+
+	private void SavePresetToSlot( int slotIndex, string name )
+	{
+		var c = ResolveChassis();
+		if ( c is not { IsValid: true } )
+			return;
+
+		if ( !c.Components.TryGet<Lada2108Vehicle>( out var vehicle ) || !vehicle.IsValid() )
+			return;
+
+		c.WheelTuneAll ??= new Lada2108WheelTuneData();
+		c.PowertrainTune ??= new Lada2108PowertrainTuneData();
+
+		var preset = new VehicleTunePresetCloudDto
+		{
+			VehicleId = VehicleCloudId.Resolve( vehicle.GameObject ),
+			Slot = slotIndex + 1,
+			Name = name,
+			Tune = VehicleWheelTuneCloudApply.FromVehicle( c.WheelTuneAll, c.PowertrainTune )
+		};
+
+		_presetSlotData[slotIndex] = preset;
+		_presetSlotNames[slotIndex] = name;
+		_selectedPresetSlot = slotIndex;
+		_presetMode = PresetModeLoad;
+		_presetLoadDropdownOpen = true;
+
+		var pl = Player.FindLocalPlayer();
+		if ( pl?.PlayerData is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+
+		_ = PlayerVehicleCloudSync.PushVehicleTunePresetsAsync(
+			pd.SteamId,
+			_presetSlotData.Where( x => x is not null )
+		);
+	}
+
+	private void SelectPresetSlot( int slotIndex )
+	{
+		if ( slotIndex < 0 || slotIndex >= PresetSlotLimit )
+			return;
+		if ( string.IsNullOrWhiteSpace( _presetSlotNames[slotIndex] ) )
+			return;
+
+		_selectedPresetSlot = slotIndex;
+	}
+
+	private void LoadSelectedPreset()
+	{
+		SyncPresetSlotsFromCloud();
+
+		if ( _selectedPresetSlot < 0 || _selectedPresetSlot >= PresetSlotLimit )
+			return;
+		var preset = _presetSlotData[_selectedPresetSlot];
+		if ( preset is not { } p || string.IsNullOrWhiteSpace( p.Name ) || p.Tune is null )
+			return;
+
+		var c = ResolveChassis();
+		if ( c is not { IsValid: true } )
+			return;
+		if ( !c.Components.TryGet<Lada2108Vehicle>( out var vehicle ) || !vehicle.IsValid() )
+			return;
+
+		c.WheelTuneAll ??= new Lada2108WheelTuneData();
+		c.PowertrainTune ??= new Lada2108PowertrainTuneData();
+		VehicleWheelTuneCloudApply.CopyTo( p.Tune, c.WheelTuneAll, c.PowertrainTune );
+		c.ApplyWheelTuneFromInspector();
+		PullFromChassis();
+		TryPushVehicleTuneToCloud( c );
+		ClosePresetPanel();
+	}
+
+	private string GetSelectedPresetName()
+	{
+		if ( _selectedPresetSlot < 0 || _selectedPresetSlot >= PresetSlotLimit )
+			return "Select preset";
+
+		return GetPresetDisplayName( _selectedPresetSlot );
+	}
+
+	private string GetPresetDisplayName( int slotIndex )
+	{
+		if ( slotIndex < 0 || slotIndex >= PresetSlotLimit )
+			return "Select preset";
+
+		var preset = _presetSlotData[slotIndex];
+		if ( preset is null )
+			return "Select preset";
+
+		return string.IsNullOrWhiteSpace( preset.Name ) ? $"Slot {preset.Slot}" : preset.Name.Trim();
+	}
+
+	private void DeleteSelectedPreset()
+	{
+		if ( _selectedPresetSlot < 0 || _selectedPresetSlot >= PresetSlotLimit )
+			return;
+		if ( _presetSlotData[_selectedPresetSlot] is null )
+			return;
+
+		_presetSlotData[_selectedPresetSlot] = null;
+		_presetSlotNames[_selectedPresetSlot] = "";
+		_selectedPresetSlot = GetFirstUsedPresetSlot();
+
+		var pl = Player.FindLocalPlayer();
+		if ( pl?.PlayerData is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+
+		_ = PlayerVehicleCloudSync.PushVehicleTunePresetsAsync(
+			pd.SteamId,
+			_presetSlotData.Where( x => x is not null )
+		);
+	}
+
+	private string GetPresetSlotTag( int slotIndex )
+	{
+		if ( slotIndex < 0 || slotIndex >= PresetSlotLimit )
+			return "";
+
+		var preset = _presetSlotData[slotIndex];
+		if ( preset is null )
+			return $"Slot {slotIndex + 1}";
+
+		var vehicleId = string.IsNullOrWhiteSpace( preset.VehicleId ) ? "unknown" : preset.VehicleId.Trim();
+		return $"Slot {preset.Slot} · {vehicleId}";
 	}
 
 	private void UpdateScrollbarThumb()
@@ -621,12 +865,18 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 				if ( TuneshopTuneSession.TimeSinceOpened > 0.1f && Input.Pressed( "TuneshopTune" ) && !OtherUiWantsMouse() )
 					TuneHud = 0;
 
-				if ( TuneHud != 0 )
-				{
-					var tab = Math.Clamp( TuneHudTab, 0, 3 );
-					ActiveTab = tab;
+			if ( TuneHud != 0 )
+			{
+				var tab = Math.Clamp( TuneHudTab, 0, 3 );
+				ActiveTab = tab;
 
-					// Pull fresh values from chassis when first opening or returning to a valid tab
+				if ( !_presetSlotsSynced )
+				{
+					SyncPresetSlotsFromCloud();
+					_presetSlotsSynced = true;
+				}
+
+				// Pull fresh values from chassis when first opening or returning to a valid tab
 					if ( _prevTabForInit != tab && (tab == 0 || tab == 1) )
 						PullFromChassis();
 					_prevTabForInit = tab;
@@ -679,28 +929,51 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					Mouse.Visibility = MouseVisibility.Auto;
 			}
 
-			_prevTabForInit = -1;
-			Panel.AcceptsFocus = false;
+		_prevTabForInit = -1;
+		_presetSlotsSynced = false;
+		Panel.AcceptsFocus = false;
 		}
 	}
 
 	protected override int BuildHash() =>
 		HashCode.Combine(
-			TuneHud,
-			ActiveTab,
-			Player.FindLocalPlayer()?.WantsHideHud ?? false,
-			(int)SliderSpring,
-			(int)SliderRebound,
-			(int)SliderCompression,
 			HashCode.Combine(
-				(int)(SliderRideHeight * 1000f),
-				(int)(SliderGrip * 100f),
-				(int)SliderPeakF,
-				(int)SliderPeakS,
-				(int)(SliderHubDrop * 10000f),
-				(int)(SliderStiffnessOffset * 1000f),
-				(int)(SliderRadius * 1000f),
-				(int)(SliderWidth * 1000f)
+				TuneHud,
+				ActiveTab,
+				_presetMode,
+				_presetLoadDropdownOpen
+			),
+			HashCode.Combine(
+				_selectedPresetSlot,
+				PresetNameDraft,
+				_presetSlotNames[0],
+				_presetSlotNames[1],
+				_presetSlotNames[2],
+				_presetSlotNames[3],
+				HashCode.Combine(
+					_presetSlotNames[4],
+					_presetSlotNames[5],
+					_presetSlotNames[6],
+					_presetSlotNames[7],
+					_presetSlotNames[8],
+					_presetSlotNames[9]
+				)
+			),
+			HashCode.Combine(
+				Player.FindLocalPlayer()?.WantsHideHud ?? false,
+				(int)SliderSpring,
+				(int)SliderRebound,
+				(int)SliderCompression,
+				HashCode.Combine(
+					(int)(SliderRideHeight * 1000f),
+					(int)(SliderGrip * 100f),
+					(int)SliderPeakF,
+					(int)SliderPeakS,
+					(int)(SliderHubDrop * 10000f),
+					(int)(SliderStiffnessOffset * 1000f),
+					(int)(SliderRadius * 1000f),
+					(int)(SliderWidth * 1000f)
+				)
 			)
 		);
 }

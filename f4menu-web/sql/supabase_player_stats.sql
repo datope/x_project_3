@@ -15,4 +15,6 @@ alter table public.player_stats enable row level security;
 alter table public.player_stats
   add column if not exists vehicle_tunes jsonb not null default '{}'::jsonb;
 alter table public.player_stats
+  add column if not exists vehicle_tune_presets jsonb not null default '[]'::jsonb;
+alter table public.player_stats
   add column if not exists vehicle_dragy jsonb not null default '{}'::jsonb;

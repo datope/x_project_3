@@ -30,6 +30,38 @@ function mergeVehicleTunes(prevJ, incomingJ) {
 }
 
 /**
+ * Per-player preset slots, merged by vehicle id + slot.
+ */
+function mergeVehicleTunePresets(prevJ, incomingJ) {
+  // Client always sends the full authoritative preset list, so incoming replaces prev entirely.
+  // Merging with prev would resurrect deleted slots.
+  if (!Array.isArray(incomingJ)) return Array.isArray(prevJ) ? prevJ : [];
+
+  const byKey = new Map();
+  for (const preset of incomingJ) {
+    if (!preset || typeof preset !== 'object') continue;
+    const vehicleId = String(preset.vehicleId || preset.VehicleId || '').trim();
+    const slot = Number(preset.slot ?? preset.Slot);
+    const name = String(preset.name || preset.Name || '').trim();
+    const tune = preset.tune || preset.Tune;
+    if (!vehicleId || !Number.isInteger(slot) || slot < 1 || slot > 10) continue;
+    if (!name || !tune || typeof tune !== 'object') continue;
+    byKey.set(`${vehicleId}:${slot}`, {
+      vehicleId,
+      slot,
+      name,
+      tune: { ...tune },
+    });
+  }
+
+  return Array.from(byKey.values()).sort((a, b) => {
+    const vidCmp = a.vehicleId.localeCompare(b.vehicleId);
+    if (vidCmp !== 0) return vidCmp;
+    return a.slot - b.slot;
+  });
+}
+
+/**
  * Per-vehicle, per-metric: keep fastest time (minimum seconds).
  */
 function mergeVehicleDragy(prevJ, incomingJ) {
@@ -120,7 +152,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data, error } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_dragy'
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy'
       )
       .order('steam_id', { ascending: true });
     if (error) throw error;
@@ -136,6 +168,7 @@ export async function createPlayerStatsStore(options = {}) {
           ? String(r.soundcloud_playlist_url)
           : '',
         VehicleTunes: r.vehicle_tunes && typeof r.vehicle_tunes === 'object' ? r.vehicle_tunes : {},
+        VehicleTunePresets: Array.isArray(r.vehicle_tune_presets) ? r.vehicle_tune_presets : [],
         VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
       };
     }
@@ -151,7 +184,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_dragy'
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy'
       )
       .in('steam_id', keys);
     if (selErr) throw selErr;
@@ -174,6 +207,7 @@ export async function createPlayerStatsStore(options = {}) {
         money: DEFAULT_MONEY,
         soundcloud_playlist_url: null,
         vehicle_tunes: {},
+        vehicle_tune_presets: [],
         vehicle_dragy: {},
       };
 
@@ -209,13 +243,19 @@ export async function createPlayerStatsStore(options = {}) {
       const mergedUrl = incIsCustom ? incUrl : (prevUrl.length > 0 ? prevUrl : incUrl);
 
       const prevTunes = prev.vehicle_tunes || {};
+      const prevPresetSlots = prev.vehicle_tune_presets || [];
       const prevDragy = prev.vehicle_dragy || {};
       const incTunes = row.VehicleTunes;
+      const incPresetSlots = row.VehicleTunePresets;
       const incDragy = row.VehicleDragy;
       const mergedTunes =
         incTunes != null && typeof incTunes === 'object'
           ? mergeVehicleTunes(prevTunes, incTunes)
           : prevTunes;
+      const mergedPresetSlots =
+        incPresetSlots != null
+          ? mergeVehicleTunePresets(prevPresetSlots, incPresetSlots)
+          : prevPresetSlots;
       const mergedDragy =
         incDragy != null && typeof incDragy === 'object'
           ? mergeVehicleDragy(prevDragy, incDragy)
@@ -228,6 +268,7 @@ export async function createPlayerStatsStore(options = {}) {
         money: mergedM,
         soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
         vehicle_tunes: mergedTunes,
+        vehicle_tune_presets: mergedPresetSlots,
         vehicle_dragy: mergedDragy,
         updated_at: now,
       });

@@ -43,6 +43,15 @@ public sealed class VehicleWheelTuneCloudDto
 	public float? MaxDownforceSpeed { get; set; }
 }
 
+/// <summary> One saved tune preset slot in <c>vehicle_tune_presets</c>. </summary>
+public sealed class VehicleTunePresetCloudDto
+{
+	public string VehicleId { get; set; } = "";
+	public int Slot { get; set; }
+	public string Name { get; set; } = "";
+	public VehicleWheelTuneCloudDto Tune { get; set; } = new();
+}
+
 /// <summary> Serialized JSON under vehicle_dragy[vehicleId] — best times in seconds (lower = better). </summary>
 public sealed class VehicleDragyCloudDto
 {

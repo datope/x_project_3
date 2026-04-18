@@ -24,6 +24,293 @@ Lada2108DriveTuneHud
 		overflow: visible;
 	}
 
+	.th-hud-row
+	{
+		flex-direction: row-reverse;
+		align-items: flex-start;
+		gap: 12px;
+	}
+
+	.th-presets-panel
+	{
+		width: 250px;
+		flex-direction: column;
+		flex-shrink: 0;
+		border-radius: 10px;
+		background-color: rgba( 8, 10, 14, 0.93 );
+		backdrop-filter: blur( 18px );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		box-shadow: 0 16px 48px rgba( 0, 0, 0, 0.82 );
+		pointer-events: all;
+		overflow: visible;
+		padding: 12px;
+		gap: 10px;
+	}
+
+	.th-presets-head
+	{
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.th-presets-title
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+		color: rgba( 255, 255, 255, 0.76 );
+	}
+
+	.th-presets-count
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		color: #07de20;
+	}
+
+	.th-presets-actions
+	{
+		flex-direction: row;
+		gap: 8px;
+	}
+
+	.th-presets-actions--single
+	{
+		margin-top: 2px;
+	}
+
+	.th-preset-btn
+	{
+		flex-grow: 1;
+		flex-basis: 0;
+		text-align: center;
+		justify-content: center;
+		align-items: center;
+		min-height: 34px;
+		padding: 8px 10px;
+		border-radius: 7px;
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.4px;
+		color: rgba( 255, 255, 255, 0.86 );
+		background-color: rgba( 255, 255, 255, 0.08 );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		cursor: pointer;
+		pointer-events: all;
+		transition: all 0.14s ease;
+
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.13 );
+			border-color: rgba( 255, 255, 255, 0.16 );
+		}
+
+		&.active
+		{
+			background-color: rgba( 7, 222, 32, 0.14 );
+			border-color: rgba( 7, 222, 32, 0.55 );
+			color: #07de20;
+		}
+
+		&.th-preset-btn--confirm
+		{
+			background-color: #07de20;
+			border-color: rgba( 7, 222, 32, 0.95 );
+			color: #050d06;
+			box-shadow: 0 2px 12px rgba( 7, 222, 32, 0.28 );
+
+			&:hover
+			{
+				filter: brightness( 1.08 );
+			}
+
+			&:active
+			{
+				filter: brightness( 0.92 );
+			}
+		}
+
+		&.th-preset-btn--delete
+		{
+			background-color: rgba( 200, 35, 35, 0.72 );
+			border-color: rgba( 220, 50, 50, 0.9 );
+			color: #fff0f0;
+
+			&:hover
+			{
+				background-color: rgba( 220, 50, 50, 0.88 );
+				border-color: rgb( 230, 60, 60 );
+			}
+
+			&:active
+			{
+				filter: brightness( 0.88 );
+			}
+		}
+	}
+
+	.th-presets-card
+	{
+		flex-direction: column;
+		gap: 8px;
+		padding: 10px;
+		border-radius: 8px;
+		background-color: rgba( 255, 255, 255, 0.03 );
+		border: 1px solid rgba( 255, 255, 255, 0.06 );
+	}
+
+	.th-presets-card--empty
+	{
+		padding-top: 12px;
+		padding-bottom: 12px;
+	}
+
+	.th-presets-label
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+		color: rgba( 255, 255, 255, 0.95 );
+	}
+
+	TextEntry.th-presets-input
+	{
+		width: 100%;
+		min-height: 34px;
+		padding: 6px 10px;
+		border-radius: 7px;
+		background-color: rgba( 0, 0, 0, 0.22 );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		color: rgba( 255, 255, 255, 0.95 );
+		font-family: Poppins, sans-serif;
+		font-size: 13px;
+		pointer-events: all;
+	}
+
+	.th-presets-note
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 11px;
+		line-height: 1.35em;
+		color: rgba( 255, 255, 255, 0.95 );
+	}
+
+	.th-presets-select
+	{
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		min-height: 34px;
+		padding: 7px 10px;
+		border-radius: 7px;
+		background-color: rgba( 0, 0, 0, 0.22 );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		cursor: pointer;
+		pointer-events: all;
+	}
+
+	.th-presets-select.open
+	{
+		border-color: rgba( 7, 222, 32, 0.38 );
+	}
+
+	.th-presets-select-value
+	{
+		flex-grow: 1;
+		min-width: 0;
+		font-family: Poppins, sans-serif;
+		font-size: 13px;
+		font-weight: 600;
+		color: rgba( 255, 255, 255, 0.88 );
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.th-presets-select-arrow
+	{
+		flex-shrink: 0;
+		font-size: 10px;
+		opacity: 0.65;
+	}
+
+	.th-presets-dropdown
+	{
+		flex-direction: column;
+		max-height: 186px;
+		overflow: hidden;
+		border-radius: 7px;
+		background-color: rgba( 0, 0, 0, 0.3 );
+		border: 1px solid rgba( 255, 255, 255, 0.06 );
+		padding: 4px;
+		gap: 4px;
+	}
+
+	.th-presets-option
+	{
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		padding: 7px 9px;
+		border-radius: 6px;
+		cursor: pointer;
+		pointer-events: all;
+		background-color: rgba( 255, 255, 255, 0.02 );
+		transition: background-color 0.12s ease, color 0.12s ease;
+
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.07 );
+		}
+
+		&.active
+		{
+			background-color: rgba( 7, 222, 32, 0.12 );
+		}
+	}
+
+	.th-presets-option-name
+	{
+		flex-grow: 1;
+		min-width: 0;
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 600;
+		color: rgba( 255, 255, 255, 0.9 );
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.th-presets-option-slot
+	{
+		flex-shrink: 0;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 11px;
+		font-weight: 700;
+		color: rgba( 7, 222, 32, 0.88 );
+	}
+
+	.th-presets-empty
+	{
+		padding: 8px 10px;
+		text-align: center;
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		color: rgba( 255, 255, 255, 0.46 );
+	}
+
 	// ── Tab bar ───────────────────────────────────────────────────────────────
 	.th-tabs
 	{
@@ -86,7 +373,7 @@ Lada2108DriveTuneHud
 		min-width: 0;
 		flex-direction: column;
 		height: 70vh;
-		overflow-y: scroll;
+		overflow: scroll;
 		padding: 10px 4px 4px 18px;
 	}
 
@@ -131,7 +418,7 @@ Lada2108DriveTuneHud
 		font-weight: 700;
 		text-transform: uppercase;
 		letter-spacing: 1.5px;
-		color: rgba( 255, 255, 255, 0.35 );
+		color: rgba( 255, 255, 255, 0.55 );
 		margin: 18px 0 10px 0;
 		padding-bottom: 6px;
 		border-bottom: 1px solid rgba( 255, 255, 255, 0.05 );

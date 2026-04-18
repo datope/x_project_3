@@ -290,6 +290,8 @@ public sealed class Lada2108PowertrainTuneData
 		{
 			v.Transmission.TransmissionType = TransmissionType;
 			v.Transmission.IsSequential = IsSequential;
+			v.Transmission.AllowUpshiftGearSkipping = !IsSequential;
+			v.Transmission.AllowDownshiftGearSkipping = !IsSequential;
 			v.Transmission.FinalGearRatio = FinalGearRatio;
 			v.Transmission.ShiftDuration = ShiftDuration;
 			v.Transmission.UpshiftRPM = UpshiftRpm;

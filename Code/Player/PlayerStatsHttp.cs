@@ -30,6 +30,10 @@ public static class PlayerStatsHttp
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, VehicleWheelTuneCloudDto> VehicleTunes { get; set; }
 
+		/// <summary> Per-player tune preset slots. Omitted from periodic sync unless the tune HUD saves a slot. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public List<VehicleTunePresetCloudDto> VehicleTunePresets { get; set; }
+
 		/// <summary> Per-vehicle Dragy PB (POST only on record). Omitted from periodic sync. </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, VehicleDragyCloudDto> VehicleDragy { get; set; }

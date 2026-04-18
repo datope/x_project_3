@@ -1,6 +1,7 @@
 using Sandbox;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 /// <summary> POST vehicle tune / Dragy PB to Railway; periodic <see cref="PlayerStatsCloudSync"/> does not send these fields. </summary>
@@ -33,6 +34,36 @@ public static class PlayerVehicleCloudSync
 		{
 			[vehicleId] = dragy
 		};
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
+	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
+	public static async Task PushVehicleTunePresetAsync( long steamId, VehicleTunePresetCloudDto preset )
+	{
+		await PushVehicleTunePresetsAsync( steamId, new[] { preset } );
+	}
+
+	/// <summary> Save the full preset set for a vehicle (owner client). </summary>
+	public static async Task PushVehicleTunePresetsAsync( long steamId, IEnumerable<VehicleTunePresetCloudDto> presets )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || presets is null )
+			return;
+
+		var normalizedPresets = presets
+			.Where( p => p is not null
+				&& !string.IsNullOrWhiteSpace( p.VehicleId )
+				&& p.Slot >= 1 && p.Slot <= 10
+				&& !string.IsNullOrWhiteSpace( p.Name )
+				&& p.Tune is not null )
+			.ToList();
+
+		if ( normalizedPresets.Count == 0 )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.VehicleTunePresets = normalizedPresets;
 
 		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
 		PlayerStatsHttp.ReplaceSnapshot( merged );
