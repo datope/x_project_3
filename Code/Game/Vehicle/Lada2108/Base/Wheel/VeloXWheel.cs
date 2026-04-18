@@ -186,7 +186,18 @@ public partial class Lada2108Wheel : Component
 			}
 		}
 
-		DebugWheelVisualWorldRotation = vis is not null && vis.IsValid() ? vis.WorldRotation : default;
+		if ( vis is not null && vis.IsValid() )
+		{
+			// Меш колеса: X,Z — радиус (диск в плоскости XZ), Y — ширина покрышки. Подгоняй оси под модель при необходимости.
+			const float refW = Lada2108Tune.Wheel.WidthMeters;
+			const float refR = Lada2108Tune.Wheel.RadiusMeters;
+			var sWidth = Math.Clamp( Width / refW, 0.15f, 4f );
+			var sRadius = Math.Clamp( Radius / refR, 0.15f, 4f );
+			vis.LocalScale = new Vector3( sRadius, sWidth, sRadius );
+			DebugWheelVisualWorldRotation = vis.WorldRotation;
+		}
+		else
+			DebugWheelVisualWorldRotation = default;
 	}
 
 	private readonly struct WheelPhysSnapshot

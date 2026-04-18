@@ -27,7 +27,7 @@
 								<span class="th-param-val">@SliderSpring.ToString( "0" )</span>
 							</div>
 							<div class="th-param-desc">How stiff the springs are — stiffer means less body roll but a bumpier ride</div>
-							<SliderControl min="5000" max="50000" step="100" Value:bind=@SliderSpring ShowValueTooltip=@true NumberFormat="0" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.SpringMin)" max="@(Lada2108TuneHudSuspensionRanges.SpringMax)" step="@(Lada2108TuneHudSuspensionRanges.SpringStep)" Value:bind=@SliderSpring ShowValueTooltip=@true NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -36,7 +36,7 @@
 								<span class="th-param-val">@SliderRebound.ToString( "0" )</span>
 							</div>
 							<div class="th-param-desc">How fast the suspension bounces back up after a hit — slower means more stability</div>
-							<SliderControl min="400" max="8000" step="50" Value:bind=@SliderRebound ShowValueTooltip=@true NumberFormat="0" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.ReboundMin)" max="@(Lada2108TuneHudSuspensionRanges.ReboundMax)" step="@(Lada2108TuneHudSuspensionRanges.ReboundStep)" Value:bind=@SliderRebound ShowValueTooltip=@true NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -45,7 +45,7 @@
 								<span class="th-param-val">@SliderCompression.ToString( "0" )</span>
 							</div>
 							<div class="th-param-desc">How fast the suspension squishes down over bumps — slower means a softer landing</div>
-							<SliderControl min="400" max="8000" step="50" Value:bind=@SliderCompression ShowValueTooltip=@true NumberFormat="0" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.CompressionMin)" max="@(Lada2108TuneHudSuspensionRanges.CompressionMax)" step="@(Lada2108TuneHudSuspensionRanges.CompressionStep)" Value:bind=@SliderCompression ShowValueTooltip=@true NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -54,7 +54,43 @@
 								<span class="th-param-val">@SliderRideHeight.ToString( "0.00" ) m</span>
 							</div>
 							<div class="th-param-desc">How far the wheel can travel down — lower is sportier but risks scraping the ground</div>
-							<SliderControl min="0.10" max="0.45" step="0.01" Value:bind=@SliderRideHeight ShowValueTooltip=@true NumberFormat="0.00" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.RideHeightMin)" max="@(Lada2108TuneHudSuspensionRanges.RideHeightMax)" step="@(Lada2108TuneHudSuspensionRanges.RideHeightStep)" Value:bind=@SliderRideHeight ShowValueTooltip=@true NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Hub Drop</span>
+								<span class="th-param-val">@SliderHubDrop.ToString( "0.000" ) m</span>
+							</div>
+							<div class="th-param-desc">Moves the trace start down along the body — use with ride height to get solid ground contact</div>
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.HubDropMin)" max="@(Lada2108TuneHudSuspensionRanges.HubDropMax)" step="@(Lada2108TuneHudSuspensionRanges.HubDropStep)" Value:bind=@SliderHubDrop ShowValueTooltip=@true NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Spring Stiffness Offset</span>
+								<span class="th-param-val">@SliderStiffnessOffset.ToString( "0.000" )</span>
+							</div>
+							<div class="th-param-desc">Fine-tunes spring rate without changing the big stiffness number — 1.0 is neutral</div>
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetMin)" max="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetMax)" step="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetStep)" Value:bind=@SliderStiffnessOffset ShowValueTooltip=@true NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wheel Radius</span>
+								<span class="th-param-val">@SliderRadius.ToString( "0.000" ) m</span>
+							</div>
+							<div class="th-param-desc">Physical wheel radius — affects trace cylinder and how the tire meets the road</div>
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.RadiusMin)" max="@(Lada2108TuneHudSuspensionRanges.RadiusMax)" step="@(Lada2108TuneHudSuspensionRanges.RadiusStep)" Value:bind=@SliderRadius ShowValueTooltip=@true NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Contact Width</span>
+								<span class="th-param-val">@SliderWidth.ToString( "0.000" ) m</span>
+							</div>
+							<div class="th-param-desc">Width of the contact patch / trace — wider patch changes how the wheel samples the ground</div>
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.WidthMin)" max="@(Lada2108TuneHudSuspensionRanges.WidthMax)" step="@(Lada2108TuneHudSuspensionRanges.WidthStep)" Value:bind=@SliderWidth ShowValueTooltip=@true NumberFormat="0.000" />
 						</div>
 
 						<div class="th-slider-row">
@@ -63,7 +99,7 @@
 								<span class="th-param-val">@SliderGrip.ToString( "0.00" )×</span>
 							</div>
 							<div class="th-param-desc">Overall tire grip multiplier — higher sticks better to the road, lower makes slides easier</div>
-							<SliderControl min="0.30" max="3.00" step="0.05" Value:bind=@SliderGrip ShowValueTooltip=@true NumberFormat="0.00" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.GripMin)" max="@(Lada2108TuneHudSuspensionRanges.GripMax)" step="@(Lada2108TuneHudSuspensionRanges.GripStep)" Value:bind=@SliderGrip ShowValueTooltip=@true NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
@@ -72,7 +108,7 @@
 								<span class="th-param-val">@SliderPeakF.ToString( "0" )</span>
 							</div>
 							<div class="th-param-desc">Max force before the wheels spin — lower makes burnouts easier, higher improves braking</div>
-							<SliderControl min="2000" max="28000" step="500" Value:bind=@SliderPeakF ShowValueTooltip=@true NumberFormat="0" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.PeakForwardMin)" max="@(Lada2108TuneHudSuspensionRanges.PeakForwardMax)" step="@(Lada2108TuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF ShowValueTooltip=@true NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row th-slider-row--last">
@@ -81,7 +117,7 @@
 								<span class="th-param-val">@SliderPeakS.ToString( "0" )</span>
 							</div>
 							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
-							<SliderControl min="4000" max="40000" step="500" Value:bind=@SliderPeakS ShowValueTooltip=@true NumberFormat="0" />
+							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.PeakSideMin)" max="@(Lada2108TuneHudSuspensionRanges.PeakSideMax)" step="@(Lada2108TuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS ShowValueTooltip=@true NumberFormat="0" />
 						</div>
 
 					</div>

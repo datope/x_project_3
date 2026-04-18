@@ -6,6 +6,60 @@ using Lada2108.Driving;
 
 namespace Sandbox.UI;
 
+/// <summary>
+/// Единое место: крайние значения и шаг слайдеров вкладки Suspension в tune HUD.
+/// Дефолты машины — в <see cref="Lada2108Tune.Wheel" />.
+/// </summary>
+public static class Lada2108TuneHudSuspensionRanges
+{
+	public const float SpringMin = 5000f;
+	public const float SpringMax = 50000f;
+	public const float SpringStep = 100f;
+
+	public const float ReboundMin = 400f;
+	public const float ReboundMax = 8000f;
+	public const float ReboundStep = 50f;
+
+	public const float CompressionMin = 400f;
+	public const float CompressionMax = 8000f;
+	public const float CompressionStep = 50f;
+
+	/// <summary>Rest length, meters (ray length at rest).</summary>
+	public const float RideHeightMin = 0.10f;
+	public const float RideHeightMax = 1f;
+	public const float RideHeightStep = 0.01f;
+
+	public const float GripMin = 0.30f;
+	public const float GripMax = 3.00f;
+	public const float GripStep = 0.05f;
+
+	public const float PeakForwardMin = 2000f;
+	public const float PeakForwardMax = 28000f;
+	public const float PeakForwardStep = 500f;
+
+	public const float PeakSideMin = 4000f;
+	public const float PeakSideMax = 40000f;
+	public const float PeakSideStep = 500f;
+
+	/// <summary>TraceHubDropMeters — сдвиг старта луча вниз по кузову (м).</summary>
+	public const float HubDropMin = 0f;
+	public const float HubDropMax = 0.40f;
+	public const float HubDropStep = 0.005f;
+
+	/// <summary>Множитель к SpringStiffness (см. <see cref="Lada2108WheelTuneData.StiffnessOffset" /> Range).</summary>
+	public const float StiffnessOffsetMin = 0.95f;
+	public const float StiffnessOffsetMax = 1.08f;
+	public const float StiffnessOffsetStep = 0.001f;
+
+	public const float RadiusMin = 0.20f;
+	public const float RadiusMax = 0.55f;
+	public const float RadiusStep = 0.005f;
+
+	public const float WidthMin = 0.04f;
+	public const float WidthMax = 0.25f;
+	public const float WidthStep = 0.005f;
+}
+
 [Title( "Lada 2108 Tune HUD" )]
 [Category( "UI" )]
 public sealed partial class Lada2108DriveTuneHud : PanelComponent
@@ -29,9 +83,14 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderGrip        { get; set; } = Lada2108Tune.Wheel.GripMult;
 	public float SliderPeakF       { get; set; } = Lada2108Tune.Wheel.PeakForwardFriction;
 	public float SliderPeakS       { get; set; } = Lada2108Tune.Wheel.PeakSideFriction;
+	public float SliderHubDrop     { get; set; } = Lada2108Tune.Wheel.TraceHubDropMeters;
+	public float SliderStiffnessOffset { get; set; } = Lada2108Tune.Wheel.StiffnessOffset;
+	public float SliderRadius      { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
+	public float SliderWidth       { get; set; } = Lada2108Tune.Wheel.WidthMeters;
 
 	private float _prevSpring, _prevRebound, _prevCompression;
 	private float _prevRideHeight, _prevGrip, _prevPeakF, _prevPeakS;
+	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -77,6 +136,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderGrip        = hasTune ? w.GripMult             : Lada2108Tune.Wheel.GripMult;
 		SliderPeakF       = hasTune ? w.PeakForwardFriction  : Lada2108Tune.Wheel.PeakForwardFriction;
 		SliderPeakS       = hasTune ? w.PeakSideFriction     : Lada2108Tune.Wheel.PeakSideFriction;
+		SliderHubDrop     = hasTune ? w.TraceHubDropMeters   : Lada2108Tune.Wheel.TraceHubDropMeters;
+		SliderStiffnessOffset = hasTune ? w.StiffnessOffset  : Lada2108Tune.Wheel.StiffnessOffset;
+		SliderRadius      = hasTune ? w.Radius               : Lada2108Tune.Wheel.RadiusMeters;
+		SliderWidth       = hasTune ? w.Width                : Lada2108Tune.Wheel.WidthMeters;
 
 		StorePrev();
 		StateHasChanged();
@@ -91,6 +154,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_prevGrip        = SliderGrip;
 		_prevPeakF       = SliderPeakF;
 		_prevPeakS       = SliderPeakS;
+		_prevHubDrop     = SliderHubDrop;
+		_prevStiffnessOffset = SliderStiffnessOffset;
+		_prevRadius      = SliderRadius;
+		_prevWidth       = SliderWidth;
 	}
 
 	private bool SlidersChanged() =>
@@ -100,7 +167,11 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		MathF.Abs( SliderRideHeight  - _prevRideHeight )  > 0.0001f ||
 		MathF.Abs( SliderGrip        - _prevGrip )        > 0.001f ||
 		MathF.Abs( SliderPeakF       - _prevPeakF )       > 0.1f   ||
-		MathF.Abs( SliderPeakS       - _prevPeakS )       > 0.1f;
+		MathF.Abs( SliderPeakS       - _prevPeakS )       > 0.1f   ||
+		MathF.Abs( SliderHubDrop     - _prevHubDrop )     > 0.0001f ||
+		MathF.Abs( SliderStiffnessOffset - _prevStiffnessOffset ) > 0.0001f ||
+		MathF.Abs( SliderRadius      - _prevRadius )      > 0.0001f ||
+		MathF.Abs( SliderWidth       - _prevWidth )       > 0.0001f;
 
 	// ─── Public actions (called from Razor template) ──────────────────────────
 
@@ -120,6 +191,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		w.GripMult             = SliderGrip;
 		w.PeakForwardFriction  = SliderPeakF;
 		w.PeakSideFriction     = SliderPeakS;
+		w.TraceHubDropMeters   = SliderHubDrop;
+		w.StiffnessOffset      = SliderStiffnessOffset;
+		w.Radius               = SliderRadius;
+		w.Width                = SliderWidth;
 
 		c.ApplyWheelTuneFromInspector();
 		StorePrev();
@@ -134,6 +209,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderGrip        = Lada2108Tune.Wheel.GripMult;
 		SliderPeakF       = Lada2108Tune.Wheel.PeakForwardFriction;
 		SliderPeakS       = Lada2108Tune.Wheel.PeakSideFriction;
+		SliderHubDrop     = Lada2108Tune.Wheel.TraceHubDropMeters;
+		SliderStiffnessOffset = Lada2108Tune.Wheel.StiffnessOffset;
+		SliderRadius      = Lada2108Tune.Wheel.RadiusMeters;
+		SliderWidth       = Lada2108Tune.Wheel.WidthMeters;
 		StateHasChanged();
 	}
 
@@ -219,7 +298,11 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 				(int)(SliderRideHeight * 1000f),
 				(int)(SliderGrip * 100f),
 				(int)SliderPeakF,
-				(int)SliderPeakS
+				(int)SliderPeakS,
+				(int)(SliderHubDrop * 10000f),
+				(int)(SliderStiffnessOffset * 1000f),
+				(int)(SliderRadius * 1000f),
+				(int)(SliderWidth * 1000f)
 			)
 		);
 }
