@@ -73,6 +73,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private int _prevTabForInit = -1;
 	private bool _forcedMouse;
 
+	private Panel _slidersScrollPanel;
+	private Panel _scrollRailPanel;
+	private Panel _scrollThumbPanel;
+
 	// ─── Suspension sliders (two-way bound via :bind in razor) ───────────────
 	public float SliderSpring      { get; set; } = Lada2108Tune.Wheel.SpringStiffness;
 	public float SliderRebound     { get; set; } = Lada2108Tune.Wheel.ReboundStiffness;
@@ -102,6 +106,82 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
 			return true;
 		return false;
+	}
+
+	private static float ScrollContentHeight( Panel scroll )
+	{
+		var scale = scroll.ScaleFromScreen;
+		var view = scroll.Box.Rect.Height * scale;
+		var fromEngine = scroll.ScrollSize.y;
+		if ( fromEngine > view + 2f )
+			return fromEngine;
+		var sum = 0f;
+		foreach ( var c in scroll.Children )
+		{
+			if ( c.IsValid() )
+				sum += c.Box.Rect.Height * scale;
+		}
+		return Math.Max( fromEngine, sum );
+	}
+
+	private void UpdateScrollbarThumb()
+	{
+		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } || _scrollThumbPanel is not { IsValid: true } )
+			return;
+
+		var scale = _slidersScrollPanel.ScaleFromScreen;
+		
+		var viewH = _slidersScrollPanel.Box.Rect.Height * scale;
+		var contentH = ScrollContentHeight( _slidersScrollPanel );
+		var maxScroll = Math.Max( 0f, contentH - viewH );
+		var trackH = _scrollRailPanel.Box.Rect.Height * scale;
+
+		if ( maxScroll <= 0.5f || trackH <= 2f )
+		{
+			_scrollRailPanel.Style.Opacity = 0f;
+			_scrollThumbPanel.Style.Display = DisplayMode.None;
+			return;
+		}
+
+		_scrollRailPanel.Style.Opacity = 1f;
+		_scrollThumbPanel.Style.Display = DisplayMode.Flex;
+
+		var scrollY = _slidersScrollPanel.ScrollOffset.y;
+		if ( scrollY < 0f )
+			scrollY = -scrollY;
+
+		var rawThumb = trackH * (viewH / Math.Max( contentH, viewH + 0.01f ) );
+		// min не может быть больше trackH — иначе Clamp падает при узком рельсе до лэйаута
+		var thumbH = Math.Min( trackH, Math.Max( 8f, rawThumb ) );
+		var thumbMax = Math.Max( 0f, trackH - thumbH );
+		
+		var t = maxScroll > 0.001f ? Math.Clamp( scrollY / maxScroll, 0f, 1f ) : 0f;
+
+		_scrollThumbPanel.Style.Position = PositionMode.Absolute;
+		_scrollThumbPanel.Style.Left = 0;
+		_scrollThumbPanel.Style.Right = 0;
+		_scrollThumbPanel.Style.Top = t * thumbMax;
+		_scrollThumbPanel.Style.Height = thumbH;
+	}
+
+	void OnScrollRailMouseDown( MousePanelEvent e )
+	{
+		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } )
+			return;
+
+		var scale = _slidersScrollPanel.ScaleFromScreen;
+
+		var viewH = _slidersScrollPanel.Box.Rect.Height * scale;
+		var contentH = ScrollContentHeight( _slidersScrollPanel );
+		var maxScroll = Math.Max( 0f, contentH - viewH );
+		var railH = _scrollRailPanel.Box.Rect.Height * scale;
+
+		if ( maxScroll <= 0.01f || railH <= 1f )
+			return;
+
+		var fraction = Math.Clamp( e.LocalPosition.y / railH, 0f, 1f );
+		var off = _slidersScrollPanel.ScrollOffset;
+		_slidersScrollPanel.ScrollOffset = new Vector2( off.x, fraction * maxScroll );
 	}
 
 	/// <summary>Только машина, в которой сидит локальный игрок (без произвольного шасси со сцены).</summary>
@@ -291,6 +371,9 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					Panel.Style.Left = 24f * Hud.Scale;
 					Panel.Style.Top  = 112f * Hud.Scale;
 					Panel.Style.ZIndex = 116;
+
+					if ( tab == 0 )
+						UpdateScrollbarThumb();
 				}
 			}
 		}

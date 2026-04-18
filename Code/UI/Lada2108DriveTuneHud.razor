@@ -19,7 +19,8 @@
 			@if ( ActiveTab == 0 )
 			{
 				<div class="th-body">
-					<div class="th-sliders">
+					<div class="th-body-scroll">
+						<div class="th-sliders" @ref="_slidersScrollPanel">
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
@@ -120,6 +121,10 @@
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.PeakSideMin)" max="@(Lada2108TuneHudSuspensionRanges.PeakSideMax)" step="@(Lada2108TuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
 						</div>
 
+						</div>
+						<div class="th-scroll-rail" @ref="_scrollRailPanel" @onmousedown=@(( MousePanelEvent e ) => OnScrollRailMouseDown( e ))>
+							<div class="th-scroll-thumb" @ref="_scrollThumbPanel"></div>
+						</div>
 					</div>
 				</div>
 

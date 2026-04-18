@@ -69,12 +69,56 @@ Lada2108DriveTuneHud
 		padding: 4px 0 0 0;
 	}
 
+	.th-body-scroll
+	{
+		flex-direction: row;
+		align-items: stretch;
+		gap: 10px;
+		padding-right: 2px;
+	}
+
 	.th-sliders
 	{
+		flex-grow: 1;
+		flex-shrink: 1;
+		min-width: 0;
 		flex-direction: column;
-		height: 420px;
-		overflow: scroll;
-		padding: 10px 18px 4px 18px;
+		height: 720px;
+		overflow-y: scroll;
+		padding: 10px 4px 4px 18px;
+	}
+
+	// Кастомный скролл (позиция бегунка — в коде)
+	.th-scroll-rail
+	{
+		width: 5px;
+		flex-shrink: 0;
+		position: relative;
+		border-radius: 100px;
+		background-color: rgba( 255, 255, 255, 0.06 );
+		transition: background-color 0.15s ease;
+
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.11 );
+		}
+	}
+
+	.th-scroll-thumb
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		border-radius: 100px;
+		pointer-events: none;
+		background: linear-gradient( 180deg, rgba( 7, 222, 32, 0.95 ) 0%, rgba( 4, 160, 24, 0.9 ) 100% );
+		box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.35 );
+		transition: filter 0.12s ease;
+
+		.th-scroll-rail:hover &
+		{
+			filter: brightness( 1.08 );
+		}
 	}
 
 	// ── Individual slider row ─────────────────────────────────────────────────

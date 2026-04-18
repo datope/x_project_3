@@ -319,3 +319,4 @@ If you add a separate web subproject (e.g. React/Vite) inside the repo, avoid `g
 - **Minimalism**: Keep changes to the absolute minimum required to satisfy the request.
 - **No Fallbacks Without Permission**: NEVER add fallback logic, fallback values, fallback states, or any "plan B" handling unless explicitly approved by the USER. Adding unapproved fallbacks causes layering issues that break things. Always ask first.
 - **Russian Language**: The USER communicates in Russian, respond in a similar style (informal "брат").
+- **Simple Explanations**: When explaining changes, code, or proposing fixes, explain how it works in simple, human-readable language ("on the fingers"). The user is a beginner and wants to learn gradually, so avoid overly complex jargon without clear, basic explanations.
