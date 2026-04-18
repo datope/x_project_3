@@ -107,12 +107,6 @@ public sealed class TuneshopEnterVolume : Component
 		if ( Scene.IsEditor || !Game.IsPlaying )
 			return;
 
-		if ( TuneshopTuneSession.IsActive && Input.Pressed( "TuneshopTune" ) && !OtherUiBlocksTuneShortcut() )
-		{
-			Lada2108DriveTuneHud.TuneHud = 0;
-			return;
-		}
-
 		if ( !IsLocalPlayerInZone() )
 			return;
 

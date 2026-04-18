@@ -128,16 +128,17 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 	private static float ScrollContentHeight( Panel scroll )
 	{
-		var scale = scroll.ScaleFromScreen;
-		var view = scroll.Box.Rect.Height * scale;
+		// Возвращаем метод к работе чисто в Screen-пикселях
+		var view = scroll.Box.Rect.Height;
 		var fromEngine = scroll.ScrollSize.y;
 		if ( fromEngine > view + 2f )
 			return fromEngine;
+			
 		var sum = 0f;
 		foreach ( var c in scroll.Children )
 		{
 			if ( c.IsValid() )
-				sum += c.Box.Rect.Height * scale;
+				sum += c.Box.Rect.Height;
 		}
 		return Math.Max( fromEngine, sum );
 	}
@@ -147,12 +148,11 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } || _scrollThumbPanel is not { IsValid: true } )
 			return;
 
-		var scale = _slidersScrollPanel.ScaleFromScreen;
-		
-		var viewH = _slidersScrollPanel.Box.Rect.Height * scale;
+		// 1. Считаем математику и проценты в ЕДИНОЙ системе - Screen Pixels
+		var viewH = _slidersScrollPanel.Box.Rect.Height;
 		var contentH = ScrollContentHeight( _slidersScrollPanel );
 		var maxScroll = Math.Max( 0f, contentH - viewH );
-		var trackH = _scrollRailPanel.Box.Rect.Height * scale;
+		var trackH = _scrollRailPanel.Box.Rect.Height;
 
 		if ( maxScroll <= 0.5f || trackH <= 2f )
 		{
@@ -168,36 +168,45 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( scrollY < 0f )
 			scrollY = -scrollY;
 
-		var rawThumb = trackH * (viewH / Math.Max( contentH, viewH + 0.01f ) );
-		// min не может быть больше trackH — иначе Clamp падает при узком рельсе до лэйаута
-		var thumbH = Math.Min( trackH, Math.Max( 8f, rawThumb ) );
-		var thumbMax = Math.Max( 0f, trackH - thumbH );
-		
+		// Соотношения (проценты) от масштаба не зависят!
 		var t = maxScroll > 0.001f ? Math.Clamp( scrollY / maxScroll, 0f, 1f ) : 0f;
+		var viewRatio = viewH / Math.Max( contentH, viewH + 0.01f );
+
+		// 2. И только теперь конвертируем размер рельсы в Layout-пиксели для CSS
+		var scale = _slidersScrollPanel.ScaleFromScreen;
+		var trackH_layout = trackH * scale;
+
+		// 3. Вычисляем размеры и позицию бегунка для CSS (Layout-пиксели)
+		var rawThumb_layout = trackH_layout * viewRatio;
+		var thumbH_layout = Math.Min( trackH_layout, Math.Max( 8f, rawThumb_layout ) );
+		var thumbMax_layout = Math.Max( 0f, trackH_layout - thumbH_layout );
 
 		_scrollThumbPanel.Style.Position = PositionMode.Absolute;
 		_scrollThumbPanel.Style.Left = 0;
 		_scrollThumbPanel.Style.Right = 0;
-		_scrollThumbPanel.Style.Top = t * thumbMax;
-		_scrollThumbPanel.Style.Height = thumbH;
+		_scrollThumbPanel.Style.Top = t * thumbMax_layout; // Бегунок будет ходить ИДЕАЛЬНО от 0 до конца
+		_scrollThumbPanel.Style.Height = thumbH_layout;
 	}
 
-	void OnScrollRailMouseDown( MousePanelEvent e )
+	void OnScrollRailMouseDown( PanelEvent e )
 	{
+		if ( e is not MousePanelEvent me )
+			return;
+
 		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } )
 			return;
 
-		var scale = _slidersScrollPanel.ScaleFromScreen;
-
-		var viewH = _slidersScrollPanel.Box.Rect.Height * scale;
+		var viewH = _slidersScrollPanel.Box.Rect.Height;
 		var contentH = ScrollContentHeight( _slidersScrollPanel );
 		var maxScroll = Math.Max( 0f, contentH - viewH );
-		var railH = _scrollRailPanel.Box.Rect.Height * scale;
+		var railH = _scrollRailPanel.Box.Rect.Height;
 
 		if ( maxScroll <= 0.01f || railH <= 1f )
 			return;
 
-		var fraction = Math.Clamp( e.LocalPosition.y / railH, 0f, 1f );
+		// me.LocalPosition.y тоже отдается в Screen Pixels, поэтому пропорция будет точной
+		var fraction = Math.Clamp( me.LocalPosition.y / railH, 0f, 1f );
+		
 		var off = _slidersScrollPanel.ScrollOffset;
 		_slidersScrollPanel.ScrollOffset = new Vector2( off.x, fraction * maxScroll );
 	}
