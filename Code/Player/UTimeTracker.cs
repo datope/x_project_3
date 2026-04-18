@@ -21,11 +21,16 @@ public sealed class UTimeTracker : Component
 
 	protected override void OnStart()
 	{
-		if ( !IsOfflineOrHost )
-			return;
-
-		SessionTime = 0;
-		_ = PullInitialFromCloudAsync();
+		if ( IsOfflineOrHost )
+		{
+			SessionTime = 0;
+			_ = PullInitialFromCloudAsync();
+		}
+		else if ( !IsProxy )
+		{
+			// Client also fetches cloud data on join for their own player
+			_ = PullInitialFromCloudAsync();
+		}
 	}
 
 	protected override void OnFixedUpdate()
@@ -59,12 +64,15 @@ public sealed class UTimeTracker : Component
 				return;
 			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
 			{
-				TotalTime = Math.Max( TotalTime, row.TotalTime );
-				if ( !string.IsNullOrWhiteSpace( row.SoundCloudPlaylistUrl ) )
+				if ( IsOfflineOrHost )
 				{
-					var norm = SoundCloudPlaylistHelper.NormalizePlaylistInput( row.SoundCloudPlaylistUrl );
-					if ( !string.IsNullOrWhiteSpace( norm ) && pd.IsValid() )
-						pd.SoundCloudPlaylistUrl = norm;
+					TotalTime = Math.Max( TotalTime, row.TotalTime );
+					if ( !string.IsNullOrWhiteSpace( row.SoundCloudPlaylistUrl ) )
+					{
+						var norm = SoundCloudPlaylistHelper.NormalizePlaylistInput( row.SoundCloudPlaylistUrl );
+						if ( !string.IsNullOrWhiteSpace( norm ) && pd.IsValid() )
+							pd.SoundCloudPlaylistUrl = norm;
+					}
 				}
 			}
 		}

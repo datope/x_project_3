@@ -17,6 +17,7 @@ public partial class Lada2108Chassis : Lada2108Base
 	protected override void OnStart()
 	{
 		base.OnStart();
+		_sinceSpawn = 0;
 		if ( Wheels is null || Wheels.Count == 0 )
 			SetupWheels();
 		if ( Wheels is null || Wheels.Count == 0 )
