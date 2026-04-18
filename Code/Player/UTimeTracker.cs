@@ -53,6 +53,8 @@ public sealed class UTimeTracker : Component
 			var snap = await PlayerStatsHttp.GetSnapshotAsync();
 			if ( snap is null )
 				return;
+			// Full leaderboard + vehicle_tunes / vehicle_dragy for cloud apply & PB checks.
+			PlayerStatsHttp.ReplaceSnapshot( snap );
 			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				return;
 			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )

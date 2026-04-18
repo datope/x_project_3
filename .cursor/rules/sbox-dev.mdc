@@ -311,6 +311,17 @@ If you add a separate web subproject (e.g. React/Vite) inside the repo, avoid `g
 
 ---
 
+## Code Quality & Minimalism
+
+- **Readability Over Brevity**: Code is read more often than written. Avoid cramming logic into single lines (e.g., chained ternaries) if it hurts readability.
+- **KISS & YAGNI**: Keep It Simple, Stupid. You Aren't Gonna Need It. Do not over-engineer or build massive abstractions for future use cases. Write only what is needed to solve the current problem.
+- **Single Responsibility**: Keep files and classes focused. Separate UI layout (`.razor`) from complex logic (`.razor.cs`). If a component grows too large (300+ lines), split it into smaller sub-components.
+- **Less Nesting (Early Return)**: Avoid deep `if-else` nesting ("arrow code"). Use early returns and guard clauses at the top of functions.
+- **DRY (Don't Repeat Yourself)**: Extract duplicated code into separate methods, but follow the "Rule of Three" to avoid premature or awkward abstractions.
+- **Self-Documenting Code**: Choose clear, descriptive names for variables and methods (e.g., `CalculateSpeed()`) instead of writing comments explaining *what* the code does. Use comments only to explain *why* something is done (e.g., engine bugs, specific workarounds).
+
+---
+
 ## User Preferences
 
 - **Strict Instruction Following**: Follow the USER'S instructions exactly as stated.

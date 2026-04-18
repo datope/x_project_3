@@ -1,6 +1,7 @@
 using System;
-using Sandbox;
+using Lada2108;
 using Lada2108.Driving;
+using Sandbox;
 
 namespace Sandbox.UI;
 
@@ -32,6 +33,55 @@ public sealed partial class DragyHud : PanelComponent
 		_milestoneReached[0] || _milestoneReached[1] || _milestoneReached[2] || _milestoneReached[3];
 
 	private static string FormatTime( float s ) => $"{s:0.00}s";
+
+	private static void TryPushDragyPbIfImproved( Lada2108Chassis chassis, int milestoneIndex, float timeSec )
+	{
+		if ( chassis is not { IsValid: true } || chassis.IsProxy )
+			return;
+		var pl = Player.FindLocalPlayer();
+		if ( pl?.PlayerData is not { IsValid: true } pd )
+			return;
+		if ( !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+		if ( !chassis.Components.TryGet<Lada2108Vehicle>( out var v ) || !v.IsValid() )
+			return;
+
+		var vid = VehicleCloudId.Resolve( v.GameObject );
+		float? prevBest = null;
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row )
+		     && row?.VehicleDragy is { } dmap
+		     && dmap.TryGetValue( vid, out var prevDto )
+		     && prevDto is not null )
+			prevBest = GetDragyMetric( prevDto, milestoneIndex );
+
+		if ( prevBest.HasValue && timeSec >= prevBest.Value - 0.0001f )
+			return;
+
+		var patch = new VehicleDragyCloudDto();
+		SetDragyMetric( patch, milestoneIndex, timeSec );
+		_ = PlayerVehicleCloudSync.PushVehicleDragyAsync( pd.SteamId, vid, patch );
+	}
+
+	private static float? GetDragyMetric( VehicleDragyCloudDto d, int i ) =>
+		i switch
+		{
+			0 => d.Zero60,
+			1 => d.Zero100,
+			2 => d.Zero200,
+			3 => d.Zero300,
+			_ => null
+		};
+
+	private static void SetDragyMetric( VehicleDragyCloudDto d, int i, float t )
+	{
+		switch ( i )
+		{
+			case 0: d.Zero60 = t; break;
+			case 1: d.Zero100 = t; break;
+			case 2: d.Zero200 = t; break;
+			case 3: d.Zero300 = t; break;
+		}
+	}
 
 	// ─── Session control ──────────────────────────────────────────────────────
 	private void StartSession()
@@ -113,13 +163,14 @@ public sealed partial class DragyHud : PanelComponent
 			// Timer always counts from session start — never freezes mid-run
 			_currentElapsed = Time.Now - _sessionStart;
 
-			// Milestone capture
+			// Milestone capture + cloud PB (POST only when split improves)
 			for ( int i = 0; i < 4; i++ )
 			{
 				if ( !_milestoneReached[i] && speedKmh >= MilestoneKmh[i] )
 				{
 					_milestoneReached[i] = true;
 					_milestoneTime[i]    = _currentElapsed;
+					TryPushDragyPbIfImproved( chassis, i, _currentElapsed );
 				}
 			}
 

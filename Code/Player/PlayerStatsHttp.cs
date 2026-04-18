@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -24,6 +25,14 @@ public static class PlayerStatsHttp
 		public long Money { get; set; }
 		/// <summary> SoundCloud playlist URL from F4; persisted in Supabase <c>player_stats.soundcloud_playlist_url</c>. </summary>
 		public string SoundCloudPlaylistUrl { get; set; } = "";
+
+		/// <summary> Per-vehicle tune (POST only when saving Tune HUD). Omitted from periodic sync. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public Dictionary<string, VehicleWheelTuneCloudDto> VehicleTunes { get; set; }
+
+		/// <summary> Per-vehicle Dragy PB (POST only on record). Omitted from periodic sync. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public Dictionary<string, VehicleDragyCloudDto> VehicleDragy { get; set; }
 	}
 
 	private sealed class VaultDto
@@ -94,7 +103,10 @@ public static class PlayerStatsHttp
 			payload.Players[kv.Key.ToString()] = kv.Value;
 		}
 
-		var body = JsonSerializer.Serialize( payload );
+		var body = JsonSerializer.Serialize( payload, new JsonSerializerOptions
+		{
+			DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+		} );
 		try
 		{
 			await Http.RequestAsync( url, "POST", new StringContent( body, System.Text.Encoding.UTF8, "application/json" ) );

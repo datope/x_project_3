@@ -91,6 +91,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private int _prevTabForInit = -1;
 	private bool _forcedMouse;
 
+	/// <summary> After sliders stop moving (~1.5s), POST tune once to Railway. </summary>
+	private bool _tuneDirtyForCloud;
+	private TimeSince _sinceTuneSliderEdit;
+
 	private Panel _slidersScrollPanel;
 	private Panel _scrollRailPanel;
 	private Panel _scrollThumbPanel;
@@ -328,12 +332,38 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderRadius          = Lada2107NewWheelDefaults.RadiusMeters;
 		SliderWidth           = Lada2107NewWheelDefaults.WidthMeters;
 		ApplyToVehicle();
+		var ch = ResolveChassis();
+		if ( ch is { IsValid: true } )
+			TryPushVehicleTuneToCloud( ch );
+		_tuneDirtyForCloud = false;
 		StateHasChanged();
+	}
+
+	/// <summary> Owner client → Railway: save <see cref="Lada2108WheelTuneData"/> for this car. </summary>
+	private static void TryPushVehicleTuneToCloud( Lada2108Chassis chassis )
+	{
+		if ( chassis is not { IsValid: true } || chassis.IsProxy )
+			return;
+		var pl = Player.FindLocalPlayer();
+		if ( pl?.PlayerData is not { IsValid: true } pd )
+			return;
+		if ( !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+		if ( !chassis.Components.TryGet<Lada2108Vehicle>( out var v ) || !v.IsValid() )
+			return;
+		chassis.WheelTuneAll ??= new Lada2108WheelTuneData();
+		var dto = VehicleWheelTuneCloudApply.FromWheelData( chassis.WheelTuneAll );
+		var vid = VehicleCloudId.Resolve( v.GameObject );
+		_ = PlayerVehicleCloudSync.PushVehicleTuneAsync( pd.SteamId, vid, dto );
 	}
 
 	public void ApplyAndClose()
 	{
 		ApplyToVehicle();
+		var ch = ResolveChassis();
+		if ( ch is { IsValid: true } )
+			TryPushVehicleTuneToCloud( ch );
+		_tuneDirtyForCloud = false;
 		TuneHud = 0;
 	}
 
@@ -390,7 +420,20 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 					// Real-time apply for Suspension tab
 					if ( tab == 0 && SlidersChanged() )
+					{
 						ApplyToVehicle();
+						_tuneDirtyForCloud   = true;
+						_sinceTuneSliderEdit = 0;
+					}
+
+					// Cloud: debounced save (avoid POST every frame while dragging sliders)
+					if ( tab == 0 && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
+					{
+						var ch = ResolveChassis();
+						if ( ch is { IsValid: true } )
+							TryPushVehicleTuneToCloud( ch );
+						_tuneDirtyForCloud = false;
+					}
 
 					if ( !_forcedMouse )
 					{
