@@ -9,20 +9,15 @@
         <div class="hint-item"><div class="key">7</div><div class="label">Zoom In</div></div>
         <div class="hint-item"><div class="key">8</div><div class="label">Zoom Out</div></div>
     </div>
-    <div class="minimap-container">
-        @if ( MinimapSource?.MapTexture != null )
-        {
-            <div class="map-view">
-                <Image Texture=@MinimapSource.MapTexture class="map-image" />
-                @foreach ( var icon in MinimapIcon.All )
-                {
-                    <div class="map-icon" style=@CalculateIconStyle(icon)>
-                        <img src=@icon.IconPath />
-                    </div>
-                }
+    <div class="minimap-wrapper">
+        <div class="minimap-container">
+            @if ( MinimapSource?.MapTexture != null )
+            {
+                <div class="map-view">
+                    <Image Texture=@MinimapSource.MapTexture class="map-image" />
 
-                @if ( MapDebug )
-                {
+                    @if ( MapDebug )
+                    {
                     var player = Player.FindLocalPlayer();
                     if ( player.IsValid() )
                     {
@@ -77,6 +72,19 @@
                 </div>
             </div>
         }
+        </div>
+        <div class="icons-layer">
+            @foreach ( var icon in MinimapIcon.All )
+            {
+                <div class="map-icon @(IsIconOutOfBounds(icon) ? "out" : "")" style=@CalculateIconStyle(icon)>
+                    <div class="icon-img" style="background-image: url('@icon.IconPath');"></div>
+                    @if ( MapDebug )
+                    {
+                        <div class="icon-debug-label">@GetIconDebugInfo(icon)</div>
+                    }
+                </div>
+            }
+        </div>
     </div>
 </root>
 
@@ -167,15 +175,27 @@
         return _lastMarkerStyle;
     }
 
+    private static Vector2 GetIconScreenNormal( MinimapIcon icon, Minimap source )
+    {
+        var sn = source.MapCamera.PointToScreenNormal( icon.GameObject.WorldPosition );
+        return new Vector2( sn.x - 0.5f, sn.y - 0.5f );
+    }
+
+    private bool IsIconOutOfBounds( MinimapIcon icon )
+    {
+        if ( MinimapSource?.MapCamera == null ) return false;
+        var n = GetIconScreenNormal( icon, MinimapSource );
+        return System.Math.Abs(n.x) >= 0.5f || System.Math.Abs(n.y) >= 0.5f;
+    }
+
     private string CalculateIconStyle( MinimapIcon icon )
     {
         if ( MinimapSource.MapCamera == null ) return "display: none;";
 
-        var sn = MinimapSource.MapCamera.PointToScreenNormal( icon.GameObject.WorldPosition );
-
-        float nx = sn.x - 0.5f;
-        float ny = sn.y - 0.5f;
-        bool outOfBounds = System.Math.Abs(nx) > 0.5f || System.Math.Abs(ny) > 0.5f;
+        var n = GetIconScreenNormal( icon, MinimapSource );
+        float nx = n.x;
+        float ny = n.y;
+        bool outOfBounds = System.Math.Abs(nx) >= 0.5f || System.Math.Abs(ny) >= 0.5f;
 
         if ( outOfBounds )
         {
@@ -183,17 +203,26 @@
             float absX = System.Math.Abs( dir.x );
             float absY = System.Math.Abs( dir.y );
             float max = System.Math.Max( absX, absY );
-            nx = (dir.x / max) * 0.45f;
-            ny = (dir.y / max) * 0.45f;
+            nx = (dir.x / max) * 0.5f;
+            ny = (dir.y / max) * 0.5f;
         }
 
         float leftPercent = (nx + 0.5f) * 100f;
         float topPercent = (ny + 0.5f) * 100f;
-
-        float opacity = outOfBounds ? 0.6f : 1.0f;
         float scale = icon.IconScale;
 
-        return $"left: {leftPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; top: {topPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; opacity: {opacity.ToString(System.Globalization.CultureInfo.InvariantCulture)}; transform: translate(-50%, -50%) scale({scale.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
+        return $"left: {leftPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; top: {topPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; transform: translate(-50%, -50%) scale({scale.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
+    }
+
+    private string GetIconDebugInfo( MinimapIcon icon )
+    {
+        if ( MinimapSource?.MapCamera == null ) return "no cam";
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( icon.GameObject.WorldPosition );
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
+        bool oob = System.Math.Abs(nx) >= 0.5f || System.Math.Abs(ny) >= 0.5f;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return $"x:{sn.x.ToString("F2", inv)} y:{sn.y.ToString("F2", inv)} {(oob ? "OUT" : "IN")}";
     }
 
     protected override int BuildHash()
