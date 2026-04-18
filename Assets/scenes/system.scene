@@ -366,6 +366,105 @@
                 }
               ],
               "Children": []
+            },
+            {
+              "__guid": "4902d4b0-3e4a-4305-b10e-a2904c3f1109",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Tuning Salon 1",
+              "Position": "-25306.9551,103544.023,774.218506",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "9a3b2888-47ad-434c-ac65-7ff844e2d795",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "767d5343-9cf2-4a72-8096-d3e98420ee94",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Tuning Salon 2",
+              "Position": "1816.46265,124852.508,774.218506",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "c8f47531-8e1c-483f-a001-a4984a3394d3",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "7300731f-7eac-4531-ad4b-375f6c30a904",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Tuning Salon 3",
+              "Position": "-20738.8262,48294.4961,774.218506",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "5a6eaffd-48ed-4a4f-98f8-eccb6696c802",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
             }
           ]
         },
@@ -1278,8 +1377,8 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Camera",
-      "Position": "-25526.3926,103581.461,79.0879288",
-      "Rotation": "0.0056555178,0.0203147326,-0.268136084,0.963150203",
+      "Position": "-25402.9277,103140.25,80.5953674",
+      "Rotation": "0.0153028602,-0.0197385959,0.61251682,0.790062845",
       "Scale": "1,1,1",
       "Tags": "",
       "Enabled": true,
@@ -1297,7 +1396,7 @@
           "BackgroundColor": "0.33333,0.46275,0.52157,1",
           "ClearFlags": "All",
           "EnablePostProcessing": true,
-          "FieldOfView": 70.00002,
+          "FieldOfView": 58.71551,
           "FovAxis": "Vertical",
           "IsMainCamera": true,
           "OnComponentDestroy": null,

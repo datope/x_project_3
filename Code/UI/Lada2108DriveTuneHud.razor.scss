@@ -21,7 +21,7 @@ Lada2108DriveTuneHud
 		border: 1px solid rgba( 255, 255, 255, 0.08 );
 		box-shadow: 0 16px 48px rgba( 0, 0, 0, 0.82 );
 		pointer-events: all;
-		overflow: hidden;
+		overflow: visible;
 	}
 
 	// ── Tab bar ───────────────────────────────────────────────────────────────
@@ -66,20 +66,21 @@ Lada2108DriveTuneHud
 	.th-body
 	{
 		flex-direction: column;
-		max-height: 780px;
-		overflow: scroll;
 		padding: 4px 0 0 0;
 	}
 
 	.th-sliders
 	{
 		flex-direction: column;
+		height: 420px;
+		overflow: scroll;
 		padding: 10px 18px 4px 18px;
 	}
 
 	// ── Individual slider row ─────────────────────────────────────────────────
 	.th-slider-row
 	{
+		flex-shrink: 0;
 		flex-direction: column;
 		padding-bottom: 12px;
 		margin-bottom: 10px;
@@ -154,20 +155,45 @@ Lada2108DriveTuneHud
 			height: 5px;
 		}
 
-		// Draggable thumb
+		// Draggable thumb (border вместо box-shadow — тень в sbox может рисоваться вне клипа)
 		.thumb, .slider-thumb, .handle, .knob
 		{
 			width: 14px;
 			height: 14px;
 			border-radius: 50%;
 			background-color: #ffffff;
-			box-shadow: 0 0 0 2px rgba( 7, 222, 32, 0.55 );
-			transition: box-shadow 0.1s ease;
+			border: 2px solid rgba( 7, 222, 32, 0.75 );
+			transition: border-width 0.1s ease, border-color 0.1s ease;
 		}
 
 		&:hover .thumb, &:hover .slider-thumb, &:hover .handle, &:hover .knob
 		{
-			box-shadow: 0 0 0 3px rgba( 7, 222, 32, 0.8 );
+			border-width: 3px;
+			border-color: rgba( 7, 222, 32, 1 );
+		}
+
+		// Попап значения над треком — скрыт (ShowValueTooltip не всегда отключает внутренний UI)
+		.tooltip,
+		.value-tooltip,
+		.slider-tooltip,
+		.slider-value-tooltip,
+		.slider-value,
+		.value-popup,
+		[class*="tooltip"],
+		[class*="Tooltip"],
+		[class*="popup"],
+		[class*="Popup"]
+		{
+			opacity: 0;
+			pointer-events: none;
+			background-color: transparent;
+			border: none;
+			box-shadow: none;
+
+			Label
+			{
+				color: transparent;
+			}
 		}
 	}
 

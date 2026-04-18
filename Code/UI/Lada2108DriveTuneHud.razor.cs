@@ -282,9 +282,11 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					{
 						Mouse.Visibility = MouseVisibility.Visible;
 						_forcedMouse = true;
+						InputFocus.Clear();
 					}
 
-					Panel.AcceptsFocus = true;
+					// Только мышь: не забираем клавиатурный фокус — иначе блокируется ввод в игру.
+					Panel.AcceptsFocus = false;
 					Panel.Style.Position = PositionMode.Absolute;
 					Panel.Style.Left = 24f * Hud.Scale;
 					Panel.Style.Top  = 112f * Hud.Scale;
