@@ -47,16 +47,16 @@ public static class Lada2108TuneHudSuspensionRanges
 	public const float HubDropStep = 0.005f;
 
 	/// <summary>Множитель к SpringStiffness (см. <see cref="Lada2108WheelTuneData.StiffnessOffset" /> Range).</summary>
-	public const float StiffnessOffsetMin = 0.95f;
-	public const float StiffnessOffsetMax = 1.08f;
+	public const float StiffnessOffsetMin = 0.7f;
+	public const float StiffnessOffsetMax = 1.3f;
 	public const float StiffnessOffsetStep = 0.001f;
 
 	public const float RadiusMin = 0.20f;
-	public const float RadiusMax = 0.55f;
+	public const float RadiusMax = 1f;
 	public const float RadiusStep = 0.005f;
 
 	public const float WidthMin = 0.04f;
-	public const float WidthMax = 0.25f;
+	public const float WidthMax = 0.4f;
 	public const float WidthStep = 0.005f;
 }
 
@@ -106,18 +106,27 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		return false;
 	}
 
-	public static Lada2108Chassis ResolveChassis()
+	/// <summary>Только машина, в которой сидит локальный игрок (без произвольного шасси со сцены).</summary>
+	public static Lada2108Chassis ResolveChassisFromLocalDriver()
 	{
 		var pl = Player.FindLocalPlayer();
-		if ( pl is { IsValid: true } && pl.Controller.IsValid() )
+		if ( pl is not { IsValid: true } || !pl.Controller.IsValid() )
+			return null;
+		for ( var go = pl.Controller.GameObject; go.IsValid(); go = go.Parent )
 		{
-			for ( var go = pl.Controller.GameObject; go.IsValid(); go = go.Parent )
-			{
-				if ( go.Components.TryGet<Lada2108Vehicle>( out var v )
-				     && v.Controller is Lada2108Chassis ch && ch.IsValid() )
-					return ch;
-			}
+			if ( go.Components.TryGet<Lada2108Vehicle>( out var v )
+			     && v.Controller is Lada2108Chassis ch && ch.IsValid() )
+				return ch;
 		}
+
+		return null;
+	}
+
+	public static Lada2108Chassis ResolveChassis()
+	{
+		var fromDriver = ResolveChassisFromLocalDriver();
+		if ( fromDriver is not null )
+			return fromDriver;
 		return Game.ActiveScene?.GetAllComponents<Lada2108Chassis>().FirstOrDefault();
 	}
 
@@ -242,32 +251,48 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 		if ( TuneHud != 0 )
 		{
-			if ( TuneshopTuneSession.TimeSinceOpened > 0.1f && Input.Pressed( "TuneshopTune" ) && !OtherUiWantsMouse() )
+			// Нет плеера / перезаход — гасим (ConVar переживает сессию).
+			if ( Player.FindLocalPlayer() is not { IsValid: true } )
+				TuneHud = 0;
+			// Взрыв или пропажа машины в тюн-зоне.
+			else if ( TuneshopTuneSession.IsActive && TuneshopTuneSession.ActiveVehicle is not { IsValid: true } )
+				TuneHud = 0;
+			// Взрыв / пропажа машины в бою: игрок больше не в иерархии Лады (в тюншопе сессия выше сохраняет HUD).
+			else if ( !TuneshopTuneSession.IsActive && ResolveChassisFromLocalDriver() is null )
 				TuneHud = 0;
 
-			var tab = Math.Clamp( TuneHudTab, 0, 3 );
-			ActiveTab = tab;
-
-			// Pull fresh values from chassis when first opening or returning to Suspension tab
-			if ( _prevTabForInit != tab && tab == 0 )
-				PullFromChassis();
-			_prevTabForInit = tab;
-
-			// Real-time apply for Suspension tab
-			if ( tab == 0 && SlidersChanged() )
-				ApplyToVehicle();
-
-			if ( !_forcedMouse )
+			if ( TuneHud != 0 )
 			{
-				Mouse.Visibility = MouseVisibility.Visible;
-				_forcedMouse = true;
-			}
+				if ( TuneshopTuneSession.TimeSinceOpened > 0.1f && Input.Pressed( "TuneshopTune" ) && !OtherUiWantsMouse() )
+					TuneHud = 0;
 
-			Panel.AcceptsFocus = true;
-			Panel.Style.Position = PositionMode.Absolute;
-			Panel.Style.Left = 24f * Hud.Scale;
-			Panel.Style.Top  = 112f * Hud.Scale;
-			Panel.Style.ZIndex = 116;
+				if ( TuneHud != 0 )
+				{
+					var tab = Math.Clamp( TuneHudTab, 0, 3 );
+					ActiveTab = tab;
+
+					// Pull fresh values from chassis when first opening or returning to Suspension tab
+					if ( _prevTabForInit != tab && tab == 0 )
+						PullFromChassis();
+					_prevTabForInit = tab;
+
+					// Real-time apply for Suspension tab
+					if ( tab == 0 && SlidersChanged() )
+						ApplyToVehicle();
+
+					if ( !_forcedMouse )
+					{
+						Mouse.Visibility = MouseVisibility.Visible;
+						_forcedMouse = true;
+					}
+
+					Panel.AcceptsFocus = true;
+					Panel.Style.Position = PositionMode.Absolute;
+					Panel.Style.Left = 24f * Hud.Scale;
+					Panel.Style.Top  = 112f * Hud.Scale;
+					Panel.Style.ZIndex = 116;
+				}
+			}
 		}
 		else
 		{
