@@ -11,10 +11,10 @@
 		<div class="th-panel">
 
 		<div class="th-tabs">
-			<div class="th-tab @(ActiveTab == 0 ? "active" : "")" @onclick=@(() => { TuneHudTab = 0; })>Suspension</div>
-			<div class="th-tab @(ActiveTab == 1 ? "active" : "")" @onclick=@(() => { TuneHudTab = 1; })>Drivetrain</div>
-			<div class="th-tab @(ActiveTab == 2 ? "active" : "")" @onclick=@(() => { TuneHudTab = 2; })>Exterior</div>
-			<div class="th-tab @(ActiveTab == 3 ? "active" : "")" @onclick=@(() => { TuneHudTab = 3; })>Sound</div>
+			<div class="th-tab @(ActiveTab == 0 ? "active" : "")" @onclick=@(() => { TuneHudTab = 0; })>🔩 Suspension</div>
+			<div class="th-tab @(ActiveTab == 1 ? "active" : "")" @onclick=@(() => { TuneHudTab = 1; })>⚙️ Drivetrain</div>
+			<div class="th-tab @(ActiveTab == 2 ? "active" : "")" @onclick=@(() => { TuneHudTab = 2; })>🎨 Exterior</div>
+			<div class="th-tab @(ActiveTab == 3 ? "active" : "")" @onclick=@(() => { TuneHudTab = 3; })>🔊 Sound</div>
 		</div>
 			@if ( ActiveTab == 0 )
 			{
@@ -25,7 +25,7 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Spring Stiffness</span>
-								<span class="th-param-val">@SliderSpring.ToString( "0" )</span>
+								<span class="th-param-val">@SliderSpring.ToString( "0" ) N/m</span>
 							</div>
 							<div class="th-param-desc">How stiff the springs are — stiffer means less body roll but a bumpier ride</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.SpringMin)" max="@(Lada2108TuneHudSuspensionRanges.SpringMax)" step="@(Lada2108TuneHudSuspensionRanges.SpringStep)" Value:bind=@SliderSpring NumberFormat="0" />
@@ -34,7 +34,7 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Rebound Damper</span>
-								<span class="th-param-val">@SliderRebound.ToString( "0" )</span>
+								<span class="th-param-val">@SliderRebound.ToString( "0" ) Ns/m</span>
 							</div>
 							<div class="th-param-desc">How fast the suspension bounces back up after a hit — slower means more stability</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.ReboundMin)" max="@(Lada2108TuneHudSuspensionRanges.ReboundMax)" step="@(Lada2108TuneHudSuspensionRanges.ReboundStep)" Value:bind=@SliderRebound NumberFormat="0" />
@@ -43,7 +43,7 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Compression Damper</span>
-								<span class="th-param-val">@SliderCompression.ToString( "0" )</span>
+								<span class="th-param-val">@SliderCompression.ToString( "0" ) Ns/m</span>
 							</div>
 							<div class="th-param-desc">How fast the suspension squishes down over bumps — slower means a softer landing</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.CompressionMin)" max="@(Lada2108TuneHudSuspensionRanges.CompressionMax)" step="@(Lada2108TuneHudSuspensionRanges.CompressionStep)" Value:bind=@SliderCompression NumberFormat="0" />
@@ -70,7 +70,7 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Spring Stiffness Offset</span>
-								<span class="th-param-val">@SliderStiffnessOffset.ToString( "0.000" )</span>
+								<span class="th-param-val">@SliderStiffnessOffset.ToString( "0.000" )×</span>
 							</div>
 							<div class="th-param-desc">Fine-tunes spring rate without changing the big stiffness number — 1.0 is neutral</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetMin)" max="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetMax)" step="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetStep)" Value:bind=@SliderStiffnessOffset NumberFormat="0.000" />
@@ -106,7 +106,7 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Forward Friction</span>
-								<span class="th-param-val">@SliderPeakF.ToString( "0" )</span>
+								<span class="th-param-val">@SliderPeakF.ToString( "0" ) N</span>
 							</div>
 							<div class="th-param-desc">Max force before the wheels spin — lower makes burnouts easier, higher improves braking</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.PeakForwardMin)" max="@(Lada2108TuneHudSuspensionRanges.PeakForwardMax)" step="@(Lada2108TuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF NumberFormat="0" />
@@ -115,7 +115,7 @@
 						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
 								<span class="th-param-name">Side Friction</span>
-								<span class="th-param-val">@SliderPeakS.ToString( "0" )</span>
+								<span class="th-param-val">@SliderPeakS.ToString( "0" ) N</span>
 							</div>
 							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.PeakSideMin)" max="@(Lada2108TuneHudSuspensionRanges.PeakSideMax)" step="@(Lada2108TuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
@@ -129,7 +129,7 @@
 				</div>
 
 				<div class="th-footer">
-					<div class="th-btn th-btn--primary" @onclick=@ApplyToVehicle>Apply</div>
+					<div class="th-btn th-btn--primary" @onclick=@ApplyAndClose>Apply and Close</div>
 					<div class="th-btn th-btn--ghost" @onclick=@ResetToDefaults>Reset Defaults</div>
 				</div>
 			}

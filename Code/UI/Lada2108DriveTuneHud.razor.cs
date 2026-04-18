@@ -7,6 +7,24 @@ using Lada2108.Driving;
 namespace Sandbox.UI;
 
 /// <summary>
+/// Дефолты подвески Lada 2107 New (из prefab WheelTuneAll).
+/// </summary>
+public static class Lada2107NewWheelDefaults
+{
+	public const float SpringStiffness      = 20000f;
+	public const float ReboundStiffness     = 2200f;
+	public const float CompressionStiffness = 2400f;
+	public const float RestLengthMeters     = 0.6f;
+	public const float GripMult             = 1f;
+	public const float PeakForwardFriction  = 11000f;
+	public const float PeakSideFriction     = 18000f;
+	public const float TraceHubDropMeters   = 0.2f;
+	public const float StiffnessOffset      = 1f;
+	public const float RadiusMeters         = 0.35f;
+	public const float WidthMeters          = 0.1f;
+}
+
+/// <summary>
 /// Единое место: крайние значения и шаг слайдеров вкладки Suspension в tune HUD.
 /// Дефолты машины — в <see cref="Lada2108Tune.Wheel" />.
 /// </summary>
@@ -289,18 +307,25 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 	public void ResetToDefaults()
 	{
-		SliderSpring      = Lada2108Tune.Wheel.SpringStiffness;
-		SliderRebound     = Lada2108Tune.Wheel.ReboundStiffness;
-		SliderCompression = Lada2108Tune.Wheel.CompressionStiffness;
-		SliderRideHeight  = Lada2108Tune.Wheel.RestLengthMeters;
-		SliderGrip        = Lada2108Tune.Wheel.GripMult;
-		SliderPeakF       = Lada2108Tune.Wheel.PeakForwardFriction;
-		SliderPeakS       = Lada2108Tune.Wheel.PeakSideFriction;
-		SliderHubDrop     = Lada2108Tune.Wheel.TraceHubDropMeters;
-		SliderStiffnessOffset = Lada2108Tune.Wheel.StiffnessOffset;
-		SliderRadius      = Lada2108Tune.Wheel.RadiusMeters;
-		SliderWidth       = Lada2108Tune.Wheel.WidthMeters;
+		SliderSpring          = Lada2107NewWheelDefaults.SpringStiffness;
+		SliderRebound         = Lada2107NewWheelDefaults.ReboundStiffness;
+		SliderCompression     = Lada2107NewWheelDefaults.CompressionStiffness;
+		SliderRideHeight      = Lada2107NewWheelDefaults.RestLengthMeters;
+		SliderGrip            = Lada2107NewWheelDefaults.GripMult;
+		SliderPeakF           = Lada2107NewWheelDefaults.PeakForwardFriction;
+		SliderPeakS           = Lada2107NewWheelDefaults.PeakSideFriction;
+		SliderHubDrop         = Lada2107NewWheelDefaults.TraceHubDropMeters;
+		SliderStiffnessOffset = Lada2107NewWheelDefaults.StiffnessOffset;
+		SliderRadius          = Lada2107NewWheelDefaults.RadiusMeters;
+		SliderWidth           = Lada2107NewWheelDefaults.WidthMeters;
+		ApplyToVehicle();
 		StateHasChanged();
+	}
+
+	public void ApplyAndClose()
+	{
+		ApplyToVehicle();
+		TuneHud = 0;
 	}
 
 	// ─── Lifecycle ────────────────────────────────────────────────────────────
