@@ -248,6 +248,74 @@ public static class Lada2108Tune
 /// На шасси: по умолчанию одна переменная WheelTuneAll копируется на все четыре колеса.
 /// </summary>
 [Serializable]
+public sealed class Lada2108PowertrainTuneData
+{
+	// Engine
+	[Property, Group( "Engine" )] public float MaxPowerKw { get; set; } = Lada2108Tune.Motor.MaxPowerKw;
+	[Property, Group( "Engine" )] public float RevLimiterRpm { get; set; } = Lada2108Tune.Motor.RevLimiterRpm;
+	[Property, Group( "Engine" )] public float EngineInertia { get; set; } = Lada2108Tune.Motor.Inertia;
+	[Property, Group( "Engine" )] public float EngineLossPercent { get; set; } = Lada2108Tune.Motor.EngineLossPercent;
+	[Property, Group( "Engine" )] public float IdleRpm { get; set; } = Lada2108Tune.Motor.IdleRpm;
+
+	// Transmission
+	[Property, Group( "Transmission" )] public Transmission.TransmissionShiftType TransmissionType { get; set; } = Transmission.TransmissionShiftType.Automatic;
+	[Property, Group( "Transmission" )] public bool IsSequential { get; set; } = false;
+	[Property, Group( "Transmission" )] public float FinalGearRatio { get; set; } = Lada2108Tune.Gearbox.FinalGearRatio;
+	[Property, Group( "Transmission" )] public float ShiftDuration { get; set; } = Lada2108Tune.Gearbox.ShiftDuration;
+	[Property, Group( "Transmission" )] public float UpshiftRpm { get; set; } = Lada2108Tune.Gearbox.UpshiftRpm;
+	[Property, Group( "Transmission" )] public float DownshiftRpm { get; set; } = Lada2108Tune.Gearbox.DownshiftRpm;
+
+	// Clutch
+	[Property, Group( "Clutch" )] public float EngagementRpm { get; set; } = Lada2108Tune.Coupling.EngagementRpm;
+	[Property, Group( "Clutch" )] public float EngagementRange { get; set; } = Lada2108Tune.Coupling.EngagementRange;
+	[Property, Group( "Clutch" )] public float ThrottleEngagementOffsetRpm { get; set; } = Lada2108Tune.Coupling.ThrottleEngagementOffsetRpm;
+	[Property, Group( "Clutch" )] public float CreepTorqueNm { get; set; } = Lada2108Tune.Coupling.CreepTorqueNm;
+
+	// Aerodynamics
+	[Property, Group( "Aerodynamics" )] public float FrontalCd { get; set; } = Lada2108Tune.Aero.FrontalCd;
+	[Property, Group( "Aerodynamics" )] public float SideCd { get; set; } = Lada2108Tune.Aero.SideCd;
+	[Property, Group( "Aerodynamics" )] public float MaxDownforceSpeed { get; set; } = Lada2108Tune.Aero.MaxDownforceSpeed;
+
+	public void ApplyTo( Lada2108Base v )
+	{
+		if ( v.Engine.IsValid() )
+		{
+			v.Engine.SetMaxPowerKw( MaxPowerKw );
+			v.Engine.SetRevLimiterRpm( RevLimiterRpm );
+			v.Engine.Inertia = EngineInertia;
+			v.Engine.EngineLossPercent = EngineLossPercent;
+			v.Engine.IdleRPM = IdleRpm;
+		}
+		if ( v.Transmission.IsValid() )
+		{
+			v.Transmission.TransmissionType = TransmissionType;
+			v.Transmission.IsSequential = IsSequential;
+			v.Transmission.FinalGearRatio = FinalGearRatio;
+			v.Transmission.ShiftDuration = ShiftDuration;
+			v.Transmission.UpshiftRPM = UpshiftRpm;
+			v.Transmission.DownshiftRPM = DownshiftRpm;
+		}
+		if ( v.Clutch.IsValid() )
+		{
+			v.Clutch.EngagementRPM = EngagementRpm;
+			v.Clutch.EngagementRange = EngagementRange;
+			v.Clutch.ThrottleEngagementOffsetRPM = ThrottleEngagementOffsetRpm;
+			v.Clutch.CreepTorque = CreepTorqueNm;
+		}
+		if ( v is Lada2108Chassis chassis )
+		{
+			chassis.FrontalCd = FrontalCd;
+			chassis.SideCd = SideCd;
+			chassis.MaxDownforceSpeed = MaxDownforceSpeed;
+		}
+	}
+}
+
+/// <summary>
+/// Один набор настроек для одного колеса. (Позиция колеса на машине сюда не входит — только «как оно крутится и цепляется».)
+/// На шасси: по умолчанию одна переменная WheelTuneAll копируется на все четыре колеса.
+/// </summary>
+[Serializable]
 public sealed class Lada2108WheelTuneData
 {
 	/// <summary>Радиус в метрах. (Размер колеса.)</summary>
@@ -354,9 +422,15 @@ public partial class Lada2108Chassis
 	[Property, Group( "Wheels (Lada2108Tune.cs)" )]
 	public Lada2108WheelTuneData WheelTuneRR { get; set; } = new();
 
+	[Property, Group( "Powertrain (Lada2108Tune.cs)" )]
+	public Lada2108PowertrainTuneData PowertrainTune { get; set; } = new();
+
 	/// <summary>Повторно применить <see cref="WheelTuneAll"/> / per-corner к колёсам (после правок из HUD и т.п.).</summary>
 	public void ApplyWheelTuneFromInspector()
 	{
+		if ( PowertrainTune is not null )
+			PowertrainTune.ApplyTo( this );
+
 		if ( !ApplyWheelTuneOnStart || Wheels is null || Wheels.Count == 0 )
 			return;
 

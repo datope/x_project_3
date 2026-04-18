@@ -78,6 +78,77 @@ public static class Lada2108TuneHudSuspensionRanges
 	public const float WidthStep = 0.005f;
 }
 
+public static class Lada2108TuneHudPowertrainRanges
+{
+	// Engine
+	public const float MaxPowerKwMin = 50f;
+	public const float MaxPowerKwMax = 1000f;
+	public const float MaxPowerKwStep = 10f;
+
+	public const float RevLimiterRpmMin = 3000f;
+	public const float RevLimiterRpmMax = 12000f;
+	public const float RevLimiterRpmStep = 100f;
+
+	public const float EngineInertiaMin = 0.05f;
+	public const float EngineInertiaMax = 1.0f;
+	public const float EngineInertiaStep = 0.01f;
+
+	public const float EngineLossPercentMin = 0.05f;
+	public const float EngineLossPercentMax = 1.0f;
+	public const float EngineLossPercentStep = 0.05f;
+
+	public const float IdleRpmMin = 500f;
+	public const float IdleRpmMax = 3000f;
+	public const float IdleRpmStep = 50f;
+
+	// Transmission
+	public const float FinalGearRatioMin = 2.0f;
+	public const float FinalGearRatioMax = 6.0f;
+	public const float FinalGearRatioStep = 0.1f;
+
+	public const float ShiftDurationMin = 0.05f;
+	public const float ShiftDurationMax = 1.0f;
+	public const float ShiftDurationStep = 0.05f;
+
+	public const float UpshiftRpmMin = 2000f;
+	public const float UpshiftRpmMax = 11000f;
+	public const float UpshiftRpmStep = 100f;
+
+	public const float DownshiftRpmMin = 1000f;
+	public const float DownshiftRpmMax = 10000f;
+	public const float DownshiftRpmStep = 100f;
+
+	// Clutch
+	public const float EngagementRpmMin = 800f;
+	public const float EngagementRpmMax = 8000f;
+	public const float EngagementRpmStep = 100f;
+
+	public const float EngagementRangeMin = 50f;
+	public const float EngagementRangeMax = 2000f;
+	public const float EngagementRangeStep = 50f;
+
+	public const float ThrottleEngagementOffsetRpmMin = 0f;
+	public const float ThrottleEngagementOffsetRpmMax = 3000f;
+	public const float ThrottleEngagementOffsetRpmStep = 100f;
+
+	public const float CreepTorqueNmMin = 0f;
+	public const float CreepTorqueNmMax = 200f;
+	public const float CreepTorqueNmStep = 5f;
+
+	// Aerodynamics
+	public const float FrontalCdMin = 0.1f;
+	public const float FrontalCdMax = 1.0f;
+	public const float FrontalCdStep = 0.01f;
+
+	public const float SideCdMin = 0.5f;
+	public const float SideCdMax = 2.0f;
+	public const float SideCdStep = 0.01f;
+
+	public const float MaxDownforceSpeedMin = 10f;
+	public const float MaxDownforceSpeedMax = 150f;
+	public const float MaxDownforceSpeedStep = 1f;
+}
+
 [Title( "Lada 2108 Tune HUD" )]
 [Category( "UI" )]
 public sealed partial class Lada2108DriveTuneHud : PanelComponent
@@ -112,9 +183,39 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderRadius      { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
 	public float SliderWidth       { get; set; } = Lada2108Tune.Wheel.WidthMeters;
 
+	// ─── Powertrain ─────────────────────────────────────────────────────────
+	public bool SwitchIsAutomatic      { get; set; } = true;
+	public bool SwitchIsSequential     { get; set; } = false;
+
+	public float SliderMaxPowerKw      { get; set; } = Lada2108Tune.Motor.MaxPowerKw;
+	public float SliderRevLimiter      { get; set; } = Lada2108Tune.Motor.RevLimiterRpm;
+	public float SliderEngineInertia   { get; set; } = Lada2108Tune.Motor.Inertia;
+	public float SliderEngineLoss      { get; set; } = Lada2108Tune.Motor.EngineLossPercent;
+	public float SliderIdleRpm         { get; set; } = Lada2108Tune.Motor.IdleRpm;
+
+	public float SliderFinalGear       { get; set; } = Lada2108Tune.Gearbox.FinalGearRatio;
+	public float SliderShiftDuration   { get; set; } = Lada2108Tune.Gearbox.ShiftDuration;
+	public float SliderUpshiftRpm      { get; set; } = Lada2108Tune.Gearbox.UpshiftRpm;
+	public float SliderDownshiftRpm    { get; set; } = Lada2108Tune.Gearbox.DownshiftRpm;
+
+	public float SliderEngagementRpm   { get; set; } = Lada2108Tune.Coupling.EngagementRpm;
+	public float SliderEngagementRange { get; set; } = Lada2108Tune.Coupling.EngagementRange;
+	public float SliderThrottleOffset  { get; set; } = Lada2108Tune.Coupling.ThrottleEngagementOffsetRpm;
+	public float SliderCreepTorque     { get; set; } = Lada2108Tune.Coupling.CreepTorqueNm;
+
+	public float SliderFrontalCd       { get; set; } = Lada2108Tune.Aero.FrontalCd;
+	public float SliderSideCd          { get; set; } = Lada2108Tune.Aero.SideCd;
+	public float SliderMaxDownforceSpeed { get; set; } = Lada2108Tune.Aero.MaxDownforceSpeed;
+
 	private float _prevSpring, _prevRebound, _prevCompression;
 	private float _prevRideHeight, _prevGrip, _prevPeakF, _prevPeakS;
 	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
+
+	private bool _prevSwitchIsAutomatic, _prevSwitchIsSequential;
+	private float _prevMaxPowerKw, _prevRevLimiter, _prevEngineInertia, _prevEngineLoss, _prevIdleRpm;
+	private float _prevFinalGear, _prevShiftDuration, _prevUpshiftRpm, _prevDownshiftRpm;
+	private float _prevEngagementRpm, _prevEngagementRange, _prevThrottleOffset, _prevCreepTorque;
+	private float _prevFrontalCd, _prevSideCd, _prevMaxDownforceSpeed;
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -259,6 +360,31 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderRadius      = hasTune ? w.Radius               : Lada2108Tune.Wheel.RadiusMeters;
 		SliderWidth       = hasTune ? w.Width                : Lada2108Tune.Wheel.WidthMeters;
 
+		var hasPowertrain = c is { IsValid: true } && c.PowertrainTune is not null;
+		var pt = hasPowertrain ? c.PowertrainTune : null;
+
+		SwitchIsAutomatic = hasPowertrain ? pt.TransmissionType == Transmission.TransmissionShiftType.Automatic : true;
+		SwitchIsSequential = hasPowertrain ? pt.IsSequential : false;
+		SliderMaxPowerKw = hasPowertrain ? pt.MaxPowerKw : Lada2108Tune.Motor.MaxPowerKw;
+		SliderRevLimiter = hasPowertrain ? pt.RevLimiterRpm : Lada2108Tune.Motor.RevLimiterRpm;
+		SliderEngineInertia = hasPowertrain ? pt.EngineInertia : Lada2108Tune.Motor.Inertia;
+		SliderEngineLoss = hasPowertrain ? pt.EngineLossPercent : Lada2108Tune.Motor.EngineLossPercent;
+		SliderIdleRpm = hasPowertrain ? pt.IdleRpm : Lada2108Tune.Motor.IdleRpm;
+
+		SliderFinalGear = hasPowertrain ? pt.FinalGearRatio : Lada2108Tune.Gearbox.FinalGearRatio;
+		SliderShiftDuration = hasPowertrain ? pt.ShiftDuration : Lada2108Tune.Gearbox.ShiftDuration;
+		SliderUpshiftRpm = hasPowertrain ? pt.UpshiftRpm : Lada2108Tune.Gearbox.UpshiftRpm;
+		SliderDownshiftRpm = hasPowertrain ? pt.DownshiftRpm : Lada2108Tune.Gearbox.DownshiftRpm;
+
+		SliderEngagementRpm = hasPowertrain ? pt.EngagementRpm : Lada2108Tune.Coupling.EngagementRpm;
+		SliderEngagementRange = hasPowertrain ? pt.EngagementRange : Lada2108Tune.Coupling.EngagementRange;
+		SliderThrottleOffset = hasPowertrain ? pt.ThrottleEngagementOffsetRpm : Lada2108Tune.Coupling.ThrottleEngagementOffsetRpm;
+		SliderCreepTorque = hasPowertrain ? pt.CreepTorqueNm : Lada2108Tune.Coupling.CreepTorqueNm;
+
+		SliderFrontalCd = hasPowertrain ? pt.FrontalCd : Lada2108Tune.Aero.FrontalCd;
+		SliderSideCd = hasPowertrain ? pt.SideCd : Lada2108Tune.Aero.SideCd;
+		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : Lada2108Tune.Aero.MaxDownforceSpeed;
+
 		StorePrev();
 		StateHasChanged();
 	}
@@ -276,6 +402,26 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_prevStiffnessOffset = SliderStiffnessOffset;
 		_prevRadius      = SliderRadius;
 		_prevWidth       = SliderWidth;
+
+		_prevSwitchIsAutomatic = SwitchIsAutomatic;
+		_prevSwitchIsSequential = SwitchIsSequential;
+		_prevMaxPowerKw = SliderMaxPowerKw;
+		_prevRevLimiter = SliderRevLimiter;
+		_prevEngineInertia = SliderEngineInertia;
+		_prevEngineLoss = SliderEngineLoss;
+		_prevIdleRpm = SliderIdleRpm;
+		_prevFinalGear = SliderFinalGear;
+		_prevShiftDuration = SliderShiftDuration;
+		_prevUpshiftRpm = SliderUpshiftRpm;
+		_prevDownshiftRpm = SliderDownshiftRpm;
+		_prevEngagementRpm = SliderEngagementRpm;
+		_prevEngagementRange = SliderEngagementRange;
+		_prevThrottleOffset = SliderThrottleOffset;
+		_prevCreepTorque = SliderCreepTorque;
+
+		_prevFrontalCd = SliderFrontalCd;
+		_prevSideCd = SliderSideCd;
+		_prevMaxDownforceSpeed = SliderMaxDownforceSpeed;
 	}
 
 	private bool SlidersChanged() =>
@@ -289,7 +435,25 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		MathF.Abs( SliderHubDrop     - _prevHubDrop )     > 0.0001f ||
 		MathF.Abs( SliderStiffnessOffset - _prevStiffnessOffset ) > 0.0001f ||
 		MathF.Abs( SliderRadius      - _prevRadius )      > 0.0001f ||
-		MathF.Abs( SliderWidth       - _prevWidth )       > 0.0001f;
+		MathF.Abs( SliderWidth       - _prevWidth )       > 0.0001f ||
+		SwitchIsAutomatic != _prevSwitchIsAutomatic ||
+		SwitchIsSequential != _prevSwitchIsSequential ||
+		MathF.Abs( SliderMaxPowerKw - _prevMaxPowerKw ) > 0.1f ||
+		MathF.Abs( SliderRevLimiter - _prevRevLimiter ) > 1f ||
+		MathF.Abs( SliderEngineInertia - _prevEngineInertia ) > 0.001f ||
+		MathF.Abs( SliderEngineLoss - _prevEngineLoss ) > 0.001f ||
+		MathF.Abs( SliderIdleRpm - _prevIdleRpm ) > 1f ||
+		MathF.Abs( SliderFinalGear - _prevFinalGear ) > 0.001f ||
+		MathF.Abs( SliderShiftDuration - _prevShiftDuration ) > 0.001f ||
+		MathF.Abs( SliderUpshiftRpm - _prevUpshiftRpm ) > 1f ||
+		MathF.Abs( SliderDownshiftRpm - _prevDownshiftRpm ) > 1f ||
+		MathF.Abs( SliderEngagementRpm - _prevEngagementRpm ) > 1f ||
+		MathF.Abs( SliderEngagementRange - _prevEngagementRange ) > 1f ||
+		MathF.Abs( SliderThrottleOffset - _prevThrottleOffset ) > 1f ||
+		MathF.Abs( SliderCreepTorque - _prevCreepTorque ) > 0.1f ||
+		MathF.Abs( SliderFrontalCd - _prevFrontalCd ) > 0.001f ||
+		MathF.Abs( SliderSideCd - _prevSideCd ) > 0.001f ||
+		MathF.Abs( SliderMaxDownforceSpeed - _prevMaxDownforceSpeed ) > 0.1f;
 
 	// ─── Public actions (called from Razor template) ──────────────────────────
 
@@ -314,6 +478,31 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		w.Radius               = SliderRadius;
 		w.Width                = SliderWidth;
 
+		c.PowertrainTune ??= new Lada2108PowertrainTuneData();
+		var pt = c.PowertrainTune;
+
+		pt.TransmissionType = SwitchIsAutomatic ? Transmission.TransmissionShiftType.Automatic : Transmission.TransmissionShiftType.Manual;
+		pt.IsSequential = SwitchIsSequential;
+		pt.MaxPowerKw = SliderMaxPowerKw;
+		pt.RevLimiterRpm = SliderRevLimiter;
+		pt.EngineInertia = SliderEngineInertia;
+		pt.EngineLossPercent = SliderEngineLoss;
+		pt.IdleRpm = SliderIdleRpm;
+		
+		pt.FinalGearRatio = SliderFinalGear;
+		pt.ShiftDuration = SliderShiftDuration;
+		pt.UpshiftRpm = SliderUpshiftRpm;
+		pt.DownshiftRpm = SliderDownshiftRpm;
+		
+		pt.EngagementRpm = SliderEngagementRpm;
+		pt.EngagementRange = SliderEngagementRange;
+		pt.ThrottleEngagementOffsetRpm = SliderThrottleOffset;
+		pt.CreepTorqueNm = SliderCreepTorque;
+
+		pt.FrontalCd = SliderFrontalCd;
+		pt.SideCd = SliderSideCd;
+		pt.MaxDownforceSpeed = SliderMaxDownforceSpeed;
+
 		c.ApplyWheelTuneFromInspector();
 		StorePrev();
 	}
@@ -331,6 +520,29 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderStiffnessOffset = Lada2107NewWheelDefaults.StiffnessOffset;
 		SliderRadius          = Lada2107NewWheelDefaults.RadiusMeters;
 		SliderWidth           = Lada2107NewWheelDefaults.WidthMeters;
+
+		SwitchIsAutomatic = true;
+		SwitchIsSequential = false;
+		SliderMaxPowerKw = Lada2108Tune.Motor.MaxPowerKw;
+		SliderRevLimiter = Lada2108Tune.Motor.RevLimiterRpm;
+		SliderEngineInertia = Lada2108Tune.Motor.Inertia;
+		SliderEngineLoss = Lada2108Tune.Motor.EngineLossPercent;
+		SliderIdleRpm = Lada2108Tune.Motor.IdleRpm;
+
+		SliderFinalGear = Lada2108Tune.Gearbox.FinalGearRatio;
+		SliderShiftDuration = Lada2108Tune.Gearbox.ShiftDuration;
+		SliderUpshiftRpm = Lada2108Tune.Gearbox.UpshiftRpm;
+		SliderDownshiftRpm = Lada2108Tune.Gearbox.DownshiftRpm;
+
+		SliderEngagementRpm = Lada2108Tune.Coupling.EngagementRpm;
+		SliderEngagementRange = Lada2108Tune.Coupling.EngagementRange;
+		SliderThrottleOffset = Lada2108Tune.Coupling.ThrottleEngagementOffsetRpm;
+		SliderCreepTorque = Lada2108Tune.Coupling.CreepTorqueNm;
+
+		SliderFrontalCd = Lada2108Tune.Aero.FrontalCd;
+		SliderSideCd = Lada2108Tune.Aero.SideCd;
+		SliderMaxDownforceSpeed = Lada2108Tune.Aero.MaxDownforceSpeed;
+
 		ApplyToVehicle();
 		var ch = ResolveChassis();
 		if ( ch is { IsValid: true } )
@@ -413,13 +625,13 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					var tab = Math.Clamp( TuneHudTab, 0, 3 );
 					ActiveTab = tab;
 
-					// Pull fresh values from chassis when first opening or returning to Suspension tab
-					if ( _prevTabForInit != tab && tab == 0 )
+					// Pull fresh values from chassis when first opening or returning to a valid tab
+					if ( _prevTabForInit != tab && (tab == 0 || tab == 1) )
 						PullFromChassis();
 					_prevTabForInit = tab;
 
-					// Real-time apply for Suspension tab
-					if ( tab == 0 && SlidersChanged() )
+					// Real-time apply for tuned tabs
+					if ( (tab == 0 || tab == 1) && SlidersChanged() )
 					{
 						ApplyToVehicle();
 						_tuneDirtyForCloud   = true;
@@ -427,7 +639,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					}
 
 					// Cloud: debounced save (avoid POST every frame while dragging sliders)
-					if ( tab == 0 && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
+					if ( (tab == 0 || tab == 1) && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
 					{
 						var ch = ResolveChassis();
 						if ( ch is { IsValid: true } )
@@ -449,7 +661,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					Panel.Style.Top  = 112f * Hud.Scale;
 					Panel.Style.ZIndex = 116;
 
-					if ( tab == 0 )
+					if ( tab == 0 || tab == 1 )
 						UpdateScrollbarThumb();
 				}
 			}

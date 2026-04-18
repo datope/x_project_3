@@ -16,12 +16,15 @@
 			<div class="th-tab @(ActiveTab == 2 ? "active" : "")" @onclick=@(() => { TuneHudTab = 2; })>🎨 Exterior</div>
 			<div class="th-tab @(ActiveTab == 3 ? "active" : "")" @onclick=@(() => { TuneHudTab = 3; })>🔊 Sound</div>
 		</div>
-			@if ( ActiveTab == 0 )
+			@if ( ActiveTab == 0 || ActiveTab == 1 )
 			{
 				<div class="th-body">
 					<div class="th-body-scroll">
 						<div class="th-sliders" @ref="_slidersScrollPanel">
 
+						@if ( ActiveTab == 0 )
+						{
+						<div class="th-group-title">Springs & Dampers</div>
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Spring Stiffness</span>
@@ -49,6 +52,7 @@
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.CompressionMin)" max="@(Lada2108TuneHudSuspensionRanges.CompressionMax)" step="@(Lada2108TuneHudSuspensionRanges.CompressionStep)" Value:bind=@SliderCompression NumberFormat="0" />
 						</div>
 
+						<div class="th-group-title">Geometry</div>
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Ride Height</span>
@@ -76,6 +80,7 @@
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetMin)" max="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetMax)" step="@(Lada2108TuneHudSuspensionRanges.StiffnessOffsetStep)" Value:bind=@SliderStiffnessOffset NumberFormat="0.000" />
 						</div>
 
+						<div class="th-group-title">Tires & Friction</div>
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Wheel Radius</span>
@@ -120,6 +125,183 @@
 							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
 							<SliderControl min="@(Lada2108TuneHudSuspensionRanges.PeakSideMin)" max="@(Lada2108TuneHudSuspensionRanges.PeakSideMax)" step="@(Lada2108TuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
 						</div>
+						}
+						
+						@if ( ActiveTab == 1 )
+						{
+						<div class="th-group-title">Engine</div>
+						
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Max Power</span>
+								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW</span>
+							</div>
+							<div class="th-param-desc">Peak power output. Higher means more top speed and acceleration</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.MaxPowerKwMin)" max="@(Lada2108TuneHudPowertrainRanges.MaxPowerKwMax)" step="@(Lada2108TuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rev Limiter</span>
+								<span class="th-param-val">@SliderRevLimiter.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">Maximum engine RPM before cutoff. Higher allows holding gears longer, lower forces early shifts.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.RevLimiterRpmMin)" max="@(Lada2108TuneHudPowertrainRanges.RevLimiterRpmMax)" step="@(Lada2108TuneHudPowertrainRanges.RevLimiterRpmStep)" Value:bind=@SliderRevLimiter NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Idle RPM</span>
+								<span class="th-param-val">@SliderIdleRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">Engine RPM when off-throttle. Higher prevents stalling, lower saves fuel but risks stalling.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.IdleRpmMin)" max="@(Lada2108TuneHudPowertrainRanges.IdleRpmMax)" step="@(Lada2108TuneHudPowertrainRanges.IdleRpmStep)" Value:bind=@SliderIdleRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Inertia</span>
+								<span class="th-param-val">@SliderEngineInertia.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">How fast the engine spins up. Lower means more responsive, higher means smoother but sluggish revs.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.EngineInertiaMin)" max="@(Lada2108TuneHudPowertrainRanges.EngineInertiaMax)" step="@(Lada2108TuneHudPowertrainRanges.EngineInertiaStep)" Value:bind=@SliderEngineInertia NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Loss</span>
+								<span class="th-param-val">@SliderEngineLoss.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Internal friction losses. Lower means more power reaches wheels, higher means more power is lost to heat.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.EngineLossPercentMin)" max="@(Lada2108TuneHudPowertrainRanges.EngineLossPercentMax)" step="@(Lada2108TuneHudPowertrainRanges.EngineLossPercentStep)" Value:bind=@SliderEngineLoss NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Gearbox</div>
+						
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsAutomatic = !SwitchIsAutomatic; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Automatic Gearbox</div>
+								<div class="th-param-desc">Automatically shifts gears up and down for you</div>
+							</div>
+							<div class="th-switch-track @(SwitchIsAutomatic ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsSequential = !SwitchIsSequential; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Sequential Mode</div>
+								<div class="th-param-desc">Shifts one gear at a time without skipping</div>
+							</div>
+							<div class="th-switch-track @(SwitchIsSequential ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Final Gear Ratio</span>
+								<span class="th-param-val">@SliderFinalGear.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Overall gear multiplier. Higher means shorter gears (faster accel), lower means longer gears (higher top speed).</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.FinalGearRatioMin)" max="@(Lada2108TuneHudPowertrainRanges.FinalGearRatioMax)" step="@(Lada2108TuneHudPowertrainRanges.FinalGearRatioStep)" Value:bind=@SliderFinalGear NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Shift Duration</span>
+								<span class="th-param-val">@SliderShiftDuration.ToString( "0.00" ) s</span>
+							</div>
+							<div class="th-param-desc">Time to switch gears. Lower means faster, sportier shifts, higher means smoother, slower shifts.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.ShiftDurationMin)" max="@(Lada2108TuneHudPowertrainRanges.ShiftDurationMax)" step="@(Lada2108TuneHudPowertrainRanges.ShiftDurationStep)" Value:bind=@SliderShiftDuration NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Upshift RPM</span>
+								<span class="th-param-val">@SliderUpshiftRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM at which the automatic gearbox shifts up. Higher holds gears longer for better acceleration.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.UpshiftRpmMin)" max="@(Lada2108TuneHudPowertrainRanges.UpshiftRpmMax)" step="@(Lada2108TuneHudPowertrainRanges.UpshiftRpmStep)" Value:bind=@SliderUpshiftRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Downshift RPM</span>
+								<span class="th-param-val">@SliderDownshiftRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM at which the automatic gearbox shifts down. Higher keeps the engine in the powerband.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.DownshiftRpmMin)" max="@(Lada2108TuneHudPowertrainRanges.DownshiftRpmMax)" step="@(Lada2108TuneHudPowertrainRanges.DownshiftRpmStep)" Value:bind=@SliderDownshiftRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Clutch</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engagement RPM</span>
+								<span class="th-param-val">@SliderEngagementRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM at which the clutch starts biting. Higher gives a more aggressive launch, lower gives an earlier, smooth start.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.EngagementRpmMin)" max="@(Lada2108TuneHudPowertrainRanges.EngagementRpmMax)" step="@(Lada2108TuneHudPowertrainRanges.EngagementRpmStep)" Value:bind=@SliderEngagementRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engagement Range</span>
+								<span class="th-param-val">@SliderEngagementRange.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM band for clutch to fully bite. Lower means a sharper, sudden start, higher means a smooth, slipping engagement.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.EngagementRangeMin)" max="@(Lada2108TuneHudPowertrainRanges.EngagementRangeMax)" step="@(Lada2108TuneHudPowertrainRanges.EngagementRangeStep)" Value:bind=@SliderEngagementRange NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Throttle Offset</span>
+								<span class="th-param-val">@SliderThrottleOffset.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">Extra RPM added to Engagement RPM at full throttle. Higher gives a more aggressive launch control effect.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin)" max="@(Lada2108TuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax)" step="@(Lada2108TuneHudPowertrainRanges.ThrottleEngagementOffsetRpmStep)" Value:bind=@SliderThrottleOffset NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Creep Torque</span>
+								<span class="th-param-val">@SliderCreepTorque.ToString( "0" ) N</span>
+							</div>
+							<div class="th-param-desc">How much the car creeps forward without gas. Higher means stronger pull at idle, lower means the car stays still.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.CreepTorqueNmMin)" max="@(Lada2108TuneHudPowertrainRanges.CreepTorqueNmMax)" step="@(Lada2108TuneHudPowertrainRanges.CreepTorqueNmStep)" Value:bind=@SliderCreepTorque NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Aerodynamics</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Frontal Drag</span>
+								<span class="th-param-val">@SliderFrontalCd.ToString( "0.00" ) Cd</span>
+							</div>
+							<div class="th-param-desc">How easily the car cuts through the air. Lower means higher top speed, higher means more drag.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.FrontalCdMin)" max="@(Lada2108TuneHudPowertrainRanges.FrontalCdMax)" step="@(Lada2108TuneHudPowertrainRanges.FrontalCdStep)" Value:bind=@SliderFrontalCd NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Side Drag</span>
+								<span class="th-param-val">@SliderSideCd.ToString( "0.00" ) Cd</span>
+							</div>
+							<div class="th-param-desc">Air resistance when drifting sideways. Lower means longer, faster drifts.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.SideCdMin)" max="@(Lada2108TuneHudPowertrainRanges.SideCdMax)" step="@(Lada2108TuneHudPowertrainRanges.SideCdStep)" Value:bind=@SliderSideCd NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Downforce Divisor</span>
+								<span class="th-param-val">@SliderMaxDownforceSpeed.ToString( "0" ) units</span>
+							</div>
+							<div class="th-param-desc">Arbitrary divisor for aero downforce. Lower means exponentially more grip at speed.</div>
+							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.MaxDownforceSpeedMin)" max="@(Lada2108TuneHudPowertrainRanges.MaxDownforceSpeedMax)" step="@(Lada2108TuneHudPowertrainRanges.MaxDownforceSpeedStep)" Value:bind=@SliderMaxDownforceSpeed NumberFormat="0" />
+						</div>
+						}
+
 
 						</div>
 						<div class="th-scroll-rail" @ref="_scrollRailPanel" @onmousedown=@OnScrollRailMouseDown>
