@@ -56,7 +56,8 @@ public partial class Lada2108Chassis
 			return false;
 
 		WheelTuneAll ??= new Lada2108WheelTuneData();
-		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll );
+		PowertrainTune ??= new Lada2108PowertrainTuneData();
+		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll, PowertrainTune );
 		return true;
 	}
 }

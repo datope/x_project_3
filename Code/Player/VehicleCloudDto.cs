@@ -15,6 +15,32 @@ public sealed class VehicleWheelTuneCloudDto
 	public float StiffnessOffset { get; set; }
 	public float Radius { get; set; }
 	public float Width { get; set; }
+
+	// Powertrain - Engine
+	public float? MaxPowerKw { get; set; }
+	public float? RevLimiterRpm { get; set; }
+	public float? EngineInertia { get; set; }
+	public float? EngineLossPercent { get; set; }
+	public float? IdleRpm { get; set; }
+
+	// Powertrain - Transmission
+	public Lada2108.Transmission.TransmissionShiftType? TransmissionType { get; set; }
+	public bool? IsSequential { get; set; }
+	public float? FinalGearRatio { get; set; }
+	public float? ShiftDuration { get; set; }
+	public float? UpshiftRpm { get; set; }
+	public float? DownshiftRpm { get; set; }
+
+	// Powertrain - Clutch
+	public float? EngagementRpm { get; set; }
+	public float? EngagementRange { get; set; }
+	public float? ThrottleEngagementOffsetRpm { get; set; }
+	public float? CreepTorqueNm { get; set; }
+
+	// Powertrain - Aerodynamics
+	public float? FrontalCd { get; set; }
+	public float? SideCd { get; set; }
+	public float? MaxDownforceSpeed { get; set; }
 }
 
 /// <summary> Serialized JSON under vehicle_dragy[vehicleId] — best times in seconds (lower = better). </summary>
@@ -24,4 +50,6 @@ public sealed class VehicleDragyCloudDto
 	[JsonPropertyName( "0_100" )] public float? Zero100 { get; set; }
 	[JsonPropertyName( "0_200" )] public float? Zero200 { get; set; }
 	[JsonPropertyName( "0_300" )] public float? Zero300 { get; set; }
+	[JsonPropertyName( "0_400" )] public float? Zero400 { get; set; }
+	[JsonPropertyName( "0_500" )] public float? Zero500 { get; set; }
 }

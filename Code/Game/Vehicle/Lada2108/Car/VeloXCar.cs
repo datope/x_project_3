@@ -21,11 +21,13 @@ public partial class Lada2108Chassis : Lada2108Base
 			SetupWheels();
 		if ( Wheels is null || Wheels.Count == 0 )
 			return;
-		ApplyWheelTuneFromInspector();
+
 		if ( MotorWheels is null || MotorWheels.Count == 0 )
 			MotorWheels = new List<Lada2108Wheel>( Wheels );
 		
 		CreatePowertrain();
+
+		ApplyWheelTuneFromInspector();
 
 		if ( Engine.IsValid() && Engine.Type == Engine.EngineType.ICE )
 			Engine.FlyingStartEnabled = true;

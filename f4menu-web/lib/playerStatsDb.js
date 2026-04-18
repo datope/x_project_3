@@ -13,6 +13,46 @@ const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 /** Default playlist shipped with the game; never overwrite a custom saved URL with this. */
 const DEFAULT_PLAYLIST_URL = 'https://soundcloud.com/slicemane/sets/night-drive-phonk-2';
 
+const DRAGY_KEYS = ['0_60', '0_100', '0_200', '0_300', '0_400', '0_500'];
+
+/**
+ * Shallow-merge per vehicle id: incoming tune replaces keys for that car.
+ */
+function mergeVehicleTunes(prevJ, incomingJ) {
+  const a = prevJ && typeof prevJ === 'object' ? { ...prevJ } : {};
+  if (!incomingJ || typeof incomingJ !== 'object') return a;
+  for (const [vid, tune] of Object.entries(incomingJ)) {
+    if (tune && typeof tune === 'object') {
+      a[vid] = { ...(a[vid] || {}), ...tune };
+    }
+  }
+  return a;
+}
+
+/**
+ * Per-vehicle, per-metric: keep fastest time (minimum seconds).
+ */
+function mergeVehicleDragy(prevJ, incomingJ) {
+  const a =
+    prevJ && typeof prevJ === 'object'
+      ? JSON.parse(JSON.stringify(prevJ))
+      : {};
+  if (!incomingJ || typeof incomingJ !== 'object') return a;
+  for (const [vid, inc] of Object.entries(incomingJ)) {
+    if (!inc || typeof inc !== 'object') continue;
+    const prevV = a[vid] && typeof a[vid] === 'object' ? { ...a[vid] } : {};
+    for (const m of DRAGY_KEYS) {
+      const pn = Number(prevV[m]);
+      const nn = Number(inc[m]);
+      if (Number.isFinite(nn)) {
+        if (!Number.isFinite(pn) || nn < pn) prevV[m] = nn;
+      }
+    }
+    a[vid] = prevV;
+  }
+  return a;
+}
+
 /**
  * Player stats backed by Supabase Postgres. The game only talks to this repo's HTTP API.
  * @param {object} [options]
@@ -79,7 +119,9 @@ export async function createPlayerStatsStore(options = {}) {
   async function loadPlayerStats() {
     const { data, error } = await supabase
       .from('player_stats')
-      .select('steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url')
+      .select(
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_dragy'
+      )
       .order('steam_id', { ascending: true });
     if (error) throw error;
     const Players = {};
@@ -93,6 +135,8 @@ export async function createPlayerStatsStore(options = {}) {
         SoundCloudPlaylistUrl: r.soundcloud_playlist_url
           ? String(r.soundcloud_playlist_url)
           : '',
+        VehicleTunes: r.vehicle_tunes && typeof r.vehicle_tunes === 'object' ? r.vehicle_tunes : {},
+        VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
       };
     }
     return { Players };
@@ -106,7 +150,9 @@ export async function createPlayerStatsStore(options = {}) {
 
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
-      .select('steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url')
+      .select(
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_dragy'
+      )
       .in('steam_id', keys);
     if (selErr) throw selErr;
 
@@ -127,6 +173,8 @@ export async function createPlayerStatsStore(options = {}) {
         max_speed_kmh: 0,
         money: DEFAULT_MONEY,
         soundcloud_playlist_url: null,
+        vehicle_tunes: {},
+        vehicle_dragy: {},
       };
 
       let spd = Math.max(
@@ -157,12 +205,21 @@ export async function createPlayerStatsStore(options = {}) {
         prev.soundcloud_playlist_url != null
           ? String(prev.soundcloud_playlist_url).trim()
           : '';
-      // Prefer incoming if it's a custom (non-default) URL.
-      // If incoming is the default or empty, keep the existing custom URL from DB.
-      // This protects against a race condition on join where the game sends the default
-      // before the player's saved URL has been loaded from the cloud.
       const incIsCustom = incUrl.length > 0 && incUrl !== DEFAULT_PLAYLIST_URL;
       const mergedUrl = incIsCustom ? incUrl : (prevUrl.length > 0 ? prevUrl : incUrl);
+
+      const prevTunes = prev.vehicle_tunes || {};
+      const prevDragy = prev.vehicle_dragy || {};
+      const incTunes = row.VehicleTunes;
+      const incDragy = row.VehicleDragy;
+      const mergedTunes =
+        incTunes != null && typeof incTunes === 'object'
+          ? mergeVehicleTunes(prevTunes, incTunes)
+          : prevTunes;
+      const mergedDragy =
+        incDragy != null && typeof incDragy === 'object'
+          ? mergeVehicleDragy(prevDragy, incDragy)
+          : prevDragy;
 
       rows.push({
         steam_id: sidStr,
@@ -170,6 +227,8 @@ export async function createPlayerStatsStore(options = {}) {
         max_speed_kmh: spd,
         money: mergedM,
         soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
+        vehicle_tunes: mergedTunes,
+        vehicle_dragy: mergedDragy,
         updated_at: now,
       });
     }

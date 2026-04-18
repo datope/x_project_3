@@ -4,8 +4,8 @@ Express + Vite UI for F4 / scoreboard. Deployed on [Railway](https://railway.app
 
 ## Player stats API (s&box leaderboard)
 
-- **GET** `/api/player-stats` — JSON `{ "Players": { "<steamId>": { "SteamId", "TotalTime", "MaxSpeedKmh", "Money", "SoundCloudPlaylistUrl" } } }`
-- **POST** `/api/player-stats` — merge into **Supabase** (max time / max speed / max money; playlist URL from game when non-empty).  
+- **GET** `/api/player-stats` — JSON `{ "Players": { "<steamId>": { "SteamId", "TotalTime", "MaxSpeedKmh", "Money", "SoundCloudPlaylistUrl", "VehicleTunes", "VehicleDragy" } } }`
+- **POST** `/api/player-stats` — merge into **Supabase** (max time / max speed / max money; playlist URL; optional `VehicleTunes` / `VehicleDragy` JSON per vehicle id).  
   If env **`PLAYER_STATS_SECRET`** is set, send header **`X-Player-Stats-Secret`**.  
   If unset, POST is open (dev only).
 

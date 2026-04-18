@@ -21,16 +21,17 @@ public sealed partial class DragyHud : PanelComponent
 	private float _stopTimer;       // seconds since speed dropped to 0
 
 	// ─── Milestones ───────────────────────────────────────────────────────────
-	private static readonly float[] MilestoneKmh = { 60f, 100f, 200f, 300f };
-	private readonly bool[]  _milestoneReached   = new bool[4];
-	private readonly float[] _milestoneTime      = new float[4];
+	private static readonly float[] MilestoneKmh = { 60f, 100f, 200f, 300f, 400f, 500f };
+	private readonly bool[]  _milestoneReached   = new bool[6];
+	private readonly float[] _milestoneTime      = new float[6];
 
 	// ─── Display helpers ──────────────────────────────────────────────────────
 	private string MainTimeDisplay =>
 		_hasSession ? FormatTime( _currentElapsed ) : "--";
 
 	private bool HasAnyMilestone =>
-		_milestoneReached[0] || _milestoneReached[1] || _milestoneReached[2] || _milestoneReached[3];
+		_milestoneReached[0] || _milestoneReached[1] || _milestoneReached[2] ||
+		_milestoneReached[3] || _milestoneReached[4] || _milestoneReached[5];
 
 	private static string FormatTime( float s ) => $"{s:0.00}s";
 
@@ -69,6 +70,8 @@ public sealed partial class DragyHud : PanelComponent
 			1 => d.Zero100,
 			2 => d.Zero200,
 			3 => d.Zero300,
+			4 => d.Zero400,
+			5 => d.Zero500,
 			_ => null
 		};
 
@@ -80,6 +83,8 @@ public sealed partial class DragyHud : PanelComponent
 			case 1: d.Zero100 = t; break;
 			case 2: d.Zero200 = t; break;
 			case 3: d.Zero300 = t; break;
+			case 4: d.Zero400 = t; break;
+			case 5: d.Zero500 = t; break;
 		}
 	}
 
@@ -91,7 +96,7 @@ public sealed partial class DragyHud : PanelComponent
 		_currentElapsed = 0f;
 		_isStopped      = false;
 		_stopTimer      = 0f;
-		for ( int i = 0; i < 4; i++ )
+		for ( int i = 0; i < MilestoneKmh.Length; i++ )
 		{
 			_milestoneReached[i] = false;
 			_milestoneTime[i]    = 0f;
@@ -104,7 +109,8 @@ public sealed partial class DragyHud : PanelComponent
 		_currentElapsed = 0f;
 		_isStopped      = false;
 		_stopTimer      = 0f;
-		for ( int i = 0; i < 4; i++ )
+		_wasAtRest      = false;
+		for ( int i = 0; i < MilestoneKmh.Length; i++ )
 		{
 			_milestoneReached[i] = false;
 			_milestoneTime[i]    = 0f;
@@ -164,7 +170,7 @@ public sealed partial class DragyHud : PanelComponent
 			_currentElapsed = Time.Now - _sessionStart;
 
 			// Milestone capture + cloud PB (POST only when split improves)
-			for ( int i = 0; i < 4; i++ )
+			for ( int i = 0; i < MilestoneKmh.Length; i++ )
 			{
 				if ( !_milestoneReached[i] && speedKmh >= MilestoneKmh[i] )
 				{
@@ -172,6 +178,12 @@ public sealed partial class DragyHud : PanelComponent
 					_milestoneTime[i]    = _currentElapsed;
 					TryPushDragyPbIfImproved( chassis, i, _currentElapsed );
 				}
+			}
+
+			if ( _currentElapsed >= 180f )
+			{
+				ResetSession();
+				return;
 			}
 
 			// Stop detection → 3-second reset countdown
@@ -209,7 +221,13 @@ public sealed partial class DragyHud : PanelComponent
 		IsOpen,
 		_hasSession,
 		(int)(_currentElapsed * 30f),   // 30 updates/s — smooth centisecond display
-		_milestoneReached[0], _milestoneReached[1],
-		_milestoneReached[2], _milestoneReached[3]
+		HashCode.Combine(
+			_milestoneReached[0],
+			_milestoneReached[1],
+			_milestoneReached[2],
+			_milestoneReached[3],
+			_milestoneReached[4],
+			_milestoneReached[5]
+		)
 	);
 }

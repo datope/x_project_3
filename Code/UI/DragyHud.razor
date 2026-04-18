@@ -52,6 +52,22 @@
 							<div class="dragy-val">@FormatTime( _milestoneTime[3] )</div>
 						</div>
 					}
+					@if ( _milestoneReached[4] )
+					{
+						<div class="dragy-row">
+							<div class="dragy-dot"></div>
+							<div class="dragy-label">0-400km/h</div>
+							<div class="dragy-val">@FormatTime( _milestoneTime[4] )</div>
+						</div>
+					}
+					@if ( _milestoneReached[5] )
+					{
+						<div class="dragy-row">
+							<div class="dragy-dot"></div>
+							<div class="dragy-label">0-500km/h</div>
+							<div class="dragy-val">@FormatTime( _milestoneTime[5] )</div>
+						</div>
+					}
 				</div>
 			}
 

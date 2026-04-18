@@ -10,3 +10,9 @@ create table if not exists public.player_stats (
 create index if not exists player_stats_updated_at_idx on public.player_stats (updated_at desc);
 
 alter table public.player_stats enable row level security;
+
+-- Optional: also run sql/supabase_player_stats_vehicle_cloud.sql (idempotent adds).
+alter table public.player_stats
+  add column if not exists vehicle_tunes jsonb not null default '{}'::jsonb;
+alter table public.player_stats
+  add column if not exists vehicle_dragy jsonb not null default '{}'::jsonb;

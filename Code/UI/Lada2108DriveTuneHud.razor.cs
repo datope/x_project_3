@@ -564,7 +564,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( !chassis.Components.TryGet<Lada2108Vehicle>( out var v ) || !v.IsValid() )
 			return;
 		chassis.WheelTuneAll ??= new Lada2108WheelTuneData();
-		var dto = VehicleWheelTuneCloudApply.FromWheelData( chassis.WheelTuneAll );
+		chassis.PowertrainTune ??= new Lada2108PowertrainTuneData();
+		var dto = VehicleWheelTuneCloudApply.FromVehicle( chassis.WheelTuneAll, chassis.PowertrainTune );
 		var vid = VehicleCloudId.Resolve( v.GameObject );
 		_ = PlayerVehicleCloudSync.PushVehicleTuneAsync( pd.SteamId, vid, dto );
 	}
