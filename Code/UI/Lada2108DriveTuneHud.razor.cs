@@ -289,6 +289,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			return true;
 		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
 			return true;
+		if ( scene.GetAllComponents<Sandbox.UI.Minimap>().Any( x => x is { IsValid: true } && x.IsExpanded ) )
+			return true;
 		return false;
 	}
 

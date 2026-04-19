@@ -12,6 +12,27 @@ MinimapHud {
 		display: none;
 	}
 
+	&.expanded {
+		top: 5vh;
+		left: 50%;
+		transform: translateX(-50%);
+		bottom: auto;
+		width: 90vh;
+		height: 90vh;
+		pointer-events: all;
+
+		.minimap-container {
+			width: 100%;
+			height: 100%;
+			border-radius: 12px;
+		}
+
+		.minimap-wrapper {
+			width: 100%;
+			height: 100%;
+		}
+	}
+
 	.minimap-hint {
 		flex-direction: row;
 		gap: 12px;
@@ -20,6 +41,7 @@ MinimapHud {
 		padding: 6px 10px;
 		border-radius: 0;
 		border: 1px solid rgba( 255, 255, 255, 0.05 );
+		pointer-events: none;
 
 		.hint-item {
 			flex-direction: row;
@@ -50,6 +72,93 @@ MinimapHud {
 				font-weight: 500;
 				text-transform: uppercase;
 				letter-spacing: 0.3px;
+			}
+		}
+	}
+
+	.close-big-map {
+		position: absolute;
+		top: -16px;
+		right: -16px;
+		width: 36px;
+		height: 36px;
+		background-color: rgba(220, 38, 38, 0.9);
+		border: 2px solid rgba(255, 255, 255, 0.8);
+		border-radius: 50%;
+		color: #ffffff;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 20px;
+		font-family: sans-serif;
+		font-weight: bold;
+		cursor: pointer;
+		pointer-events: all;
+		z-index: 200;
+		box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+
+		&:hover {
+			background-color: rgba(239, 68, 68, 1);
+			transform: scale(1.1);
+		}
+
+		&:active {
+			background-color: rgba(185, 28, 28, 1);
+			transform: scale(0.95);
+		}
+	}
+
+	.map-nav-container {
+		position: absolute;
+		top: 24px;
+		right: 24px;
+		display: flex;
+		flex-direction: row;
+		align-items: flex-start;
+		gap: 16px;
+		z-index: 50;
+
+		.map-zoom-buttons {
+			display: flex;
+			flex-direction: column;
+			gap: 4px;
+		}
+
+		.map-nav-arrows {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 4px;
+		}
+
+		.nav-row {
+			display: flex;
+			flex-direction: row;
+			gap: 4px;
+		}
+
+		.nav-btn {
+			width: 40px;
+			height: 40px;
+			background-color: rgba(0, 0, 0, 0.25);
+			border: 2px solid rgba(255, 255, 255, 0.1);
+			backdrop-filter: blur(2px);
+			border-radius: 8px;
+			color: white;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: 20px;
+			cursor: pointer;
+			pointer-events: all;
+			user-select: none;
+
+			&:hover {
+				background-color: rgba(255, 255, 255, 0.15);
+			}
+
+			&:active {
+				background-color: rgba(255, 255, 255, 0.3);
 			}
 		}
 	}
@@ -126,6 +235,43 @@ MinimapHud {
 			padding: 1px 3px;
 			border-radius: 3px;
 			z-index: 30;
+		}
+	}
+
+	.map-other-player {
+		position: absolute;
+		z-index: 12;
+		pointer-events: none;
+
+		/* Фиксированный якорь 10×10 — без width:0 у родителя кружок не пропадает в Panel UI */
+		.other-player-pin {
+			position: relative;
+			width: 10px;
+			height: 10px;
+		}
+
+		.other-player-name {
+			position: absolute;
+			bottom: 100%;
+			left: 50%;
+			transform: translateX(-50%);
+			margin-bottom: 3px;
+			font-size: 10px;
+			font-weight: 700;
+			color: #ffffff;
+			text-shadow: 0 0 3px #000000, 0 1px 2px #000000;
+			white-space: nowrap;
+		}
+
+		.other-player-dot {
+			position: absolute;
+			left: 0;
+			top: 0;
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background-color: #22c55e;
+			box-shadow: 0 0 4px rgba(0, 0, 0, 0.65);
 		}
 	}
 

@@ -4,11 +4,19 @@
 @using Lada2108.Driving;
 @inherits PanelComponent
 
-<root class="@(IsVisible ? "" : "hidden")">
-    <div class="minimap-hint">
-        <div class="hint-item"><div class="key">7</div><div class="label">Zoom In</div></div>
-        <div class="hint-item"><div class="key">8</div><div class="label">Zoom Out</div></div>
-    </div>
+<root class="@(IsVisible ? "" : "hidden") @(MinimapSource?.IsExpanded == true ? "expanded" : "")">
+    @if ( MinimapSource?.IsExpanded != true )
+    {
+        <div class="minimap-hint">
+            <div class="hint-item"><div class="key">7 / 8</div><div class="label">Zoom</div></div>
+            <div class="hint-item"><div class="key">9</div><div class="label">Big map</div></div>
+        </div>
+    }
+    else
+    {
+        <div class="close-big-map" onclick=@(() => MinimapSource.ToggleExpanded())>✕</div>
+    }
+
     <div class="minimap-wrapper">
         <div class="minimap-container">
             @if ( MinimapSource?.MapTexture != null )
@@ -84,7 +92,37 @@
                     }
                 </div>
             }
+
+            @foreach ( var other in GetOtherPlayersForMinimap() )
+            {
+                <div class="map-other-player" style=@GetOtherPlayerMarkerStyle(other)>
+                    <div class="other-player-pin">
+                        <span class="other-player-name">@other.DisplayName</span>
+                        <div class="other-player-dot"></div>
+                    </div>
+                </div>
+            }
         </div>
+
+        @if ( MinimapSource?.IsExpanded == true )
+        {
+            <div class="map-nav-container">
+                <div class="map-nav-arrows">
+                    <div class="nav-row">
+                        <div class="nav-btn up" onmousedown=@(() => _panY = -1) onmouseup=@(() => _panY = 0) onmouseout=@(() => _panY = 0)>▲</div>
+                    </div>
+                    <div class="nav-row">
+                        <div class="nav-btn left" onmousedown=@(() => _panX = -1) onmouseup=@(() => _panX = 0) onmouseout=@(() => _panX = 0)>◀</div>
+                        <div class="nav-btn down" onmousedown=@(() => _panY = 1) onmouseup=@(() => _panY = 0) onmouseout=@(() => _panY = 0)>▼</div>
+                        <div class="nav-btn right" onmousedown=@(() => _panX = 1) onmouseup=@(() => _panX = 0) onmouseout=@(() => _panX = 0)>▶</div>
+                    </div>
+                </div>
+                <div class="map-zoom-buttons">
+                    <div class="nav-btn" onclick=@(() => MinimapSource.ZoomIn())>+</div>
+                    <div class="nav-btn" onclick=@(() => MinimapSource.ZoomOut())>−</div>
+                </div>
+            </div>
+        }
     </div>
 </root>
 
@@ -104,8 +142,15 @@
     }
 
     private Minimap MinimapSource;
+    /// <summary> Bumps <see cref="BuildHash"/> so other-player markers refresh every frame (proxy interpolation). </summary>
+    private int _otherPlayersHash;
     private string _lastMarkerStyle = "display: none;";
-    private bool IsVisible => !(Player.FindLocalPlayer()?.WantsHideHud ?? false) && !TuneshopTuneSession.IsActive;
+    private bool IsVisible => ( !(Player.FindLocalPlayer()?.WantsHideHud ?? false) || (MinimapSource?.IsExpanded == true) ) && !TuneshopTuneSession.IsActive;
+
+    private int _panX;
+    private int _panY;
+    private bool _forcedMouse;
+    private bool _wasExpanded;
 
     protected override void OnStart()
     {
@@ -121,8 +166,57 @@
 
         if ( MinimapSource != null )
         {
-            if ( Input.Pressed( "slot7" ) ) MinimapSource.ZoomIn(); // Можно переназначить на другие клавиши
-            if ( Input.Pressed( "slot8" ) ) MinimapSource.ZoomOut();
+            // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
+            if ( _wasExpanded && !MinimapSource.IsExpanded )
+            {
+                _forcedMouse = false;
+                Mouse.Visibility = MouseVisibility.Auto;
+                _panX = 0;
+                _panY = 0;
+            }
+
+            if ( Input.Pressed( "slot9" ) )
+            {
+                MinimapSource.ToggleExpanded();
+                if ( MinimapSource.IsExpanded )
+                {
+                    _forcedMouse = true;
+                    Mouse.Visibility = MouseVisibility.Visible;
+                }
+                else
+                {
+                    _forcedMouse = false;
+                    Mouse.Visibility = MouseVisibility.Auto;
+                    _panX = 0;
+                    _panY = 0;
+                }
+            }
+
+            if ( Input.Pressed( "zoom_in" ) || Input.Pressed( "slot7" ) ) MinimapSource.ZoomIn();
+            if ( Input.Pressed( "zoom_out" ) || Input.Pressed( "slot8" ) ) MinimapSource.ZoomOut();
+
+            if ( MinimapSource.IsExpanded )
+            {
+                float panSpeed = MinimapSource.CurrentZoom * Time.Delta * 2.0f;
+                Vector2 moveDelta = new Vector2( _panX, _panY );
+
+                if ( moveDelta.LengthSquared > 0 )
+                {
+                    // Карта в развёрнутом виде всегда "север сверху" (Rotation.FromPitch(90))
+                    MinimapSource.PanOffset += new Vector2( -moveDelta.y * panSpeed, -moveDelta.x * panSpeed );
+                }
+            }
+
+            _wasExpanded = MinimapSource.IsExpanded;
+
+            _otherPlayersHash = 0;
+            foreach ( var op in Scene.GetAllComponents<Player>() )
+            {
+                if ( !op.IsValid() || op.IsLocalPlayer ) continue;
+                if ( !op.Controller.IsValid() ) continue;
+                var pos = op.EyeTransform.Position;
+                _otherPlayersHash = HashCode.Combine( _otherPlayersHash, pos );
+            }
         }
 
         StateHasChanged();
@@ -144,7 +238,7 @@
 
     private string GetDebugGridLayerStyle()
     {
-        if ( Minimap.MmapFix != 0 || MinimapSource == null )
+        if ( Minimap.MmapFix != 0 || MinimapSource == null || MinimapSource.IsExpanded )
             return "";
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         return $"transform: rotate({MinimapSource.SmoothedMapYaw.ToString(inv)}deg); transform-origin: 50% 50%;";
@@ -158,20 +252,34 @@
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
 
-        if ( Minimap.MmapFix == 0 )
+        float leftPercent = 50f;
+        float topPercent = 50f;
+
+        if ( MinimapSource.IsExpanded && MinimapSource.MapCamera.IsValid() )
         {
-            var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, GetPlayerFacingYaw( player ) );
-            _lastMarkerStyle = $"transform: translate(-50%, -50%) rotate({(-lag).ToString(inv)}deg);";
-            return _lastMarkerStyle;
+            var sn = MinimapSource.MapCamera.PointToScreenNormal( player.GameObject.WorldPosition );
+            leftPercent = sn.x * 100f;
+            topPercent = sn.y * 100f;
         }
 
-        var yaw = GetPlayerFacingYaw( player );
-        var forward = Rotation.FromYaw( yaw ).Forward;
-        var deg = MathX.RadianToDegree( MathF.Atan2( -forward.x, forward.y ) );
-        var baseDeg = -deg;
-        var offset = Player.IsLocalPlayerInSeat() ? 270f : 270f;
-        var finalDeg = baseDeg + offset;
-        _lastMarkerStyle = $"transform: translate(-50%, -50%) rotate({finalDeg.ToString(inv)}deg);";
+        string transformRot = "";
+        if ( Minimap.MmapFix == 0 && !MinimapSource.IsExpanded )
+        {
+            var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, GetPlayerFacingYaw( player ) );
+            transformRot = $"rotate({(-lag).ToString(inv)}deg)";
+        }
+        else
+        {
+            var yaw = GetPlayerFacingYaw( player );
+            var forward = Rotation.FromYaw( yaw ).Forward;
+            var deg = MathX.RadianToDegree( MathF.Atan2( -forward.x, forward.y ) );
+            var baseDeg = -deg;
+            var offset = Player.IsLocalPlayerInSeat() ? 270f : 270f;
+            var finalDeg = baseDeg + offset;
+            transformRot = $"rotate({finalDeg.ToString(inv)}deg)";
+        }
+
+        _lastMarkerStyle = $"left: {leftPercent.ToString(inv)}%; top: {topPercent.ToString(inv)}%; transform: translate(-50%, -50%) {transformRot};";
         return _lastMarkerStyle;
     }
 
@@ -214,6 +322,34 @@
         return $"left: {leftPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; top: {topPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; transform: translate(-50%, -50%) scale({scale.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
     }
 
+    private System.Collections.Generic.IEnumerable<Player> GetOtherPlayersForMinimap()
+    {
+        foreach ( var p in Scene.GetAllComponents<Player>() )
+        {
+            if ( !p.IsValid() || p.IsLocalPlayer ) continue;
+            yield return p;
+        }
+    }
+
+    /// <summary> Eye position; hidden when off the minimap square (unlike static icons — no edge clamp). </summary>
+    private string GetOtherPlayerMarkerStyle( Player other )
+    {
+        if ( MinimapSource?.MapCamera == null || !other.Controller.IsValid() )
+            return "display: none;";
+
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( other.EyeTransform.Position );
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
+        if ( System.Math.Abs( nx ) >= 0.5f || System.Math.Abs( ny ) >= 0.5f )
+            return "display: none;";
+
+        float leftPercent = (nx + 0.5f) * 100f;
+        float topPercent = (ny + 0.5f) * 100f;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        // transform anchors dot center on the minimap point (pin is 10×10; see .other-player-pin)
+        return $"left: {leftPercent.ToString( inv )}%; top: {topPercent.ToString( inv )}%; transform: translate(-50%, -50%);";
+    }
+
     private string GetIconDebugInfo( MinimapIcon icon )
     {
         if ( MinimapSource?.MapCamera == null ) return "no cam";
@@ -227,6 +363,6 @@
 
     protected override int BuildHash()
     {
-        return HashCode.Combine( IsVisible, MinimapSource?.MapTexture );
+        return HashCode.Combine( IsVisible, MinimapSource?.MapTexture, _otherPlayersHash );
     }
 }

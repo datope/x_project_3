@@ -63,6 +63,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			if ( weapon.IsValid() && weapon.WantsHideHud )
 				return true;
 
+			if ( Scene.GetAllComponents<Sandbox.UI.Minimap>().Any( x => x.IsValid() && x.IsExpanded ) )
+				return true;
+
 			return false;
 		}
 	}

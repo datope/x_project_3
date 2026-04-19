@@ -557,6 +557,8 @@ public sealed class VehicleMusicPanel : Component
 			return true;
 		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
 			return true;
+		if ( scene.GetAllComponents<Sandbox.UI.Minimap>().Any( x => x is { IsValid: true } && x.IsExpanded ) )
+			return true;
 		return false;
 	}
 
@@ -568,6 +570,8 @@ public sealed class VehicleMusicPanel : Component
 		if ( scene.GetAllComponents<F4MenuHandler>().Any( x => x is { IsValid: true } && x._isOpen ) )
 			return true;
 		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
+			return true;
+		if ( scene.GetAllComponents<Minimap>().Any( x => x is { IsValid: true } && x.IsExpanded ) )
 			return true;
 		return false;
 	}

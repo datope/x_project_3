@@ -34,7 +34,64 @@ namespace Sandbox.UI
 		private float _currentZoom;
 		private float _smoothedMapYaw;
 		private float _timeSinceRender;
-		private const float RenderInterval = 0.05f; // 20fps
+		private const float RenderIntervalExpanded = 0.333f;  // 3fps
+
+		/// <summary> Small minimap: seconds between renders. Larger ortho (more zoomed out) = lower max FPS. </summary>
+		private static float GetSmallMinimapRenderInterval( float orthoHeight )
+		{
+			if ( orthoHeight >= 75000f )
+				return 1f / 8f;
+			if ( orthoHeight <= 25000f )
+				return 1f / 20f;
+			if ( orthoHeight >= 50000f )
+				return MathX.Lerp( 1f / 12f, 1f / 8f, (orthoHeight - 50000f) / (75000f - 50000f) );
+			if ( orthoHeight >= 40000f )
+				return MathX.Lerp( 1f / 16f, 1f / 12f, (orthoHeight - 40000f) / (50000f - 40000f) );
+			return MathX.Lerp( 1f / 20f, 1f / 16f, (orthoHeight - 25000f) / (40000f - 25000f) );
+		}
+
+		public bool IsExpanded { get; set; } = false;
+		public Vector2 PanOffset { get; set; } = Vector2.Zero;
+		private float _savedZoom;
+		private Vector3 _expandedCenterPos;
+
+		public void ToggleExpanded()
+		{
+			IsExpanded = !IsExpanded;
+			if ( IsExpanded )
+			{
+				var player = Player.FindLocalPlayer();
+				_expandedCenterPos = player.IsValid() ? player.GameObject.WorldPosition : Vector3.Zero;
+				
+				_savedZoom = _currentZoom;
+				_currentZoom = 250000f;
+				PanOffset = Vector2.Zero;
+			}
+			else
+			{
+				_currentZoom = _savedZoom;
+				PanOffset = Vector2.Zero;
+			}
+			UpdateRenderTarget();
+		}
+
+		private void UpdateRenderTarget()
+		{
+			int size = IsExpanded ? 2048 : 512;
+			if ( MapTexture != null && MapTexture.Size.x == size ) return;
+
+			MapTexture?.Dispose();
+			MapTexture = Texture.CreateRenderTarget()
+				.WithSize( size, size )
+				.WithInitialColor( Color.Black )
+				.Create();
+
+			if ( MapCamera.IsValid() )
+			{
+				MapCamera.RenderTarget = MapTexture;
+				MapCamera.CustomSize = new Vector2( size, size );
+			}
+		}
 
 		protected override void OnStart()
 		{
@@ -60,7 +117,7 @@ namespace Sandbox.UI
 			MapCamera.Orthographic = true;
 			MapCamera.OrthographicHeight = _currentZoom;
 			MapCamera.ZNear = 10f;
-			MapCamera.ZFar = CameraHeight + 5000f;
+			MapCamera.ZFar = CameraHeight + 250000f; // Large enough so deep valleys don't cull
 			MapCamera.EnablePostProcessing = false; // Keep it lightweight
 			MapCamera.BackgroundColor = Color.Black;
 			MapCamera.ClearFlags = ClearFlags.All;
@@ -73,17 +130,7 @@ namespace Sandbox.UI
 			MapCamera.RenderExcludeTags.Add( "mapobject" );
 
 			// Create the render texture
-			if ( MapTexture == null )
-			{
-				MapTexture = Texture.CreateRenderTarget()
-					.WithSize( RenderTargetSize, RenderTargetSize )
-					.WithInitialColor( Color.Black )
-					.Create();
-			}
-
-			MapCamera.RenderTarget = MapTexture;
-			// Lock projection aspect to RT (square). Otherwise engine may use main viewport size and minimap "zoom"/warp changes with display resolution.
-			MapCamera.CustomSize = new Vector2( RenderTargetSize, RenderTargetSize );
+			UpdateRenderTarget();
 		}
 
 		private static float GetTargetMapYaw( Player player )
@@ -111,9 +158,19 @@ namespace Sandbox.UI
 			if ( !player.IsValid() )
 				return;
 
-			_cameraObject.WorldPosition = player.GameObject.WorldPosition + Vector3.Up * CameraHeight;
+			Vector3 targetPos;
+			if ( IsExpanded )
+			{
+				targetPos = _expandedCenterPos + Vector3.Up * CameraHeight + new Vector3( PanOffset.x, PanOffset.y, 0 );
+			}
+			else
+			{
+				targetPos = player.GameObject.WorldPosition + Vector3.Up * CameraHeight;
+			}
 
-			if ( MmapFix == 0 )
+			_cameraObject.WorldPosition = targetPos;
+
+			if ( MmapFix == 0 && !IsExpanded )
 			{
 				var targetYaw = GetTargetMapYaw( player );
 				_smoothedMapYaw = MathX.LerpDegrees( _smoothedMapYaw, targetYaw, Math.Clamp( Time.Delta * MapYawLerpSpeed, 0f, 1f ) );
@@ -123,23 +180,43 @@ namespace Sandbox.UI
 				_cameraObject.WorldRotation = Rotation.FromPitch( 90 );
 
 			_timeSinceRender += Time.Delta;
-			var shouldRender = _timeSinceRender >= RenderInterval;
-			MapCamera.Enabled = shouldRender;
-			if ( shouldRender )
+			var renderInterval = IsExpanded
+				? RenderIntervalExpanded
+				: GetSmallMinimapRenderInterval( _currentZoom );
+			var shouldRender = _timeSinceRender >= renderInterval;
+
+			if ( IsExpanded )
 			{
-				MapCamera.OrthographicHeight = _currentZoom;
-				_timeSinceRender = 0f;
+				MapCamera.Enabled = true;
+				if ( shouldRender )
+				{
+					MapCamera.OrthographicHeight = _currentZoom;
+					_timeSinceRender = 0f;
+				}
+			}
+			else
+			{
+				MapCamera.Enabled = shouldRender;
+				if ( shouldRender )
+				{
+					MapCamera.OrthographicHeight = _currentZoom;
+					_timeSinceRender = 0f;
+				}
 			}
 		}
 
 		public void ZoomIn()
 		{
-			_currentZoom = Math.Clamp( _currentZoom - ZoomStep, MinZoom, MaxZoom );
+			var limit = IsExpanded ? 250000f : MaxZoom;
+			var step = IsExpanded ? 25000f : ZoomStep;
+			_currentZoom = Math.Clamp( _currentZoom - step, MinZoom, limit );
 		}
 
 		public void ZoomOut()
 		{
-			_currentZoom = Math.Clamp( _currentZoom + ZoomStep, MinZoom, MaxZoom );
+			var limit = IsExpanded ? 250000f : MaxZoom;
+			var step = IsExpanded ? 25000f : ZoomStep;
+			_currentZoom = Math.Clamp( _currentZoom + step, MinZoom, limit );
 		}
 
 		protected override void OnDestroy()

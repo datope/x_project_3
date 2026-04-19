@@ -1373,6 +1373,10 @@
               "__guid": "d4b5a2e1-74cc-4d75-9f32-615a2060759c",
               "__enabled": true,
               "Flags": 0,
+              "BoundsBottomX": -60000,
+              "BoundsLeftY": 50000,
+              "BoundsRightY": -80000,
+              "BoundsTopX": 50000,
               "CameraHeight": 12000,
               "DefaultZoom": 10000,
               "MapYawLerpSpeed": 12,
@@ -7565,13 +7569,13 @@
       "CustomBounds": false
     },
     "GameObjectSystems": {
-      "Sandbox.MovieMaker.MovieRecorderSystem": {
-        "DisableClientRecording": false
-      },
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
           "$blob": "ddbc3c60-18af-4565-ab50-735a55b3b7ec"
         }
+      },
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
       }
     }
   },
