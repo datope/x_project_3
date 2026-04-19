@@ -197,16 +197,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderWidth       { get; set; } = Lada2108Tune.Wheel.WidthMeters;
 
 	// ─── Exterior ───────────────────────────────────────────────────────────
-	public Color SliderBodyColor      { get; set; } = Color.White;
+	public Color SliderBodyColor      { get; set; } = Color.Red;
 	public float SliderBodyRoughness  { get; set; } = 1.65f;
 	public float SliderBodyMetalness  { get; set; } = 0.558f;
 	public bool  SwitchIsPearlescent  { get; set; } = false;
 
 	public float SliderTintSteclo     { get; set; } = 0.7f;
-	public float SliderTintFari       { get; set; } = 1.0f;
 
 	public Color SliderWheelsColor    { get; set; } = Color.White;
 	public float SliderWheelsRoughness{ get; set; } = 1.0f;
+	public float SliderWheelsMetalness{ get; set; } = 0.0f;
 
 	// ─── Powertrain ─────────────────────────────────────────────────────────
 	public bool SwitchIsAutomatic      { get; set; } = true;
@@ -251,9 +251,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private Color _prevBodyColor;
 	private float _prevBodyRoughness, _prevBodyMetalness;
 	private bool  _prevSwitchIsPearlescent;
-	private float _prevTintSteclo, _prevTintFari;
+	private float _prevTintSteclo;
 	private Color _prevWheelsColor;
 	private float _prevWheelsRoughness;
+	private float _prevWheelsMetalness;
 
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
@@ -640,10 +641,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			SwitchIsPearlescent = car.Material == Lada2108.MaterialTypes.Pearlescent;
 
 			SliderTintSteclo = car.GlassTint.a;
-			SliderTintFari = car.FariTint.a;
 
 			SliderWheelsColor = car.WheelsColor;
 			SliderWheelsRoughness = car.WheelsRoughness;
+			SliderWheelsMetalness = car.WheelsMetalness;
 		}
 
 		StorePrev();
@@ -689,9 +690,9 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_prevBodyMetalness = SliderBodyMetalness;
 		_prevSwitchIsPearlescent = SwitchIsPearlescent;
 		_prevTintSteclo = SliderTintSteclo;
-		_prevTintFari = SliderTintFari;
 		_prevWheelsColor = SliderWheelsColor;
 		_prevWheelsRoughness = SliderWheelsRoughness;
+		_prevWheelsMetalness = SliderWheelsMetalness;
 	}
 
 	private bool SlidersChanged() =>
@@ -729,9 +730,9 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		MathF.Abs( SliderBodyMetalness - _prevBodyMetalness ) > 0.001f ||
 		SwitchIsPearlescent != _prevSwitchIsPearlescent ||
 		MathF.Abs( SliderTintSteclo - _prevTintSteclo ) > 0.001f ||
-		MathF.Abs( SliderTintFari - _prevTintFari ) > 0.001f ||
 		SliderWheelsColor != _prevWheelsColor ||
-		MathF.Abs( SliderWheelsRoughness - _prevWheelsRoughness ) > 0.001f;
+		MathF.Abs( SliderWheelsRoughness - _prevWheelsRoughness ) > 0.001f ||
+		MathF.Abs( SliderWheelsMetalness - _prevWheelsMetalness ) > 0.001f;
 
 	// ─── Public actions (called from Razor template) ──────────────────────────
 
@@ -788,11 +789,11 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			car.BodyMetalness = SliderBodyMetalness;
 			car.Material = SwitchIsPearlescent ? Lada2108.MaterialTypes.Pearlescent : Lada2108.MaterialTypes.Metallic;
 			
-			car.GlassTint = new Color( 0.02f, 0.02f, 0.02f, SliderTintSteclo );
-			car.FariTint = new Color( 1f, 1f, 1f, SliderTintFari );
+			car.GlassTint = new Color( 0.0f, 0.0f, 0.0f, SliderTintSteclo );
 
 			car.WheelsColor = SliderWheelsColor;
 			car.WheelsRoughness = SliderWheelsRoughness;
+			car.WheelsMetalness = SliderWheelsMetalness;
 			
 			// Apply immediately if needed, since property setters do the Attributes.Set
 		}
@@ -837,16 +838,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderSideCd = Lada2108Tune.Aero.SideCd;
 		SliderMaxDownforceSpeed = Lada2108Tune.Aero.MaxDownforceSpeed;
 
-		SliderBodyColor = Color.White;
+		SliderBodyColor = Color.Red;
 		SliderBodyRoughness = 1.65f;
 		SliderBodyMetalness = 0.558f;
 		SwitchIsPearlescent = false;
 
 		SliderTintSteclo = 0.7f;
-		SliderTintFari = 1.0f;
 
 		SliderWheelsColor = Color.White;
 		SliderWheelsRoughness = 1.0f;
+		SliderWheelsMetalness = 0.0f;
 
 		ApplyToVehicle();
 		var ch = ResolveChassis();

@@ -385,10 +385,10 @@
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Roughness</span>
+								<span class="th-param-name">Glossiness</span>
 								<span class="th-param-val">@SliderBodyRoughness.ToString( "0.00" )</span>
 							</div>
-							<div class="th-param-desc">Paint glossiness. Lower is glossy, higher is matte.</div>
+							<div class="th-param-desc">Paint glossiness. Higher is glossy, lower is matte.</div>
 							<SliderControl min="0.0" max="2.0" step="0.05" Value:bind=@SliderBodyRoughness NumberFormat="0.00" />
 						</div>
 
@@ -401,6 +401,8 @@
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderBodyMetalness NumberFormat="0.00" />
 						</div>
 
+						@* Pearlescent requires car_paint.shader to work natively. Disabled for complex.shader. *@
+						@* 
 						<div class="th-switch-row" @onclick=@(() => { SwitchIsPearlescent = !SwitchIsPearlescent; ApplyToVehicle(); StateHasChanged(); })>
 							<div class="th-switch-text">
 								<div class="th-param-name">Pearlescent Paint</div>
@@ -410,25 +412,17 @@
 								<div class="th-switch-thumb"></div>
 							</div>
 						</div>
+						*@
 
 						<div class="th-group-title">Windows & Lights</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Window Tint</span>
+								<span class="th-param-name">Window & Lights Tint</span>
 								<span class="th-param-val">@SliderTintSteclo.ToString( "0.00" )</span>
 							</div>
-							<div class="th-param-desc">Window darkness. Lower is darker tint, higher is clear.</div>
+							<div class="th-param-desc">Darkness of windows and light covers. Higher is darker, lower is clear.</div>
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderTintSteclo NumberFormat="0.00" />
-						</div>
-
-						<div class="th-slider-row">
-							<div class="th-slider-head">
-								<span class="th-param-name">Headlight Tint</span>
-								<span class="th-param-val">@SliderTintFari.ToString( "0.00" )</span>
-							</div>
-							<div class="th-param-desc">Headlight glass darkness. Lower is darker.</div>
-							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderTintFari NumberFormat="0.00" />
 						</div>
 
 						<div class="th-group-title">Wheels</div>
@@ -443,13 +437,22 @@
 							</div>
 						</div>
 
-						<div class="th-slider-row th-slider-row--last">
+						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Wheel Roughness</span>
+								<span class="th-param-name">Wheel Glossiness</span>
 								<span class="th-param-val">@SliderWheelsRoughness.ToString( "0.00" )</span>
 							</div>
-							<div class="th-param-desc">Rim glossiness. Lower is glossy, higher is matte.</div>
+							<div class="th-param-desc">Rim glossiness. Higher is glossy, lower is matte.</div>
 							<SliderControl min="0.0" max="2.0" step="0.05" Value:bind=@SliderWheelsRoughness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wheel Metalness</span>
+								<span class="th-param-val">@SliderWheelsMetalness.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Rim metallic reflection. Higher makes it look like bare metal.</div>
+							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderWheelsMetalness NumberFormat="0.00" />
 						</div>
 						}
 

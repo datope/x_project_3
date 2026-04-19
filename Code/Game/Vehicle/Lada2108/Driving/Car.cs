@@ -10,54 +10,79 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 	[ClientEditable, Range( 0, 90 )] public float MaxSteerAngle { get => ((Lada2108Chassis)Controller).MaxSteerAngle; set => ((Lada2108Chassis)Controller).MaxSteerAngle = value; }
 	[ClientEditable, Range( -1, 1 )] public float GripOffset { get => ((Lada2108Chassis)Controller).GripOffset; set => ((Lada2108Chassis)Controller).GripOffset = value; }
 
-	private Color _glassTint = new Color( 0.02f, 0.02f, 0.02f, 0.7f );
-	[ClientEditable, Change( nameof( OnGlassTintChanged ) )]
-	public Color GlassTint { get => _glassTint; set { _glassTint = value; SetGlassTint( value ); } }
+	[Sync, ClientEditable, Change( nameof( OnGlassTintChanged ) )]
+	public Color GlassTint { get; set; } = new Color( 0.0f, 0.0f, 0.0f, 0.7f );
 
-	private Color _fariTint = new Color( 1f, 1f, 1f, 1f );
-	[ClientEditable, Change( nameof( OnFariTintChanged ) )]
-	public Color FariTint { get => _fariTint; set { _fariTint = value; SetFariTint( value ); } }
+	[Sync, ClientEditable, Change( nameof( OnBodyRoughnessChanged ) )]
+	public float BodyRoughness { get; set; } = 1.65f;
 
-	private float _bodyRoughness = 1.65f;
-	[ClientEditable, Change( nameof( OnBodyRoughnessChanged ) )]
-	public float BodyRoughness { get => _bodyRoughness; set { _bodyRoughness = value; SetBodyRoughness( value ); } }
+	[Sync, ClientEditable, Change( nameof( OnBodyMetalnessChanged ) )]
+	public float BodyMetalness { get; set; } = 0.558f;
 
-	private float _bodyMetalness = 0.558f;
-	[ClientEditable, Change( nameof( OnBodyMetalnessChanged ) )]
-	public float BodyMetalness { get => _bodyMetalness; set { _bodyMetalness = value; SetBodyMetalness( value ); } }
+	[Sync, ClientEditable, Change( nameof( OnWheelsRoughnessChanged ) )]
+	public float WheelsRoughness { get; set; } = 1.0f;
 
-	private float _wheelsRoughness = 1.0f;
-	[ClientEditable, Change( nameof( OnWheelsRoughnessChanged ) )]
-	public float WheelsRoughness { get => _wheelsRoughness; set { _wheelsRoughness = value; SetWheelsRoughness( value ); } }
+	[Sync, ClientEditable, Change( nameof( OnWheelsMetalnessChanged ) )]
+	public float WheelsMetalness { get; set; } = 0.0f;
 
 	private void OnGlassTintChanged( Color _, Color newTint ) => SetGlassTint( newTint );
-	private void OnFariTintChanged( Color _, Color newTint ) => SetFariTint( newTint );
 	private void OnBodyRoughnessChanged( float _, float val ) => SetBodyRoughness( val );
 	private void OnBodyMetalnessChanged( float _, float val ) => SetBodyMetalness( val );
 	private void OnWheelsRoughnessChanged( float _, float val ) => SetWheelsRoughness( val );
+	private void OnWheelsMetalnessChanged( float _, float val ) => SetWheelsMetalness( val );
+
+	private void OverrideMaterialParam( ModelRenderer renderer, string matNamePart, string paramName, float val )
+	{
+		if ( !renderer.IsValid() || renderer.Model == null ) return;
+		var origMat = System.Linq.Enumerable.FirstOrDefault( renderer.Model.Materials, x => x.Name.Contains( matNamePart, System.StringComparison.OrdinalIgnoreCase ) );
+		if ( origMat == null ) return;
+		int idx = renderer.Model.Materials.IndexOf( origMat );
+		if ( idx < 0 ) return;
+
+		var overMat = renderer.Materials.GetOverride( idx );
+		if ( overMat == null )
+		{
+			overMat = origMat.CreateCopy();
+			renderer.Materials.SetOverride( idx, overMat );
+		}
+		overMat.Set( paramName, val );
+	}
+
+	private void OverrideMaterialParam( ModelRenderer renderer, string matNamePart, string paramName, Color val )
+	{
+		if ( !renderer.IsValid() || renderer.Model == null ) return;
+		var origMat = System.Linq.Enumerable.FirstOrDefault( renderer.Model.Materials, x => x.Name.Contains( matNamePart, System.StringComparison.OrdinalIgnoreCase ) );
+		if ( origMat == null ) return;
+		int idx = renderer.Model.Materials.IndexOf( origMat );
+		if ( idx < 0 ) return;
+
+		var overMat = renderer.Materials.GetOverride( idx );
+		if ( overMat == null )
+		{
+			overMat = origMat.CreateCopy();
+			renderer.Materials.SetOverride( idx, overMat );
+		}
+		overMat.Set( paramName, new Vector4( val.r, val.g, val.b, val.a ) );
+	}
 
 	public void SetGlassTint( Color tint )
 	{
-		if ( BodyRenderer.IsValid() )
-			BodyRenderer.Attributes.Set( "GlassTint", tint );
-	}
+		OverrideMaterialParam( BodyRenderer, "steclo", "g_vColorTint", tint );
+		OverrideMaterialParam( BodyRenderer, "steclo", "g_flOpacityScale", tint.a );
 
-	public void SetFariTint( Color tint )
-	{
-		if ( BodyRenderer.IsValid() )
-			BodyRenderer.Attributes.Set( "FariTint", tint );
+		// Headlights tint using the same value
+		OverrideMaterialParam( BodyRenderer, "fari", "g_vColorTint", tint );
+		OverrideMaterialParam( BodyRenderer, "fari", "g_flOpacityScale", tint.a );
 	}
 
 	public void SetBodyRoughness( float val )
 	{
-		if ( BodyRenderer.IsValid() )
-			BodyRenderer.Attributes.Set( "BodyRoughness", val );
+		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flRoughnessScaleFactor", val );
 	}
 
 	public void SetBodyMetalness( float val )
 	{
-		if ( BodyRenderer.IsValid() )
-			BodyRenderer.Attributes.Set( "BodyMetalness", val );
+		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flMetalness", val );
 	}
 
 	public void SetWheelsRoughness( float val )
@@ -65,8 +90,18 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 		if ( WheelsRenderers == null ) return;
 		foreach ( var wr in WheelsRenderers )
 		{
-			if ( wr.IsValid() )
-				wr.Attributes.Set( "WheelRoughness", val );
+			OverrideMaterialParam( wr, "disk", "g_flRoughnessScaleFactor", val );
+			OverrideMaterialParam( wr, "Wheel", "g_flRoughnessScaleFactor", val );
+		}
+	}
+
+	public void SetWheelsMetalness( float val )
+	{
+		if ( WheelsRenderers == null ) return;
+		foreach ( var wr in WheelsRenderers )
+		{
+			OverrideMaterialParam( wr, "disk", "g_flMetalness", val );
+			OverrideMaterialParam( wr, "Wheel", "g_flMetalness", val );
 		}
 	}
 
@@ -76,11 +111,11 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 		if ( BodyRenderer.IsValid() )
 		{
 			SetGlassTint( GlassTint );
-			SetFariTint( FariTint );
 			SetBodyRoughness( BodyRoughness );
 			SetBodyMetalness( BodyMetalness );
 		}
 		SetWheelsRoughness( WheelsRoughness );
+		SetWheelsMetalness( WheelsMetalness );
 	}
 
 	protected override void OnFixedUpdate()

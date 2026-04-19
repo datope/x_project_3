@@ -157,7 +157,9 @@
                 "__enabled": true,
                 "Flags": 0,
                 "BrakeLightMaterial": "xcars/2107new/materials_from_gltf/stopari_act.vmat",
-                "GlassTint": "0.02,0.02,0.02,0.7",
+                "GlassTint": "0,0,0,0.7",
+                "Color": "1,0,0,1",
+                "FariTint": "0.4,0.4,0.4,1",
                 "Health": 400,
                 "OnComponentDestroy": null,
                 "OnComponentDisabled": null,
@@ -374,7 +376,7 @@
                             "AfterUILayer": false
                         },
                         "RenderType": "On",
-                        "Tint": "1,1,1,1"
+                        "Tint": "1,0,0,1"
                     }
                 ],
                 "Children": []
