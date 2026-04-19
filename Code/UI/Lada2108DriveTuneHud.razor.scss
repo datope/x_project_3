@@ -358,6 +358,15 @@ Lada2108DriveTuneHud
 		padding: 4px 0 0 0;
 	}
 
+	// Same WIP markup as full-tab Sound, but inside .th-sliders — stretch to panel width
+	.th-body--wip-inline
+	{
+		width: 100%;
+		flex-shrink: 0;
+		align-items: stretch;
+		padding-top: 0;
+	}
+
 	.th-body-scroll
 	{
 		flex-direction: row;
@@ -686,6 +695,11 @@ Lada2108DriveTuneHud
 		justify-content: center;
 		padding: 36px 18px 40px 18px;
 		gap: 6px;
+	}
+
+	.th-wip--decals-inline
+	{
+		padding-bottom: 18px;
 	}
 
 	.th-wip-icon

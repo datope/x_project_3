@@ -10,6 +10,9 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 	[ClientEditable, Range( 0, 90 )] public float MaxSteerAngle { get => ((Lada2108Chassis)Controller).MaxSteerAngle; set => ((Lada2108Chassis)Controller).MaxSteerAngle = value; }
 	[ClientEditable, Range( -1, 1 )] public float GripOffset { get => ((Lada2108Chassis)Controller).GripOffset; set => ((Lada2108Chassis)Controller).GripOffset = value; }
 
+	[Sync, ClientEditable, Change( nameof( OnBaseBodyColorChanged ) )]
+	public Color BaseBodyColor { get; set; } = Color.Red;
+
 	[Sync, ClientEditable, Change( nameof( OnGlassTintChanged ) )]
 	public Color GlassTint { get; set; } = new Color( 0.0f, 0.0f, 0.0f, 0.7f );
 
@@ -25,11 +28,35 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 	[Sync, ClientEditable, Change( nameof( OnWheelsMetalnessChanged ) )]
 	public float WheelsMetalness { get; set; } = 0.0f;
 
+	[Sync, ClientEditable, Change( nameof( OnBodyPaintFadeChanged ) )]
+	public float BodyPaintFade { get; set; } = 0.0f;
+
+	private void OnBaseBodyColorChanged( Color _, Color val ) => UpdateFadedBody();
 	private void OnGlassTintChanged( Color _, Color newTint ) => SetGlassTint( newTint );
-	private void OnBodyRoughnessChanged( float _, float val ) => SetBodyRoughness( val );
-	private void OnBodyMetalnessChanged( float _, float val ) => SetBodyMetalness( val );
+	private void OnBodyRoughnessChanged( float _, float val ) => UpdateFadedBody();
+	private void OnBodyMetalnessChanged( float _, float val ) => UpdateFadedBody();
 	private void OnWheelsRoughnessChanged( float _, float val ) => SetWheelsRoughness( val );
 	private void OnWheelsMetalnessChanged( float _, float val ) => SetWheelsMetalness( val );
+	private void OnBodyPaintFadeChanged( float _, float val ) => UpdateFadedBody();
+
+	private void UpdateFadedBody()
+	{
+		var fade = BodyPaintFade;
+		
+		// Color
+		var hsv = BaseBodyColor.ToHsv();
+		hsv.Saturation = MathX.Lerp( hsv.Saturation, 0.0f, fade * 0.8f );
+		hsv.Value = MathX.Lerp( hsv.Value, 0.8f, fade * 0.5f );
+		Color = hsv.ToColor(); // Inherited from Lada2108Vehicle (sets ITintable)
+		
+		// Roughness
+		var finalRough = MathX.Lerp( BodyRoughness, 2.0f, fade );
+		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flRoughnessScaleFactor", finalRough );
+		
+		// Metalness
+		var finalMetal = MathX.Lerp( BodyMetalness, 0.0f, fade );
+		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flMetalness", finalMetal );
+	}
 
 	private void OverrideMaterialParam( ModelRenderer renderer, string matNamePart, string paramName, float val )
 	{
@@ -63,6 +90,23 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 			renderer.Materials.SetOverride( idx, overMat );
 		}
 		overMat.Set( paramName, new Vector4( val.r, val.g, val.b, val.a ) );
+	}
+
+	private void OverrideMaterialParam( ModelRenderer renderer, string matNamePart, string paramName, Vector2 val )
+	{
+		if ( !renderer.IsValid() || renderer.Model == null ) return;
+		var origMat = System.Linq.Enumerable.FirstOrDefault( renderer.Model.Materials, x => x.Name.Contains( matNamePart, System.StringComparison.OrdinalIgnoreCase ) );
+		if ( origMat == null ) return;
+		int idx = renderer.Model.Materials.IndexOf( origMat );
+		if ( idx < 0 ) return;
+
+		var overMat = renderer.Materials.GetOverride( idx );
+		if ( overMat == null )
+		{
+			overMat = origMat.CreateCopy();
+			renderer.Materials.SetOverride( idx, overMat );
+		}
+		overMat.Set( paramName, val );
 	}
 
 	public void SetGlassTint( Color tint )

@@ -11,7 +11,25 @@
 				[
 					{
 						_class = "DefaultMaterialGroup"
-						remaps = [  ]
+						remaps = 
+						[
+							{
+								from = "hrom.vmat"
+								to = "xcars/2107new/materials_from_gltf/hrom.vmat"
+							},
+							{
+								from = "plastik.vmat"
+								to = "xcars/2107new/materials_from_gltf/plastik.vmat"
+							},
+							{
+								from = "rezina.vmat"
+								to = "xcars/2107new/materials_from_gltf/rezina.vmat"
+							},
+							{
+								from = "wheel.vmat"
+								to = "xcars/2107new/materials_from_gltf/plastik.vmat"
+							},
+						]
 						use_global_default = true
 						global_default_material = "xcars/2107new/source/2107/disk.vmat"
 					},

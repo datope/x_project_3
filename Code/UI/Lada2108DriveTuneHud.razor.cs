@@ -208,6 +208,12 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderWheelsRoughness{ get; set; } = 1.0f;
 	public float SliderWheelsMetalness{ get; set; } = 0.0f;
 
+	public float SliderBodyPaintFade  { get; set; } = 0.0f;
+
+	// ─── Sound ──────────────────────────────────────────────────────────────
+	public float SliderInteriorVolume { get; set; } = 1.0f;
+	public float SliderExteriorVolume { get; set; } = 1.0f;
+
 	// ─── Powertrain ─────────────────────────────────────────────────────────
 	public bool SwitchIsAutomatic      { get; set; } = true;
 	public bool SwitchIsSequential     { get; set; } = false;
@@ -249,12 +255,15 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private float _prevFrontalCd, _prevSideCd, _prevMaxDownforceSpeed;
 
 	private Color _prevBodyColor;
-	private float _prevBodyRoughness, _prevBodyMetalness;
+	private float _prevBodyRoughness, _prevBodyMetalness, _prevBodyPaintFade;
 	private bool  _prevSwitchIsPearlescent;
 	private float _prevTintSteclo;
 	private Color _prevWheelsColor;
 	private float _prevWheelsRoughness;
 	private float _prevWheelsMetalness;
+
+	private float _prevInteriorVolume;
+	private float _prevExteriorVolume;
 
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
@@ -633,11 +642,18 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderSideCd = hasPowertrain ? pt.SideCd : Lada2108Tune.Aero.SideCd;
 		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : Lada2108Tune.Aero.MaxDownforceSpeed;
 
+		if ( c is { IsValid: true } && c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
+		{
+			SliderInteriorVolume = radio.InteriorVolumeMultiplier;
+			SliderExteriorVolume = radio.ExteriorVolumeMultiplier;
+		}
+
 		if ( c is { IsValid: true } && c.Components.TryGet<Lada2108Car>( out var car, FindMode.EverythingInSelfAndAncestors ) )
 		{
-			SliderBodyColor = car.Color;
+			SliderBodyColor = car.BaseBodyColor;
 			SliderBodyRoughness = car.BodyRoughness;
 			SliderBodyMetalness = car.BodyMetalness;
+			SliderBodyPaintFade = car.BodyPaintFade;
 			SwitchIsPearlescent = car.Material == Lada2108.MaterialTypes.Pearlescent;
 
 			SliderTintSteclo = car.GlassTint.a;
@@ -688,11 +704,15 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_prevBodyColor = SliderBodyColor;
 		_prevBodyRoughness = SliderBodyRoughness;
 		_prevBodyMetalness = SliderBodyMetalness;
+		_prevBodyPaintFade = SliderBodyPaintFade;
 		_prevSwitchIsPearlescent = SwitchIsPearlescent;
 		_prevTintSteclo = SliderTintSteclo;
 		_prevWheelsColor = SliderWheelsColor;
 		_prevWheelsRoughness = SliderWheelsRoughness;
 		_prevWheelsMetalness = SliderWheelsMetalness;
+		
+		_prevInteriorVolume = SliderInteriorVolume;
+		_prevExteriorVolume = SliderExteriorVolume;
 	}
 
 	private bool SlidersChanged() =>
@@ -728,11 +748,14 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderBodyColor != _prevBodyColor ||
 		MathF.Abs( SliderBodyRoughness - _prevBodyRoughness ) > 0.001f ||
 		MathF.Abs( SliderBodyMetalness - _prevBodyMetalness ) > 0.001f ||
+		MathF.Abs( SliderBodyPaintFade - _prevBodyPaintFade ) > 0.001f ||
 		SwitchIsPearlescent != _prevSwitchIsPearlescent ||
 		MathF.Abs( SliderTintSteclo - _prevTintSteclo ) > 0.001f ||
 		SliderWheelsColor != _prevWheelsColor ||
 		MathF.Abs( SliderWheelsRoughness - _prevWheelsRoughness ) > 0.001f ||
-		MathF.Abs( SliderWheelsMetalness - _prevWheelsMetalness ) > 0.001f;
+		MathF.Abs( SliderWheelsMetalness - _prevWheelsMetalness ) > 0.001f ||
+		MathF.Abs( SliderInteriorVolume - _prevInteriorVolume ) > 0.01f ||
+		MathF.Abs( SliderExteriorVolume - _prevExteriorVolume ) > 0.01f;
 
 	// ─── Public actions (called from Razor template) ──────────────────────────
 
@@ -782,11 +805,18 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		pt.SideCd = SliderSideCd;
 		pt.MaxDownforceSpeed = SliderMaxDownforceSpeed;
 
+		if ( c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
+		{
+			radio.InteriorVolumeMultiplier = SliderInteriorVolume;
+			radio.ExteriorVolumeMultiplier = SliderExteriorVolume;
+		}
+
 		if ( c.Components.TryGet<Lada2108Car>( out var car, FindMode.EverythingInSelfAndAncestors ) )
 		{
-			car.Color = SliderBodyColor;
+			car.BaseBodyColor = SliderBodyColor;
 			car.BodyRoughness = SliderBodyRoughness;
 			car.BodyMetalness = SliderBodyMetalness;
+			car.BodyPaintFade = SliderBodyPaintFade;
 			car.Material = SwitchIsPearlescent ? Lada2108.MaterialTypes.Pearlescent : Lada2108.MaterialTypes.Metallic;
 			
 			car.GlassTint = new Color( 0.0f, 0.0f, 0.0f, SliderTintSteclo );
@@ -841,6 +871,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderBodyColor = Color.Red;
 		SliderBodyRoughness = 1.65f;
 		SliderBodyMetalness = 0.558f;
+		SliderBodyPaintFade = 0.0f;
 		SwitchIsPearlescent = false;
 
 		SliderTintSteclo = 0.7f;
@@ -848,6 +879,9 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderWheelsColor = Color.White;
 		SliderWheelsRoughness = 1.0f;
 		SliderWheelsMetalness = 0.0f;
+
+		SliderInteriorVolume = 1.0f;
+		SliderExteriorVolume = 1.0f;
 
 		ApplyToVehicle();
 		var ch = ResolveChassis();
@@ -925,7 +959,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			if ( TuneHud != 0 )
 			{
 				if ( TuneshopTuneSession.TimeSinceOpened > 0.1f && Input.Pressed( "TuneshopTune" ) && !OtherUiWantsMouse() )
+				{
+					ApplyToVehicle();
 					TuneHud = 0;
+				}
 
 			if ( TuneHud != 0 )
 			{
@@ -938,13 +975,13 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					_presetSlotsSynced = true;
 				}
 
-				// Pull fresh values from chassis when first opening or returning to a valid tab
-					if ( _prevTabForInit != tab && (tab == 0 || tab == 1 || tab == 2) )
+					// Pull fresh values from chassis when first opening or returning to a valid tab
+					if ( _prevTabForInit != tab && (tab == 0 || tab == 1 || tab == 2 || tab == 3) )
 						PullFromChassis();
 					_prevTabForInit = tab;
 
 					// Real-time apply for tuned tabs
-					if ( (tab == 0 || tab == 1 || tab == 2) && SlidersChanged() )
+					if ( (tab == 0 || tab == 1 || tab == 2 || tab == 3) && SlidersChanged() )
 					{
 						ApplyToVehicle();
 						_tuneDirtyForCloud   = true;
@@ -952,7 +989,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					}
 
 					// Cloud: debounced save (avoid POST every frame while dragging sliders)
-					if ( (tab == 0 || tab == 1 || tab == 2) && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
+					if ( (tab == 0 || tab == 1 || tab == 2 || tab == 3) && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
 					{
 						var ch = ResolveChassis();
 						if ( ch is { IsValid: true } )
@@ -1027,14 +1064,20 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 				(int)SliderRebound,
 				(int)SliderCompression,
 				HashCode.Combine(
-					(int)(SliderRideHeight * 1000f),
-					(int)(SliderGrip * 100f),
-					(int)SliderPeakF,
-					(int)SliderPeakS,
-					(int)(SliderHubDrop * 10000f),
-					(int)(SliderStiffnessOffset * 1000f),
-					(int)(SliderRadius * 1000f),
-					(int)(SliderWidth * 1000f)
+					HashCode.Combine(
+						(int)(SliderRideHeight * 1000f),
+						(int)(SliderGrip * 100f),
+						(int)SliderPeakF,
+						(int)SliderPeakS,
+						(int)(SliderHubDrop * 10000f),
+						(int)(SliderStiffnessOffset * 1000f),
+						(int)(SliderRadius * 1000f),
+						(int)(SliderWidth * 1000f)
+					),
+					HashCode.Combine(
+						(int)(SliderInteriorVolume * 1000f),
+						(int)(SliderExteriorVolume * 1000f)
+					)
 				)
 			)
 		);

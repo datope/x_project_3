@@ -8,6 +8,7 @@ Layer0
 	F_TINT_MASK 1
 
 	//---- PBR ----
+	F_ANISOTROPIC_GLOSS 1
 	F_SPECULAR 1
 
 	//---- Ambient Occlusion ----
@@ -52,5 +53,8 @@ Layer0
 	{
 		g_flMetalness "BodyMetalness"
 		g_flRoughnessScaleFactor "BodyRoughness"
+		g_flAnisotropy "BodyAnisotropy"
+		g_flFadeExponent "BodyPaintFade"
+		g_vTexCoordScale "BodyFlakeSize"
 	}
 }

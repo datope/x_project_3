@@ -75,6 +75,7 @@ public sealed class VehicleMusicPanel : Component
 	private string _lastSyncTitle;
 	private bool _shouldAutoplayOnWarmup;
 	private bool _scWidgetReady;
+	private float _lastInteriorMult = 1f;
 
 	private static bool _scDebug;
 
@@ -216,6 +217,13 @@ public sealed class VehicleMusicPanel : Component
 
 		TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( TuneshopTuneSession.IsActive && _interactive );
 
+		var radioForVolumeCheck = GetCurrentVehicleRadio();
+		if ( radioForVolumeCheck.IsValid() && radioForVolumeCheck.InteriorVolumeMultiplier != _lastInteriorMult )
+		{
+			_lastInteriorMult = radioForVolumeCheck.InteriorVolumeMultiplier;
+			BridgeInteriorGain( _lastInteriorMult );
+		}
+
 		Layout();
 	}
 
@@ -261,8 +269,9 @@ public sealed class VehicleMusicPanel : Component
 				if ( data != null && !string.IsNullOrWhiteSpace( data.trackUrl ) )
 				{
 					ScLog( $"[SC_TRACK] Received | track={data.trackUrl} | time={data.currentTime:F2}s" );
+					_currentVolume = Math.Clamp( data.volume, 0f, 100f );
 					radio.OnTrackChanged( data.trackUrl, data.playlistUrl ?? "", WebPlayerBaseUrl, data.currentTime );
-					radio.OnStateChanged( data.playing, data.volume );
+					radio.OnStateChanged( data.playing, _currentVolume );
 				}
 			}
 			catch { }
@@ -275,7 +284,8 @@ public sealed class VehicleMusicPanel : Component
 				if ( data != null )
 				{
 					ScLog( $"[SC_STATE] | playing={data.playing} vol={data.volume:F0}" );
-					radio.OnStateChanged( data.playing, data.volume );
+					_currentVolume = Math.Clamp( data.volume, 0f, 100f );
+					radio.OnStateChanged( data.playing, _currentVolume );
 				}
 			}
 			catch { }
@@ -504,6 +514,7 @@ public sealed class VehicleMusicPanel : Component
 			return;
 
 		_loadedUrl = url;
+		_lastInteriorMult = -1f;
 		var initialMute = _visible ? 0 : 1;
 		_web.Url = $"{url}#sbox-scmute={initialMute}";
 		ResetWebWarmupState();
@@ -713,6 +724,7 @@ public sealed class VehicleMusicPanel : Component
 		_activeRadio = null;
 		_lastSyncTitle = null;
 		_shouldAutoplayOnWarmup = false;
+		_lastInteriorMult = -1f;
 	}
 
 	private void TickArrowBridge()
@@ -770,6 +782,18 @@ public sealed class VehicleMusicPanel : Component
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
 		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";
+	}
+
+	/// <summary> Interior gain 0–10 from Tune HUD — f4menu-web applies base×gain to widget; sync still uses base volume. </summary>
+	private void BridgeInteriorGain( float gain )
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		var g = System.Math.Clamp( gain, 0f, 10f );
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		_web.Url = $"{baseUrl}#sbox-scinteriormult={g.ToString( inv )}&n={_bridgeNonce}";
 	}
 
 	private void BridgeClientConnected()

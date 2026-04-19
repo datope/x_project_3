@@ -33,7 +33,7 @@ type ScWidget = {
 };
 
 type ScWidgetFactory = ((el: HTMLIFrameElement) => ScWidget) & {
-  Events: { READY: string; [k: string]: string };
+  Events: { READY: string; FINISH: string; PLAY: string; PAUSE: string; SEEK: string; [k: string]: string };
 };
 
 declare global {
@@ -78,16 +78,27 @@ export default function SoundCloudPlayer() {
   const VOLUME_DEFAULT = 10;
   const [volume, setVolume] = useState(VOLUME_DEFAULT);
   const volumeRef = useRef(VOLUME_DEFAULT);
+  /** Tune HUD / vehicle: multiplies widget output without changing base volume (0–100) used for sync + 3D. */
+  const interiorGainRef = useRef(1);
   const isMutedRef = useRef(false);
   const lastTrackUrlRef = useRef('');
   const lastPlayingRef = useRef(false);
   const lastConnectTimeRef = useRef(0);
+  const lastMusicControlTimeRef = useRef(0);
 
-  const applyVolume = useCallback((v: number) => {
+  /** Applies base volume × interior gain to the SoundCloud widget (effective 0–100). */
+  const applyEffectiveVolume = useCallback(() => {
     const w = widgetRef.current;
     if (!w) return;
-    try { w.setVolume(isMutedRef.current ? 0 : v); } catch { /* ignore */ }
-  }, []); // Volume apply helper
+    const gain = Math.max(0, Math.min(10, interiorGainRef.current));
+    const base = Math.max(0, Math.min(100, volumeRef.current));
+    const effective = Math.min(100, Math.round(base * gain));
+    try {
+      w.setVolume(isMutedRef.current ? 0 : effective);
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   // ── Wheel listener на контейнере ──
   useEffect(() => {
@@ -98,12 +109,12 @@ export default function SoundCloudPlayer() {
       const next = Math.max(0, Math.min(100, volumeRef.current + (e.deltaY < 0 ? 5 : -5)));
       volumeRef.current = next;
       setVolume(next);
-      applyVolume(next);
+      applyEffectiveVolume();
       document.title = 'SC_STATE:' + JSON.stringify({ playing: lastPlayingRef.current, volume: next });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [applyVolume]);
+  }, [applyEffectiveVolume]);
 
   // ── Hash bridges ────────────────────────────────────────────────────────────
 
@@ -194,11 +205,25 @@ export default function SoundCloudPlayer() {
     if (muteStr !== null) {
       const muted = muteStr === '1';
       isMutedRef.current = muted;
-      const w = widgetRef.current;
-      if (w) { try { w.setVolume(muted ? 0 : volumeRef.current); } catch { /* ignore */ } }
+      applyEffectiveVolume();
     }
     finish();
-  }, []);
+  }, [applyEffectiveVolume]);
+
+  /** s&box Tune HUD: interior volume multiplier (0–10), does not change base volume used for sync / 3D. */
+  const applyBridgeHashInteriorGain = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scinteriormult=')) return;
+    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    const multStr = new URLSearchParams(raw).get('sbox-scinteriormult');
+    if (multStr !== null) {
+      const parsed = parseFloat(multStr);
+      if (!Number.isNaN(parsed)) {
+        interiorGainRef.current = Math.max(0, Math.min(10, parsed));
+        applyEffectiveVolume();
+      }
+    }
+    finish();
+  }, [applyEffectiveVolume]);
 
   const applyBridgeHashClientConnect = useCallback(() => {
     if (!window.location.hash.includes('sbox-scclientconnect=')) return;
@@ -215,12 +240,12 @@ export default function SoundCloudPlayer() {
       if (!Number.isNaN(v)) {
         volumeRef.current = v;
         setVolume(v);
-        applyVolume(v);
+        applyEffectiveVolume();
         document.title = 'SC_STATE:' + JSON.stringify({ playing: lastPlayingRef.current, volume: v });
       }
     }
     finish();
-  }, [applyVolume]);
+  }, [applyEffectiveVolume]);
 
   const applyBridgeHashSeek = useCallback(() => {
     if (!window.location.hash.includes('sbox-scseek=')) return;
@@ -257,7 +282,7 @@ export default function SoundCloudPlayer() {
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
         document.title = 'SC_READY'; // Emit ready signal for host
-        try { widget.setVolume(isMutedRef.current ? 0 : volumeRef.current); } catch { /* ignore */ }
+        applyEffectiveVolume();
         // Рандомный трек 1-10 (0-based: 0-9)
         try { widget.skip(Math.floor(Math.random() * 10)); } catch { /* ignore */ }
 
@@ -310,6 +335,48 @@ export default function SoundCloudPlayer() {
           }
         });
 
+        // When a track ends / playlist advances, sync 3D radio (PLAY sometimes misses playlist auto-advance).
+        const finishEv = factory.Events?.FINISH;
+        if (typeof finishEv === 'string') widget.bind(finishEv, () => {
+          setTimeout(() => {
+            try {
+              widget.getCurrentSound((sound) => {
+                const trackUrl: string = sound?.permalink_url || '';
+                let playlistUrl = '';
+                try {
+                  playlistUrl = new URL(playerUrl).searchParams.get('url') || '';
+                } catch {
+                  /* ignore */
+                }
+                if (!trackUrl) return;
+                lastTrackUrlRef.current = trackUrl;
+                const emitTrack = (currentTime: number) => {
+                  document.title =
+                    'SC_TRACK:' +
+                    JSON.stringify({
+                      trackUrl,
+                      playlistUrl,
+                      playing: true,
+                      volume: volumeRef.current,
+                      currentTime,
+                    });
+                };
+                if (typeof widget.getPosition === 'function') {
+                  try {
+                    widget.getPosition((posMs: number) => emitTrack(posMs / 1000));
+                  } catch {
+                    emitTrack(0);
+                  }
+                } else {
+                  emitTrack(0);
+                }
+              });
+            } catch {
+              /* ignore */
+            }
+          }, 120);
+        });
+
         applyBridgeHashClientConnect();
         applyBridgeHashToggle();
         applyBridgeHashPause();
@@ -320,11 +387,12 @@ export default function SoundCloudPlayer() {
         applyBridgeHashPrev();
         applyBridgeHashVolume();
         applyBridgeHashMute();
+        applyBridgeHashInteriorGain();
       });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute, applyBridgeHashInteriorGain, applyEffectiveVolume]);
 
   // ── Effects ─────────────────────────────────────────────────────────────────
 
@@ -346,10 +414,11 @@ export default function SoundCloudPlayer() {
       applyBridgeHashPrev();
       applyBridgeHashVolume();
       applyBridgeHashMute();
+      applyBridgeHashInteriorGain();
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute, applyBridgeHashInteriorGain]);
 
   useEffect(() => {
     if (!playerUrl) return;

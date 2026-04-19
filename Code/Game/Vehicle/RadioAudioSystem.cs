@@ -31,6 +31,7 @@ public sealed class RadioAudioSystem : Component
 	{
 		public MusicPlayer Player;
 		public string PlayingUrl;
+		public int StreamGeneration = int.MinValue;
 	}
 
 	private readonly Dictionary<VehicleRadio, ActiveStream> _active = new();
@@ -162,13 +163,15 @@ public sealed class RadioAudioSystem : Component
 
 	private void UpdatePlayer( VehicleRadio radio, ActiveStream stream )
 	{
-		// (Re)create MusicPlayer if URL changed or not yet created
-		if ( stream.Player == null || stream.PlayingUrl != radio.StreamUrl )
+		// (Re)create MusicPlayer if URL changed, generation bumped, or not yet created
+		var gen = radio.StreamGeneration;
+		if ( stream.Player == null || stream.PlayingUrl != radio.StreamUrl || stream.StreamGeneration != gen )
 		{
 			stream.Player?.Stop();
 			stream.Player?.Dispose();
 			stream.Player = MusicPlayer.PlayUrl( radio.StreamUrl );
 			stream.PlayingUrl = radio.StreamUrl;
+			stream.StreamGeneration = gen;
 			RadioLog( $"[RAS] MusicPlayer (re)created for {radio.GameObject.Name} | url={radio.StreamUrl.Substring(0, Math.Min(50, radio.StreamUrl.Length))}..." );
 		}
 
@@ -186,7 +189,7 @@ public sealed class RadioAudioSystem : Component
 		bool isMyCar = radio.GameObject.Network.Owner == Connection.Local;
 		bool shouldMute3D = radio.IsLocalPlayerInside() && isMyCar;
 		
-		stream.Player.Volume      = shouldMute3D ? 0f : ( radio.Volume / 100f ) * 0.2f * radioVol;
+		stream.Player.Volume      = shouldMute3D ? 0f : ( radio.Volume / 100f ) * radio.ExteriorVolumeMultiplier * 0.2f * radioVol;
 	}
 
 	protected override void OnDestroy()

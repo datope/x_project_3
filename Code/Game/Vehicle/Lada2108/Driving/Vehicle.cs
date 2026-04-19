@@ -177,12 +177,12 @@ public partial class Lada2108Vehicle : Component, Component.IPressable, PlayerCo
 	public bool HasPassengers => Passengers.Count != 0;
 
 	[RequireComponent, Property] public Lada2108Base Controller { get; protected set; }
-	public Collider Collider => Controller.Collider;
+	public Collider Collider => Controller?.Collider;
 	[Property] public ModelRenderer BodyRenderer { get; protected set; }
-	public IEnumerable<ModelRenderer> WheelsRenderers => Controller.Wheels.Select( x => x.Components.Get<ModelRenderer>( FindMode.EverythingInSelfAndDescendants ) );
+	public IEnumerable<ModelRenderer> WheelsRenderers => Controller?.Wheels?.Select( x => x.Components.Get<ModelRenderer>( FindMode.EverythingInSelfAndDescendants ) );
 
 	[ClientEditable] public Color Color { get => ((ITintable)BodyRenderer).Color; set => ((ITintable)BodyRenderer).Color = value; }
-	[ClientEditable] public Color WheelsColor { get => WheelsRenderers.First().Tint; set => WheelsRenderers.All( x => { x.Tint = value; return true; } ); }
+	[ClientEditable] public Color WheelsColor { get => WheelsRenderers?.FirstOrDefault()?.Tint ?? Color.White; set => WheelsRenderers?.ToList().ForEach( x => { if (x != null) x.Tint = value; } ); }
 
 	public Material BodyMaterial;
 
