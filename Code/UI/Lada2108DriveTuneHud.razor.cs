@@ -211,7 +211,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderBodyPaintFade  { get; set; } = 0.0f;
 
 	// ─── Sound ──────────────────────────────────────────────────────────────
-	public float SliderInteriorVolume { get; set; } = 1.0f;
+	public float SliderHornVolume { get; set; } = 1.0f;
+	public float SliderEngineSfxVolume { get; set; } = 1.0f;
+	public float SliderEngineSfxPitch { get; set; } = 1.0f;
+	public float SliderRedlineMult { get; set; } = 1.0f;
+	public float SliderWobbleFrequencyMult { get; set; } = 1.0f;
+	public float SliderWobbleStrengthMult { get; set; } = 1.0f;
+	public float SliderLayerHolostie { get; set; } = 1.0f;
+	public float SliderLayerLowRev { get; set; } = 1.0f;
+	public float SliderLayerMidRev { get; set; } = 1.0f;
+	public float SliderLayerHighRev { get; set; } = 1.0f;
 	public float SliderExteriorVolume { get; set; } = 1.0f;
 
 	// ─── Powertrain ─────────────────────────────────────────────────────────
@@ -262,7 +271,9 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private float _prevWheelsRoughness;
 	private float _prevWheelsMetalness;
 
-	private float _prevInteriorVolume;
+	private float _prevHornVolume, _prevEngineSfxVolume, _prevEngineSfxPitch, _prevRedlineMult;
+	private float _prevWobbleFrequency, _prevWobbleStrength;
+	private float _prevLayerHolostie, _prevLayerLowRev, _prevLayerMidRev, _prevLayerHighRev;
 	private float _prevExteriorVolume;
 
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
@@ -388,15 +399,22 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( !c.Components.TryGet<Lada2108Vehicle>( out var vehicle ) || !vehicle.IsValid() )
 			return;
 
+		// Preset reads chassis; HUD sliders reach chassis via Apply.
+		if ( !c.IsProxy )
+			ApplyToVehicle();
+
 		c.WheelTuneAll ??= new Lada2108WheelTuneData();
 		c.PowertrainTune ??= new Lada2108PowertrainTuneData();
+		c.VehicleSoundTune ??= new Lada2108VehicleSoundTuneData();
+		c.Components.TryGet<Lada2108Car>( out var presetCar, FindMode.EverythingInSelfAndAncestors );
+		c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var presetRadio, FindMode.EverythingInSelfAndAncestors );
 
 		var preset = new VehicleTunePresetCloudDto
 		{
 			VehicleId = VehicleCloudId.Resolve( vehicle.GameObject ),
 			Slot = slotIndex + 1,
 			Name = name,
-			Tune = VehicleWheelTuneCloudApply.FromVehicle( c.WheelTuneAll, c.PowertrainTune )
+			Tune = VehicleWheelTuneCloudApply.FromVehicle( c.WheelTuneAll, c.PowertrainTune, c.VehicleSoundTune, presetCar, presetRadio )
 		};
 
 		_presetSlotData[slotIndex] = preset;
@@ -443,7 +461,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 
 		c.WheelTuneAll ??= new Lada2108WheelTuneData();
 		c.PowertrainTune ??= new Lada2108PowertrainTuneData();
-		VehicleWheelTuneCloudApply.CopyTo( p.Tune, c.WheelTuneAll, c.PowertrainTune );
+		c.VehicleSoundTune ??= new Lada2108VehicleSoundTuneData();
+		c.Components.TryGet<Lada2108Car>( out var loadCar, FindMode.EverythingInSelfAndAncestors );
+		c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var loadRadio, FindMode.EverythingInSelfAndAncestors );
+		VehicleWheelTuneCloudApply.CopyTo( p.Tune, c.WheelTuneAll, c.PowertrainTune, c.VehicleSoundTune, loadCar, loadRadio );
 		c.ApplyWheelTuneFromInspector();
 		PullFromChassis();
 		TryPushVehicleTuneToCloud( c );
@@ -643,9 +664,21 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : Lada2108Tune.Aero.MaxDownforceSpeed;
 
 		if ( c is { IsValid: true } && c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
+			SliderExteriorVolume = Math.Clamp( radio.ExteriorVolumeMultiplier, 0f, 5f );
+
+		if ( c is { IsValid: true } && c.VehicleSoundTune is not null )
 		{
-			SliderInteriorVolume = radio.InteriorVolumeMultiplier;
-			SliderExteriorVolume = radio.ExteriorVolumeMultiplier;
+			var vs = c.VehicleSoundTune;
+			SliderHornVolume = Math.Clamp( vs.HornVolumeMult, 0f, 5f );
+			SliderEngineSfxVolume = Math.Clamp( vs.EngineVolumeMult, 0f, 5f );
+			SliderEngineSfxPitch = Math.Clamp( vs.EnginePitchMult, 0.1f, 5f );
+			SliderRedlineMult = Math.Clamp( vs.RedlineMult, 0f, 5f );
+			SliderWobbleFrequencyMult = Math.Clamp( vs.WobbleFrequencyMult, 0f, 5f );
+			SliderWobbleStrengthMult = Math.Clamp( vs.WobbleStrengthMult, 0f, 5f );
+			SliderLayerHolostie = Math.Clamp( vs.LayerHolostieMult, 0f, 5f );
+			SliderLayerLowRev = Math.Clamp( vs.LayerLowRevMult, 0f, 5f );
+			SliderLayerMidRev = Math.Clamp( vs.LayerMidRevMult, 0f, 5f );
+			SliderLayerHighRev = Math.Clamp( vs.LayerHighRevMult, 0f, 5f );
 		}
 
 		if ( c is { IsValid: true } && c.Components.TryGet<Lada2108Car>( out var car, FindMode.EverythingInSelfAndAncestors ) )
@@ -711,7 +744,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_prevWheelsRoughness = SliderWheelsRoughness;
 		_prevWheelsMetalness = SliderWheelsMetalness;
 		
-		_prevInteriorVolume = SliderInteriorVolume;
+		_prevHornVolume = SliderHornVolume;
+		_prevEngineSfxVolume = SliderEngineSfxVolume;
+		_prevEngineSfxPitch = SliderEngineSfxPitch;
+		_prevRedlineMult = SliderRedlineMult;
+		_prevWobbleFrequency = SliderWobbleFrequencyMult;
+		_prevWobbleStrength = SliderWobbleStrengthMult;
+		_prevLayerHolostie = SliderLayerHolostie;
+		_prevLayerLowRev = SliderLayerLowRev;
+		_prevLayerMidRev = SliderLayerMidRev;
+		_prevLayerHighRev = SliderLayerHighRev;
 		_prevExteriorVolume = SliderExteriorVolume;
 	}
 
@@ -754,7 +796,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderWheelsColor != _prevWheelsColor ||
 		MathF.Abs( SliderWheelsRoughness - _prevWheelsRoughness ) > 0.001f ||
 		MathF.Abs( SliderWheelsMetalness - _prevWheelsMetalness ) > 0.001f ||
-		MathF.Abs( SliderInteriorVolume - _prevInteriorVolume ) > 0.01f ||
+		MathF.Abs( SliderHornVolume - _prevHornVolume ) > 0.01f ||
+		MathF.Abs( SliderEngineSfxVolume - _prevEngineSfxVolume ) > 0.01f ||
+		MathF.Abs( SliderEngineSfxPitch - _prevEngineSfxPitch ) > 0.01f ||
+		MathF.Abs( SliderRedlineMult - _prevRedlineMult ) > 0.01f ||
+		MathF.Abs( SliderWobbleFrequencyMult - _prevWobbleFrequency ) > 0.01f ||
+		MathF.Abs( SliderWobbleStrengthMult - _prevWobbleStrength ) > 0.01f ||
+		MathF.Abs( SliderLayerHolostie - _prevLayerHolostie ) > 0.01f ||
+		MathF.Abs( SliderLayerLowRev - _prevLayerLowRev ) > 0.01f ||
+		MathF.Abs( SliderLayerMidRev - _prevLayerMidRev ) > 0.01f ||
+		MathF.Abs( SliderLayerHighRev - _prevLayerHighRev ) > 0.01f ||
 		MathF.Abs( SliderExteriorVolume - _prevExteriorVolume ) > 0.01f;
 
 	// ─── Public actions (called from Razor template) ──────────────────────────
@@ -806,10 +857,19 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		pt.MaxDownforceSpeed = SliderMaxDownforceSpeed;
 
 		if ( c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
-		{
-			radio.InteriorVolumeMultiplier = SliderInteriorVolume;
-			radio.ExteriorVolumeMultiplier = SliderExteriorVolume;
-		}
+			radio.ExteriorVolumeMultiplier = Math.Clamp( SliderExteriorVolume, 0f, 5f );
+
+		c.VehicleSoundTune ??= new Lada2108VehicleSoundTuneData();
+		c.VehicleSoundTune.HornVolumeMult = Math.Clamp( SliderHornVolume, 0f, 5f );
+		c.VehicleSoundTune.EngineVolumeMult = Math.Clamp( SliderEngineSfxVolume, 0f, 5f );
+		c.VehicleSoundTune.EnginePitchMult = Math.Clamp( SliderEngineSfxPitch, 0.1f, 5f );
+		c.VehicleSoundTune.RedlineMult = Math.Clamp( SliderRedlineMult, 0f, 5f );
+		c.VehicleSoundTune.WobbleFrequencyMult = Math.Clamp( SliderWobbleFrequencyMult, 0f, 5f );
+		c.VehicleSoundTune.WobbleStrengthMult = Math.Clamp( SliderWobbleStrengthMult, 0f, 5f );
+		c.VehicleSoundTune.LayerHolostieMult = Math.Clamp( SliderLayerHolostie, 0f, 5f );
+		c.VehicleSoundTune.LayerLowRevMult = Math.Clamp( SliderLayerLowRev, 0f, 5f );
+		c.VehicleSoundTune.LayerMidRevMult = Math.Clamp( SliderLayerMidRev, 0f, 5f );
+		c.VehicleSoundTune.LayerHighRevMult = Math.Clamp( SliderLayerHighRev, 0f, 5f );
 
 		if ( c.Components.TryGet<Lada2108Car>( out var car, FindMode.EverythingInSelfAndAncestors ) )
 		{
@@ -880,7 +940,16 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderWheelsRoughness = 1.0f;
 		SliderWheelsMetalness = 0.0f;
 
-		SliderInteriorVolume = 1.0f;
+		SliderHornVolume = 1.0f;
+		SliderEngineSfxVolume = 1.0f;
+		SliderEngineSfxPitch = 1.0f;
+		SliderRedlineMult = 1.0f;
+		SliderWobbleFrequencyMult = 1.0f;
+		SliderWobbleStrengthMult = 1.0f;
+		SliderLayerHolostie = 1.0f;
+		SliderLayerLowRev = 1.0f;
+		SliderLayerMidRev = 1.0f;
+		SliderLayerHighRev = 1.0f;
 		SliderExteriorVolume = 1.0f;
 
 		ApplyToVehicle();
@@ -905,7 +974,10 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			return;
 		chassis.WheelTuneAll ??= new Lada2108WheelTuneData();
 		chassis.PowertrainTune ??= new Lada2108PowertrainTuneData();
-		var dto = VehicleWheelTuneCloudApply.FromVehicle( chassis.WheelTuneAll, chassis.PowertrainTune );
+		chassis.VehicleSoundTune ??= new Lada2108VehicleSoundTuneData();
+		chassis.Components.TryGet<Lada2108Car>( out var pushCar, FindMode.EverythingInSelfAndAncestors );
+		chassis.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var pushRadio, FindMode.EverythingInSelfAndAncestors );
+		var dto = VehicleWheelTuneCloudApply.FromVehicle( chassis.WheelTuneAll, chassis.PowertrainTune, chassis.VehicleSoundTune, pushCar, pushRadio );
 		var vid = VehicleCloudId.Resolve( v.GameObject );
 		_ = PlayerVehicleCloudSync.PushVehicleTuneAsync( pd.SteamId, vid, dto );
 	}
@@ -1075,8 +1147,21 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 						(int)(SliderWidth * 1000f)
 					),
 					HashCode.Combine(
-						(int)(SliderInteriorVolume * 1000f),
-						(int)(SliderExteriorVolume * 1000f)
+						HashCode.Combine(
+							(int)(SliderHornVolume * 1000f),
+							(int)(SliderEngineSfxVolume * 1000f),
+							(int)(SliderEngineSfxPitch * 1000f),
+							(int)(SliderRedlineMult * 1000f)
+						),
+						HashCode.Combine(
+							(int)(SliderWobbleFrequencyMult * 1000f),
+							(int)(SliderWobbleStrengthMult * 1000f),
+							(int)(SliderLayerHolostie * 1000f),
+							(int)(SliderLayerLowRev * 1000f),
+							(int)(SliderLayerMidRev * 1000f),
+							(int)(SliderLayerHighRev * 1000f),
+							(int)(SliderExteriorVolume * 1000f)
+						)
 					)
 				)
 			)

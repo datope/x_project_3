@@ -1,9 +1,12 @@
 using Lada2108;
+using Lada2108.Driving;
+using Sandbox;
+using Sandbox.Driving;
 
 /// <summary> Copy cloud DTO into <see cref="Lada2108WheelTuneData"/> and <see cref="Lada2108PowertrainTuneData"/> (Tune HUD fields). </summary>
 public static class VehicleWheelTuneCloudApply
 {
-	public static void CopyTo( VehicleWheelTuneCloudDto src, Lada2108WheelTuneData destW, Lada2108PowertrainTuneData destPt )
+	public static void CopyTo( VehicleWheelTuneCloudDto src, Lada2108WheelTuneData destW, Lada2108PowertrainTuneData destPt, Lada2108VehicleSoundTuneData destSound = null, Lada2108Car destCar = null, VehicleRadio destRadio = null )
 	{
 		destW.SpringStiffness      = src.SpringStiffness;
 		destW.ReboundStiffness     = src.ReboundStiffness;
@@ -41,9 +44,43 @@ public static class VehicleWheelTuneCloudApply
 			if ( src.SideCd.HasValue ) destPt.SideCd = src.SideCd.Value;
 			if ( src.MaxDownforceSpeed.HasValue ) destPt.MaxDownforceSpeed = src.MaxDownforceSpeed.Value;
 		}
+
+		if ( destSound is not null )
+		{
+			if ( src.HornVolumeMult.HasValue ) destSound.HornVolumeMult = src.HornVolumeMult.Value;
+			if ( src.EngineVolumeMult.HasValue ) destSound.EngineVolumeMult = src.EngineVolumeMult.Value;
+			if ( src.EnginePitchMult.HasValue ) destSound.EnginePitchMult = src.EnginePitchMult.Value;
+			if ( src.RedlineMult.HasValue ) destSound.RedlineMult = src.RedlineMult.Value;
+			if ( src.WobbleFrequencyMult.HasValue ) destSound.WobbleFrequencyMult = src.WobbleFrequencyMult.Value;
+			if ( src.WobbleStrengthMult.HasValue ) destSound.WobbleStrengthMult = src.WobbleStrengthMult.Value;
+			if ( src.LayerHolostieMult.HasValue ) destSound.LayerHolostieMult = src.LayerHolostieMult.Value;
+			if ( src.LayerLowRevMult.HasValue ) destSound.LayerLowRevMult = src.LayerLowRevMult.Value;
+			if ( src.LayerMidRevMult.HasValue ) destSound.LayerMidRevMult = src.LayerMidRevMult.Value;
+			if ( src.LayerHighRevMult.HasValue ) destSound.LayerHighRevMult = src.LayerHighRevMult.Value;
+		}
+
+		if ( destCar is not null )
+		{
+			if ( src.BodyColorR.HasValue && src.BodyColorG.HasValue && src.BodyColorB.HasValue && src.BodyColorA.HasValue )
+				destCar.BaseBodyColor = new Color( src.BodyColorR.Value, src.BodyColorG.Value, src.BodyColorB.Value, src.BodyColorA.Value );
+			if ( src.BodyRoughness.HasValue ) destCar.BodyRoughness = src.BodyRoughness.Value;
+			if ( src.BodyMetalness.HasValue ) destCar.BodyMetalness = src.BodyMetalness.Value;
+			if ( src.BodyPaintFade.HasValue ) destCar.BodyPaintFade = src.BodyPaintFade.Value;
+			if ( src.IsPearlescent.HasValue )
+				destCar.Material = src.IsPearlescent.Value ? Lada2108.MaterialTypes.Pearlescent : Lada2108.MaterialTypes.Metallic;
+			if ( src.WindowTintAlpha.HasValue )
+				destCar.GlassTint = new Color( 0f, 0f, 0f, src.WindowTintAlpha.Value );
+			if ( src.WheelsColorR.HasValue && src.WheelsColorG.HasValue && src.WheelsColorB.HasValue && src.WheelsColorA.HasValue )
+				destCar.WheelsColor = new Color( src.WheelsColorR.Value, src.WheelsColorG.Value, src.WheelsColorB.Value, src.WheelsColorA.Value );
+			if ( src.WheelsRoughness.HasValue ) destCar.WheelsRoughness = src.WheelsRoughness.Value;
+			if ( src.WheelsMetalness.HasValue ) destCar.WheelsMetalness = src.WheelsMetalness.Value;
+		}
+
+		if ( destRadio is not null && src.ExteriorRadioVolume.HasValue )
+			destRadio.ExteriorVolumeMultiplier = System.Math.Clamp( src.ExteriorRadioVolume.Value, 0f, 5f );
 	}
 
-	public static VehicleWheelTuneCloudDto FromVehicle( Lada2108WheelTuneData w, Lada2108PowertrainTuneData pt )
+	public static VehicleWheelTuneCloudDto FromVehicle( Lada2108WheelTuneData w, Lada2108PowertrainTuneData pt, Lada2108VehicleSoundTuneData sound = null, Lada2108Car car = null, VehicleRadio radio = null )
 	{
 		var dto = new VehicleWheelTuneCloudDto
 		{
@@ -84,6 +121,44 @@ public static class VehicleWheelTuneCloudApply
 			dto.SideCd = pt.SideCd;
 			dto.MaxDownforceSpeed = pt.MaxDownforceSpeed;
 		}
+
+		if ( sound is not null )
+		{
+			dto.HornVolumeMult = sound.HornVolumeMult;
+			dto.EngineVolumeMult = sound.EngineVolumeMult;
+			dto.EnginePitchMult = sound.EnginePitchMult;
+			dto.RedlineMult = sound.RedlineMult;
+			dto.WobbleFrequencyMult = sound.WobbleFrequencyMult;
+			dto.WobbleStrengthMult = sound.WobbleStrengthMult;
+			dto.LayerHolostieMult = sound.LayerHolostieMult;
+			dto.LayerLowRevMult = sound.LayerLowRevMult;
+			dto.LayerMidRevMult = sound.LayerMidRevMult;
+			dto.LayerHighRevMult = sound.LayerHighRevMult;
+		}
+
+		if ( car is not null )
+		{
+			var bc = car.BaseBodyColor;
+			dto.BodyColorR = bc.r;
+			dto.BodyColorG = bc.g;
+			dto.BodyColorB = bc.b;
+			dto.BodyColorA = bc.a;
+			dto.BodyRoughness = car.BodyRoughness;
+			dto.BodyMetalness = car.BodyMetalness;
+			dto.BodyPaintFade = car.BodyPaintFade;
+			dto.IsPearlescent = car.Material == Lada2108.MaterialTypes.Pearlescent;
+			dto.WindowTintAlpha = car.GlassTint.a;
+			var wc = car.WheelsColor;
+			dto.WheelsColorR = wc.r;
+			dto.WheelsColorG = wc.g;
+			dto.WheelsColorB = wc.b;
+			dto.WheelsColorA = wc.a;
+			dto.WheelsRoughness = car.WheelsRoughness;
+			dto.WheelsMetalness = car.WheelsMetalness;
+		}
+
+		if ( radio is not null )
+			dto.ExteriorRadioVolume = radio.ExteriorVolumeMultiplier;
 
 		return dto;
 	}

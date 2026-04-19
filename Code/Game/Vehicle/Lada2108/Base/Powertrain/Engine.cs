@@ -773,6 +773,21 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		};
 	}
 
+	private static float GetLayerVolumeTune( string id, Lada2108VehicleSoundTuneData t )
+	{
+		if ( t is null )
+			return 1f;
+		float m = id switch
+		{
+			"holostie" => t.LayerHolostieMult,
+			"low_rev"  => t.LayerLowRevMult,
+			"mid_rev"  => t.LayerMidRevMult,
+			"high_rev" => t.LayerHighRevMult,
+			_          => 1f
+		};
+		return Math.Clamp( m, 0f, 5f );
+	}
+
 	private static bool TryGetManualLoopEnd( string id, out float loopEndTime )
 	{
 		loopEndTime = id switch
@@ -801,6 +816,15 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 		_loggedMissingStream = false;
 
+		var chassis = Components.GetInAncestorsOrSelf<Lada2108Chassis>();
+		var vst = chassis?.VehicleSoundTune;
+		const float TuneMax = 5f;
+		float engVolM = Math.Clamp( vst?.EngineVolumeMult ?? 1f, 0f, TuneMax );
+		float engPitchM = Math.Clamp( vst?.EnginePitchMult ?? 1f, 0.1f, TuneMax );
+		float redM = Math.Clamp( vst?.RedlineMult ?? 1f, 0f, TuneMax );
+		float wobbleFreqM = Math.Clamp( vst?.WobbleFrequencyMult ?? 1f, 0f, TuneMax );
+		float wobbleStrM = Math.Clamp( vst?.WobbleStrengthMult ?? 1f, 0f, TuneMax );
+
 		// Не завязываем звук только на IsRunning: при стартере/ignition звук тоже должен жить.
 		bool engineAudioActive = Ignition || StarterActive || IsRunning;
 
@@ -810,18 +834,23 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		if ( _wobbleTime > 0 )
 		{
 			_wobbleTime -= deltaTime * (0.1f + ThrottlePosition);
-			globalPitch += MathF.Cos( _wobbleTime * Stream.Parameters.WobbleFrequency ) * _wobbleTime * (1 - _wobbleTime) * Stream.Parameters.WobbleStrength;
+			float wf = Math.Clamp( Stream.Parameters.WobbleFrequency * wobbleFreqM, 1f, 250f );
+			float ws = Stream.Parameters.WobbleStrength * wobbleStrM;
+			globalPitch += MathF.Cos( _wobbleTime * wf ) * _wobbleTime * (1 - _wobbleTime) * ws;
 		}
 
-		globalPitch *= Stream.Parameters.Pitch;
+		globalPitch *= Stream.Parameters.Pitch * engPitchM;
 
 		// Redline effect
 		var redlineVolume = 1.0f;
 		if ( RPMPercent >= 0.95f )
 		{
-			redlineVolume = 1 - Stream.Parameters.RedlineStrength +
-						   MathF.Cos( Time.Now * Stream.Parameters.RedlineFrequency ) *
-						   Stream.Parameters.RedlineStrength;
+			float redStr = Math.Clamp( Stream.Parameters.RedlineStrength * redM, 0f, 1f );
+			float redFreq = Math.Clamp(
+				Stream.Parameters.RedlineFrequency * MathF.Sqrt( Math.Max( redM, 0.001f ) ),
+				1f,
+				100f );
+			redlineVolume = 1f - redStr + MathF.Cos( Time.Now * redFreq ) * redStr;
 		}
 		// Process layers
 		foreach ( var (id, layer) in Stream.Layers )
@@ -906,6 +935,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 			// 5-слойный кроссфейд по RPM
 			layerVolume *= GetCrossfadeVolume( id );
+			layerVolume *= GetLayerVolumeTune( id, vst );
 
 			// Рев-слои звучат только когда нажата кнопка газа.
 			if ( id != "holostie" && _userThrottleInput <= RevThrottleThreshold )
@@ -916,7 +946,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 			layerPitch *= globalPitch;
 
-			float finalVolume = layerVolume * Stream.Parameters.Volume;
+			float finalVolume = layerVolume * Stream.Parameters.Volume * engVolM;
 			float currentGain = 1f;
 			float nextGain = 0f;
 			bool canLoopBlend = TryGetManualLoopEnd( id, out float fileDuration );

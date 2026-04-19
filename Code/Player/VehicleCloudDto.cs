@@ -41,6 +41,36 @@ public sealed class VehicleWheelTuneCloudDto
 	public float? FrontalCd { get; set; }
 	public float? SideCd { get; set; }
 	public float? MaxDownforceSpeed { get; set; }
+
+	// Vehicle SFX (gudok + motor stream)
+	public float? HornVolumeMult { get; set; }
+	public float? EngineVolumeMult { get; set; }
+	public float? EnginePitchMult { get; set; }
+	public float? RedlineMult { get; set; }
+	public float? WobbleFrequencyMult { get; set; }
+	public float? WobbleStrengthMult { get; set; }
+	public float? LayerHolostieMult { get; set; }
+	public float? LayerLowRevMult { get; set; }
+	public float? LayerMidRevMult { get; set; }
+	public float? LayerHighRevMult { get; set; }
+
+	// Exterior cosmetics (Lada2108Car) + 3D radio volume (VehicleRadio)
+	public float? BodyColorR { get; set; }
+	public float? BodyColorG { get; set; }
+	public float? BodyColorB { get; set; }
+	public float? BodyColorA { get; set; }
+	public float? BodyRoughness { get; set; }
+	public float? BodyMetalness { get; set; }
+	public float? BodyPaintFade { get; set; }
+	public bool? IsPearlescent { get; set; }
+	public float? WindowTintAlpha { get; set; }
+	public float? WheelsColorR { get; set; }
+	public float? WheelsColorG { get; set; }
+	public float? WheelsColorB { get; set; }
+	public float? WheelsColorA { get; set; }
+	public float? WheelsRoughness { get; set; }
+	public float? WheelsMetalness { get; set; }
+	public float? ExteriorRadioVolume { get; set; }
 }
 
 /// <summary> One saved tune preset slot in <c>vehicle_tune_presets</c>. </summary>

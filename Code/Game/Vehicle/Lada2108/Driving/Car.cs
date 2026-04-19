@@ -47,7 +47,13 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 		var hsv = BaseBodyColor.ToHsv();
 		hsv.Saturation = MathX.Lerp( hsv.Saturation, 0.0f, fade * 0.8f );
 		hsv.Value = MathX.Lerp( hsv.Value, 0.8f, fade * 0.5f );
-		Color = hsv.ToColor(); // Inherited from Lada2108Vehicle (sets ITintable)
+		var finalColor = hsv.ToColor();
+		
+		// Сбрасываем глобальный Tint всей модели в белый
+		Color = Color.White;
+		
+		// Красим ТОЛЬКО материал кузова напрямую
+		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_vColorTint", finalColor );
 		
 		// Roughness
 		var finalRough = MathX.Lerp( BodyRoughness, 2.0f, fade );
@@ -155,8 +161,7 @@ public sealed partial class Lada2108Car : Lada2108Vehicle
 		if ( BodyRenderer.IsValid() )
 		{
 			SetGlassTint( GlassTint );
-			SetBodyRoughness( BodyRoughness );
-			SetBodyMetalness( BodyMetalness );
+			UpdateFadedBody();
 		}
 		SetWheelsRoughness( WheelsRoughness );
 		SetWheelsMetalness( WheelsMetalness );

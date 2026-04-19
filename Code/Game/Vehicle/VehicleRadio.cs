@@ -19,7 +19,6 @@ public sealed class VehicleRadio : Component
 	[Sync] public string CurrentPlaylistUrl { get; set; }
 	[Sync] public bool IsPlaying { get; set; }
 	[Sync] public float Volume { get; set; } = 100f;
-	[Sync] public float InteriorVolumeMultiplier { get; set; } = 1.0f;
 	[Sync] public float ExteriorVolumeMultiplier { get; set; } = 1.0f;
 
 	/// <summary> Bumps when a new HLS stream is applied — forces 3D MusicPlayer recreate even if StreamUrl string matches. </summary>

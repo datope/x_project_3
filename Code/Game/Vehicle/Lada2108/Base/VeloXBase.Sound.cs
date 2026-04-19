@@ -319,7 +319,10 @@ public abstract partial class Lada2108Base : Component, Component.ICollisionList
 		if ( !IsProxy && IsDriver )
 			UpdateHornInput();
 
-		UpdateOverlapLoop( _hornLoop, HornSoundPath, _hornActive ? 1f : 0f, 1f, 0f, HornLoopEnd, true, true );
+		float hornMult = 1f;
+		if ( this is Lada2108Chassis chSound && chSound.VehicleSoundTune is not null )
+			hornMult = Math.Clamp( chSound.VehicleSoundTune.HornVolumeMult, 0f, 5f );
+		UpdateOverlapLoop( _hornLoop, HornSoundPath, _hornActive ? hornMult : 0f, 1f, 0f, HornLoopEnd, true, true );
 
 		// Запуск двигателя
 		if ( EngineIgnition && !_lastIgnition )

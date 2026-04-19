@@ -244,9 +244,43 @@ public static class Lada2108Tune
 }
 
 /// <summary>
-/// Один набор настроек для одного колеса. (Позиция колеса на машине сюда не входит — только «как оно крутится и цепляется».)
-/// На шасси: по умолчанию одна переменная WheelTuneAll копируется на все четыре колеса.
+/// Множители к уже настроенным в ассете <see cref="EngineStream"/> звукам (гудок + моторный стрим). Значения 1 = как в ресурсе; в HUD до 5 = 500%.
 /// </summary>
+[Serializable]
+public sealed class Lada2108VehicleSoundTuneData
+{
+	/// <summary> Громкость гудка (0–5). </summary>
+	public float HornVolumeMult { get; set; } = 1f;
+
+	/// <summary> Громкость моторного стрима (0–5), к <see cref="StreamParameters.Volume"/>. </summary>
+	public float EngineVolumeMult { get; set; } = 1f;
+
+	/// <summary> Питч мотора (0.1–5), к <see cref="StreamParameters.Pitch"/>. </summary>
+	public float EnginePitchMult { get; set; } = 1f;
+
+	/// <summary> «Редлайн» у отсечки: множитель к силе и частоте дрожи (0–5). </summary>
+	public float RedlineMult { get; set; } = 1f;
+
+	/// <summary> Множитель к <see cref="StreamParameters.WobbleFrequency"/> при перегазовке после передачи. </summary>
+	public float WobbleFrequencyMult { get; set; } = 1f;
+
+	/// <summary> Множитель к <see cref="StreamParameters.WobbleStrength"/>. </summary>
+	public float WobbleStrengthMult { get; set; } = 1f;
+
+	/// <summary> Громкость слоя holostie (холостой), к кроссфейду (0–5). </summary>
+	public float LayerHolostieMult { get; set; } = 1f;
+
+	/// <summary> Громкость слоя low_rev. </summary>
+	public float LayerLowRevMult { get; set; } = 1f;
+
+	/// <summary> Громкость слоя mid_rev. </summary>
+	public float LayerMidRevMult { get; set; } = 1f;
+
+	/// <summary> Громкость слоя high_rev. </summary>
+	public float LayerHighRevMult { get; set; } = 1f;
+}
+
+/// <summary> Двигатель, коробка, сцепление и аэродинамика — применяется на <see cref="Lada2108Base"/> / шасси. </summary>
 [Serializable]
 public sealed class Lada2108PowertrainTuneData
 {
@@ -426,6 +460,9 @@ public partial class Lada2108Chassis
 
 	[Property, Group( "Powertrain (Lada2108Tune.cs)" )]
 	public Lada2108PowertrainTuneData PowertrainTune { get; set; } = new();
+
+	[Property, Group( "Sound (Lada2108Tune.cs)" )]
+	public Lada2108VehicleSoundTuneData VehicleSoundTune { get; set; } = new();
 
 	/// <summary>Повторно применить <see cref="WheelTuneAll"/> / per-corner к колёсам (после правок из HUD и т.п.).</summary>
 	public void ApplyWheelTuneFromInspector()

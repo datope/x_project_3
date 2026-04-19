@@ -1,6 +1,7 @@
 using System;
 using Lada2108.Driving;
 using Sandbox;
+using Sandbox.Driving;
 
 namespace Lada2108;
 
@@ -57,7 +58,10 @@ public partial class Lada2108Chassis
 
 		WheelTuneAll ??= new Lada2108WheelTuneData();
 		PowertrainTune ??= new Lada2108PowertrainTuneData();
-		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll, PowertrainTune );
+		VehicleSoundTune ??= new Lada2108VehicleSoundTuneData();
+		Components.TryGet<Lada2108Car>( out var cloudCar, FindMode.EverythingInSelfAndAncestors );
+		Components.TryGet<VehicleRadio>( out var cloudRadio, FindMode.EverythingInSelfAndAncestors );
+		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll, PowertrainTune, VehicleSoundTune, cloudCar, cloudRadio );
 		return true;
 	}
 }

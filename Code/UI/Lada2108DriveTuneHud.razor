@@ -483,24 +483,111 @@
 
 						@if ( ActiveTab == 3 )
 						{
-						<div class="th-group-title">Volume Control</div>
-						
+						<div class="th-group-title">Horn &amp; Engine</div>
+
 						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Exterior Volume</span>
-								<span class="th-param-val">@((SliderExteriorVolume * 100).ToString( "0" ))%</span>
+								<span class="th-param-name">Horn Loudness</span>
+								<span class="th-param-val">@SliderHornVolume.ToString( "0.00" )×</span>
 							</div>
-							<div class="th-param-desc">Music volume multiplier for people outside the car.</div>
-							<SliderControl min="0" max="50.0" step="0.1" Value:bind=@SliderExteriorVolume NumberFormat="0.00" />
+							<div class="th-param-desc">How loud the horn is. 1.0× is neutral — turn it up for city traffic, down if it hurts your ears.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderHornVolume NumberFormat="0.00" />
 						</div>
 
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Loudness</span>
+								<span class="th-param-val">@SliderEngineSfxVolume.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Overall volume of the engine sound. Higher is more rumble and exhaust in your face — does not change power.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderEngineSfxVolume NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Tone</span>
+								<span class="th-param-val">@SliderEngineSfxPitch.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Shifts the engine note up or down. Higher sounds younger and buzzier, lower sounds deeper — real RPM stays the same.</div>
+							<SliderControl min="0.1" max="5.0" step="0.05" Value:bind=@SliderEngineSfxPitch NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rev Limiter Flutter</span>
+								<span class="th-param-val">@SliderRedlineMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How much the volume pulses at the rev limit. More feels angrier at redline, less is smoother.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderRedlineMult NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Shift Wobble</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wobble Speed</span>
+								<span class="th-param-val">@SliderWobbleFrequencyMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How fast the pitch shakes right after a gear change. Higher is a quicker flutter, lower is a slow wobble.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderWobbleFrequencyMult NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wobble Depth</span>
+								<span class="th-param-val">@SliderWobbleStrengthMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How strong that post-shift pitch wobble is. Zero turns it off, high values feel more mechanical.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderWobbleStrengthMult NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Engine Layers</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Idle / Coast</span>
+								<span class="th-param-val">@SliderLayerHolostie.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Loudness of the low-RPM, off-throttle layer. Use it to balance idle rumble vs. the higher-rev layers.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerHolostie NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Low Revs</span>
+								<span class="th-param-val">@SliderLayerLowRev.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">First rev band when you get on the gas — turn up for more growl at low speed.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerLowRev NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Mid Revs</span>
+								<span class="th-param-val">@SliderLayerMidRev.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Middle of the rev range — where most daily driving sits. Good for balancing pull vs. scream.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerMidRev NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">High Revs</span>
+								<span class="th-param-val">@SliderLayerHighRev.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Top-end layer near redline — crank it for more scream, drop it if high-RPM is too loud.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerHighRev NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Radio</div>
+						
 						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
-								<span class="th-param-name">Interior Volume</span>
-								<span class="th-param-val">@((SliderInteriorVolume * 100).ToString( "0" ))%</span>
+								<span class="th-param-name">Outside Radio Boost</span>
+								<span class="th-param-val">@SliderExteriorVolume.ToString( "0.00" )×</span>
 							</div>
-							<div class="th-param-desc">Music volume multiplier inside the cabin.</div>
-							<SliderControl min="0" max="10.0" step="0.1" Value:bind=@SliderInteriorVolume NumberFormat="0.00" />
+							<div class="th-param-desc">How loud the playlist is for people outside the car (3D radio). 1.0× is neutral — higher carries farther in the world.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderExteriorVolume NumberFormat="0.00" />
 						</div>
 						}
 
