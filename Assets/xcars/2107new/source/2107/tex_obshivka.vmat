@@ -3,6 +3,8 @@ Layer0
 {
 	shader "shaders/complex.shader_c"
 
+	g_flModelTintAmount "0.000"
+
 	TextureColor "xcars/2107new/source/2107/tex_obshivka.png"
 	TextureAmbientOcclusion "materials/default/default_ao.tga"
 	TextureNormal "materials/default/default_normal.tga"

@@ -31,4 +31,3 @@ See [docs/GITHUB_AUTH.md](docs/GITHUB_AUTH.md).
 
 Minor maintenance updates are committed directly in this repository.
 
-<!-- deploy bump -->

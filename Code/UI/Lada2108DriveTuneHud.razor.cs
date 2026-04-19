@@ -196,6 +196,18 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	public float SliderRadius      { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
 	public float SliderWidth       { get; set; } = Lada2108Tune.Wheel.WidthMeters;
 
+	// ─── Exterior ───────────────────────────────────────────────────────────
+	public Color SliderBodyColor      { get; set; } = Color.White;
+	public float SliderBodyRoughness  { get; set; } = 1.65f;
+	public float SliderBodyMetalness  { get; set; } = 0.558f;
+	public bool  SwitchIsPearlescent  { get; set; } = false;
+
+	public float SliderTintSteclo     { get; set; } = 0.7f;
+	public float SliderTintFari       { get; set; } = 1.0f;
+
+	public Color SliderWheelsColor    { get; set; } = Color.White;
+	public float SliderWheelsRoughness{ get; set; } = 1.0f;
+
 	// ─── Powertrain ─────────────────────────────────────────────────────────
 	public bool SwitchIsAutomatic      { get; set; } = true;
 	public bool SwitchIsSequential     { get; set; } = false;
@@ -236,6 +248,13 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 	private float _prevEngagementRpm, _prevEngagementRange, _prevThrottleOffset, _prevCreepTorque;
 	private float _prevFrontalCd, _prevSideCd, _prevMaxDownforceSpeed;
 
+	private Color _prevBodyColor;
+	private float _prevBodyRoughness, _prevBodyMetalness;
+	private bool  _prevSwitchIsPearlescent;
+	private float _prevTintSteclo, _prevTintFari;
+	private Color _prevWheelsColor;
+	private float _prevWheelsRoughness;
+
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
@@ -250,23 +269,6 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( scene.GetAllComponents<ScoreboardRazor>().Any( x => x is { IsValid: true } && x.IsScoreboardOpen ) )
 			return true;
 		return false;
-	}
-
-	private static float ScrollContentHeight( Panel scroll )
-	{
-		// Возвращаем метод к работе чисто в Screen-пикселях
-		var view = scroll.Box.Rect.Height;
-		var fromEngine = scroll.ScrollSize.y;
-		if ( fromEngine > view + 2f )
-			return fromEngine;
-			
-		var sum = 0f;
-		foreach ( var c in scroll.Children )
-		{
-			if ( c.IsValid() )
-				sum += c.Box.Rect.Height;
-		}
-		return Math.Max( fromEngine, sum );
 	}
 
 	private string GetCurrentVehicleId()
@@ -497,11 +499,14 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } || _scrollThumbPanel is not { IsValid: true } )
 			return;
 
-		// 1. Считаем математику и проценты в ЕДИНОЙ системе - Screen Pixels
-		var viewH = _slidersScrollPanel.Box.Rect.Height;
-		var contentH = ScrollContentHeight( _slidersScrollPanel );
+		// Один источник правды: ScrollSize / ScrollOffset движка + внутренняя высота панели (RectInner в screen → * ScaleFromScreen = layout).
+		var scroll = _slidersScrollPanel;
+		var scale = scroll.ScaleFromScreen;
+		var contentH = scroll.ScrollSize.y;
+		var viewH = scroll.Box.RectInner.Height * scale;
 		var maxScroll = Math.Max( 0f, contentH - viewH );
-		var trackH = _scrollRailPanel.Box.Rect.Height;
+		var trackScale = _scrollRailPanel.ScaleFromScreen;
+		var trackH = _scrollRailPanel.Box.RectInner.Height * trackScale;
 
 		if ( maxScroll <= 0.5f || trackH <= 2f )
 		{
@@ -513,28 +518,24 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_scrollRailPanel.Style.Opacity = 1f;
 		_scrollThumbPanel.Style.Display = DisplayMode.Flex;
 
-		var scrollY = _slidersScrollPanel.ScrollOffset.y;
+		var scrollY = scroll.ScrollOffset.y;
 		if ( scrollY < 0f )
 			scrollY = -scrollY;
 
-		// Соотношения (проценты) от масштаба не зависят!
+		// Пропорция прокрутки (t) теперь будет считаться абсолютно честно
 		var t = maxScroll > 0.001f ? Math.Clamp( scrollY / maxScroll, 0f, 1f ) : 0f;
 		var viewRatio = viewH / Math.Max( contentH, viewH + 0.01f );
 
-		// 2. И только теперь конвертируем размер рельсы в Layout-пиксели для CSS
-		var scale = _slidersScrollPanel.ScaleFromScreen;
-		var trackH_layout = trackH * scale;
-
-		// 3. Вычисляем размеры и позицию бегунка для CSS (Layout-пиксели)
-		var rawThumb_layout = trackH_layout * viewRatio;
-		var thumbH_layout = Math.Min( trackH_layout, Math.Max( 8f, rawThumb_layout ) );
-		var thumbMax_layout = Math.Max( 0f, trackH_layout - thumbH_layout );
+		// 2. Вычисляем размеры и позицию бегунка (в Layout-пикселях для CSS)
+		var rawThumb = trackH * viewRatio;
+		var thumbH = Math.Min( trackH, Math.Max( 8f, rawThumb ) );
+		var thumbMax = Math.Max( 0f, trackH - thumbH );
 
 		_scrollThumbPanel.Style.Position = PositionMode.Absolute;
 		_scrollThumbPanel.Style.Left = 0;
 		_scrollThumbPanel.Style.Right = 0;
-		_scrollThumbPanel.Style.Top = t * thumbMax_layout; // Бегунок будет ходить ИДЕАЛЬНО от 0 до конца
-		_scrollThumbPanel.Style.Height = thumbH_layout;
+		_scrollThumbPanel.Style.Top = t * thumbMax;
+		_scrollThumbPanel.Style.Height = thumbH;
 	}
 
 	void OnScrollRailMouseDown( PanelEvent e )
@@ -545,19 +546,21 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } )
 			return;
 
-		var viewH = _slidersScrollPanel.Box.Rect.Height;
-		var contentH = ScrollContentHeight( _slidersScrollPanel );
+		var scroll = _slidersScrollPanel;
+		var scale = scroll.ScaleFromScreen;
+		var contentH = scroll.ScrollSize.y;
+		var viewH = scroll.Box.RectInner.Height * scale;
 		var maxScroll = Math.Max( 0f, contentH - viewH );
-		var railH = _scrollRailPanel.Box.Rect.Height;
+		var railScale = _scrollRailPanel.ScaleFromScreen;
+		var railH = _scrollRailPanel.Box.RectInner.Height * railScale;
 
 		if ( maxScroll <= 0.01f || railH <= 1f )
 			return;
 
-		// me.LocalPosition.y тоже отдается в Screen Pixels, поэтому пропорция будет точной
 		var fraction = Math.Clamp( me.LocalPosition.y / railH, 0f, 1f );
-		
-		var off = _slidersScrollPanel.ScrollOffset;
-		_slidersScrollPanel.ScrollOffset = new Vector2( off.x, fraction * maxScroll );
+
+		var off = scroll.ScrollOffset;
+		scroll.ScrollOffset = new Vector2( off.x, fraction * maxScroll );
 	}
 
 	/// <summary>Только машина, в которой сидит локальный игрок (без произвольного шасси со сцены).</summary>
@@ -629,6 +632,20 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderSideCd = hasPowertrain ? pt.SideCd : Lada2108Tune.Aero.SideCd;
 		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : Lada2108Tune.Aero.MaxDownforceSpeed;
 
+		if ( c is { IsValid: true } && c.Components.TryGet<Lada2108Car>( out var car, FindMode.EverythingInSelfAndAncestors ) )
+		{
+			SliderBodyColor = car.Color;
+			SliderBodyRoughness = car.BodyRoughness;
+			SliderBodyMetalness = car.BodyMetalness;
+			SwitchIsPearlescent = car.Material == Lada2108.MaterialTypes.Pearlescent;
+
+			SliderTintSteclo = car.GlassTint.a;
+			SliderTintFari = car.FariTint.a;
+
+			SliderWheelsColor = car.WheelsColor;
+			SliderWheelsRoughness = car.WheelsRoughness;
+		}
+
 		StorePrev();
 		StateHasChanged();
 	}
@@ -666,6 +683,15 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_prevFrontalCd = SliderFrontalCd;
 		_prevSideCd = SliderSideCd;
 		_prevMaxDownforceSpeed = SliderMaxDownforceSpeed;
+
+		_prevBodyColor = SliderBodyColor;
+		_prevBodyRoughness = SliderBodyRoughness;
+		_prevBodyMetalness = SliderBodyMetalness;
+		_prevSwitchIsPearlescent = SwitchIsPearlescent;
+		_prevTintSteclo = SliderTintSteclo;
+		_prevTintFari = SliderTintFari;
+		_prevWheelsColor = SliderWheelsColor;
+		_prevWheelsRoughness = SliderWheelsRoughness;
 	}
 
 	private bool SlidersChanged() =>
@@ -697,7 +723,15 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		MathF.Abs( SliderCreepTorque - _prevCreepTorque ) > 0.1f ||
 		MathF.Abs( SliderFrontalCd - _prevFrontalCd ) > 0.001f ||
 		MathF.Abs( SliderSideCd - _prevSideCd ) > 0.001f ||
-		MathF.Abs( SliderMaxDownforceSpeed - _prevMaxDownforceSpeed ) > 0.1f;
+		MathF.Abs( SliderMaxDownforceSpeed - _prevMaxDownforceSpeed ) > 0.1f ||
+		SliderBodyColor != _prevBodyColor ||
+		MathF.Abs( SliderBodyRoughness - _prevBodyRoughness ) > 0.001f ||
+		MathF.Abs( SliderBodyMetalness - _prevBodyMetalness ) > 0.001f ||
+		SwitchIsPearlescent != _prevSwitchIsPearlescent ||
+		MathF.Abs( SliderTintSteclo - _prevTintSteclo ) > 0.001f ||
+		MathF.Abs( SliderTintFari - _prevTintFari ) > 0.001f ||
+		SliderWheelsColor != _prevWheelsColor ||
+		MathF.Abs( SliderWheelsRoughness - _prevWheelsRoughness ) > 0.001f;
 
 	// ─── Public actions (called from Razor template) ──────────────────────────
 
@@ -747,6 +781,22 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		pt.SideCd = SliderSideCd;
 		pt.MaxDownforceSpeed = SliderMaxDownforceSpeed;
 
+		if ( c.Components.TryGet<Lada2108Car>( out var car, FindMode.EverythingInSelfAndAncestors ) )
+		{
+			car.Color = SliderBodyColor;
+			car.BodyRoughness = SliderBodyRoughness;
+			car.BodyMetalness = SliderBodyMetalness;
+			car.Material = SwitchIsPearlescent ? Lada2108.MaterialTypes.Pearlescent : Lada2108.MaterialTypes.Metallic;
+			
+			car.GlassTint = new Color( 0.02f, 0.02f, 0.02f, SliderTintSteclo );
+			car.FariTint = new Color( 1f, 1f, 1f, SliderTintFari );
+
+			car.WheelsColor = SliderWheelsColor;
+			car.WheelsRoughness = SliderWheelsRoughness;
+			
+			// Apply immediately if needed, since property setters do the Attributes.Set
+		}
+
 		c.ApplyWheelTuneFromInspector();
 		StorePrev();
 	}
@@ -786,6 +836,17 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		SliderFrontalCd = Lada2108Tune.Aero.FrontalCd;
 		SliderSideCd = Lada2108Tune.Aero.SideCd;
 		SliderMaxDownforceSpeed = Lada2108Tune.Aero.MaxDownforceSpeed;
+
+		SliderBodyColor = Color.White;
+		SliderBodyRoughness = 1.65f;
+		SliderBodyMetalness = 0.558f;
+		SwitchIsPearlescent = false;
+
+		SliderTintSteclo = 0.7f;
+		SliderTintFari = 1.0f;
+
+		SliderWheelsColor = Color.White;
+		SliderWheelsRoughness = 1.0f;
 
 		ApplyToVehicle();
 		var ch = ResolveChassis();
@@ -877,12 +938,12 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 				}
 
 				// Pull fresh values from chassis when first opening or returning to a valid tab
-					if ( _prevTabForInit != tab && (tab == 0 || tab == 1) )
+					if ( _prevTabForInit != tab && (tab == 0 || tab == 1 || tab == 2) )
 						PullFromChassis();
 					_prevTabForInit = tab;
 
 					// Real-time apply for tuned tabs
-					if ( (tab == 0 || tab == 1) && SlidersChanged() )
+					if ( (tab == 0 || tab == 1 || tab == 2) && SlidersChanged() )
 					{
 						ApplyToVehicle();
 						_tuneDirtyForCloud   = true;
@@ -890,7 +951,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					}
 
 					// Cloud: debounced save (avoid POST every frame while dragging sliders)
-					if ( (tab == 0 || tab == 1) && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
+					if ( (tab == 0 || tab == 1 || tab == 2) && _tuneDirtyForCloud && _sinceTuneSliderEdit > 1.5f )
 					{
 						var ch = ResolveChassis();
 						if ( ch is { IsValid: true } )
@@ -912,7 +973,7 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					Panel.Style.Top  = 112f * Hud.Scale;
 					Panel.Style.ZIndex = 116;
 
-					if ( tab == 0 || tab == 1 )
+					if ( tab == 0 || tab == 1 || tab == 2 )
 						UpdateScrollbarThumb();
 				}
 			}

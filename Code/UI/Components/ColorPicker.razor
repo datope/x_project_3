@@ -1,0 +1,284 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox.UI
+
+@inherits Panel
+
+<root>
+	<div class="color-picker-panel">
+		<div class="color-picker-gradient">
+			@if (_rgbGradient != null)
+			{
+				<Image class="color-picker-image" Texture=@_rgbGradient @onmousedown=@OnColorPickerMouseDown
+					   @onmousemove=@OnColorPickerMouseMove @ref="_colorPicker" />
+			}
+			<div class="color-picker-crosshair"
+				 style="left: @( (_crosshairPosition.x / GradientWidth) * 100 )%; top: @( (_crosshairPosition.y / GradientHeight) * 100 )%;">
+			</div>
+		</div>
+
+		<div class="slider">
+			@if (_hueGradient != null)
+			{
+				<Image Texture=@_hueGradient @onmousedown=@OnHuePickerMouseDown @onmousemove=@OnHuePickerMouseMove
+					   @ref="_huePicker" />
+			}
+			<div class="slider-crosshair" style="left: @( Hue / 360 * 100 )%;"></div>
+		</div>
+		@if (UseDisplay)
+		{
+			<div class="current-color-display">
+				<div class="color-swatch" style="background-color: @Value.Hex"></div>
+				<div class="color-info">
+					<div class="color-hex">#@Value.Hex</div>
+					<div class="color-rgb">
+						@((int)(Value.r * 255)), @((int)(Value.g * 255)), @((int)(Value.b * 255))
+					</div>
+				</div>
+			</div>
+		}
+	</div>
+</root>
+
+@code {
+	private Texture _rgbGradient;
+	private Texture _hueGradient;
+	private Panel _colorPicker;
+	private Panel _huePicker;
+
+	private Vector2 _crosshairPosition;
+	private Vector2 _hueCrosshairPosition;
+
+	private const int GradientWidth = 256;
+	private const int GradientHeight = 256;
+	private const int HueGradientHeight = 16;
+
+	public Color Value { get; set; } = Color.White;
+
+	public Action<Color> OnValueChanged { get; set; }
+	public bool UseDisplay { get; set; } = true;
+
+	private float _hue;
+
+	public float Hue
+	{
+		get => _hue;
+		set
+		{
+			_hue = MathX.Clamp(value, 0f, 360f);
+			GenerateRgbGradient();
+			StateHasChanged();
+		}
+	}
+
+	private string _hex = "#FFFFFF";
+
+	private string Hex
+	{
+		get => _hex;
+		set
+		{
+			_hex = value;
+
+			// Try to parse with # if it's missing
+			if (!_hex.StartsWith("#") && Color.TryParse($"#{_hex}", out var colorWithHash))
+			{
+				_hex = $"#{_hex}";
+			}
+
+			if (Color.TryParse(_hex, out var color))
+			{
+				UpdateValueWithoutHueRecalculation(color);
+			}
+		}
+	}
+
+	public ColorPicker()
+	{
+		// Initialize gradients immediately since panel is always visible
+		UpdateCrosshairFromColor();
+		GenerateRgbGradient();
+		GenerateHueGradient();
+	}
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+
+		_hex = Value.Hex;
+		UpdateCrosshairFromColor();
+	}
+
+	private void UpdateCrosshairFromColor()
+	{
+		var hsv = Value.ToHsv();
+
+		_hue = MathX.Clamp(hsv.Hue, 0f, 360f);
+
+		_crosshairPosition = new Vector2(hsv.Saturation * GradientWidth, (1 - hsv.Value) * GradientHeight);
+
+		_hueCrosshairPosition = new Vector2((_hue / 360f) * GradientWidth, 0);
+	}
+
+	private void UpdateValueWithoutHueRecalculation(Color color)
+	{
+		// Always preserve the current alpha
+		Value = new Color(color.r, color.g, color.b);
+		_hex = Value.Hex;
+		OnValueChanged?.Invoke(Value);
+		StateHasChanged();
+	}
+
+	private void GenerateRgbGradient()
+	{
+		var pixels = new Color32[GradientWidth * GradientHeight];
+
+		for (int x = 0; x < GradientWidth; x++)
+		{
+			float saturation = x / (float)(GradientWidth - 1);
+
+			for (int y = 0; y < GradientHeight; y++)
+			{
+				float brightness = 1f - y / (float)(GradientHeight - 1);
+				Color color = new ColorHsv(_hue, saturation, brightness).ToColor();
+				pixels[y * GradientWidth + x] = color;
+			}
+		}
+
+		if (_rgbGradient == null)
+			_rgbGradient = Texture.Create(GradientWidth, GradientHeight).WithDynamicUsage().Finish();
+
+		_rgbGradient.Update(pixels);
+	}
+
+	private void GenerateHueGradient()
+	{
+		var pixels = new Color32[GradientWidth * HueGradientHeight];
+
+		for (int x = 0; x < GradientWidth; x++)
+		{
+			float h = x / (float)(GradientWidth - 1) * 360f;
+
+			var color = new ColorHsv(h, 1f, 1f).ToColor();
+
+			for (int y = 0; y < HueGradientHeight; y++)
+			{
+				pixels[y * GradientWidth + x] = color;
+			}
+		}
+
+		if (_hueGradient == null)
+			_hueGradient = Texture.Create(GradientWidth, HueGradientHeight).WithDynamicUsage().Finish();
+
+		_hueGradient.Update(pixels);
+	}
+
+	private Color GetColorAt(Vector2 position)
+	{
+		if (_rgbGradient == null)
+			return Color.White;
+
+		var x = MathX.Clamp((int)position.x, 0, _rgbGradient.Width - 1);
+		var y = MathX.Clamp((int)position.y, 0, _rgbGradient.Height - 1);
+
+		return _rgbGradient.GetPixel(x, y);
+	}
+
+	public void OnColorPickerMouseDown(PanelEvent @event)
+	{
+		if (@event is not MousePanelEvent mouseEvent)
+			return;
+
+		if (_colorPicker == null)
+			return;
+
+		mouseEvent.StopPropagation();
+
+		var rect = _colorPicker.Box.Rect;
+		var pos = new Vector2(
+		mouseEvent.LocalPosition.x * (GradientWidth / rect.Width),
+		mouseEvent.LocalPosition.y * (GradientHeight / rect.Height)
+		);
+		UpdateColorFromPosition(pos);
+	}
+
+	private void OnColorPickerMouseMove(PanelEvent @event)
+	{
+		if (@event is not MousePanelEvent mouseEvent || _colorPicker == null || !_colorPicker.HasActive)
+			return;
+
+		mouseEvent.StopPropagation();
+
+		var rect = _colorPicker.Box.Rect;
+		var pos = new Vector2(
+		mouseEvent.LocalPosition.x * (GradientWidth / rect.Width),
+		mouseEvent.LocalPosition.y * (GradientHeight / rect.Height)
+		);
+		UpdateColorFromPosition(pos);
+	}
+
+	private void UpdateColorFromPosition(Vector2 pos)
+	{
+		pos = new Vector2(
+		MathX.Clamp(pos.x, 0, GradientWidth - 1),
+		MathX.Clamp(pos.y, 0, GradientHeight - 1)
+		);
+
+		var color = GetColorAt(pos);
+		_crosshairPosition = pos;
+		UpdateValueWithoutHueRecalculation(color);
+	}
+
+	private void OnHuePickerMouseDown(PanelEvent @event)
+	{
+		if (@event is not MousePanelEvent mouseEvent)
+			return;
+
+		if (_huePicker == null)
+			return;
+
+		mouseEvent.StopPropagation();
+
+		var rect = _huePicker.Box.Rect;
+		var pos = new Vector2(
+		mouseEvent.LocalPosition.x * (GradientWidth / rect.Width),
+		0
+		);
+		UpdateHueFromPosition(pos);
+	}
+
+	private void OnHuePickerMouseMove(PanelEvent @event)
+	{
+		if (@event is not MousePanelEvent mouseEvent || _huePicker == null || !_huePicker.HasActive)
+			return;
+
+		mouseEvent.StopPropagation();
+
+		var rect = _huePicker.Box.Rect;
+		var pos = new Vector2(mouseEvent.LocalPosition.x * (GradientWidth / rect.Width), 0);
+		UpdateHueFromPosition(pos);
+	}
+
+	private void UpdateHueFromPosition(Vector2 pos)
+	{
+		float clampedX = MathX.Clamp(pos.x, 0f, GradientWidth - 1);
+
+		float hue = clampedX / GradientWidth * 360f;
+
+		Hue = hue;
+
+		float saturation = _crosshairPosition.x / GradientWidth;
+		float value = 1f - (_crosshairPosition.y / GradientHeight);
+
+		// Always preserve the current alpha
+		Color newColor = new ColorHsv(hue, saturation, value).ToColor();
+		Value = new Color(newColor.r, newColor.g, newColor.b);
+		_hex = Value.Hex;
+		OnValueChanged?.Invoke(Value);
+
+		GenerateRgbGradient();
+
+		StateHasChanged();
+	}
+}

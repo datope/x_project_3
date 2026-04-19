@@ -190,6 +190,9 @@
 		if (@event is not MousePanelEvent mouseEvent)
 			return;
 
+		if (_colorPicker == null)
+			return;
+
 		mouseEvent.StopPropagation();
 
 		var rect = _colorPicker.Box.Rect;
@@ -202,7 +205,7 @@
 
 	private void OnColorPickerMouseMove(PanelEvent @event)
 	{
-		if (@event is not MousePanelEvent mouseEvent || !_colorPicker.HasActive)
+		if (@event is not MousePanelEvent mouseEvent || _colorPicker == null || !_colorPicker.HasActive)
 			return;
 
 		mouseEvent.StopPropagation();
@@ -232,6 +235,9 @@
 		if (@event is not MousePanelEvent mouseEvent)
 			return;
 
+		if (_huePicker == null)
+			return;
+
 		mouseEvent.StopPropagation();
 
 		var rect = _huePicker.Box.Rect;
@@ -244,7 +250,7 @@
 
 	private void OnHuePickerMouseMove(PanelEvent @event)
 	{
-		if (@event is not MousePanelEvent mouseEvent || !_huePicker.HasActive)
+		if (@event is not MousePanelEvent mouseEvent || _huePicker == null || !_huePicker.HasActive)
 			return;
 
 		mouseEvent.StopPropagation();

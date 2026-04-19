@@ -3,9 +3,15 @@ Layer0
 {
 	shader "shaders/complex.shader_c"
 
+	g_flModelTintAmount "1.000"
+
 	TextureColor "xcars/2107new/source/2107/disk.png"
 	TextureAmbientOcclusion "materials/default/default_ao.tga"
 	TextureNormal "materials/default/default_normal.tga"
 	TextureRoughness "materials/default/default_rough.tga"
 
+	DynamicParams
+	{
+		g_flRoughnessScaleFactor "WheelRoughness"
+	}
 }

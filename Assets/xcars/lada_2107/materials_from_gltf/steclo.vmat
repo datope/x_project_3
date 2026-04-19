@@ -16,7 +16,7 @@ Layer0
 	TextureAmbientOcclusion "materials/default/default_ao.tga"
 
 	//---- Color ----
-	g_flModelTintAmount "1.000"
+	g_flModelTintAmount "0.000"
 	g_vColorTint "[0.066667 0.066667 0.066667 0.450980]"
 	TextureColor "materials/default/default_color.tga"
 
@@ -44,6 +44,11 @@ Layer0
 	//---- Translucent ----
 	g_flOpacityScale "0.198"
 	TextureTranslucency "materials/default/default_trans.tga"
+
+	DynamicParams
+	{
+		g_vColorTint "GlassTint"
+	}
 
 	SystemAttributes
 	{

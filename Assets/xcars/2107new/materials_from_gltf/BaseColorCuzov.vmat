@@ -4,6 +4,9 @@ Layer0
 {
 	shader "shaders/complex.shader"
 
+	//---- Color ----
+	F_TINT_MASK 1
+
 	//---- PBR ----
 	F_SPECULAR 1
 
@@ -14,8 +17,9 @@ Layer0
 
 	//---- Color ----
 	g_flModelTintAmount "1.000"
-	g_vColorTint "[1.000000 0.000000 0.000000 1.000000]"
+	g_vColorTint "[1.000000 1.000000 1.000000 1.000000]"
 	TextureColor "materials/default/default_color.tga"
+	TextureTintMask "[1.000000 1.000000 1.000000 0.000000]"
 
 	//---- Fade ----
 	g_flFadeExponent "1.000"
@@ -42,5 +46,11 @@ Layer0
 	{
 		WorldMappingWidth "128"
 		WorldMappingHeight "128"
+	}
+
+	DynamicParams
+	{
+		g_flMetalness "BodyMetalness"
+		g_flRoughnessScaleFactor "BodyRoughness"
 	}
 }
