@@ -201,9 +201,9 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Max Power</span>
-								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW</span>
+								<span class="th-param-val">@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP</span>
 							</div>
-							<div class="th-param-desc">Peak power output. Higher means more top speed and acceleration</div>
+							<div class="th-param-desc">Peak power output (@SliderMaxPowerKw.ToString( "0" ) kW). Higher means more top speed and acceleration</div>
 							<SliderControl min="@(Lada2108TuneHudPowertrainRanges.MaxPowerKwMin)" max="@(Lada2108TuneHudPowertrainRanges.MaxPowerKwMax)" step="@(Lada2108TuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
 						</div>
 
@@ -453,6 +453,20 @@
 							</div>
 							<div class="th-param-desc">Rim metallic reflection. Higher makes it look like bare metal.</div>
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderWheelsMetalness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Decals</div>
+						<div class="th-wip" style="background: rgba(0,0,0,0.2); border-radius: 8px; margin-bottom: 20px; padding: 24px 18px;">
+							<div class="th-wip-icon">🎨</div>
+							<div class="th-wip-title">Not tuned yet</div>
+							<div class="th-wip-sub">This section is coming soon</div>
+						</div>
+
+						<div class="th-group-title">Body Kits</div>
+						<div class="th-wip" style="background: rgba(0,0,0,0.2); border-radius: 8px; margin-bottom: 20px; padding: 24px 18px;">
+							<div class="th-wip-icon">🛠️</div>
+							<div class="th-wip-title">Not tuned yet</div>
+							<div class="th-wip-sub">This section is coming soon</div>
 						</div>
 						}
 
