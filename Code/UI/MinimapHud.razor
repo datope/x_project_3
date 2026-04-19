@@ -80,8 +80,7 @@
                 </div>
             </div>
         }
-        </div>
-        <div class="icons-layer">
+            <div class="icons-layer">
             @foreach ( var icon in MinimapIcon.All )
             {
                 <div class="map-icon @(IsIconOutOfBounds(icon) ? "out" : "")" style=@CalculateIconStyle(icon)>
@@ -98,10 +97,11 @@
                 <div class="map-other-player" style=@GetOtherPlayerMarkerStyle(other)>
                     <div class="other-player-pin">
                         <span class="other-player-name">@other.DisplayName</span>
-                        <div class="other-player-dot"></div>
+                        <div class="other-player-dot th-tune-thumb"></div>
                     </div>
                 </div>
             }
+            </div>
         </div>
 
         @if ( MinimapSource?.IsExpanded == true )
@@ -149,7 +149,6 @@
 
     private int _panX;
     private int _panY;
-    private bool _forcedMouse;
     private bool _wasExpanded;
 
     protected override void OnStart()
@@ -169,7 +168,6 @@
             // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
             {
-                _forcedMouse = false;
                 Mouse.Visibility = MouseVisibility.Auto;
                 _panX = 0;
                 _panY = 0;
@@ -180,12 +178,10 @@
                 MinimapSource.ToggleExpanded();
                 if ( MinimapSource.IsExpanded )
                 {
-                    _forcedMouse = true;
                     Mouse.Visibility = MouseVisibility.Visible;
                 }
                 else
                 {
-                    _forcedMouse = false;
                     Mouse.Visibility = MouseVisibility.Auto;
                     _panX = 0;
                     _panY = 0;
@@ -334,19 +330,23 @@
     /// <summary> Eye position; hidden when off the minimap square (unlike static icons — no edge clamp). </summary>
     private string GetOtherPlayerMarkerStyle( Player other )
     {
-        if ( MinimapSource?.MapCamera == null || !other.Controller.IsValid() )
+        if ( MinimapSource == null || !other.Controller.IsValid() )
             return "display: none;";
 
-        var sn = MinimapSource.MapCamera.PointToScreenNormal( other.EyeTransform.Position );
+        var sn = MinimapSource.WorldToMinimapNormalized( other.EyeTransform.Position );
+        if ( sn.x < 0f )
+            return "display: none;";
+
         float nx = sn.x - 0.5f;
         float ny = sn.y - 0.5f;
-        if ( System.Math.Abs( nx ) >= 0.5f || System.Math.Abs( ny ) >= 0.5f )
+        const float edge = 0.5f - 0.0001f;
+        if ( System.Math.Abs( nx ) >= edge || System.Math.Abs( ny ) >= edge )
             return "display: none;";
 
         float leftPercent = (nx + 0.5f) * 100f;
         float topPercent = (ny + 0.5f) * 100f;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        // transform anchors dot center on the minimap point (pin is 10×10; see .other-player-pin)
+        // transform anchors thumb center on the minimap point (pin is 14×14; see .other-player-pin)
         return $"left: {leftPercent.ToString( inv )}%; top: {topPercent.ToString( inv )}%; transform: translate(-50%, -50%);";
     }
 

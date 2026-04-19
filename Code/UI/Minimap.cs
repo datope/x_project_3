@@ -28,6 +28,26 @@ namespace Sandbox.UI
 		/// <summary> Used when <see cref="MmapFix"/> is 0 — camera yaw (deg), HUD grid rotation. </summary>
 		public float SmoothedMapYaw => _smoothedMapYaw;
 
+		/// <summary>
+		/// Normalized 0–1 on minimap RT. Uses ortho math + <see cref="Transform.PointToLocal"/> — does not depend on
+		/// <see cref="CameraComponent.Enabled"/> (unlike <see cref="CameraComponent.PointToScreenNormal"/>, which can go stale when the camera is toggled off for FPS).
+		/// </summary>
+		public Vector2 WorldToMinimapNormalized( Vector3 worldPos )
+		{
+			if ( !MapCamera.IsValid() || !_cameraObject.IsValid() )
+				return new Vector2( -1f, -1f );
+
+			float half = MapCamera.OrthographicHeight;
+			if ( half <= 0.0001f )
+				return new Vector2( -1f, -1f );
+
+			var local = _cameraObject.WorldTransform.PointToLocal( worldPos );
+			float span = 2f * half;
+			float snx = local.x / span + 0.5f;
+			float sny = -local.y / span + 0.5f;
+			return new Vector2( snx, sny );
+		}
+
 		public Texture MapTexture { get; private set; }
 		public CameraComponent MapCamera { get; private set; }
 		private GameObject _cameraObject;

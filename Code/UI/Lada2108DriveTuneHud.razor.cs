@@ -532,16 +532,12 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		if ( _slidersScrollPanel is not { IsValid: true } || _scrollRailPanel is not { IsValid: true } || _scrollThumbPanel is not { IsValid: true } )
 			return;
 
-		// Один источник правды: ScrollSize / ScrollOffset движка + внутренняя высота панели (RectInner в screen → * ScaleFromScreen = layout).
+		// ScrollSize.y = overflow (total_content - visible), не полная высота контента.
 		var scroll = _slidersScrollPanel;
-		var scale = scroll.ScaleFromScreen;
-		var contentH = scroll.ScrollSize.y;
-		var viewH = scroll.Box.RectInner.Height * scale;
-		var maxScroll = Math.Max( 0f, contentH - viewH );
-		var trackScale = _scrollRailPanel.ScaleFromScreen;
-		var trackH = _scrollRailPanel.Box.RectInner.Height * trackScale;
+		var overflowH = scroll.ScrollSize.y;
+		var trackH = _scrollRailPanel.Box.RectInner.Height * _scrollRailPanel.ScaleFromScreen;
 
-		if ( maxScroll <= 0.5f || trackH <= 2f )
+		if ( overflowH <= 0.5f || trackH <= 2f )
 		{
 			_scrollRailPanel.Style.Opacity = 0f;
 			_scrollThumbPanel.Style.Display = DisplayMode.None;
@@ -551,15 +547,12 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 		_scrollRailPanel.Style.Opacity = 1f;
 		_scrollThumbPanel.Style.Display = DisplayMode.Flex;
 
-		var scrollY = scroll.ScrollOffset.y;
-		if ( scrollY < 0f )
-			scrollY = -scrollY;
+		var viewH = scroll.Box.RectInner.Height * scroll.ScaleFromScreen;
+		var scrollY = Math.Abs( scroll.ScrollOffset.y );
+		var t = Math.Clamp( scrollY / overflowH, 0f, 1f );
 
-		// Пропорция прокрутки (t) теперь будет считаться абсолютно честно
-		var t = maxScroll > 0.001f ? Math.Clamp( scrollY / maxScroll, 0f, 1f ) : 0f;
-		var viewRatio = viewH / Math.Max( contentH, viewH + 0.01f );
-
-		// 2. Вычисляем размеры и позицию бегунка (в Layout-пикселях для CSS)
+		// viewH / (overflow + viewH) = viewH / total_content_height
+		var viewRatio = viewH / (overflowH + viewH);
 		var rawThumb = trackH * viewRatio;
 		var thumbH = Math.Min( trackH, Math.Max( 8f, rawThumb ) );
 		var thumbMax = Math.Max( 0f, trackH - thumbH );
@@ -580,12 +573,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 			return;
 
 		var scroll = _slidersScrollPanel;
-		var scale = scroll.ScaleFromScreen;
-		var contentH = scroll.ScrollSize.y;
-		var viewH = scroll.Box.RectInner.Height * scale;
-		var maxScroll = Math.Max( 0f, contentH - viewH );
-		var railScale = _scrollRailPanel.ScaleFromScreen;
-		var railH = _scrollRailPanel.Box.RectInner.Height * railScale;
+		var maxScroll = scroll.ScrollSize.y;
+		var railH = _scrollRailPanel.Box.RectInner.Height * _scrollRailPanel.ScaleFromScreen;
 
 		if ( maxScroll <= 0.01f || railH <= 1f )
 			return;
@@ -1085,8 +1074,8 @@ public sealed partial class Lada2108DriveTuneHud : PanelComponent
 					Panel.Style.Top  = 112f * Hud.Scale;
 					Panel.Style.ZIndex = 116;
 
-					if ( tab == 0 || tab == 1 || tab == 2 )
-						UpdateScrollbarThumb();
+				if ( tab == 0 || tab == 1 || tab == 2 || tab == 3 )
+					UpdateScrollbarThumb();
 				}
 			}
 		}
