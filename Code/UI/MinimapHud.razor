@@ -80,7 +80,8 @@
                 </div>
             </div>
         }
-            <div class="icons-layer">
+        </div>
+        <div class="icons-layer">
             @foreach ( var icon in MinimapIcon.All )
             {
                 <div class="map-icon @(IsIconOutOfBounds(icon) ? "out" : "")" style=@CalculateIconStyle(icon)>
@@ -94,14 +95,13 @@
 
             @foreach ( var other in GetOtherPlayersForMinimap() )
             {
-                <div class="map-other-player" style=@GetOtherPlayerMarkerStyle(other)>
+                <div class="map-other-player @(IsOtherPlayerOffMinimap(other) ? "out" : "")" style=@GetOtherPlayerMarkerStyle(other)>
                     <div class="other-player-pin">
                         <span class="other-player-name">@other.DisplayName</span>
-                        <div class="other-player-dot th-tune-thumb"></div>
+                        <div class="other-player-dot"></div>
                     </div>
                 </div>
             }
-            </div>
         </div>
 
         @if ( MinimapSource?.IsExpanded == true )
@@ -149,6 +149,7 @@
 
     private int _panX;
     private int _panY;
+    private bool _forcedMouse;
     private bool _wasExpanded;
 
     protected override void OnStart()
@@ -168,6 +169,7 @@
             // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
             {
+                _forcedMouse = false;
                 Mouse.Visibility = MouseVisibility.Auto;
                 _panX = 0;
                 _panY = 0;
@@ -178,10 +180,12 @@
                 MinimapSource.ToggleExpanded();
                 if ( MinimapSource.IsExpanded )
                 {
+                    _forcedMouse = true;
                     Mouse.Visibility = MouseVisibility.Visible;
                 }
                 else
                 {
+                    _forcedMouse = false;
                     Mouse.Visibility = MouseVisibility.Auto;
                     _panX = 0;
                     _panY = 0;
@@ -211,7 +215,8 @@
                 if ( !op.IsValid() || op.IsLocalPlayer ) continue;
                 if ( !op.Controller.IsValid() ) continue;
                 var pos = op.EyeTransform.Position;
-                _otherPlayersHash = HashCode.Combine( _otherPlayersHash, pos );
+                var offMap = IsOtherPlayerOffMinimap( op );
+                _otherPlayersHash = HashCode.Combine( _otherPlayersHash, pos, offMap );
             }
         }
 
@@ -285,11 +290,26 @@
         return new Vector2( sn.x - 0.5f, sn.y - 0.5f );
     }
 
+    private static bool IsMinimapNormalOutOfBounds( float nx, float ny ) =>
+        System.Math.Abs( nx ) >= 0.5f || System.Math.Abs( ny ) >= 0.5f;
+
+    /// <summary> Same edge clamp as <see cref="CalculateIconStyle"/> for icons (wrenches). </summary>
+    private static void ClampMinimapNormalToEdge( ref float nx, ref float ny )
+    {
+        if ( !IsMinimapNormalOutOfBounds( nx, ny ) ) return;
+        var dir = new Vector2( nx, ny ).Normal;
+        float absX = System.Math.Abs( dir.x );
+        float absY = System.Math.Abs( dir.y );
+        float max = System.Math.Max( absX, absY );
+        nx = (dir.x / max) * 0.5f;
+        ny = (dir.y / max) * 0.5f;
+    }
+
     private bool IsIconOutOfBounds( MinimapIcon icon )
     {
         if ( MinimapSource?.MapCamera == null ) return false;
         var n = GetIconScreenNormal( icon, MinimapSource );
-        return System.Math.Abs(n.x) >= 0.5f || System.Math.Abs(n.y) >= 0.5f;
+        return IsMinimapNormalOutOfBounds( n.x, n.y );
     }
 
     private string CalculateIconStyle( MinimapIcon icon )
@@ -299,17 +319,7 @@
         var n = GetIconScreenNormal( icon, MinimapSource );
         float nx = n.x;
         float ny = n.y;
-        bool outOfBounds = System.Math.Abs(nx) >= 0.5f || System.Math.Abs(ny) >= 0.5f;
-
-        if ( outOfBounds )
-        {
-            var dir = new Vector2( nx, ny ).Normal;
-            float absX = System.Math.Abs( dir.x );
-            float absY = System.Math.Abs( dir.y );
-            float max = System.Math.Max( absX, absY );
-            nx = (dir.x / max) * 0.5f;
-            ny = (dir.y / max) * 0.5f;
-        }
+        ClampMinimapNormalToEdge( ref nx, ref ny );
 
         float leftPercent = (nx + 0.5f) * 100f;
         float topPercent = (ny + 0.5f) * 100f;
@@ -327,26 +337,36 @@
         }
     }
 
-    /// <summary> Eye position; hidden when off the minimap square (unlike static icons — no edge clamp). </summary>
+    private bool TryGetOtherPlayerScreenNormal( Player other, out float nx, out float ny )
+    {
+        nx = ny = 0f;
+        if ( MinimapSource?.MapCamera == null || !other.Controller.IsValid() )
+            return false;
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( other.EyeTransform.Position );
+        nx = sn.x - 0.5f;
+        ny = sn.y - 0.5f;
+        return true;
+    }
+
+    /// <summary> True when the player is outside the map square (before edge clamp); used to hide nickname on the rim. </summary>
+    private bool IsOtherPlayerOffMinimap( Player other )
+    {
+        if ( !TryGetOtherPlayerScreenNormal( other, out var nx, out var ny ) )
+            return false;
+        return IsMinimapNormalOutOfBounds( nx, ny );
+    }
+
+    /// <summary> Eye position; off-map players clamp to the edge like <see cref="MinimapIcon"/> (see <c>.out</c> + CSS for nickname). </summary>
     private string GetOtherPlayerMarkerStyle( Player other )
     {
-        if ( MinimapSource == null || !other.Controller.IsValid() )
+        if ( !TryGetOtherPlayerScreenNormal( other, out float nx, out float ny ) )
             return "display: none;";
 
-        var sn = MinimapSource.WorldToMinimapNormalized( other.EyeTransform.Position );
-        if ( sn.x < 0f )
-            return "display: none;";
-
-        float nx = sn.x - 0.5f;
-        float ny = sn.y - 0.5f;
-        const float edge = 0.5f - 0.0001f;
-        if ( System.Math.Abs( nx ) >= edge || System.Math.Abs( ny ) >= edge )
-            return "display: none;";
+        ClampMinimapNormalToEdge( ref nx, ref ny );
 
         float leftPercent = (nx + 0.5f) * 100f;
         float topPercent = (ny + 0.5f) * 100f;
         var inv = System.Globalization.CultureInfo.InvariantCulture;
-        // transform anchors thumb center on the minimap point (pin is 14×14; see .other-player-pin)
         return $"left: {leftPercent.ToString( inv )}%; top: {topPercent.ToString( inv )}%; transform: translate(-50%, -50%);";
     }
 
