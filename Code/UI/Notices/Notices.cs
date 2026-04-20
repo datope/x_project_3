@@ -41,6 +41,21 @@ public class Notices : PanelComponent
 		current.Panel.AddChild( notice );
 	}
 
+	public static void AddNotice( Texture iconTexture, string text, float seconds = 5 )
+	{
+		var current = Current;
+		if ( current == null || current.Panel == null ) return;
+
+		var notice = new NoticePanel();
+
+		var iconPanel = new Image { Texture = iconTexture, Classes = "notice-icon-image" };
+		notice.AddChild( iconPanel );
+		notice.AddChild( new Label() { Text = text, Classes = "text", IsRich = true } );
+		notice.TimeUntilDie = seconds;
+
+		current.Panel.AddChild( notice );
+	}
+
 	protected override void OnUpdate()
 	{
 		SetClass( "hide", TuneshopTuneSession.IsActive );

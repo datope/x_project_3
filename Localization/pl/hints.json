@@ -1,4 +1,5 @@
 {
-  "hint.openspawnmenu": "Naciśnij {input:SpawnMenu}, aby otworzyć menu Spawnu",
-  "hint.openinspectmenu": "Naciśnij {input:InspectMenu}, aby otworzyć menu Inspekcji"
+  "hint.discord": "Press {key:L} to open our Discord server",
+  "hint.gamemenu": "Press {input:F4Menu} to open the game menu",
+  "hint.minimapexpand": "Press {input:slot9} to expand the minimap"
 }

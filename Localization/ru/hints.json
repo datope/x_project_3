@@ -1,4 +1,5 @@
 {
-  "hint.openspawnmenu": "Удерживайте {input:SpawnMenu}, чтобы открыть меню Спавна",
-  "hint.openinspectmenu": "Удерживайте {input:InspectMenu}, чтобы открыть меню инспекции"
+  "hint.discord": "Нажми {key:L}, чтобы открыть наш Discord сервер",
+  "hint.gamemenu": "Нажми {input:F4Menu}, чтобы открыть игровое меню",
+  "hint.minimapexpand": "Нажми {input:slot9}, чтобы развернуть миникарту"
 }

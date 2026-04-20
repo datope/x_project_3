@@ -2,55 +2,119 @@ namespace Sandbox.UI;
 
 public class Hints : GameObjectSystem<Hints>
 {
+	const float FirstDelaySeconds = 30f;
+	const float BetweenHintsSeconds = 180f;
+	const float CycleGapSeconds = 1800f;
+
+	/// <summary> How long each hint notice stays on screen (seconds). </summary>
+	const float HintNoticeSeconds = 5f;
+
 	[ConVar( "cl_showhints", ConVarFlags.Saved | ConVarFlags.GameSetting, Help = "Whether to display popup hints." )]
 	public static bool cl_showhints { get; set; } = true;
 
-	record class Hint( string Name, string Icon, RealTimeUntil Delay )
-	{
-		public bool Ready => Delay < 0;
-	}
+	/// <summary> 0 = wait first delay, 1 = after discord, 2 = after game menu, 3 = after minimap (long gap). </summary>
+	int _phase;
 
-	List<Hint> _queue = new();
+	RealTimeSince _phaseStarted;
+	float _waitSeconds;
 
 	public Hints( Scene scene ) : base( scene )
 	{
-		Queue( "openspawnmenu", "ℹ️", 10 );
-		Queue( "openinspectmenu", "ℹ️", 40 );
+		_phase = 0;
+		_waitSeconds = FirstDelaySeconds;
+		_phaseStarted = 0;
 
 		Listen( Stage.StartUpdate, 0, Tick, "UpdateHints" );
 	}
 
-	public void Queue( string hintName, string hintIcon, float delay )
-	{
-		var hint = new Hint( hintName, hintIcon, delay );
-		_queue.Add( hint );
-	}
-
-	RealTimeSince timeSinceLast = 0;
-
 	void Tick()
 	{
-		if ( timeSinceLast < 3 )
-			return;
-
 		if ( !cl_showhints )
 			return;
 
-		var next = _queue.Where( x => x.Ready ).FirstOrDefault();
-		if ( next is null ) return;
+		if ( _phaseStarted < _waitSeconds )
+			return;
 
-		_queue.Remove( next );
-		timeSinceLast = 0;
+		switch ( _phase )
+		{
+			case 0:
+				ShowDiscord();
+				_phase = 1;
+				_waitSeconds = BetweenHintsSeconds;
+				break;
+			case 1:
+				ShowGameMenu();
+				_phase = 2;
+				_waitSeconds = BetweenHintsSeconds;
+				break;
+			case 2:
+				ShowMinimap();
+				_phase = 3;
+				_waitSeconds = CycleGapSeconds;
+				break;
+			case 3:
+				ShowDiscord();
+				_phase = 1;
+				_waitSeconds = BetweenHintsSeconds;
+				break;
+			default:
+				_phase = 0;
+				_waitSeconds = FirstDelaySeconds;
+				break;
+		}
 
-		var phrase = Game.Language.GetPhrase( $"hint.{next.Name}" );
-		phrase = ReplaceSpecialTokens( phrase );
-
-		Notices.AddNotice( next.Icon, Color.White, phrase, 5 );
+		_phaseStarted = 0;
 	}
 
-	public void Cancel( string hintName )
+	void ShowDiscord()
 	{
-		_queue.RemoveAll( x => x.Name.Equals( hintName, StringComparison.OrdinalIgnoreCase ) );
+		var phrase = Game.Language.GetPhrase( "hint.discord" );
+		phrase = ReplaceSpecialTokens( phrase );
+		Notices.AddNotice( F4MenuRazor.TexDiscord, phrase, HintNoticeSeconds );
+		PlayHintSound();
+	}
+
+	void ShowGameMenu()
+	{
+		var phrase = Game.Language.GetPhrase( "hint.gamemenu" );
+		phrase = ReplaceSpecialTokens( phrase );
+		Notices.AddNotice( "ℹ️", Color.White, phrase, HintNoticeSeconds );
+		PlayHintSound();
+	}
+
+	void ShowMinimap()
+	{
+		var phrase = Game.Language.GetPhrase( "hint.minimapexpand" );
+		phrase = ReplaceSpecialTokens( phrase );
+		Notices.AddNotice( "ℹ️", Color.White, phrase, HintNoticeSeconds );
+		PlayHintSound();
+	}
+
+	static void PlayHintSound()
+	{
+		Sound.Play( "sounds/ui/popup.open.sound" );
+	}
+
+	/// <summary> For console: hints_debug / hints_debug 1 / hints_debug 2 / hints_debug 3 </summary>
+	public void DebugShow( int index )
+	{
+		switch ( index )
+		{
+			case 1:
+				ShowDiscord();
+				return;
+			case 2:
+				ShowGameMenu();
+				return;
+			case 3:
+				ShowMinimap();
+				return;
+			default:
+				ShowDiscord();
+				ShowGameMenu();
+				ShowMinimap();
+				return;
+		}
 	}
 
 	string ReplaceSpecialTokens( string input )
@@ -58,17 +122,45 @@ public class Hints : GameObjectSystem<Hints>
 		if ( !input.Contains( '{' ) ) return input;
 		if ( !input.Contains( '}' ) ) return input;
 
-		// replace {input:<inputname>} with the key bound to that input
-		{
-			input = System.Text.RegularExpressions.Regex.Replace( input,
-				@"{input:([^}]+)}",
-				match =>
-				{
-					string key = match.Groups[1].Value.Trim();
-					return $"<span class=\"key\"> {Input.GetButtonOrigin( key )} </span>";
-				} );
-		}
+		// Literal key label (blue box) when there is no input action yet, e.g. {key:L}
+		input = System.Text.RegularExpressions.Regex.Replace( input,
+			@"{key:([^}]+)}",
+			match =>
+			{
+				string label = match.Groups[1].Value.Trim();
+				return $"<span class=\"key\"> {label} </span>";
+			} );
+
+		input = System.Text.RegularExpressions.Regex.Replace( input,
+			@"{input:([^}]+)}",
+			match =>
+			{
+				string key = match.Groups[1].Value.Trim();
+				return $"<span class=\"key\"> {Input.GetButtonOrigin( key )} </span>";
+			} );
 
 		return input;
+	}
+}
+
+public static class HintsDebugCommands
+{
+	[ConCmd( "hints_debug", Help = "Test rotating hints: hints_debug | hints_debug 1|2|3" )]
+	public static void HintsDebug( string index = "" )
+	{
+		var hints = Game.ActiveScene?.Get<Hints>();
+		if ( hints == null )
+			return;
+
+		if ( string.IsNullOrWhiteSpace( index ) )
+		{
+			hints.DebugShow( 0 );
+			return;
+		}
+
+		if ( int.TryParse( index.Trim(), out var n ) && n is >= 1 and <= 3 )
+			hints.DebugShow( n );
+		else
+			hints.DebugShow( 0 );
 	}
 }

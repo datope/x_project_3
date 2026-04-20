@@ -19,6 +19,18 @@ NoticePanel
 		font-size: 24px;
 		font-family: "Material Icons";
 	}
+
+	.notice-icon-image
+	{
+		width: 28px;
+		height: 28px;
+		min-width: 28px;
+		min-height: 28px;
+		background-size: contain;
+		background-repeat: no-repeat;
+		background-position: center;
+		flex-shrink: 0;
+	}
 }
 
 span.key
