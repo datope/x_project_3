@@ -425,8 +425,27 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 	protected override void OnUpdate()
 	{
-		if ( !Application.IsHeadless )
-			StreamEngineUpdate( Time.Delta, WorldPosition );
+		if ( Application.IsHeadless )
+			return;
+
+		// Сглаженный газ для микшера EngineStream — на всех клиентах (в т.ч. proxy), иначе рев-слои
+		// обнуляются: UpdateEngine не бежит на proxy, а StreamEngineUpdate вызывается здесь каждый кадр.
+		UpdateStreamThrottleInput();
+
+		StreamEngineUpdate( Time.Delta, WorldPosition );
+	}
+
+	/// <summary> Сглаженный газ с шасси для микшера ревов и контроллеров (в т.ч. на proxy). ThrottlePosition на authority выставляет физика в CalculateTorque*. </summary>
+	private void UpdateStreamThrottleInput()
+	{
+		if ( Controller is null || !Controller.IsValid() )
+			return;
+
+		_userThrottleInput = _userThrottleInput.LerpTo( Controller.SwappedThrottle, 0.05f );
+
+		// На proxy физика движка не бежит — для wobble в StreamEngineUpdate подставляем педаль.
+		if ( IsProxy )
+			ThrottlePosition = _userThrottleInput;
 	}
 
 	public void UpdateEngine( in float dt )
@@ -434,10 +453,6 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		if ( IsProxy )
 			return;
 
-		// Cache values
-		_userThrottleInput = _userThrottleInput.LerpTo( Controller.SwappedThrottle, 0.05f );
-
-		ThrottlePosition = _userThrottleInput;
 		_idleAngularVelocity = IdleRPM.RPMToAngularVelocity();
 		_revLimiterAngularVelocity = RevLimiterRPMBoost.RPMToAngularVelocity();
 		if ( _revLimiterAngularVelocity == 0f )
@@ -508,6 +523,8 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	/// </summary>
 	public float CalculateTorqueElectric( float angularVelocity, float dt )
 	{
+		ThrottlePosition = _userThrottleInput;
+
 		float absAngVel = Math.Abs( angularVelocity );
 
 		// Avoid angular velocity spikes while shifting
@@ -529,6 +546,8 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	/// </summary>
 	public float CalculateTorqueICE( float angularVelocity, float dt )
 	{
+		ThrottlePosition = _userThrottleInput;
+
 		// Set the throttle to 0 when shifting, but avoid doing so around idle RPM to prevent stalls.
 		if ( Controller.Transmission.IsShifting && angularVelocity > _idleAngularVelocity )
 			ThrottlePosition = 0f;

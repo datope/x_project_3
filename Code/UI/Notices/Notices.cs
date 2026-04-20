@@ -1,4 +1,5 @@
 using Lada2108.Driving;
+using Sandbox;
 
 namespace Sandbox.UI;
 
@@ -10,6 +11,8 @@ public class Notices : PanelComponent
 	}
 
 	public static Notices Current => Game.ActiveScene.Get<Notices>();
+
+	public Hints HintsInstance { get; } = new Hints();
 
 	public static void AddNotice( string text, float seconds = 5 )
 	{
@@ -58,6 +61,9 @@ public class Notices : PanelComponent
 
 	protected override void OnUpdate()
 	{
+		if ( !Application.IsDedicatedServer )
+			HintsInstance.TickSchedule();
+
 		SetClass( "hide", TuneshopTuneSession.IsActive );
 
 		var innerBox = Panel.Box.RectInner;

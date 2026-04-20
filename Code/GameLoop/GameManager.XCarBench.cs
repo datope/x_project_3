@@ -2,18 +2,20 @@ using Sandbox;
 using Sandbox.Network;
 
 /// <summary>
-/// Dev spawn: vehicle prefabs by slot (2 = Lada 2108, 3 = Lada 2107 — тот же шасси, другая модель кузова).
+/// Dev spawn: Lada 2107 only (<c>xcarbb 3</c>).
 /// </summary>
 public sealed partial class GameManager
 {
-	private const string Lada2108PrefabPath = "entities/vehicles/lada2108.prefab";
 	private const string Lada2107PrefabPath = "entities/vehicles/lada2107new.prefab";
 
-	[ConCmd( "xcarbb", Help = "Spawn dev vehicle. Usage: xcarbb 2 (Lada 2108), xcarbb 3 (Lada 2107)" )]
+	[ConCmd( "xcarbb", Help = "Spawn dev vehicle. Usage: xcarbb 3 (Lada 2107)" )]
 	private static void XCarBenchCommand( int slot )
 	{
-		if ( slot == 0 )
-			slot = 1;
+		if ( slot != 3 )
+		{
+			Log.Warning( "xcarbb: only slot 3 is supported (Lada 2107)" );
+			return;
+		}
 
 		XCarBenchSpawn( slot );
 	}
@@ -32,17 +34,13 @@ public sealed partial class GameManager
 		if ( player is null )
 			return;
 
-		var prefabPath = slot switch
+		if ( slot != 3 )
 		{
-			2 => Lada2108PrefabPath,
-			3 => Lada2107PrefabPath,
-			_ => null
-		};
-		if ( prefabPath is null )
-		{
-			Log.Warning( $"xcarbb: unknown slot {slot} (2 = Lada 2108, 3 = Lada 2107)" );
+			Log.Warning( "xcarbb: only slot 3 is supported (Lada 2107)" );
 			return;
 		}
+
+		var prefabPath = Lada2107PrefabPath;
 
 		var prefabFile = ResourceLibrary.Get<PrefabFile>( prefabPath );
 		if ( prefabFile is null )
@@ -75,12 +73,7 @@ public sealed partial class GameManager
 		go.NetworkSpawn( true, caller );
 
 		var undo = player.Undo.Create();
-		undo.Name = slot switch
-		{
-			2 => "Spawn Lada 2108",
-			3 => "Spawn Lada 2107",
-			_ => $"Spawn vehicle (slot {slot})"
-		};
+		undo.Name = "Spawn Lada 2107";
 		undo.Add( go );
 
 		Log.Info( $"[{player.DisplayName}] xcarbb {slot}" );

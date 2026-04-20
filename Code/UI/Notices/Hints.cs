@@ -1,6 +1,11 @@
+using Sandbox;
+
 namespace Sandbox.UI;
 
-public class Hints : GameObjectSystem<Hints>
+/// <summary>
+/// Client-side rotating hints. Scheduled per-client inside the <see cref="Notices"/> component to avoid shared static state in multiplayer.
+/// </summary>
+public class Hints
 {
 	const float FirstDelaySeconds = 30f;
 	const float BetweenHintsSeconds = 180f;
@@ -17,18 +22,22 @@ public class Hints : GameObjectSystem<Hints>
 
 	RealTimeSince _phaseStarted;
 	float _waitSeconds;
+	bool _scheduleInitialized;
 
-	public Hints( Scene scene ) : base( scene )
+	/// <summary> Called from <see cref="Notices.OnUpdate"/> on each client. </summary>
+	public void TickSchedule()
 	{
-		_phase = 0;
-		_waitSeconds = FirstDelaySeconds;
-		_phaseStarted = 0;
+		if ( Application.IsDedicatedServer )
+			return;
 
-		Listen( Stage.StartUpdate, 0, Tick, "UpdateHints" );
-	}
+		if ( !_scheduleInitialized )
+		{
+			_scheduleInitialized = true;
+			_phase = 0;
+			_waitSeconds = FirstDelaySeconds;
+			_phaseStarted = 0;
+		}
 
-	void Tick()
-	{
 		if ( !cl_showhints )
 			return;
 
@@ -90,9 +99,9 @@ public class Hints : GameObjectSystem<Hints>
 		PlayHintSound();
 	}
 
-	static void PlayHintSound()
+	void PlayHintSound()
 	{
-		Sound.Play( "sounds/ui/popup.open.sound" );
+		Sound.Play( "sounds/ui/hint-success.sound" );
 	}
 
 	/// <summary> For console: hints_debug / hints_debug 1 / hints_debug 2 / hints_debug 3 </summary>
@@ -122,7 +131,6 @@ public class Hints : GameObjectSystem<Hints>
 		if ( !input.Contains( '{' ) ) return input;
 		if ( !input.Contains( '}' ) ) return input;
 
-		// Literal key label (blue box) when there is no input action yet, e.g. {key:L}
 		input = System.Text.RegularExpressions.Regex.Replace( input,
 			@"{key:([^}]+)}",
 			match =>
@@ -148,19 +156,22 @@ public static class HintsDebugCommands
 	[ConCmd( "hints_debug", Help = "Test rotating hints: hints_debug | hints_debug 1|2|3" )]
 	public static void HintsDebug( string index = "" )
 	{
-		var hints = Game.ActiveScene?.Get<Hints>();
-		if ( hints == null )
+		if ( Application.IsDedicatedServer )
+			return;
+
+		var notices = Game.ActiveScene?.Get<Notices>();
+		if ( notices == null || notices.HintsInstance == null )
 			return;
 
 		if ( string.IsNullOrWhiteSpace( index ) )
 		{
-			hints.DebugShow( 0 );
+			notices.HintsInstance.DebugShow( 0 );
 			return;
 		}
 
 		if ( int.TryParse( index.Trim(), out var n ) && n is >= 1 and <= 3 )
-			hints.DebugShow( n );
+			notices.HintsInstance.DebugShow( n );
 		else
-			hints.DebugShow( 0 );
+			notices.HintsInstance.DebugShow( 0 );
 	}
 }

@@ -19,7 +19,7 @@ public sealed class DriveSeatDriverBinding : Component
 		if ( !chair.IsValid() || !chair.IsOccupied )
 		{
 			Chassis.DriverId = Guid.Empty;
-			// Keep engine available for Network.Owner (xcarbb / driving without entering seat); input falls back to Owner in DriveChassisBase.Driver.
+			// Keep engine available for Network.Owner (dev-spawned vehicle / driving without entering seat); input falls back to Owner in DriveChassisBase.Driver.
 			Chassis.EngineIgnition = Chassis.GameObject.Network.Owner is not null;
 			return;
 		}

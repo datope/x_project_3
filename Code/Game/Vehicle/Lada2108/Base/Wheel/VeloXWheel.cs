@@ -14,10 +14,10 @@ public partial class Lada2108Wheel : Component
 	/// <summary>0 = выкл. 1 = HUD + краткий лог при потере контакта. 2 = + лог FzPoint≤0 при hit. 3 = развёрнутый лог contact lost (все сэмплы, кузов, зонд вниз).</summary>
 	[ConVar( "lada2108_wheel_phys_debug", Help = "0=off, 1=HUD+contact lost, 2=+Fz≤0 on hit, 3=verbose contact lost" )]
 	public static int WheelPhysDebug { get; set; }
-	[Property, Group( "Suspension" )] public float Radius { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
-	[Property, Group( "Suspension" )] public float Width { get; set; } = Lada2108Tune.Wheel.WidthMeters;
+	[Property, Group( "Suspension" ), Sync] public float Radius { get; set; } = Lada2108Tune.Wheel.RadiusMeters;
+	[Property, Group( "Suspension" ), Sync] public float Width { get; set; } = Lada2108Tune.Wheel.WidthMeters;
 	[Property] public float Mass { get; set; } = Lada2108Tune.Wheel.MassKg;
-	[Property, Group( "Suspension" )] public float RestLength { get; set; } = Lada2108Tune.Wheel.RestLengthMeters;
+	[Property, Group( "Suspension" ), Sync] public float RestLength { get; set; } = Lada2108Tune.Wheel.RestLengthMeters;
 	[Property, Group( "Suspension" )] public float SpringStiffness { get; set; } = Lada2108Tune.Wheel.SpringStiffness;
 	[Property, Group( "Suspension" )] public float ReboundStiffness { get; set; } = Lada2108Tune.Wheel.ReboundStiffness;
 	[Property, Group( "Suspension" )] public float CompressionStiffness { get; set; } = Lada2108Tune.Wheel.CompressionStiffness;
@@ -68,7 +68,7 @@ public partial class Lada2108Wheel : Component
 	/// Сдвиг старта луча вниз в **дюймах** в локале **кузова** (<c>vehicle.WorldTransform.PointToWorld(StartPos + … + Down*LengthOffset)</c>), как <c>LengthOffset</c> в cars <c>VeloXWheel</c>.
 	/// Тюн: <see cref="Lada2108WheelTuneData.TraceHubDropMeters"/> → дюймы в <see cref="Lada2108WheelTuneData.ApplyTo"/>.
 	/// </summary>
-	[Property, Group( "Suspension" )] public float LengthOffset { get; set; }
+	[Property, Group( "Suspension" ), Sync] public float LengthOffset { get; set; }
 
 	[Range( 0.95f, 1.08f )]
 	public float StiffnessOffset { get; set; } = Lada2108Tune.Wheel.StiffnessOffset;

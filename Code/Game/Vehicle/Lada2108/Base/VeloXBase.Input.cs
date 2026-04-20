@@ -76,7 +76,7 @@ public abstract partial class Lada2108Base
 	///     Brake axis.
 	///     For combined throttle/brake input use 'VerticalInput' instead.
 	/// </summary>
-	[Range( 0, 1 ), Property, ReadOnly]
+	[Sync( SyncFlags.Interpolate ), Range( 0, 1 ), Property, ReadOnly]
 	public float Brakes
 	{
 		get => brakes;
