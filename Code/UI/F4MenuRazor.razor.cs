@@ -12,6 +12,11 @@ namespace Sandbox.UI;
 [Icon( "menu" )]
 public sealed partial class F4MenuRazor : PanelComponent
 {
+	private const string DiscordInviteUrl = "https://discord.gg/gg5C2yJR";
+
+	private WebPanel _discordWeb;
+	private bool _discordWebOpen;
+
 	[ConCmd( "fmenu" )]
 	public static void FMenuCommand( int state = 1 )
 	{
@@ -765,6 +770,54 @@ public sealed partial class F4MenuRazor : PanelComponent
 		StateHasChanged();
 	}
 
+	private void OpenDiscordInvite()
+	{
+		if ( Scene.IsEditor )
+			return;
+
+		var screenPanel = Scene.GetAllComponents<ScreenPanel>().FirstOrDefault();
+		if ( screenPanel == null )
+			return;
+
+		if ( _discordWeb == null || !_discordWeb.IsValid )
+		{
+			_discordWeb = new WebPanel();
+			_discordWeb.Parent = screenPanel.GetPanel();
+			_discordWeb.Style.Width = Length.Percent( 100 );
+			_discordWeb.Style.Height = Length.Percent( 100 );
+			_discordWeb.Style.Position = PositionMode.Absolute;
+			_discordWeb.Style.Left = 0;
+			_discordWeb.Style.Top = 0;
+			_discordWeb.Style.PointerEvents = PointerEvents.All;
+			_discordWeb.Style.ZIndex = 1100;
+		}
+
+		_discordWeb.Url = DiscordInviteUrl;
+		_discordWeb.Style.Display = DisplayMode.Flex;
+		_discordWebOpen = true;
+		Mouse.Visibility = MouseVisibility.Visible;
+		Close();
+	}
+
+	private void CloseDiscordWebPanel()
+	{
+		if ( _discordWeb == null || !_discordWeb.IsValid )
+			return;
+
+		_discordWeb.Style.Display = DisplayMode.None;
+		_discordWebOpen = false;
+		InputFocus.Clear();
+		Mouse.Visibility = MouseVisibility.Auto;
+	}
+
+	protected override void OnDestroy()
+	{
+		_discordWeb?.Delete();
+		_discordWeb = null;
+		_discordWebOpen = false;
+		base.OnDestroy();
+	}
+
 	public void Toggle()
 	{
 		if ( Scene.IsEditor )
@@ -820,6 +873,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			Input.EscapePressed = false;
 			Close();
+		}
+
+		if ( _discordWebOpen && _discordWeb is { IsValid: true } && Input.EscapePressed )
+		{
+			Input.EscapePressed = false;
+			CloseDiscordWebPanel();
 		}
 	}
 
@@ -952,7 +1011,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SocialsTitle = "Discord",
 			DiscordTitle = "Наш Discord",
 			DiscordDescription = "Ежедневные новости, розыгрыши и активности сообщества.",
-			DiscordButton = "Пока не доступно",
+			DiscordButton = "Перейти в Discord",
 			SelectJob = "Выбрать",
 			MenuLabel = "F4 MENU",
 			RankPlayer = "Игрок",
@@ -994,7 +1053,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SocialsTitle = "Discord",
 			DiscordTitle = "Join Discord",
 			DiscordDescription = "Daily updates, giveaways and community events.",
-			DiscordButton = "Not available yet",
+			DiscordButton = "Open Discord",
 			SelectJob = "Select",
 			MenuLabel = "F4 MENU",
 			RankPlayer = "Player",
@@ -1036,7 +1095,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SocialsTitle = "Discord",
 			DiscordTitle = "Rejoindre Discord",
 			DiscordDescription = "Actus quotidiennes, cadeaux et evenements communautaires.",
-			DiscordButton = "Pas encore disponible",
+			DiscordButton = "Ouvrir Discord",
 			SelectJob = "Choisir",
 			MenuLabel = "F4 MENU",
 			RankPlayer = "Joueur",

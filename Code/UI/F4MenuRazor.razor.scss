@@ -1133,6 +1133,24 @@ F4MenuRazor
 		opacity: 0.92;
 	}
 
+	.f4-promo-btn--discord
+	{
+		border: 1px solid #4752c4;
+		background-color: #5865f2;
+		color: #fff;
+		cursor: pointer;
+
+		&:hover
+		{
+			filter: brightness( 1.08 );
+		}
+
+		&:active
+		{
+			filter: brightness( 0.95 );
+		}
+	}
+
 	.f4-donate,
 	.f4-socials
 	{

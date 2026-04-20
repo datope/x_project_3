@@ -82,7 +82,7 @@
         }
         </div>
         <div class="icons-layer">
-            @foreach ( var icon in MinimapIcon.All )
+            @foreach ( var icon in Scene.GetAllComponents<MinimapIcon>() )
             {
                 <div class="map-icon @(IsIconOutOfBounds(icon) ? "out" : "")" style=@CalculateIconStyle(icon)>
                     <div class="icon-img" style="background-image: url('@icon.IconPath');"></div>
@@ -98,6 +98,16 @@
                 <div class="map-other-player @(IsOtherPlayerOffMinimap(other) ? "out" : "")" style=@GetOtherPlayerMarkerStyle(other)>
                     <div class="other-player-pin">
                         <span class="other-player-name">@other.DisplayName</span>
+                        <div class="other-player-dot"></div>
+                    </div>
+                </div>
+            }
+
+            @if ( DebugFakePlayer )
+            {
+                <div class="map-other-player" style=@GetDebugPlayerStyle()>
+                    <div class="other-player-pin">
+                        <span class="other-player-name">DEBUG</span>
                         <div class="other-player-dot"></div>
                     </div>
                 </div>
@@ -131,6 +141,15 @@
     [ConVar("mapdebug")]
     public static bool MapDebug { get; set; } = false;
 
+    [ConVar("mmapdebugplayer", Help = "Show a fake other-player marker on the minimap for UI testing")]
+    public static bool DebugFakePlayer { get; set; } = false;
+
+    [ConVar("mmap_expanded_size_debug", Help = "Log screen size and target expanded minimap square (80% of height) when resolution changes")]
+    public static bool ExpandedSizeDebug { get; set; } = true;
+
+    private int _lastScreenWidth = -1;
+    private int _lastScreenHeight = -1;
+
     private System.Collections.Generic.IEnumerable<float> GetGridLines(float center, float extent, float step)
     {
         float start = (float)System.Math.Floor((center - extent) / step) * step;
@@ -149,7 +168,6 @@
 
     private int _panX;
     private int _panY;
-    private bool _forcedMouse;
     private bool _wasExpanded;
 
     protected override void OnStart()
@@ -159,6 +177,19 @@
 
     protected override void OnUpdate()
     {
+        if ( ExpandedSizeDebug )
+        {
+            int w = (int)Screen.Width;
+            int h = (int)Screen.Height;
+            if ( w != _lastScreenWidth || h != _lastScreenHeight )
+            {
+                _lastScreenWidth = w;
+                _lastScreenHeight = h;
+                int sidePx = (int)System.Math.Round( h * 0.8f );
+                Log.Info( $"[MinimapHud] Screen {w}x{h} → expanded map target square: {sidePx}x{sidePx} px (80% of height)" );
+            }
+        }
+
         if ( MinimapSource == null )
         {
             MinimapSource = Scene.GetAllComponents<Minimap>().FirstOrDefault();
@@ -169,7 +200,6 @@
             // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
             {
-                _forcedMouse = false;
                 Mouse.Visibility = MouseVisibility.Auto;
                 _panX = 0;
                 _panY = 0;
@@ -180,12 +210,10 @@
                 MinimapSource.ToggleExpanded();
                 if ( MinimapSource.IsExpanded )
                 {
-                    _forcedMouse = true;
                     Mouse.Visibility = MouseVisibility.Visible;
                 }
                 else
                 {
-                    _forcedMouse = false;
                     Mouse.Visibility = MouseVisibility.Auto;
                     _panX = 0;
                     _panY = 0;
@@ -362,6 +390,25 @@
         if ( !TryGetOtherPlayerScreenNormal( other, out float nx, out float ny ) )
             return "display: none;";
 
+        ClampMinimapNormalToEdge( ref nx, ref ny );
+
+        float leftPercent = (nx + 0.5f) * 100f;
+        float topPercent = (ny + 0.5f) * 100f;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return $"left: {leftPercent.ToString( inv )}%; top: {topPercent.ToString( inv )}%; transform: translate(-50%, -50%);";
+    }
+
+    private string GetDebugPlayerStyle()
+    {
+        var player = Player.FindLocalPlayer();
+        if ( !player.IsValid() || MinimapSource?.MapCamera == null )
+            return "display: none;";
+
+        // Ставим дебаг-игрока на 2000 единиц вперёд от локального игрока
+        var fakePos = player.GameObject.WorldPosition + player.EyeTransform.Rotation.Forward * 2000f;
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( fakePos );
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
         ClampMinimapNormalToEdge( ref nx, ref ny );
 
         float leftPercent = (nx + 0.5f) * 100f;
