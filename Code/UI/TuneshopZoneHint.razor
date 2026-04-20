@@ -1,6 +1,6 @@
-@using Sandbox;
+﻿@using Sandbox;
 @using Sandbox.UI;
-@using Lada2108.Driving;
+@using VeloxNeo.Driving;
 @namespace Sandbox.UI
 @inherits PanelComponent
 
@@ -65,7 +65,7 @@
 			InZone = Sandbox.Scene.All.Any( s => s.IsValid() && s.GetAllComponents<TuneshopEnterVolume>()
 				.Any( z => z is { IsValid: true } && z.IsLocalPlayerInZone() ) );
 
-			var tuneOpen = Lada2108DriveTuneHud.TuneHud != 0;
+			var tuneOpen = VeloxNeoDriveTuneHud.TuneHud != 0;
 			Show = InZone && !tuneOpen;
 
 			Panel.Style.ZIndex = 115;
@@ -78,5 +78,5 @@
 		SetClass( "hide", !Show || hideHud );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( InZone, Show, TuneKeyLabel, MessageText, LayoutClass, Lada2108DriveTuneHud.TuneHud, TuneshopTuneSession.IsActive, Player.FindLocalPlayer()?.WantsHideHud );
+	protected override int BuildHash() => HashCode.Combine( InZone, Show, TuneKeyLabel, MessageText, LayoutClass, VeloxNeoDriveTuneHud.TuneHud, TuneshopTuneSession.IsActive, Player.FindLocalPlayer()?.WantsHideHud );
 }

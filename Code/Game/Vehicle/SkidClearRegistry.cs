@@ -1,7 +1,7 @@
 namespace Sandbox;
 
 /// <summary>
-/// SimDrive и Lada2108 держат отдельные очереди скидов; один <c>clear_skids</c> чистит все.
+/// VeloxNeo держит очередь скидов; <c>clear_skids</c> чистит все.
 /// </summary>
 public static class SkidClearRegistry
 {

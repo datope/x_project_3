@@ -1,0 +1,285 @@
+﻿using System;
+using System.Collections.Generic;
+using VeloxNeo;
+using Sandbox.Driving;
+
+namespace VeloxNeo.Driving;
+
+public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerController.IEvents, Component.ITintable
+{
+	public sealed class Seat : BaseChair
+	{
+		public override void OnParentDestroy()
+		{
+			if ( Occupant.IsValid() )
+				Eject( Occupant );
+		}
+
+		public VeloxNeoVehicle Vehicle { get; private set; }
+		public override bool CanLeave( PlayerController player )
+		{
+			if ( TuneshopTuneSession.IsActive && TuneshopTuneSession.ActiveVehicle == Vehicle )
+				return false;
+
+			return base.CanLeave( player );
+		}
+
+		public override bool CanEnter( PlayerController player )
+		{
+			if ( Vehicle.DoorsLocked )
+			{
+				return false;
+			}
+
+			return base.CanEnter( player );
+		}
+		protected override void OnAwake()
+		{
+			Vehicle = Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndAncestors );
+			base.OnAwake();
+		}
+
+		[Property] public bool IsDriver { get; set; } = true;
+		public PlayerController Occupant => GetOccupant();
+		public Transform Offset => LocalTransform;
+		[Property] public GameObject LeftFoot { get; set; }
+		[Property] public GameObject RightFoot { get; set; }
+		[Property] public GameObject LeftHand { get; set; }
+		[Property] public GameObject RightHand { get; set; }
+
+		protected override void DrawGizmos()
+		{
+			
+			Transform child = (SeatPosition ?? GameObject).WorldTransform;
+			Transform transform = GameObject.WorldTransform.ToLocal( in child );
+
+			SceneModel sceneModel = Gizmo.Draw.Model( "models/citizen_human/citizen_human_male.vmdl", transform.WithScale( 1f ) );
+			sceneModel.ColorTint = Color.White.WithAlpha( 0.9f );
+			sceneModel.SetAnimParameter( "sit", (int)SitPose );
+			sceneModel.SetAnimParameter( "sit_offset_height", SitHeight * 12f );
+			sceneModel.SetAnimParameter( "b_grounded", value: true );
+			sceneModel.SetAnimParameter( "b_climbing", value: false );
+			sceneModel.SetAnimParameter( "b_swim", value: false );
+			sceneModel.SetAnimParameter( "duck", value: false );
+			if ( LeftHand.IsValid() && LeftHand.Active ) SetIk( sceneModel, "hand_left", LeftHand.WorldTransform );
+			else ClearIk( sceneModel, "hand_left" );
+
+			if ( RightHand.IsValid() && RightHand.Active ) SetIk( sceneModel, "hand_right", RightHand.WorldTransform );
+			else ClearIk( sceneModel, "hand_right" );
+
+			if ( LeftFoot.IsValid() && LeftFoot.Active ) SetIk( sceneModel, "foot_left", LeftFoot.WorldTransform );
+			else ClearIk( sceneModel, "foot_left" );
+
+			if ( RightFoot.IsValid() && RightFoot.Active ) SetIk( sceneModel, "foot_right", RightFoot.WorldTransform );
+			else ClearIk( sceneModel, "foot_right" );
+
+			sceneModel.Update( RealTime.Delta * 10f );
+		}
+
+		private void SetIk( SceneModel sceneModel, string name, Transform tx )
+		{
+			Transform child = (SeatPosition ?? GameObject).WorldTransform;
+			tx = child.ToLocal( in tx );
+			sceneModel.SetAnimParameter( "ik." + name + ".enabled", value: true );
+			sceneModel.SetAnimParameter( "ik." + name + ".position", tx.Position );
+			sceneModel.SetAnimParameter( "ik." + name + ".rotation", tx.Rotation );
+		}
+
+		private static void ClearIk( SceneModel sceneModel, string name )
+		{
+			sceneModel.SetAnimParameter( "ik." + name + ".enabled", value: false );
+		}
+
+		private PlayerController _lastOccupant;
+		public override Transform CalculateEyeTransform( PlayerController controller )
+		{
+			if ( !controller.IsProxy )
+			{
+				if ( _lastOccupant != controller )
+				{
+					controller.ThirdPerson = true;
+					_lastOccupant = controller;
+				}
+				return Vehicle.CameraUpdate( controller );
+			}
+
+			return base.CalculateEyeTransform( controller );
+		}
+
+	}
+
+	protected override void OnStart()
+	{
+		base.OnStart();
+		if ( BodyRenderer is null || !BodyRenderer.IsValid() )
+		{
+			var searchRoot = GameObject;
+			foreach ( var child in searchRoot.Children )
+			{
+				if ( child.Name != "body_visual" )
+					continue;
+				if ( child.Components.TryGet<ModelRenderer>( out var mr ) )
+				{
+					BodyRenderer = mr;
+					break;
+				}
+			}
+		}
+	}
+
+	protected override void OnAwake()
+	{
+		base.OnAwake();
+		if ( Controller is null || !Controller.IsValid() )
+			Controller = Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
+		if ( BodyRenderer is null || !BodyRenderer.IsValid() )
+		{
+			foreach ( var child in GameObject.Children )
+			{
+				if ( child.Name != "body_visual" )
+					continue;
+				if ( child.Components.TryGet<ModelRenderer>( out var mr ) )
+				{
+					BodyRenderer = mr;
+					break;
+				}
+			}
+		}
+		if ( Seats is null )
+			Seats = [];
+		if ( Seats.Count == 0 )
+		{
+			foreach ( var seat in Components.GetAll<Seat>( FindMode.EverythingInSelfAndDescendants ) )
+				Seats.Add( seat );
+		}
+	}
+
+	[Property] public List<Seat> Seats { get; set; } = [];
+	[ClientEditable, Property, Sync] public bool DoorsLocked { get; set; }
+	[Property] public Vector3 CameraOffset { get; set; } = new Vector3( -256f, 0f, 40f );
+	public ulong OwnerSteamID => Owner?.SteamId ?? 0L;
+	public string OwnerName => Owner.DisplayName;
+	public bool IsOwner => !IsProxy;// Connection.Local.Id == PlayerId;
+
+	public Connection Owner => Connection.Find( PlayerId );
+	public Guid PlayerId { get; set; }
+	public PlayerController Driver
+	{
+		get
+		{
+			if ( Seats.Count == 0 )
+				return null;
+
+			return Seats[0].Occupant;
+		}
+	}
+	public List<PlayerController> Passengers => [.. Seats.Where( x => x.IsValid() && !x.IsDriver && x.Occupant.IsValid() ).Select( x => x.Occupant )];
+	public bool HasPassengers => Passengers.Count != 0;
+
+	[RequireComponent, Property] public VeloxNeoBase Controller { get; protected set; }
+	public Collider Collider => Controller?.Collider;
+	[Property] public ModelRenderer BodyRenderer { get; protected set; }
+	public IEnumerable<ModelRenderer> WheelsRenderers
+	{
+		get
+		{
+			if ( Controller == null || Controller.Wheels == null )
+				return Array.Empty<ModelRenderer>();
+			
+			return Controller.Wheels
+				.Where( w => w.IsValid() )
+				.Select( x => x.Components.Get<ModelRenderer>( FindMode.EverythingInSelfAndDescendants ) )
+				.Where( mr => mr.IsValid() );
+		}
+	}
+
+	[ClientEditable] public Color Color { get => ((ITintable)BodyRenderer).Color; set => ((ITintable)BodyRenderer).Color = value; }
+	[ClientEditable] public Color WheelsColor { get => WheelsRenderers?.FirstOrDefault()?.Tint ?? Color.White; set => WheelsRenderers?.ToList().ForEach( x => { if (x.IsValid()) x.Tint = value; } ); }
+
+	public Material BodyMaterial;
+
+
+	[Rpc.Host]
+	public void EjectPassengers()
+	{
+		foreach ( var pass in Passengers )
+		{
+			pass.GameObject.SetParent( null );
+		}
+	}
+
+	private PlayerController lastDriver;
+
+	private const float MaxRenderDistanceSq = 11800f * 11800f; // ~300 Рј
+
+	protected override void OnUpdate()
+	{
+		base.OnUpdate();
+
+		if ( !IsProxy && Driver.IsValid() && !Driver.IsProxy )
+		{
+			if ( Input.Keyboard.Pressed( "b" ) )
+			{
+				VehicleFix3rdView.Enabled = !VehicleFix3rdView.Enabled;
+			}
+		}
+
+		if ( IsProxy )
+		{
+			var cam = Scene.Camera;
+			if ( cam.IsValid() )
+			{
+				var visible = (GameObject.WorldPosition - cam.WorldPosition).LengthSquared < MaxRenderDistanceSq;
+				if ( BodyRenderer.IsValid() )
+					BodyRenderer.Enabled = visible;
+				foreach ( var wr in WheelsRenderers )
+					if ( wr.IsValid() ) wr.Enabled = visible;
+			}
+		}
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		UpdateLights();
+		if ( IsProxy )
+			return;
+
+		if ( Controller is null || !Controller.IsValid() )
+			return;
+
+		if ( lastDriver != Driver )
+		{
+			Controller.EngineIgnition = Driver.IsValid();
+			Controller.DriverId = Driver.IsValid() ? Driver.Network?.Owner?.Id ?? Guid.Empty : Guid.Empty;
+			lastDriver = Driver;
+		}
+
+	}
+
+	bool IPressable.CanPress( IPressable.Event e )
+	{
+
+		if ( !e.Source.Components.TryGet<PlayerController>( out var contr ) )
+			return false;
+
+		if ( contr.GameObject.Parent != Scene )
+			return false;
+
+
+		return !Seats.Find( x => x.IsValid() && x.Occupant == contr ).IsValid();
+	}
+
+	public bool Press( IPressable.Event e )
+	{
+
+		foreach ( var seat in Seats )
+		{
+			if ( seat.IsOccupied )
+				continue;
+			seat.Press( e );
+			return true;
+		}
+
+		return false;
+	}
+}

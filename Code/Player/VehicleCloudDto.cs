@@ -1,7 +1,7 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-/// <summary> Serialized JSON under vehicle_tunes[vehicleId] — mirrors Tune HUD sliders / <see cref="Lada2108.Lada2108WheelTuneData"/> subset. </summary>
+/// <summary> Serialized JSON under vehicle_tunes[vehicleId] вЂ” mirrors Tune HUD sliders / <see cref="VeloxNeo.VeloxNeoWheelTuneData"/> subset. </summary>
 public sealed class VehicleWheelTuneCloudDto
 {
 	public float SpringStiffness { get; set; }
@@ -24,7 +24,7 @@ public sealed class VehicleWheelTuneCloudDto
 	public float? IdleRpm { get; set; }
 
 	// Powertrain - Transmission
-	public Lada2108.Transmission.TransmissionShiftType? TransmissionType { get; set; }
+	public VeloxNeo.Transmission.TransmissionShiftType? TransmissionType { get; set; }
 	public bool? IsSequential { get; set; }
 	public float? FinalGearRatio { get; set; }
 	public float? ShiftDuration { get; set; }
@@ -54,7 +54,7 @@ public sealed class VehicleWheelTuneCloudDto
 	public float? LayerMidRevMult { get; set; }
 	public float? LayerHighRevMult { get; set; }
 
-	// Exterior cosmetics (Lada2108Car) + 3D radio volume (VehicleRadio)
+	// Exterior cosmetics (VeloxNeoCar) + 3D radio volume (VehicleRadio)
 	public float? BodyColorR { get; set; }
 	public float? BodyColorG { get; set; }
 	public float? BodyColorB { get; set; }
@@ -82,7 +82,7 @@ public sealed class VehicleTunePresetCloudDto
 	public VehicleWheelTuneCloudDto Tune { get; set; } = new();
 }
 
-/// <summary> Serialized JSON under vehicle_dragy[vehicleId] — best times in seconds (lower = better). </summary>
+/// <summary> Serialized JSON under vehicle_dragy[vehicleId] вЂ” best times in seconds (lower = better). </summary>
 public sealed class VehicleDragyCloudDto
 {
 	[JsonPropertyName( "0_60" )] public float? Zero60 { get; set; }

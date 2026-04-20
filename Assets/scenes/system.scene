@@ -1,4 +1,4 @@
-{
+﻿{
   "__guid": "2c6c7f19-bf01-4c03-9bc4-764e44c4862c",
   "GameObjects": [
     {
@@ -1016,7 +1016,7 @@
           "__guid": "c7a1b2c3-d4e5-4f6a-8b9c-0d1e2f3a4b5c",
           "__version": 2,
           "Flags": 0,
-          "Name": "Lada2108TuneHud",
+          "Name": "VeloxNeoTuneHud",
           "Position": "0,0,0",
           "Rotation": "0,0,0,1",
           "Scale": "1,1,1",
@@ -1029,7 +1029,7 @@
           "OwnerTransfer": 1,
           "Components": [
             {
-              "__type": "Sandbox.UI.Lada2108DriveTuneHud",
+              "__type": "Sandbox.UI.VeloxNeoDriveTuneHud",
               "__guid": "c7a1b2c3-d4e5-4f6a-8b9c-0d1e2f3a4b5d",
               "__enabled": true,
               "Flags": 0,

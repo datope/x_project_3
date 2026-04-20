@@ -1,9 +1,9 @@
-using Sandbox;
+﻿using Sandbox;
 using Sandbox.CameraNoise;
 using Sandbox.Rendering;
 using Sandbox.UI;
 using Sandbox.UI.Inventory;
-using Lada2108.Driving;
+using VeloxNeo.Driving;
 
 /// <summary>
 /// Holds player information like health
@@ -12,7 +12,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 {
 	public static Player FindLocalPlayer() => Game.ActiveScene.GetAllComponents<Player>().Where( x => x.IsLocalPlayer ).FirstOrDefault();
 
-	/// <summary> Локальный игрок сидит в любом <see cref="BaseChair"/> (в т.ч. машина). </summary>
+	/// <summary> Р›РѕРєР°Р»СЊРЅС‹Р№ РёРіСЂРѕРє СЃРёРґРёС‚ РІ Р»СЋР±РѕРј <see cref="BaseChair"/> (РІ С‚.С‡. РјР°С€РёРЅР°). </summary>
 	public static bool IsLocalPlayerInSeat()
 	{
 		var player = FindLocalPlayer();
@@ -72,11 +72,11 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	protected override void OnStart()
 	{
-		// Состояние TuneHud переживает перезаход; без сброса HUD тюна остаётся «включённым» без машины/сессии.
+		// РЎРѕСЃС‚РѕСЏРЅРёРµ TuneHud РїРµСЂРµР¶РёРІР°РµС‚ РїРµСЂРµР·Р°С…РѕРґ; Р±РµР· СЃР±СЂРѕСЃР° HUD С‚СЋРЅР° РѕСЃС‚Р°С‘С‚СЃСЏ В«РІРєР»СЋС‡С‘РЅРЅС‹РјВ» Р±РµР· РјР°С€РёРЅС‹/СЃРµСЃСЃРёРё.
 		if ( IsLocalPlayer )
 		{
-			Lada2108DriveTuneHud.TuneHud = 0;
-			Lada2108DriveTuneHud.TuneHudTab = 0;
+			VeloxNeoDriveTuneHud.TuneHud = 0;
+			VeloxNeoDriveTuneHud.TuneHudTab = 0;
 			TuneshopTuneSession.End();
 		}
 
@@ -302,13 +302,13 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		if ( !WantsHideHud && !TuneshopTuneSession.IsActive )
 		{
 			var hud = Scene.Camera.Hud;
-			// Здоровье теперь в самом низу (над отступом)
+			// Р—РґРѕСЂРѕРІСЊРµ С‚РµРїРµСЂСЊ РІ СЃР°РјРѕРј РЅРёР·Сѓ (РЅР°Рґ РѕС‚СЃС‚СѓРїРѕРј)
 			var hudX = 300f * Hud.Scale;
 			var healthY = Screen.Size.y - 32f * Hud.Scale;
 
 			DrawVitals( hud, new Vector2( hudX, healthY ) );
 
-			// Скорость / деньги / работа: нижний край JOB на одной линии с нижним краем HEALTH
+			// РЎРєРѕСЂРѕСЃС‚СЊ / РґРµРЅСЊРіРё / СЂР°Р±РѕС‚Р°: РЅРёР¶РЅРёР№ РєСЂР°Р№ JOB РЅР° РѕРґРЅРѕР№ Р»РёРЅРёРё СЃ РЅРёР¶РЅРёРј РєСЂР°РµРј HEALTH
 			DrawSpeed( hud, healthY );
 		}
 	}
@@ -529,40 +529,30 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			var dist = (currentPos - _lastSeatPos).Length;
 			_lastSeatPos = currentPos;
 			
-			// Если телепортнулись, не считаем
+			// Р•СЃР»Рё С‚РµР»РµРїРѕСЂС‚РЅСѓР»РёСЃСЊ, РЅРµ СЃС‡РёС‚Р°РµРј
 			if ( dist < 4000f )
 			{
 				speedKmh = MathX.InchToMeter( dist / Time.Delta ) * 3.6f;
 			}
 
-			// Считываем ввод только когда сидим (имена из Input.config + старые алиасы)
+			// РЎС‡РёС‚С‹РІР°РµРј РІРІРѕРґ С‚РѕР»СЊРєРѕ РєРѕРіРґР° СЃРёРґРёРј (РёРјРµРЅР° РёР· Input.config + СЃС‚Р°СЂС‹Рµ Р°Р»РёР°СЃС‹)
 			var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
 			var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
 
 			var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
 			var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
 
-			// Плавное приближение (Approach) для визуального эффекта
+			// РџР»Р°РІРЅРѕРµ РїСЂРёР±Р»РёР¶РµРЅРёРµ (Approach) РґР»СЏ РІРёР·СѓР°Р»СЊРЅРѕРіРѕ СЌС„С„РµРєС‚Р°
 			_visualThrottle = _visualThrottle.Approach( rawThrottle, Time.Delta * 5f );
 			_visualBrake = _visualBrake.Approach( rawBrake, Time.Delta * 5f );
 
 			throttle = _visualThrottle;
 			brake = _visualBrake;
 
-			// Ищем chassis в иерархии кресла — сначала SimDrive, потом Lada2108
+			// Ищем chassis в иерархии кресла
 			for ( var go = chair.GameObject; go.IsValid(); go = go.Parent )
 			{
-				if ( go.Components.TryGet<SimDrive.DriveChassisBase>( out var simCh ) && simCh.IsValid() )
-				{
-					if ( simCh.Engine is { IsValid: true } se && simCh.Transmission is { IsValid: true } st )
-					{
-						vehicleGear = st.GearName;
-						vehicleRpm = (int)se.OutputRPM;
-					}
-					break;
-				}
-
-				if ( go.Components.TryGet<Lada2108.Lada2108Base>( out var ladaCh ) && ladaCh.IsValid() )
+				if ( go.Components.TryGet<VeloxNeo.VeloxNeoBase>( out var ladaCh ) && ladaCh.IsValid() )
 				{
 					if ( ladaCh.Engine is { IsValid: true } le && ladaCh.Transmission is { IsValid: true } lt )
 					{
@@ -585,7 +575,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		float anchorY = HudPainterExtensions.GetRightHudColumnAnchorYForJobBottomAligned( jobRowBottomY, throttle, brake );
 		var bottomright = new Vector2( Screen.Size.x - 32f * scale, anchorY );
 
-		// Если знаем передачу/RPM — сдвигаем SPEED вверх на высоту строки GEAR/RPM
+		// Р•СЃР»Рё Р·РЅР°РµРј РїРµСЂРµРґР°С‡Сѓ/RPM вЂ” СЃРґРІРёРіР°РµРј SPEED РІРІРµСЂС… РЅР° РІС‹СЃРѕС‚Сѓ СЃС‚СЂРѕРєРё GEAR/RPM
 		float gearRpmRowH = vehicleGear != null ? (40f * scale + 4f * scale) : 0f;
 
 		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake, gearRpmRowH );
@@ -594,7 +584,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		var job = PlayerData?.JobTitle ?? "";
 		hud.DrawMoneyAndProfession( money, job, bottomright );
 
-		// Передача и RPM — между SPEED и GAS
+		// РџРµСЂРµРґР°С‡Р° Рё RPM вЂ” РјРµР¶РґСѓ SPEED Рё GAS
 		if ( vehicleGear != null )
 		{
 			float gapHud = 4f * scale;

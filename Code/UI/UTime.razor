@@ -1,7 +1,7 @@
-@using Sandbox;
+﻿@using Sandbox;
 @using Sandbox.UI;
 @namespace Sandbox.UI
-@using Lada2108.Driving;
+@using VeloxNeo.Driving;
 @inherits PanelComponent
 
 <root>
@@ -21,7 +21,7 @@
         </div>
     </div>
 
-    @* Панель теперь всегда в дереве, но её видимость и позиция зависят от animLevel *@
+    @* РџР°РЅРµР»СЊ С‚РµРїРµСЂСЊ РІСЃРµРіРґР° РІ РґРµСЂРµРІРµ, РЅРѕ РµС‘ РІРёРґРёРјРѕСЃС‚СЊ Рё РїРѕР·РёС†РёСЏ Р·Р°РІРёСЃСЏС‚ РѕС‚ animLevel *@
     <div class="target-container" style="opacity: @animLevel; transform: translateY( @((1f - animLevel) * -100)% ); pointer-events: none;">
         <label class="target-name">@TargetPlayer?.DisplayName</label>
         <div class="labels">
@@ -58,7 +58,7 @@
         debugTriggerTime = 0;
     }
     
-    // Наша переменная для анимации
+    // РќР°С€Р° РїРµСЂРµРјРµРЅРЅР°СЏ РґР»СЏ Р°РЅРёРјР°С†РёРё
     private float animLevel = 0f;
 
     protected override void OnUpdate()
@@ -67,7 +67,7 @@
 
         var localPlayer = Player.FindLocalPlayer();
         
-        // 1. Поиск цели
+        // 1. РџРѕРёСЃРє С†РµР»Рё
         var tr = Scene.Trace.Ray( Scene.Camera.WorldPosition, Scene.Camera.WorldPosition + Scene.Camera.WorldRotation.Forward * 2000 )
             .WithTag( "player" )
             .IgnoreGameObjectHierarchy( localPlayer?.GameObject )
@@ -84,19 +84,19 @@
             }
         }
 
-        // 2. Логика анимации (двигаем animLevel к 1 или 0)
+        // 2. Р›РѕРіРёРєР° Р°РЅРёРјР°С†РёРё (РґРІРёРіР°РµРј animLevel Рє 1 РёР»Рё 0)
         bool isDebugging = debugTriggerTime < 10.0f;
         bool shouldShow = (TargetTracker.IsValid() && timeSinceSeenTarget < 1.0f) || isDebugging;
         float targetLevel = shouldShow ? 1f : 0f;
 
-        // Если мы в дебаге и нет реальной цели, покажем себя для примера
+        // Р•СЃР»Рё РјС‹ РІ РґРµР±Р°РіРµ Рё РЅРµС‚ СЂРµР°Р»СЊРЅРѕР№ С†РµР»Рё, РїРѕРєР°Р¶РµРј СЃРµР±СЏ РґР»СЏ РїСЂРёРјРµСЂР°
         if ( isDebugging && !TargetTracker.IsValid() )
         {
             TargetPlayer = localPlayer;
             TargetTracker = MyTracker;
         }
         
-        // Плавное приближение (8.0f - скорость анимации)
+        // РџР»Р°РІРЅРѕРµ РїСЂРёР±Р»РёР¶РµРЅРёРµ (8.0f - СЃРєРѕСЂРѕСЃС‚СЊ Р°РЅРёРјР°С†РёРё)
         animLevel = animLevel.Approach( targetLevel, Time.Delta * 8.0f );
     }
 

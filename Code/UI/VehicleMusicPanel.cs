@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Lada2108.Driving;
+using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.UI;
 
@@ -94,7 +94,6 @@ public sealed class VehicleMusicPanel : Component
 	{
 		if ( Scene.IsEditor )
 			return;
-		EnsureWeb();
 	}
 
 	protected override void OnUpdate()
@@ -109,10 +108,6 @@ public sealed class VehicleMusicPanel : Component
 		}
 		_lastPlayerCount = currentPlayers;
 
-		EnsureWeb();
-		if ( _web is null || !_web.IsValid() )
-			return;
-
 		var inVehicle = TryGetLocalChair( out var chair );
 		Sandbox.Driving.VehicleRadio currentRadio = null;
 
@@ -126,6 +121,14 @@ public sealed class VehicleMusicPanel : Component
 				inVehicle = false;
 			}
 		}
+
+		// Don't start the web player (and its music) until the local player has entered a valid vehicle at least once.
+		if ( _activeRadio is null && !inVehicle )
+			return;
+
+		EnsureWeb();
+		if ( _web is null || !_web.IsValid() )
+			return;
 
 		if ( inVehicle )
 		{
@@ -451,14 +454,7 @@ public sealed class VehicleMusicPanel : Component
 		string vehicleGear = null;
 		for ( var go = chair.GameObject; go.IsValid(); go = go.Parent )
 		{
-			if ( go.Components.TryGet<SimDrive.DriveChassisBase>( out var simCh ) && simCh.IsValid() )
-			{
-				if ( simCh.Engine is { IsValid: true } && simCh.Transmission is { IsValid: true } )
-					vehicleGear = simCh.Transmission.GearName;
-				break;
-			}
-
-			if ( go.Components.TryGet<Lada2108.Lada2108Base>( out var ladaCh ) && ladaCh.IsValid() )
+			if ( go.Components.TryGet<VeloxNeo.VeloxNeoBase>( out var ladaCh ) && ladaCh.IsValid() )
 			{
 				if ( ladaCh.Engine is { IsValid: true } && ladaCh.Transmission is { IsValid: true } )
 					vehicleGear = ladaCh.Transmission.GearName;
@@ -799,3 +795,4 @@ public sealed class VehicleMusicPanel : Component
 		_web.Url = $"{baseUrl}#sbox-scmute={(mute ? 1 : 0)}&n={_bridgeNonce}";
 	}
 }
+

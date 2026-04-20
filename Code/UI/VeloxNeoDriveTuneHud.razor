@@ -1,0 +1,620 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using VeloxNeo;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( TuneHud != 0 )
+	{
+		<div class="th-hud-row">
+		<div class="th-presets-panel">
+			<div class="th-presets-head">
+				<div class="th-presets-title">Presets</div>
+				<div class="th-presets-count">@($"{PresetSlotsUsed}/{PresetSlotLimit}")</div>
+			</div>
+
+			<div class="th-presets-actions">
+				<div class="th-preset-btn @( _presetMode == 1 ? "active" : "" )" @onclick=@OpenSavePresetPanel>Save settings</div>
+				<div class="th-preset-btn @( _presetMode == 2 ? "active" : "" )" @onclick=@OpenLoadPresetPanel>Load settings</div>
+			</div>
+
+			@if ( _presetMode == 1 )
+			{
+				<div class="th-presets-card">
+					<div class="th-presets-label">Preset name</div>
+					<TextEntry class="th-presets-input" Value:bind=@PresetNameDraft placeholder="My setup" onsubmit="@SavePresetName" />
+					<div class="th-presets-note">Type a name and save it into one of 10 slots.</div>
+					<div class="th-presets-actions th-presets-actions--single">
+						<div class="th-preset-btn th-preset-btn--confirm" @onclick=@SavePresetName>Save</div>
+					</div>
+				</div>
+			}
+			else if ( _presetMode == 2 )
+			{
+				<div class="th-presets-card">
+					<div class="th-presets-label">Saved presets</div>
+					<div class="th-presets-select open">
+						<div class="th-presets-select-value">@GetSelectedPresetName()</div>
+						<div class="th-presets-select-arrow">▾</div>
+					</div>
+
+					<div class="th-presets-dropdown">
+						@if ( PresetSlotsUsed == 0 )
+						{
+							<div class="th-presets-empty">No saved settings yet</div>
+						}
+						else
+						{
+							@for ( var i = 0; i < PresetSlotLimit; i++ )
+							{
+								if ( string.IsNullOrWhiteSpace( _presetSlotNames[i] ) )
+									continue;
+
+								var slotIndex = i;
+								<div class="th-presets-option @( _selectedPresetSlot == slotIndex ? "active" : "" )" @onclick=@(() => SelectPresetSlot( slotIndex ))>
+									<div class="th-presets-option-name">@_presetSlotNames[slotIndex]</div>
+									<div class="th-presets-option-slot">@GetPresetSlotTag( slotIndex )</div>
+								</div>
+							}
+						}
+					</div>
+
+				<div class="th-presets-actions th-presets-actions--single">
+					<div class="th-preset-btn th-preset-btn--confirm" @onclick=@LoadSelectedPreset>Load</div>
+					<div class="th-preset-btn th-preset-btn--delete" @onclick=@DeleteSelectedPreset>Delete</div>
+				</div>
+				</div>
+			}
+			else
+			{
+				<div class="th-presets-card th-presets-card--empty">
+					<div class="th-presets-note">Save a preset to unlock the load list.</div>
+				</div>
+			}
+		</div>
+
+		<div class="th-panel">
+
+		<div class="th-tabs">
+			<div class="th-tab @(ActiveTab == 0 ? "active" : "")" @onclick=@(() => { TuneHudTab = 0; })>🔩 Suspension</div>
+			<div class="th-tab @(ActiveTab == 1 ? "active" : "")" @onclick=@(() => { TuneHudTab = 1; })>⚙️ Drivetrain</div>
+			<div class="th-tab @(ActiveTab == 2 ? "active" : "")" @onclick=@(() => { TuneHudTab = 2; })>🎨 Exterior</div>
+			<div class="th-tab @(ActiveTab == 3 ? "active" : "")" @onclick=@(() => { TuneHudTab = 3; })>🔊 Sound</div>
+		</div>
+			@if ( ActiveTab == 0 || ActiveTab == 1 || ActiveTab == 2 || ActiveTab == 3 )
+			{
+				<div class="th-body">
+					<div class="th-body-scroll">
+						<div class="th-sliders" @ref="_slidersScrollPanel">
+
+						@if ( ActiveTab == 0 )
+						{
+						<div class="th-group-title">Springs & Dampers</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Spring Stiffness</span>
+								<span class="th-param-val">@SliderSpring.ToString( "0" ) N/m</span>
+							</div>
+							<div class="th-param-desc">How stiff the springs are — stiffer means less body roll but a bumpier ride</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.SpringMin)" max="@(VeloxNeoTuneHudSuspensionRanges.SpringMax)" step="@(VeloxNeoTuneHudSuspensionRanges.SpringStep)" Value:bind=@SliderSpring NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rebound Damper</span>
+								<span class="th-param-val">@SliderRebound.ToString( "0" ) Ns/m</span>
+							</div>
+							<div class="th-param-desc">How fast the suspension bounces back up after a hit — slower means more stability</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ReboundMin)" max="@(VeloxNeoTuneHudSuspensionRanges.ReboundMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ReboundStep)" Value:bind=@SliderRebound NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Compression Damper</span>
+								<span class="th-param-val">@SliderCompression.ToString( "0" ) Ns/m</span>
+							</div>
+							<div class="th-param-desc">How fast the suspension squishes down over bumps — slower means a softer landing</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.CompressionMin)" max="@(VeloxNeoTuneHudSuspensionRanges.CompressionMax)" step="@(VeloxNeoTuneHudSuspensionRanges.CompressionStep)" Value:bind=@SliderCompression NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Geometry</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Ride Height</span>
+								<span class="th-param-val">@SliderRideHeight.ToString( "0.00" ) m</span>
+							</div>
+							<div class="th-param-desc">How far the wheel can travel down — lower is sportier but risks scraping the ground</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RideHeightMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RideHeightMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RideHeightStep)" Value:bind=@SliderRideHeight NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Hub Drop</span>
+								<span class="th-param-val">@SliderHubDrop.ToString( "0.000" ) m</span>
+							</div>
+							<div class="th-param-desc">Moves the trace start down along the body — use with ride height to get solid ground contact</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.HubDropMin)" max="@(VeloxNeoTuneHudSuspensionRanges.HubDropMax)" step="@(VeloxNeoTuneHudSuspensionRanges.HubDropStep)" Value:bind=@SliderHubDrop NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Spring Stiffness Offset</span>
+								<span class="th-param-val">@SliderStiffnessOffset.ToString( "0.000" )×</span>
+							</div>
+							<div class="th-param-desc">Fine-tunes spring rate without changing the big stiffness number — 1.0 is neutral</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin)" max="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMax)" step="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetStep)" Value:bind=@SliderStiffnessOffset NumberFormat="0.000" />
+						</div>
+
+						<div class="th-group-title">Tires & Friction</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wheel Radius</span>
+								<span class="th-param-val">@SliderRadius.ToString( "0.000" ) m</span>
+							</div>
+							<div class="th-param-desc">Physical wheel radius — affects trace cylinder and how the tire meets the road</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RadiusMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RadiusMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RadiusStep)" Value:bind=@SliderRadius NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Contact Width</span>
+								<span class="th-param-val">@SliderWidth.ToString( "0.000" ) m</span>
+							</div>
+							<div class="th-param-desc">Width of the contact patch / trace — wider patch changes how the wheel samples the ground</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.WidthMin)" max="@(VeloxNeoTuneHudSuspensionRanges.WidthMax)" step="@(VeloxNeoTuneHudSuspensionRanges.WidthStep)" Value:bind=@SliderWidth NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Grip</span>
+								<span class="th-param-val">@SliderGrip.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Overall tire grip multiplier — higher sticks better to the road, lower makes slides easier</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.GripMin)" max="@(VeloxNeoTuneHudSuspensionRanges.GripMax)" step="@(VeloxNeoTuneHudSuspensionRanges.GripStep)" Value:bind=@SliderGrip NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Forward Friction</span>
+								<span class="th-param-val">@SliderPeakF.ToString( "0" ) N</span>
+							</div>
+							<div class="th-param-desc">Max force before the wheels spin — lower makes burnouts easier, higher improves braking</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Side Friction</span>
+								<span class="th-param-val">@SliderPeakS.ToString( "0" ) N</span>
+							</div>
+							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
+						</div>
+						}
+						
+						@if ( ActiveTab == 1 )
+						{
+						<div class="th-group-title">Engine</div>
+						
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Max Power</span>
+								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
+							</div>
+							<div class="th-param-desc">Peak power output. Higher means more top speed and acceleration</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin)" max="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMax)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rev Limiter</span>
+								<span class="th-param-val">@SliderRevLimiter.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">Maximum engine RPM before cutoff. Higher allows holding gears longer, lower forces early shifts.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmStep)" Value:bind=@SliderRevLimiter NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Idle RPM</span>
+								<span class="th-param-val">@SliderIdleRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">Engine RPM when off-throttle. Higher prevents stalling, lower saves fuel but risks stalling.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmStep)" Value:bind=@SliderIdleRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Inertia</span>
+								<span class="th-param-val">@SliderEngineInertia.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">How fast the engine spins up. Lower means more responsive, higher means smoother but sluggish revs.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaStep)" Value:bind=@SliderEngineInertia NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Loss</span>
+								<span class="th-param-val">@SliderEngineLoss.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Internal friction losses. Lower means more power reaches wheels, higher means more power is lost to heat.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentStep)" Value:bind=@SliderEngineLoss NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Gearbox</div>
+						
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsAutomatic = !SwitchIsAutomatic; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Automatic Gearbox</div>
+								<div class="th-param-desc">Automatically shifts gears up and down for you</div>
+							</div>
+							<div class="th-switch-track @(SwitchIsAutomatic ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsSequential = !SwitchIsSequential; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Sequential Mode</div>
+								<div class="th-param-desc">Shifts one gear at a time without skipping</div>
+							</div>
+							<div class="th-switch-track @(SwitchIsSequential ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Final Gear Ratio</span>
+								<span class="th-param-val">@SliderFinalGear.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Overall gear multiplier. Higher means shorter gears (faster accel), lower means longer gears (higher top speed).</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin)" max="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMax)" step="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioStep)" Value:bind=@SliderFinalGear NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Shift Duration</span>
+								<span class="th-param-val">@SliderShiftDuration.ToString( "0.00" ) s</span>
+							</div>
+							<div class="th-param-desc">Time to switch gears. Lower means faster, sportier shifts, higher means smoother, slower shifts.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationMin)" max="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax)" step="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationStep)" Value:bind=@SliderShiftDuration NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Upshift RPM</span>
+								<span class="th-param-val">@SliderUpshiftRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM at which the automatic gearbox shifts up. Higher holds gears longer for better acceleration.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.UpshiftRpmStep)" Value:bind=@SliderUpshiftRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Downshift RPM</span>
+								<span class="th-param-val">@SliderDownshiftRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM at which the automatic gearbox shifts down. Higher keeps the engine in the powerband.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.DownshiftRpmStep)" Value:bind=@SliderDownshiftRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Clutch</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engagement RPM</span>
+								<span class="th-param-val">@SliderEngagementRpm.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM at which the clutch starts biting. Higher gives a more aggressive launch, lower gives an earlier, smooth start.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmStep)" Value:bind=@SliderEngagementRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engagement Range</span>
+								<span class="th-param-val">@SliderEngagementRange.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">RPM band for clutch to fully bite. Lower means a sharper, sudden start, higher means a smooth, slipping engagement.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeStep)" Value:bind=@SliderEngagementRange NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Throttle Offset</span>
+								<span class="th-param-val">@SliderThrottleOffset.ToString( "0" ) RPM</span>
+							</div>
+							<div class="th-param-desc">Extra RPM added to Engagement RPM at full throttle. Higher gives a more aggressive launch control effect.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmStep)" Value:bind=@SliderThrottleOffset NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Creep Torque</span>
+								<span class="th-param-val">@SliderCreepTorque.ToString( "0" ) N</span>
+							</div>
+							<div class="th-param-desc">How much the car creeps forward without gas. Higher means stronger pull at idle, lower means the car stays still.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmStep)" Value:bind=@SliderCreepTorque NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Aerodynamics</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Frontal Drag</span>
+								<span class="th-param-val">@SliderFrontalCd.ToString( "0.00" ) Cd</span>
+							</div>
+							<div class="th-param-desc">How easily the car cuts through the air. Lower means higher top speed, higher means more drag.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdMin)" max="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdMax)" step="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdStep)" Value:bind=@SliderFrontalCd NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Side Drag</span>
+								<span class="th-param-val">@SliderSideCd.ToString( "0.00" ) Cd</span>
+							</div>
+							<div class="th-param-desc">Air resistance when drifting sideways. Lower means longer, faster drifts.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.SideCdMin)" max="@(VeloxNeoTuneHudPowertrainRanges.SideCdMax)" step="@(VeloxNeoTuneHudPowertrainRanges.SideCdStep)" Value:bind=@SliderSideCd NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Downforce Divisor</span>
+								<span class="th-param-val">@SliderMaxDownforceSpeed.ToString( "0" ) units</span>
+							</div>
+							<div class="th-param-desc">Arbitrary divisor for aero downforce. Lower means exponentially more grip at speed.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMin)" max="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedStep)" Value:bind=@SliderMaxDownforceSpeed NumberFormat="0" />
+						</div>
+						}
+
+						@if ( ActiveTab == 2 )
+						{
+						<div class="th-group-title">Body</div>
+						
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Paint Color</span>
+							</div>
+							<div class="th-param-desc">Base color of the vehicle body</div>
+							<div style="padding: 10px 0; display: flex; justify-content: center;">
+								<ColorPicker Value:bind=@SliderBodyColor />
+							</div>
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Glossiness</span>
+								<span class="th-param-val">@SliderBodyRoughness.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Paint glossiness. Higher is glossy, lower is matte.</div>
+							<SliderControl min="0.0" max="2.0" step="0.05" Value:bind=@SliderBodyRoughness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Metalness</span>
+								<span class="th-param-val">@SliderBodyMetalness.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Metallic reflection strength. Higher makes it look like bare metal.</div>
+							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderBodyMetalness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Paint Fade / Wear</span>
+								<span class="th-param-val">@SliderBodyPaintFade.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Simulates sun-faded and worn out paint surface by desaturating color and increasing roughness.</div>
+							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderBodyPaintFade NumberFormat="0.00" />
+						</div>
+
+						@* Pearlescent requires car_paint.shader to work natively. Disabled for complex.shader. *@
+						@* 
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsPearlescent = !SwitchIsPearlescent; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Pearlescent Paint</div>
+								<div class="th-param-desc">Adds a color-shifting pearlescent effect to the paint</div>
+							</div>
+							<div class="th-switch-track @(SwitchIsPearlescent ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+						*@
+
+						<div class="th-group-title">Windows & Lights</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Window & Lights Tint</span>
+								<span class="th-param-val">@SliderTintSteclo.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Darkness of windows and light covers. Higher is darker, lower is clear.</div>
+							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderTintSteclo NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Wheels</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wheel Color</span>
+							</div>
+							<div class="th-param-desc">Color of the wheel rims</div>
+							<div style="padding: 10px 0; display: flex; justify-content: center;">
+								<ColorPicker Value:bind=@SliderWheelsColor />
+							</div>
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wheel Glossiness</span>
+								<span class="th-param-val">@SliderWheelsRoughness.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Rim glossiness. Higher is glossy, lower is matte.</div>
+							<SliderControl min="0.0" max="2.0" step="0.05" Value:bind=@SliderWheelsRoughness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wheel Metalness</span>
+								<span class="th-param-val">@SliderWheelsMetalness.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Rim metallic reflection. Higher makes it look like bare metal.</div>
+							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderWheelsMetalness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Decals</div>
+						<div class="th-body th-body--wip-inline">
+							<div class="th-wip th-wip--decals-inline">
+								<div class="th-wip-icon">🔧</div>
+								<div class="th-wip-title">Not tuned yet</div>
+							</div>
+						</div>
+
+						<div class="th-group-title">Body Kits</div>
+						<div class="th-body th-body--wip-inline">
+							<div class="th-wip">
+								<div class="th-wip-icon">🔧</div>
+								<div class="th-wip-title">Not tuned yet</div>
+							</div>
+						</div>
+						}
+
+						@if ( ActiveTab == 3 )
+						{
+						<div class="th-group-title">Horn &amp; Engine</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Horn Loudness</span>
+								<span class="th-param-val">@SliderHornVolume.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How loud the horn is. 1.0× is neutral — turn it up for city traffic, down if it hurts your ears.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderHornVolume NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Loudness</span>
+								<span class="th-param-val">@SliderEngineSfxVolume.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Overall volume of the engine sound. Higher is more rumble and exhaust in your face — does not change power.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderEngineSfxVolume NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine Tone</span>
+								<span class="th-param-val">@SliderEngineSfxPitch.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Shifts the engine note up or down. Higher sounds younger and buzzier, lower sounds deeper — real RPM stays the same.</div>
+							<SliderControl min="0.1" max="5.0" step="0.05" Value:bind=@SliderEngineSfxPitch NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rev Limiter Flutter</span>
+								<span class="th-param-val">@SliderRedlineMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How much the volume pulses at the rev limit. More feels angrier at redline, less is smoother.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderRedlineMult NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Shift Wobble</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wobble Speed</span>
+								<span class="th-param-val">@SliderWobbleFrequencyMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How fast the pitch shakes right after a gear change. Higher is a quicker flutter, lower is a slow wobble.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderWobbleFrequencyMult NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Wobble Depth</span>
+								<span class="th-param-val">@SliderWobbleStrengthMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How strong that post-shift pitch wobble is. Zero turns it off, high values feel more mechanical.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderWobbleStrengthMult NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Engine Layers</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Idle / Coast</span>
+								<span class="th-param-val">@SliderLayerHolostie.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Loudness of the low-RPM, off-throttle layer. Use it to balance idle rumble vs. the higher-rev layers.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerHolostie NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Low Revs</span>
+								<span class="th-param-val">@SliderLayerLowRev.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">First rev band when you get on the gas — turn up for more growl at low speed.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerLowRev NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Mid Revs</span>
+								<span class="th-param-val">@SliderLayerMidRev.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Middle of the rev range — where most daily driving sits. Good for balancing pull vs. scream.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerMidRev NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">High Revs</span>
+								<span class="th-param-val">@SliderLayerHighRev.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Top-end layer near redline — crank it for more scream, drop it if high-RPM is too loud.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerHighRev NumberFormat="0.00" />
+						</div>
+
+						<div class="th-group-title">Radio</div>
+						
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Outside Radio Boost</span>
+								<span class="th-param-val">@SliderExteriorVolume.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">How loud the playlist is for people outside the car (3D radio). 1.0× is neutral — higher carries farther in the world.</div>
+							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderExteriorVolume NumberFormat="0.00" />
+						</div>
+						}
+
+						</div>
+						<div class="th-scroll-rail" @ref="_scrollRailPanel" @onmousedown=@OnScrollRailMouseDown>
+							<div class="th-scroll-thumb" @ref="_scrollThumbPanel"></div>
+						</div>
+					</div>
+				</div>
+
+				<div class="th-footer">
+					<div class="th-btn th-btn--primary" @onclick=@ApplyAndClose>Apply and Close</div>
+					<div class="th-btn th-btn--ghost" @onclick=@ResetToDefaults>Reset Defaults</div>
+				</div>
+			}
+			else
+			{
+				<div class="th-body">
+					<div class="th-wip">
+						<div class="th-wip-icon">🔧</div>
+						<div class="th-wip-title">Not tuned yet</div>
+						<div class="th-wip-sub">This section is coming soon</div>
+					</div>
+				</div>
+			}
+
+		</div>
+		</div>
+	}
+</root>

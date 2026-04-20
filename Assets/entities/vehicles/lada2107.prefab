@@ -1,6 +1,6 @@
-{
+﻿{
     "RootObject": {
-        "__guid": "e2107000-0000-4000-8000-000000000001",
+        "__guid": "e2207000-0000-4000-8000-000000000001",
         "__version": 2,
         "Flags": 0,
         "Name": "Lada2107",
@@ -16,15 +16,13 @@
         "OwnerTransfer": 1,
         "Components": [
             {
-                "__type": "Sandbox.BoxCollider",
-                "__guid": "e2107000-0000-4000-8000-000000000020",
+                "__type": "Sandbox.ModelCollider",
+                "__guid": "e2207000-0000-4000-8000-000000000020",
                 "__enabled": true,
                 "Flags": 0,
-                "Center": "0,0,0",
                 "ColliderFlags": 0,
-                "Elasticity": null,
-                "Friction": null,
                 "IsTrigger": false,
+                "Model": "xcars/2107new/2107body.vmdl",
                 "OnComponentDestroy": null,
                 "OnComponentDisabled": null,
                 "OnComponentEnabled": null,
@@ -35,15 +33,12 @@
                 "OnObjectTriggerExit": null,
                 "OnTriggerEnter": null,
                 "OnTriggerExit": null,
-                "RollingResistance": null,
-                "Scale": "96,52,36",
                 "Static": false,
-                "Surface": null,
-                "SurfaceVelocity": "0,0,0"
+                "Surface": null
             },
             {
                 "__type": "Sandbox.Rigidbody",
-                "__guid": "e2107000-0000-4000-8000-000000000004",
+                "__guid": "e2207000-0000-4000-8000-000000000004",
                 "__enabled": true,
                 "Flags": 0,
                 "AngularDamping": 0.045,
@@ -61,7 +56,7 @@
                     "Yaw": false,
                     "Roll": false
                 },
-                "MassCenterOverride": "8,0,0",
+                "MassCenterOverride": "21,0,0",
                 "MassOverride": 900,
                 "MinImpactDamageSpeed": 500,
                 "MotionEnabled": true,
@@ -76,39 +71,52 @@
                 "StartAsleep": false
             },
             {
-                "__type": "Lada2108.Lada2108Chassis",
-                "__guid": "e2107000-0000-4000-8000-000000000031",
+                "__type": "VeloxNeo.VeloxNeoChassis",
+                "__guid": "e2207000-0000-4000-8000-000000000031",
                 "__enabled": true,
                 "Flags": 0,
                 "AngularDrag": "-0.1,-0.1,-3",
                 "Body": {
                     "_type": "component",
-                    "component_id": "e2107000-0000-4000-8000-000000000004",
-                    "go": "e2107000-0000-4000-8000-000000000001",
+                    "component_id": "e2207000-0000-4000-8000-000000000004",
+                    "go": "e2207000-0000-4000-8000-000000000001",
                     "component_type": "Sandbox.Rigidbody"
                 },
                 "Clutch": {
                     "_type": "component",
-                    "component_id": "e2107e04-0000-4000-8000-000000000001",
-                    "go": "e2107e03-0000-4000-8000-000000000001",
-                    "component_type": "Lada2108.Clutch"
+                    "component_id": "e2207e04-0000-4000-8000-000000000001",
+                    "go": "e2207e03-0000-4000-8000-000000000001",
+                    "component_type": "VeloxNeo.Clutch"
                 },
                 "Collider": {
                     "_type": "component",
-                    "component_id": "e2107000-0000-4000-8000-000000000020",
-                    "go": "e2107000-0000-4000-8000-000000000001",
-                    "component_type": "Sandbox.BoxCollider"
+                    "component_id": "e2207000-0000-4000-8000-000000000020",
+                    "go": "e2207000-0000-4000-8000-000000000001",
+                    "component_type": "Sandbox.ModelCollider"
                 },
                 "Differential": null,
                 "Engine": {
                     "_type": "component",
-                    "component_id": "e2107e02-0000-4000-8000-000000000001",
-                    "go": "e2107e01-0000-4000-8000-000000000001",
-                    "component_type": "Lada2108.Engine"
+                    "component_id": "e2207e02-0000-4000-8000-000000000001",
+                    "go": "e2207e01-0000-4000-8000-000000000001",
+                    "component_type": "VeloxNeo.Engine"
                 },
                 "Mass": 900,
                 "GripOffset": 0,
-                "MotorWheels": null,
+                "MotorWheels": [
+                    {
+                        "_type": "component",
+                        "component_id": "e2207f01-0000-4000-8000-000000000031",
+                        "go": "e2207f00-0000-4000-8000-000000000031",
+                        "component_type": "VeloxNeo.VeloxNeoWheel"
+                    },
+                    {
+                        "_type": "component",
+                        "component_id": "e2207f01-0000-4000-8000-000000000041",
+                        "go": "e2207f00-0000-4000-8000-000000000041",
+                        "component_type": "VeloxNeo.VeloxNeoWheel"
+                    }
+                ],
                 "OnComponentDestroy": null,
                 "OnComponentDisabled": null,
                 "OnComponentEnabled": null,
@@ -117,9 +125,9 @@
                 "OnComponentUpdate": null,
                 "Transmission": {
                     "_type": "component",
-                    "component_id": "e2107e06-0000-4000-8000-000000000001",
-                    "go": "e2107e05-0000-4000-8000-000000000001",
-                    "component_type": "Lada2108.Transmission"
+                    "component_id": "e2207e06-0000-4000-8000-000000000001",
+                    "go": "e2207e05-0000-4000-8000-000000000001",
+                    "component_type": "VeloxNeo.Transmission"
                 },
                 "WheelTuneAll": {
                     "CompressionStiffness": 2400,
@@ -144,11 +152,14 @@
                 }
             },
             {
-                "__type": "Lada2108.Driving.Lada2108Car",
-                "__guid": "e2107000-0000-4000-8000-000000000030",
+                "__type": "VeloxNeo.Driving.VeloxNeoCar",
+                "__guid": "e2207000-0000-4000-8000-000000000030",
                 "__enabled": true,
                 "Flags": 0,
-                "GlassTint": "0.02,0.02,0.02,0.7",
+                "BrakeLightMaterial": "xcars/2107new/materials_from_gltf/stopari_act.vmat",
+                "GlassTint": "0,0,0,0.7",
+                "Color": "1,0,0,1",
+                "FariTint": "0.4,0.4,0.4,1",
                 "Health": 400,
                 "OnComponentDestroy": null,
                 "OnComponentDisabled": null,
@@ -158,19 +169,19 @@
                 "OnComponentUpdate": null
             },
             {
-                "__type": "Lada2108.Driving.Lada2108Vehicle+Seat",
-                "__guid": "e2107000-0000-4000-8000-000000000040",
+                "__type": "VeloxNeo.Driving.VeloxNeoVehicle+Seat",
+                "__guid": "e2207000-0000-4000-8000-000000000040",
                 "__enabled": true,
                 "Flags": 0,
                 "ExitPoints": [
                     {
                         "_type": "gameobject",
-                        "go": "e2107004-0000-4000-8000-000000000013"
+                        "go": "e2207004-0000-4000-8000-000000000013"
                     }
                 ],
                 "EyePosition": {
                     "_type": "gameobject",
-                    "go": "e2107003-0000-4000-8000-000000000012"
+                    "go": "e2207003-0000-4000-8000-000000000012"
                 },
                 "IsDriver": true,
                 "OnComponentDestroy": null,
@@ -182,7 +193,7 @@
                 "PitchRange": "-90,70",
                 "SeatPosition": {
                     "_type": "gameobject",
-                    "go": "e2107002-0000-4000-8000-000000000011"
+                    "go": "e2207002-0000-4000-8000-000000000011"
                 },
                 "SitHeight": 0,
                 "SitPose": "Chair",
@@ -193,7 +204,7 @@
         ],
         "Children": [
             {
-                "__guid": "e2107e00-0000-4000-8000-000000000001",
+                "__guid": "e2207e00-0000-4000-8000-000000000001",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "Powertrain",
@@ -210,7 +221,7 @@
                 "Components": [],
                 "Children": [
                     {
-                        "__guid": "e2107e01-0000-4000-8000-000000000001",
+                        "__guid": "e2207e01-0000-4000-8000-000000000001",
                         "__version": 2,
                         "Flags": 0,
                         "Name": "Engine",
@@ -226,8 +237,8 @@
                         "OwnerTransfer": 1,
                         "Components": [
                             {
-                                "__type": "Lada2108.Engine",
-                                "__guid": "e2107e02-0000-4000-8000-000000000001",
+                                "__type": "VeloxNeo.Engine",
+                                "__guid": "e2207e02-0000-4000-8000-000000000001",
                                 "__enabled": true,
                                 "Flags": 0,
                                 "Controller": null,
@@ -240,9 +251,9 @@
                                 "OnComponentUpdate": null,
                                 "Output": {
                                     "_type": "component",
-                                    "component_id": "e2107e04-0000-4000-8000-000000000001",
-                                    "go": "e2107e03-0000-4000-8000-000000000001",
-                                    "component_type": "Lada2108.Clutch"
+                                    "component_id": "e2207e04-0000-4000-8000-000000000001",
+                                    "go": "e2207e03-0000-4000-8000-000000000001",
+                                    "component_type": "VeloxNeo.Clutch"
                                 },
                                 "Stream": "xcars/2107new/sounds/2107engine.engstr",
                                 "Type": "ICE"
@@ -250,7 +261,7 @@
                         ],
                         "Children": [
                             {
-                                "__guid": "e2107e03-0000-4000-8000-000000000001",
+                                "__guid": "e2207e03-0000-4000-8000-000000000001",
                                 "__version": 2,
                                 "Flags": 0,
                                 "Name": "Clutch",
@@ -266,8 +277,8 @@
                                 "OwnerTransfer": 1,
                                 "Components": [
                                     {
-                                        "__type": "Lada2108.Clutch",
-                                        "__guid": "e2107e04-0000-4000-8000-000000000001",
+                                        "__type": "VeloxNeo.Clutch",
+                                        "__guid": "e2207e04-0000-4000-8000-000000000001",
                                         "__enabled": true,
                                         "Flags": 0,
                                         "Controller": null,
@@ -280,15 +291,15 @@
                                         "OnComponentUpdate": null,
                                         "Output": {
                                             "_type": "component",
-                                            "component_id": "e2107e06-0000-4000-8000-000000000001",
-                                            "go": "e2107e05-0000-4000-8000-000000000001",
-                                            "component_type": "Lada2108.Transmission"
+                                            "component_id": "e2207e06-0000-4000-8000-000000000001",
+                                            "go": "e2207e05-0000-4000-8000-000000000001",
+                                            "component_type": "VeloxNeo.Transmission"
                                         }
                                     }
                                 ],
                                 "Children": [
                                     {
-                                        "__guid": "e2107e05-0000-4000-8000-000000000001",
+                                        "__guid": "e2207e05-0000-4000-8000-000000000001",
                                         "__version": 2,
                                         "Flags": 0,
                                         "Name": "Transmission",
@@ -304,8 +315,8 @@
                                         "OwnerTransfer": 1,
                                         "Components": [
                                             {
-                                                "__type": "Lada2108.Transmission",
-                                                "__guid": "e2107e06-0000-4000-8000-000000000001",
+                                                "__type": "VeloxNeo.Transmission",
+                                                "__guid": "e2207e06-0000-4000-8000-000000000001",
                                                 "__enabled": true,
                                                 "Flags": 0,
                                                 "OnComponentDestroy": null,
@@ -325,13 +336,13 @@
                 ]
             },
             {
-                "__guid": "e2107100-0000-4000-8000-0000000000b1",
+                "__guid": "e2207100-0000-4000-8000-0000000000b1",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "body_visual",
                 "Position": "0,0,0",
                 "Rotation": "0,0,1,0",
-                "Scale": "50,50,50",
+                "Scale": "1,1,1",
                 "Tags": "",
                 "Enabled": true,
                 "NetworkMode": 2,
@@ -342,7 +353,7 @@
                 "Components": [
                     {
                         "__type": "Sandbox.ModelRenderer",
-                        "__guid": "e2107100-0000-4000-8000-0000000000b2",
+                        "__guid": "e2207100-0000-4000-8000-0000000000b2",
                         "__enabled": true,
                         "Flags": 0,
                         "BodyGroups": 18446744073709551615,
@@ -351,7 +362,7 @@
                         "MaterialGroup": "default",
                         "MaterialOverride": null,
                         "Materials": null,
-                        "Model": "xcars/lada-2107/source/2107/2107.vmdl_c",
+                        "Model": "xcars/2107new/2107body.vmdl_c",
                         "OnComponentDestroy": null,
                         "OnComponentDisabled": null,
                         "OnComponentEnabled": null,
@@ -365,17 +376,17 @@
                             "AfterUILayer": false
                         },
                         "RenderType": "On",
-                        "Tint": "1,1,1,1"
+                        "Tint": "1,0,0,1"
                     }
                 ],
                 "Children": []
             },
             {
-                "__guid": "e2107002-0000-4000-8000-000000000011",
+                "__guid": "e2207002-0000-4000-8000-000000000011",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "sit",
-                "Position": "6,14,-30",
+                "Position": "14,22,-30",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",
@@ -389,11 +400,11 @@
                 "Children": []
             },
             {
-                "__guid": "e2107003-0000-4000-8000-000000000012",
+                "__guid": "e2207003-0000-4000-8000-000000000012",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "eye",
-                "Position": "16,16,0",
+                "Position": "14,22,20",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",
@@ -407,7 +418,7 @@
                 "Children": []
             },
             {
-                "__guid": "e2107004-0000-4000-8000-000000000013",
+                "__guid": "e2207004-0000-4000-8000-000000000013",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "exit",
@@ -425,11 +436,11 @@
                 "Children": []
             },
             {
-                "__guid": "e2107f00-0000-4000-8000-000000000011",
+                "__guid": "e2207f00-0000-4000-8000-000000000011",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "wheel_fl",
-                "Position": "52,-34,0",
+                "Position": "80,-36,0",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",
@@ -441,8 +452,8 @@
                 "OwnerTransfer": 1,
                 "Components": [
                     {
-                        "__type": "Lada2108.Lada2108Wheel",
-                        "__guid": "e2107f01-0000-4000-8000-000000000011",
+                        "__type": "VeloxNeo.VeloxNeoWheel",
+                        "__guid": "e2207f01-0000-4000-8000-000000000011",
                         "__enabled": true,
                         "Flags": 0,
                         "AutoSimulate": true,
@@ -452,7 +463,7 @@
                         "IsFront": true,
                         "LoadRating": 5400,
                         "Mass": 5,
-                        "Radius": 0.32,
+                        "Radius": 0.35,
                         "RollingResistanceTorque": 30,
                         "SpringStiffness": 20000,
                         "SteerMultiplier": 1,
@@ -470,12 +481,12 @@
                 ],
                 "Children": [
                     {
-                        "__guid": "e2107fb1-0000-4000-8000-000000000011",
+                        "__guid": "e2207fb1-0000-4000-8000-000000000011",
                         "__version": 2,
                         "Flags": 0,
                         "Name": "wheel_visual",
                         "Position": "0,0,0",
-                        "Rotation": "0,0,0,1",
+                        "Rotation": "0,0,1,0",
                         "Scale": "1,1,1",
                         "Tags": "",
                         "Enabled": true,
@@ -487,7 +498,7 @@
                         "Components": [
                             {
                                 "__type": "Sandbox.ModelRenderer",
-                                "__guid": "e2107fc1-0000-4000-8000-000000000011",
+                                "__guid": "e2207fc1-0000-4000-8000-000000000011",
                                 "__enabled": true,
                                 "Flags": 0,
                                 "BodyGroups": 18446744073709551615,
@@ -496,7 +507,7 @@
                                 "MaterialGroup": "default",
                                 "MaterialOverride": null,
                                 "Materials": null,
-                                "Model": "models/lada2108/wheel.a7e6380a91c54fcf.vmdl_c",
+                                "Model": "xcars/2107new/2107wheel.vmdl_c",
                                 "OnComponentDestroy": null,
                                 "OnComponentDisabled": null,
                                 "OnComponentEnabled": null,
@@ -518,11 +529,11 @@
                 ]
             },
             {
-                "__guid": "e2107f00-0000-4000-8000-000000000021",
+                "__guid": "e2207f00-0000-4000-8000-000000000021",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "wheel_fr",
-                "Position": "52,34,0",
+                "Position": "80,36,0",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",
@@ -534,8 +545,8 @@
                 "OwnerTransfer": 1,
                 "Components": [
                     {
-                        "__type": "Lada2108.Lada2108Wheel",
-                        "__guid": "e2107f01-0000-4000-8000-000000000021",
+                        "__type": "VeloxNeo.VeloxNeoWheel",
+                        "__guid": "e2207f01-0000-4000-8000-000000000021",
                         "__enabled": true,
                         "Flags": 0,
                         "AutoSimulate": true,
@@ -545,7 +556,7 @@
                         "IsFront": true,
                         "LoadRating": 5400,
                         "Mass": 5,
-                        "Radius": 0.32,
+                        "Radius": 0.35,
                         "RollingResistanceTorque": 30,
                         "SpringStiffness": 20000,
                         "SteerMultiplier": 1,
@@ -563,7 +574,7 @@
                 ],
                 "Children": [
                     {
-                        "__guid": "e2107fb1-0000-4000-8000-000000000021",
+                        "__guid": "e2207fb1-0000-4000-8000-000000000021",
                         "__version": 2,
                         "Flags": 0,
                         "Name": "wheel_visual",
@@ -580,7 +591,7 @@
                         "Components": [
                             {
                                 "__type": "Sandbox.ModelRenderer",
-                                "__guid": "e2107fc1-0000-4000-8000-000000000021",
+                                "__guid": "e2207fc1-0000-4000-8000-000000000021",
                                 "__enabled": true,
                                 "Flags": 0,
                                 "BodyGroups": 18446744073709551615,
@@ -589,7 +600,7 @@
                                 "MaterialGroup": "default",
                                 "MaterialOverride": null,
                                 "Materials": null,
-                                "Model": "models/lada2108/wheel.a7e6380a91c54fcf.vmdl_c",
+                                "Model": "xcars/2107new/2107wheel.vmdl_c",
                                 "OnComponentDestroy": null,
                                 "OnComponentDisabled": null,
                                 "OnComponentEnabled": null,
@@ -611,11 +622,11 @@
                 ]
             },
             {
-                "__guid": "e2107f00-0000-4000-8000-000000000031",
+                "__guid": "e2207f00-0000-4000-8000-000000000031",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "wheel_rl",
-                "Position": "-52,-34,0",
+                "Position": "-54,-36,0",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",
@@ -627,8 +638,8 @@
                 "OwnerTransfer": 1,
                 "Components": [
                     {
-                        "__type": "Lada2108.Lada2108Wheel",
-                        "__guid": "e2107f01-0000-4000-8000-000000000031",
+                        "__type": "VeloxNeo.VeloxNeoWheel",
+                        "__guid": "e2207f01-0000-4000-8000-000000000031",
                         "__enabled": true,
                         "Flags": 0,
                         "AutoSimulate": true,
@@ -638,7 +649,7 @@
                         "IsFront": false,
                         "LoadRating": 5400,
                         "Mass": 5,
-                        "Radius": 0.32,
+                        "Radius": 0.35,
                         "RollingResistanceTorque": 30,
                         "SpringStiffness": 20000,
                         "SteerMultiplier": 0,
@@ -656,12 +667,12 @@
                 ],
                 "Children": [
                     {
-                        "__guid": "e2107fb1-0000-4000-8000-000000000031",
+                        "__guid": "e2207fb1-0000-4000-8000-000000000031",
                         "__version": 2,
                         "Flags": 0,
                         "Name": "wheel_visual",
                         "Position": "0,0,0",
-                        "Rotation": "0,0,0,1",
+                        "Rotation": "0,0,1,0",
                         "Scale": "1,1,1",
                         "Tags": "",
                         "Enabled": true,
@@ -673,7 +684,7 @@
                         "Components": [
                             {
                                 "__type": "Sandbox.ModelRenderer",
-                                "__guid": "e2107fc1-0000-4000-8000-000000000031",
+                                "__guid": "e2207fc1-0000-4000-8000-000000000031",
                                 "__enabled": true,
                                 "Flags": 0,
                                 "BodyGroups": 18446744073709551615,
@@ -682,7 +693,7 @@
                                 "MaterialGroup": "default",
                                 "MaterialOverride": null,
                                 "Materials": null,
-                                "Model": "models/lada2108/wheel.a7e6380a91c54fcf.vmdl_c",
+                                "Model": "xcars/2107new/2107wheel.vmdl_c",
                                 "OnComponentDestroy": null,
                                 "OnComponentDisabled": null,
                                 "OnComponentEnabled": null,
@@ -704,11 +715,11 @@
                 ]
             },
             {
-                "__guid": "e2107f00-0000-4000-8000-000000000041",
+                "__guid": "e2207f00-0000-4000-8000-000000000041",
                 "__version": 2,
                 "Flags": 0,
                 "Name": "wheel_rr",
-                "Position": "-52,34,0",
+                "Position": "-54,36,0",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",
@@ -720,8 +731,8 @@
                 "OwnerTransfer": 1,
                 "Components": [
                     {
-                        "__type": "Lada2108.Lada2108Wheel",
-                        "__guid": "e2107f01-0000-4000-8000-000000000041",
+                        "__type": "VeloxNeo.VeloxNeoWheel",
+                        "__guid": "e2207f01-0000-4000-8000-000000000041",
                         "__enabled": true,
                         "Flags": 0,
                         "AutoSimulate": true,
@@ -731,7 +742,7 @@
                         "IsFront": false,
                         "LoadRating": 5400,
                         "Mass": 5,
-                        "Radius": 0.32,
+                        "Radius": 0.35,
                         "RollingResistanceTorque": 30,
                         "SpringStiffness": 20000,
                         "SteerMultiplier": 0,
@@ -749,7 +760,7 @@
                 ],
                 "Children": [
                     {
-                        "__guid": "e2107fb1-0000-4000-8000-000000000041",
+                        "__guid": "e2207fb1-0000-4000-8000-000000000041",
                         "__version": 2,
                         "Flags": 0,
                         "Name": "wheel_visual",
@@ -766,7 +777,7 @@
                         "Components": [
                             {
                                 "__type": "Sandbox.ModelRenderer",
-                                "__guid": "e2107fc1-0000-4000-8000-000000000041",
+                                "__guid": "e2207fc1-0000-4000-8000-000000000041",
                                 "__enabled": true,
                                 "Flags": 0,
                                 "BodyGroups": 18446744073709551615,
@@ -775,7 +786,7 @@
                                 "MaterialGroup": "default",
                                 "MaterialOverride": null,
                                 "Materials": null,
-                                "Model": "models/lada2108/wheel.a7e6380a91c54fcf.vmdl_c",
+                                "Model": "xcars/2107new/2107wheel.vmdl_c",
                                 "OnComponentDestroy": null,
                                 "OnComponentDisabled": null,
                                 "OnComponentEnabled": null,

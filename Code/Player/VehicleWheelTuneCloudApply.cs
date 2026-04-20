@@ -1,12 +1,12 @@
-using Lada2108;
-using Lada2108.Driving;
+﻿using VeloxNeo;
+using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.Driving;
 
-/// <summary> Copy cloud DTO into <see cref="Lada2108WheelTuneData"/> and <see cref="Lada2108PowertrainTuneData"/> (Tune HUD fields). </summary>
+/// <summary> Copy cloud DTO into <see cref="VeloxNeoWheelTuneData"/> and <see cref="VeloxNeoPowertrainTuneData"/> (Tune HUD fields). </summary>
 public static class VehicleWheelTuneCloudApply
 {
-	public static void CopyTo( VehicleWheelTuneCloudDto src, Lada2108WheelTuneData destW, Lada2108PowertrainTuneData destPt, Lada2108VehicleSoundTuneData destSound = null, Lada2108Car destCar = null, VehicleRadio destRadio = null )
+	public static void CopyTo( VehicleWheelTuneCloudDto src, VeloxNeoWheelTuneData destW, VeloxNeoPowertrainTuneData destPt, VeloxNeoVehicleSoundTuneData destSound = null, VeloxNeoCar destCar = null, VehicleRadio destRadio = null )
 	{
 		destW.SpringStiffness      = src.SpringStiffness;
 		destW.ReboundStiffness     = src.ReboundStiffness;
@@ -67,7 +67,7 @@ public static class VehicleWheelTuneCloudApply
 			if ( src.BodyMetalness.HasValue ) destCar.BodyMetalness = src.BodyMetalness.Value;
 			if ( src.BodyPaintFade.HasValue ) destCar.BodyPaintFade = src.BodyPaintFade.Value;
 			if ( src.IsPearlescent.HasValue )
-				destCar.Material = src.IsPearlescent.Value ? Lada2108.MaterialTypes.Pearlescent : Lada2108.MaterialTypes.Metallic;
+				destCar.Material = src.IsPearlescent.Value ? VeloxNeo.MaterialTypes.Pearlescent : VeloxNeo.MaterialTypes.Metallic;
 			if ( src.WindowTintAlpha.HasValue )
 				destCar.GlassTint = new Color( 0f, 0f, 0f, src.WindowTintAlpha.Value );
 			if ( src.WheelsColorR.HasValue && src.WheelsColorG.HasValue && src.WheelsColorB.HasValue && src.WheelsColorA.HasValue )
@@ -80,7 +80,7 @@ public static class VehicleWheelTuneCloudApply
 			destRadio.ExteriorVolumeMultiplier = System.Math.Clamp( src.ExteriorRadioVolume.Value, 0f, 5f );
 	}
 
-	public static VehicleWheelTuneCloudDto FromVehicle( Lada2108WheelTuneData w, Lada2108PowertrainTuneData pt, Lada2108VehicleSoundTuneData sound = null, Lada2108Car car = null, VehicleRadio radio = null )
+	public static VehicleWheelTuneCloudDto FromVehicle( VeloxNeoWheelTuneData w, VeloxNeoPowertrainTuneData pt, VeloxNeoVehicleSoundTuneData sound = null, VeloxNeoCar car = null, VehicleRadio radio = null )
 	{
 		var dto = new VehicleWheelTuneCloudDto
 		{
@@ -146,7 +146,7 @@ public static class VehicleWheelTuneCloudApply
 			dto.BodyRoughness = car.BodyRoughness;
 			dto.BodyMetalness = car.BodyMetalness;
 			dto.BodyPaintFade = car.BodyPaintFade;
-			dto.IsPearlescent = car.Material == Lada2108.MaterialTypes.Pearlescent;
+			dto.IsPearlescent = car.Material == VeloxNeo.MaterialTypes.Pearlescent;
 			dto.WindowTintAlpha = car.GlassTint.a;
 			var wc = car.WheelsColor;
 			dto.WheelsColorR = wc.r;
