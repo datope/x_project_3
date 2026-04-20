@@ -101,7 +101,8 @@ public class Hints
 
 	void PlayHintSound()
 	{
-		Sound.Play( "sounds/ui/hint-success.sound" );
+		// Same asset as client connect chime (see Chat.OnConnected).
+		Sound.Play( "sounds/ui/popup.open.sound" );
 	}
 
 	/// <summary> For console: hints_debug / hints_debug 1 / hints_debug 2 / hints_debug 3 </summary>

@@ -22,7 +22,7 @@
             @if ( MinimapSource?.MapTexture != null )
             {
                 <div class="map-view">
-                    <Image Texture=@MinimapSource.MapTexture class="map-image" />
+                    <div class="map-image" @ref="_mapImagePanel"></div>
 
                     @if ( MapDebug )
                     {
@@ -65,19 +65,6 @@
                         </div>
                     }
                 }
-
-                <div class="player-marker" style=@GetPlayerMarkerStyle()>
-                    <img src="/ui/minimap/navigation.png" alt="" />
-                    @if ( MapDebug )
-                    {
-                        var player = Player.FindLocalPlayer();
-                        if ( player.IsValid() )
-                        {
-                            var playerPos = player.GameObject.WorldPosition;
-                            <div class="player-coords">@((int)playerPos.x), @((int)playerPos.y)</div>
-                        }
-                    }
-                </div>
             </div>
         }
         </div>
@@ -110,6 +97,22 @@
                         <span class="other-player-name">DEBUG</span>
                         <div class="other-player-dot"></div>
                     </div>
+                </div>
+            }
+
+            @if ( MinimapSource?.MapTexture != null )
+            {
+                <div class="map-icon map-icon-local @(IsLocalPlayerIconOutOfBounds() ? "out" : "")" style=@GetLocalPlayerIconStyle()>
+                    <div class="icon-img" style="background-image: url('/ui/minimap/navigation.png');"></div>
+                    @if ( MapDebug )
+                    {
+                        var player = Player.FindLocalPlayer();
+                        if ( player.IsValid() )
+                        {
+                            var playerPos = player.GameObject.WorldPosition;
+                            <div class="player-coords">@((int)playerPos.x), @((int)playerPos.y)</div>
+                        }
+                    }
                 </div>
             }
         </div>
@@ -163,7 +166,10 @@
     private Minimap MinimapSource;
     /// <summary> Bumps <see cref="BuildHash"/> so other-player markers refresh every frame (proxy interpolation). </summary>
     private int _otherPlayersHash;
-    private string _lastMarkerStyle = "display: none;";
+    /// <summary> Bumps <see cref="BuildHash"/> for local player arrow (position, yaw, mmapfix smoothing). </summary>
+    private int _localPlayerMarkerHash;
+    private Panel _mapImagePanel;
+    private Texture _lastMapTexture;
     private bool IsVisible => ( !(Player.FindLocalPlayer()?.WantsHideHud ?? false) || (MinimapSource?.IsExpanded == true) ) && !TuneshopTuneSession.IsActive;
 
     private int _panX;
@@ -197,6 +203,8 @@
 
         if ( MinimapSource != null )
         {
+            SyncMapTexturePanel();
+
             // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
             {
@@ -246,9 +254,30 @@
                 var offMap = IsOtherPlayerOffMinimap( op );
                 _otherPlayersHash = HashCode.Combine( _otherPlayersHash, pos, offMap );
             }
+
+            _localPlayerMarkerHash = 0;
+            var localPl = Player.FindLocalPlayer();
+            if ( localPl.IsValid() )
+            {
+                _localPlayerMarkerHash = HashCode.Combine(
+                    localPl.GameObject.WorldPosition,
+                    GetPlayerFacingYaw( localPl ),
+                    MinimapSource.SmoothedMapYaw,
+                    MinimapSource.IsExpanded );
+            }
         }
 
         StateHasChanged();
+    }
+
+    private void SyncMapTexturePanel()
+    {
+        if ( _mapImagePanel == null || MinimapSource?.MapTexture == _lastMapTexture )
+            return;
+
+        _lastMapTexture = MinimapSource?.MapTexture;
+        if ( _lastMapTexture.IsValid() )
+            _mapImagePanel.Style.SetBackgroundImage( _lastMapTexture );
     }
 
     /// <summary> Eye yaw on foot; seat/vehicle yaw when in a <see cref="BaseChair"/>. </summary>
@@ -273,25 +302,33 @@
         return $"transform: rotate({MinimapSource.SmoothedMapYaw.ToString(inv)}deg); transform-origin: 50% 50%;";
     }
 
-    /// <summary> mmapfix 1: север сверху + поворот стрелки. mmapfix 0: карта крутится — стрелка только компенсирует лаг сглаживания камеры. </summary>
-    private string GetPlayerMarkerStyle()
+    /// <summary> Как <see cref="CalculateIconStyle"/>: нормаль камеры + кламп к краю на большой карте; на малой — центр (камера следует за игроком). Плюс поворот по yaw / mmapfix. </summary>
+    private string GetLocalPlayerIconStyle()
     {
         var player = Player.FindLocalPlayer();
-        if ( !player.IsValid() || MinimapSource == null ) return _lastMarkerStyle;
+        if ( !player.IsValid() || MinimapSource == null || MinimapSource.MapCamera == null )
+            return "display: none;";
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
+        float leftPercent;
+        float topPercent;
 
-        float leftPercent = 50f;
-        float topPercent = 50f;
-
-        if ( MinimapSource.IsExpanded && MinimapSource.MapCamera.IsValid() )
+        if ( !MinimapSource.IsExpanded )
+        {
+            leftPercent = 50f;
+            topPercent = 50f;
+        }
+        else
         {
             var sn = MinimapSource.MapCamera.PointToScreenNormal( player.GameObject.WorldPosition );
-            leftPercent = sn.x * 100f;
-            topPercent = sn.y * 100f;
+            float nx = sn.x - 0.5f;
+            float ny = sn.y - 0.5f;
+            ClampMinimapNormalToEdge( ref nx, ref ny );
+            leftPercent = (nx + 0.5f) * 100f;
+            topPercent = (ny + 0.5f) * 100f;
         }
 
-        string transformRot = "";
+        string transformRot;
         if ( Minimap.MmapFix == 0 && !MinimapSource.IsExpanded )
         {
             var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, GetPlayerFacingYaw( player ) );
@@ -303,13 +340,24 @@
             var forward = Rotation.FromYaw( yaw ).Forward;
             var deg = MathX.RadianToDegree( MathF.Atan2( -forward.x, forward.y ) );
             var baseDeg = -deg;
-            var offset = Player.IsLocalPlayerInSeat() ? 270f : 270f;
-            var finalDeg = baseDeg + offset;
-            transformRot = $"rotate({finalDeg.ToString(inv)}deg)";
+            const float offsetDeg = 270f;
+            transformRot = $"rotate({(baseDeg + offsetDeg).ToString(inv)}deg)";
         }
 
-        _lastMarkerStyle = $"left: {leftPercent.ToString(inv)}%; top: {topPercent.ToString(inv)}%; transform: translate(-50%, -50%) {transformRot};";
-        return _lastMarkerStyle;
+        const float scale = 1f;
+        return $"left: {leftPercent.ToString(inv)}%; top: {topPercent.ToString(inv)}%; transform: translate(-50%, -50%) {transformRot} scale({scale.ToString(inv)});";
+    }
+
+    private bool IsLocalPlayerIconOutOfBounds()
+    {
+        var player = Player.FindLocalPlayer();
+        if ( !player.IsValid() || MinimapSource == null || !MinimapSource.IsExpanded || MinimapSource.MapCamera == null )
+            return false;
+
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( player.GameObject.WorldPosition );
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
+        return IsMinimapNormalOutOfBounds( nx, ny );
     }
 
     private static Vector2 GetIconScreenNormal( MinimapIcon icon, Minimap source )
@@ -430,6 +478,6 @@
 
     protected override int BuildHash()
     {
-        return HashCode.Combine( IsVisible, MinimapSource?.MapTexture, _otherPlayersHash );
+        return HashCode.Combine( IsVisible, MinimapSource?.MapTexture, _otherPlayersHash, _localPlayerMarkerHash );
     }
 }

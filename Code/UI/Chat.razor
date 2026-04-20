@@ -236,6 +236,9 @@
 		if ( IsProxy ) return;
 
 		AddSystemText( $"{channel.DisplayName} has joined the game" );
+
+		if ( channel == Connection.Local )
+			Sound.Play( "sounds/ui/popup.open.sound" );
 	}
 
 	void Component.INetworkListener.OnDisconnected( Connection channel )
