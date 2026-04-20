@@ -23,6 +23,11 @@
             {
                 <div class="map-view">
                     <div class="map-image" @ref="_mapImagePanel"></div>
+                    @if ( MapDebug && MinimapSource.MapTexture.IsValid() )
+                    {
+                        var ts = MinimapSource.MapTexture.Size;
+                        <div class="map-debug-texture-size">MapTexture @( (int)ts.x )×@( (int)ts.y )</div>
+                    }
 
                     @if ( MapDebug )
                     {
@@ -478,6 +483,13 @@
 
     protected override int BuildHash()
     {
-        return HashCode.Combine( IsVisible, MinimapSource?.MapTexture, _otherPlayersHash, _localPlayerMarkerHash );
+        var tex = MinimapSource?.MapTexture;
+        int tw = 0, th = 0;
+        if ( tex.IsValid() )
+        {
+            tw = (int)tex.Size.x;
+            th = (int)tex.Size.y;
+        }
+        return HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash );
     }
 }

@@ -207,9 +207,16 @@ export default function SoundCloudPlayer() {
 
   const applyBridgeHashClientConnect = useCallback(() => {
     if (!window.location.hash.includes('sbox-scclientconnect=')) return;
+    // Parse full fragment before finish() — other bridge handlers run after and would see an empty hash.
+    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    const muteStr = new URLSearchParams(raw).get('sbox-scmute');
+    if (muteStr !== null) {
+      isMutedRef.current = muteStr === '1';
+      applyEffectiveVolume();
+    }
     lastConnectTimeRef.current = Date.now();
     finish();
-  }, []);
+  }, [applyEffectiveVolume]);
 
   const applyBridgeHashVolume = useCallback(() => {
     if (!window.location.hash.includes('sbox-scvolume=')) return;

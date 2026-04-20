@@ -785,7 +785,9 @@ public sealed class VehicleMusicPanel : Component
 		ScLog( "→ sbox-scclientconnect" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
-		_web.Url = $"{baseUrl}#sbox-scclientconnect={_bridgeNonce}";
+		// Same mute semantics as RefreshUrl / BridgeMute: фоновый плеер (не в машине) → заглушить 2D.
+		var scMute = _visible ? 0 : 1;
+		_web.Url = $"{baseUrl}#sbox-scclientconnect={_bridgeNonce}&sbox-scmute={scMute}";
 	}
 
 	private void BridgeMute( bool mute )
