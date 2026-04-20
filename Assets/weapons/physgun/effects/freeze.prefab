@@ -474,10 +474,7 @@
             "OnEdge": true,
             "Rate": 0,
             "RateOverDistance": 0,
-            "Target": {
-              "_type": "gameobject",
-              "go": "474cbd24-69b5-4544-b895-5d00f4267072"
-            }
+            "Target": null
           },
           {
             "__type": "Sandbox.ParticleLightRenderer",
@@ -877,55 +874,7 @@
             "OnEdge": true,
             "Rate": 0,
             "RateOverDistance": 0,
-            "Target": {
-              "_type": "gameobject",
-              "go": "474cbd24-69b5-4544-b895-5d00f4267072"
-            }
-          }
-        ],
-        "Children": []
-      },
-      {
-        "__guid": "474cbd24-69b5-4544-b895-5d00f4267072",
-        "__version": 1,
-        "Flags": 2048,
-        "Name": "Cube",
-        "Position": "0,0,63.26761",
-        "Rotation": "0,0,0,1",
-        "Scale": "1,1,1",
-        "Tags": "",
-        "Enabled": true,
-        "NetworkMode": 2,
-        "NetworkInterpolation": true,
-        "NetworkOrphaned": 0,
-        "NetworkTransmit": true,
-        "OwnerTransfer": 1,
-        "Components": [
-          {
-            "__type": "Sandbox.ModelRenderer",
-            "__guid": "2312c690-e7fc-4a98-bf63-3082c6fa519c",
-            "__enabled": true,
-            "BodyGroups": 18446744073709551615,
-            "CreateAttachments": false,
-            "LodOverride": null,
-            "MaterialGroup": null,
-            "MaterialOverride": null,
-            "Materials": null,
-            "Model": "models/dev/error.vmdl",
-            "OnComponentDestroy": null,
-            "OnComponentDisabled": null,
-            "OnComponentEnabled": null,
-            "OnComponentFixedUpdate": null,
-            "OnComponentStart": null,
-            "OnComponentUpdate": null,
-            "RenderOptions": {
-              "GameLayer": true,
-              "OverlayLayer": false,
-              "BloomLayer": false,
-              "AfterUILayer": false
-            },
-            "RenderType": "On",
-            "Tint": "0.24186,0.24186,0.24186,1"
+            "Target": null
           }
         ],
         "Children": []

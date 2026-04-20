@@ -8,7 +8,7 @@ using Lada2108.Driving;
 /// <summary>
 /// Holds player information like health
 /// </summary>
-public sealed partial class Player : Component, Component.IDamageable, PlayerController.IEvents
+public sealed partial class Player : Component, Component.IDamageable, PlayerController.IEvents, IPlayerEvent
 {
 	public static Player FindLocalPlayer() => Game.ActiveScene.GetAllComponents<Player>().Where( x => x.IsLocalPlayer ).FirstOrDefault();
 
@@ -180,10 +180,22 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		}
 	}
 
+	static SoundHandle _flatlineSound;
+
 	[Rpc.Owner( NetFlags.HostOnly )]
 	private void Flatline()
 	{
-		Sound.Play( "audio/sounds/flatline.sound" );
+		_flatlineSound?.Stop();
+		_flatlineSound = Sound.Play( "audio/sounds/flatline.sound" );
+	}
+
+	void IPlayerEvent.OnSpawned()
+	{
+		if ( !IsLocalPlayer )
+			return;
+
+		_flatlineSound?.Stop();
+		_flatlineSound = default;
 	}
 
 	private void Ghost()
@@ -197,12 +209,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	void Kill( in DamageInfo d )
 	{
 		//
-		// Play the flatline sound on the owner
+		// Play the flatline sound on the dying player's client (host invokes Owner RPC)
 		//
-		if ( IsLocalPlayer )
-		{
-			Flatline();
-		}
+		Flatline();
 
 		//
 		// Let everyone know about the death

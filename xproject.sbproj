@@ -14,7 +14,7 @@
   ],
   "IsStandaloneOnly": false,
   "Metadata": {
-    "MaxPlayers": 32,
+    "MaxPlayers": 128,
     "MinPlayers": 1,
     "TickRate": 50,
     "GameNetworkType": "Multiplayer",

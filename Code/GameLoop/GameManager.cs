@@ -20,7 +20,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			var config = new Sandbox.Network.LobbyConfig
 			{
 				Privacy = Sandbox.Network.LobbyPrivacy.Public,
-				MaxPlayers = 32,
+				MaxPlayers = 128,
 				Name = "X-PROJECT | DOWNTOWN RPG",
 				DestroyWhenHostLeaves = true,
 				Hidden = false
