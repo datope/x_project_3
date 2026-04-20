@@ -860,7 +860,18 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 		ApplyPendingSteamPersonaResults();
 
-		if ( Input.Pressed( "F4Menu" ) )
+		if ( Input.Pressed( "OpenDiscordTab" ) && !_discordWebOpen )
+		{
+			if ( !IsOpen )
+			{
+				IsOpen = true;
+				Mouse.Visibility = MouseVisibility.Visible;
+				Panel.AcceptsFocus = true;
+			}
+
+			SetTab( "socials" );
+		}
+		else if ( Input.Pressed( "F4Menu" ) )
 			Toggle();
 
 		if ( IsOpen && ActiveTab == "leaderboards" )
