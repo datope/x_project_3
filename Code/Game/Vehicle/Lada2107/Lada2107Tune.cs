@@ -58,6 +58,8 @@ public static class Lada2107Tune
         public const float RevLimiterCutoffDuration = 0.18f;  // Более "рубленый" лимитер
         public const float StartDuration = 0.65f;             // Дольше крутит стартер — характерно
         public const float Inertia = 0.32f;                   // Тяжелее раскручивается — больше "моментности"
+        /// <summary> Множитель к внутреннему loss torque (ICE). 1 = как в формуле движка. </summary>
+        public const float LossTorqueMult = 1f;
 
         /// <summary>
         /// Специально заточенная кривая под классическую 2107 — более "низовой" и "живой" характер.
@@ -145,5 +147,116 @@ public static class Lada2107Tune
                 .ThenByDescending( w => w.LocalPosition.y )
                 .ToList();
         }
+    }
+
+    /// <summary> Заполняет блок колёс константами Лады (источник правды для 2107, не VeloxNeoTune). </summary>
+    public static void CopyWheelTuneTo( VeloxNeoWheelTuneData w )
+    {
+        if ( w is null )
+            return;
+
+        w.Radius = Wheel.RadiusMeters;
+        w.Width = Wheel.WidthMeters;
+        w.Mass = Wheel.MassKg;
+        w.RestLength = Wheel.RestLengthMeters;
+        w.TraceHubDropMeters = Wheel.TraceHubDropMeters;
+        w.SpringStiffness = Wheel.SpringStiffness;
+        w.ReboundStiffness = Wheel.ReboundStiffness;
+        w.CompressionStiffness = Wheel.CompressionStiffness;
+        w.Inertia = Wheel.InertiaOverride;
+        w.StiffnessOffset = Wheel.StiffnessOffset;
+        w.SurfaceGrip = Wheel.SurfaceGrip;
+        w.SurfaceResistance = Wheel.SurfaceResistance;
+        w.GripMult = Wheel.GripMult;
+        w.LoadRating = Wheel.LoadRating;
+        w.RollingResistanceTorque = Wheel.RollingResistanceTorque;
+        w.PeakForwardFriction = Wheel.PeakForwardFriction;
+        w.PeakSideFriction = Wheel.PeakSideFriction;
+    }
+
+    /// <summary> Заполняет силовой агрегат константами Лады. </summary>
+    public static void CopyPowertrainTuneTo( VeloxNeoPowertrainTuneData pt )
+    {
+        if ( pt is null )
+            return;
+
+        pt.MaxPowerKw = Motor.MaxPowerKw;
+        pt.RevLimiterRpm = Motor.RevLimiterRpm;
+        pt.EngineInertia = Motor.Inertia;
+        pt.EngineLossPercent = Motor.EngineLossPercent;
+        pt.IdleRpm = Motor.IdleRpm;
+        pt.LossTorqueMult = Motor.LossTorqueMult;
+
+        pt.TransmissionType = Transmission.TransmissionShiftType.Manual;
+        pt.IsSequential = false;
+
+        pt.FinalGearRatio = Gearbox.FinalGearRatio;
+        pt.ShiftDuration = Gearbox.ShiftDuration;
+        pt.UpshiftRpm = Gearbox.UpshiftRpm;
+        pt.DownshiftRpm = Gearbox.DownshiftRpm;
+
+        pt.EngagementRpm = Coupling.EngagementRpm;
+        pt.EngagementRange = Coupling.EngagementRange;
+        pt.ThrottleEngagementOffsetRpm = Coupling.ThrottleEngagementOffsetRpm;
+        pt.CreepTorqueNm = Coupling.CreepTorqueNm;
+
+        pt.FrontalCd = Aero.FrontalCd;
+        pt.SideCd = Aero.SideCd;
+        pt.MaxDownforceSpeed = Aero.MaxDownforceSpeed;
+    }
+
+    /// <summary>
+    /// Для lada2107: применить <see cref="Lada2107Tune"/> к шасси при старте (приоритетнее дефолтов VeloxNeoTune / префаба).
+    /// Облачный тюн в <see cref="VeloxNeoChassis.CloudTune"/> может перезаписать значения после загрузки снапшота.
+    /// </summary>
+    public static void ApplyBaselineIfLada2107( VeloxNeoChassis chassis )
+    {
+        if ( chassis is null || !chassis.IsValid() )
+            return;
+        if ( VehicleCloudId.Resolve( chassis.GameObject ) != "lada2107" )
+            return;
+
+        chassis.WheelTuneAll ??= new VeloxNeoWheelTuneData();
+        CopyWheelTuneTo( chassis.WheelTuneAll );
+
+        chassis.PowertrainTune ??= new VeloxNeoPowertrainTuneData();
+        CopyPowertrainTuneTo( chassis.PowertrainTune );
+
+        if ( chassis.Engine.IsValid() )
+        {
+            chassis.Engine.PowerCurve = Motor.DefaultPowerCurve();
+            chassis.Engine.StartDuration = Motor.StartDuration;
+            chassis.Engine.RevLimiterCutoffDuration = Motor.RevLimiterCutoffDuration;
+        }
+
+        if ( chassis.Transmission.IsValid() )
+        {
+            chassis.Transmission.GearingProfile = Gearbox.DefaultGearingProfile();
+            chassis.Transmission.LoadGearsFromGearingProfile();
+            chassis.Transmission.PostShiftBan = Gearbox.PostShiftBan;
+            chassis.Transmission.VariableShiftIntensity = Gearbox.VariableShiftIntensity;
+            chassis.Transmission.DnrSpeedThreshold = Gearbox.DnrSpeedThreshold;
+            chassis.Transmission.Inertia = Gearbox.Inertia;
+        }
+
+        if ( chassis.Clutch.IsValid() )
+        {
+            chassis.Clutch.Inertia = Coupling.Inertia;
+            chassis.Clutch.CreepSpeedLimit = Coupling.CreepSpeedLimitInchesPerSec;
+        }
+
+        foreach ( var diff in chassis.Components.GetAll<Differential>( FindMode.InDescendants ) )
+        {
+            if ( diff.IsValid() )
+                diff.Inertia = PowertrainRuntime.DifferentialInertia;
+        }
+
+        foreach ( var wp in chassis.Components.GetAll<WheelPowertrain>( FindMode.InDescendants ) )
+        {
+            if ( wp.IsValid() )
+                wp.Inertia = PowertrainRuntime.WheelPowertrainInertia;
+        }
+
+        chassis.PowertrainTune.ApplyTo( chassis );
     }
 }

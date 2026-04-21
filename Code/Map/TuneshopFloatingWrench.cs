@@ -32,6 +32,7 @@ public sealed class TuneshopFloatingWrench : Component
 	protected override void OnStart()
 	{
 		_visual = new GameObject( true, "wrench_visual" );
+		_visual.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 		_visual.Parent = GameObject;
 		_visual.LocalPosition = Vector3.Zero;
 		_visual.LocalRotation = Rotation.Identity;

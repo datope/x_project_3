@@ -152,12 +152,6 @@
     [ConVar("mmapdebugplayer", Help = "Show a fake other-player marker on the minimap for UI testing")]
     public static bool DebugFakePlayer { get; set; } = false;
 
-    [ConVar("mmap_expanded_size_debug", Help = "Log screen size and target expanded minimap square (80% of height) when resolution changes")]
-    public static bool ExpandedSizeDebug { get; set; } = true;
-
-    private int _lastScreenWidth = -1;
-    private int _lastScreenHeight = -1;
-
     private System.Collections.Generic.IEnumerable<float> GetGridLines(float center, float extent, float step)
     {
         float start = (float)System.Math.Floor((center - extent) / step) * step;
@@ -188,19 +182,6 @@
 
     protected override void OnUpdate()
     {
-        if ( ExpandedSizeDebug )
-        {
-            int w = (int)Screen.Width;
-            int h = (int)Screen.Height;
-            if ( w != _lastScreenWidth || h != _lastScreenHeight )
-            {
-                _lastScreenWidth = w;
-                _lastScreenHeight = h;
-                int sidePx = (int)System.Math.Round( h * 0.8f );
-                Log.Info( $"[MinimapHud] Screen {w}x{h} → expanded map target square: {sidePx}x{sidePx} px (80% of height)" );
-            }
-        }
-
         if ( MinimapSource == null )
         {
             MinimapSource = Scene.GetAllComponents<Minimap>().FirstOrDefault();

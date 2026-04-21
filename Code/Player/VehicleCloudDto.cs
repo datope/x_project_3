@@ -22,6 +22,7 @@ public sealed class VehicleWheelTuneCloudDto
 	public float? EngineInertia { get; set; }
 	public float? EngineLossPercent { get; set; }
 	public float? IdleRpm { get; set; }
+	public float? LossTorqueMult { get; set; }
 
 	// Powertrain - Transmission
 	public VeloxNeo.Transmission.TransmissionShiftType? TransmissionType { get; set; }

@@ -292,6 +292,7 @@ public sealed class VeloxNeoPowertrainTuneData
 	[Property, Group( "Engine" )] public float EngineInertia { get; set; } = VeloxNeoTune.Motor.Inertia;
 	[Property, Group( "Engine" )] public float EngineLossPercent { get; set; } = VeloxNeoTune.Motor.EngineLossPercent;
 	[Property, Group( "Engine" )] public float IdleRpm { get; set; } = VeloxNeoTune.Motor.IdleRpm;
+	[Property, Group( "Engine" ), Range( 0f, 3f )] public float LossTorqueMult { get; set; } = 1f;
 
 	// Transmission
 	[Property, Group( "Transmission" )] public Transmission.TransmissionShiftType TransmissionType { get; set; } = Transmission.TransmissionShiftType.Automatic;
@@ -321,6 +322,7 @@ public sealed class VeloxNeoPowertrainTuneData
 			v.Engine.Inertia = EngineInertia;
 			v.Engine.EngineLossPercent = EngineLossPercent;
 			v.Engine.IdleRPM = IdleRpm;
+			v.Engine.LossTorqueMult = Math.Clamp( LossTorqueMult, 0f, 3f );
 		}
 		if ( v.Transmission.IsValid() )
 		{

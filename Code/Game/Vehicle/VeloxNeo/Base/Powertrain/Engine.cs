@@ -166,6 +166,8 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	/// </summary>
 	[Range( 0, 1 ), Property] public float EngineLossPercent { get; set; } = VeloxNeoTune.Motor.EngineLossPercent;
 
+	/// <summary> Множитель к <see cref="CalculateICELossTorqueFromPowerCurve"/> (тюн HUD / PowertrainTune). </summary>
+	[Property, Group( "Power" )] public float LossTorqueMult { get; set; } = 1f;
 
 	/// <summary>
 	///     If true the engine will be started immediately, without running the starter, when the vehicle is enabled.
@@ -573,7 +575,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		else
 			generatedTorque = CalculateICEGeneratedTorqueFromPowerCurve();
 
-		float lossTorque = (StarterActive || ThrottlePosition > 0.2f) ? 0f : CalculateICELossTorqueFromPowerCurve();
+		float lossTorque = StarterActive ? 0f : CalculateICELossTorqueFromPowerCurve() * LossTorqueMult;
 
 		// Reduce the loss torque at rev limiter, but allow it to be >0 to prevent vehicle getting
 		// stuck at rev limiter.

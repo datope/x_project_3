@@ -1,4 +1,4 @@
-@using Sandbox;
+﻿@using Sandbox;
 @using Sandbox.UI;
 @using VeloxNeo;
 @using VeloxNeo.Driving;
@@ -241,6 +241,15 @@
 							</div>
 							<div class="th-param-desc">Internal friction losses. Lower means more power reaches wheels, higher means more power is lost to heat.</div>
 							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentStep)" Value:bind=@SliderEngineLoss NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Loss torque</span>
+								<span class="th-param-val">@SliderLossTorqueMult.ToString( "0.00" )×</span>
+							</div>
+							<div class="th-param-desc">Scales internal pumping/friction torque from the loss model. 0 = none, 1 = default, higher = more parasitic drag on the crank.</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin)" max="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax)" step="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultStep)" Value:bind=@SliderLossTorqueMult NumberFormat="0.00" />
 						</div>
 
 						<div class="th-group-title">Gearbox</div>

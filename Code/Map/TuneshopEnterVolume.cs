@@ -91,6 +91,7 @@ public sealed class TuneshopEnterVolume : Component
 	protected override void OnStart()
 	{
 		_visual = new GameObject( true, "tuneshop_marker_visual" );
+		_visual.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 		_visual.Parent = GameObject;
 		_visual.LocalPosition = Vector3.Zero;
 		_visual.LocalRotation = Rotation.Identity;

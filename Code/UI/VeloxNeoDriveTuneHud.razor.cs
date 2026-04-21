@@ -84,6 +84,10 @@ public static class VeloxNeoTuneHudPowertrainRanges
 	public const float IdleRpmMax = 3000f;
 	public const float IdleRpmStep = 50f;
 
+	public const float LossTorqueMultMin = 0f;
+	public const float LossTorqueMultMax = 3f;
+	public const float LossTorqueMultStep = 0.05f;
+
 	// Transmission
 	public const float FinalGearRatioMin = 2.0f;
 	public const float FinalGearRatioMax = 6.0f;
@@ -215,6 +219,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public float SliderRevLimiter      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
 	public float SliderEngineInertia   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
 	public float SliderEngineLoss      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
+	public float SliderLossTorqueMult  { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult;
 	public float SliderIdleRpm         { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm;
 
 	public float SliderFinalGear       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio;
@@ -242,7 +247,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
 
 	private bool _prevSwitchIsAutomatic, _prevSwitchIsSequential;
-	private float _prevMaxPowerKw, _prevRevLimiter, _prevEngineInertia, _prevEngineLoss, _prevIdleRpm;
+	private float _prevMaxPowerKw, _prevRevLimiter, _prevEngineInertia, _prevEngineLoss, _prevLossTorqueMult, _prevIdleRpm;
 	private float _prevFinalGear, _prevShiftDuration, _prevUpshiftRpm, _prevDownshiftRpm;
 	private float _prevEngagementRpm, _prevEngagementRange, _prevThrottleOffset, _prevCreepTorque;
 	private float _prevFrontalCd, _prevSideCd, _prevMaxDownforceSpeed;
@@ -263,6 +268,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
+
+	private static bool IsLada2107Chassis( VeloxNeoChassis c ) =>
+		c is { IsValid: true } && VehicleCloudId.Resolve( c.GameObject ) == "lada2107";
 
 	private static bool OtherUiWantsMouse()
 	{
@@ -601,42 +609,44 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var hasTune = c is { IsValid: true } && c.WheelTuneAll is not null;
 		var w      = hasTune ? c.WheelTuneAll : null;
 
-		SliderSpring      = hasTune ? w.SpringStiffness      : VeloxNeoTune.Wheel.SpringStiffness;
-		SliderRebound     = hasTune ? w.ReboundStiffness     : VeloxNeoTune.Wheel.ReboundStiffness;
-		SliderCompression = hasTune ? w.CompressionStiffness : VeloxNeoTune.Wheel.CompressionStiffness;
-		SliderRideHeight  = hasTune ? w.RestLength           : VeloxNeoTune.Wheel.RestLengthMeters;
-		SliderGrip        = hasTune ? w.GripMult             : VeloxNeoTune.Wheel.GripMult;
-		SliderPeakF       = hasTune ? w.PeakForwardFriction  : VeloxNeoTune.Wheel.PeakForwardFriction;
-		SliderPeakS       = hasTune ? w.PeakSideFriction     : VeloxNeoTune.Wheel.PeakSideFriction;
-		SliderHubDrop     = hasTune ? w.TraceHubDropMeters   : VeloxNeoTune.Wheel.TraceHubDropMeters;
-		SliderStiffnessOffset = hasTune ? w.StiffnessOffset  : VeloxNeoTune.Wheel.StiffnessOffset;
-		SliderRadius      = hasTune ? w.Radius               : VeloxNeoTune.Wheel.RadiusMeters;
-		SliderWidth       = hasTune ? w.Width                : VeloxNeoTune.Wheel.WidthMeters;
+		var isLada = IsLada2107Chassis( c );
+		SliderSpring      = hasTune ? w.SpringStiffness      : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.SpringStiffness : VeloxNeoTune.Wheel.SpringStiffness);
+		SliderRebound     = hasTune ? w.ReboundStiffness     : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness : VeloxNeoTune.Wheel.ReboundStiffness);
+		SliderCompression = hasTune ? w.CompressionStiffness : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness : VeloxNeoTune.Wheel.CompressionStiffness);
+		SliderRideHeight  = hasTune ? w.RestLength           : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RestLengthMeters : VeloxNeoTune.Wheel.RestLengthMeters);
+		SliderGrip        = hasTune ? w.GripMult             : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult : VeloxNeoTune.Wheel.GripMult);
+		SliderPeakF       = hasTune ? w.PeakForwardFriction  : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction : VeloxNeoTune.Wheel.PeakForwardFriction);
+		SliderPeakS       = hasTune ? w.PeakSideFriction     : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction : VeloxNeoTune.Wheel.PeakSideFriction);
+		SliderHubDrop     = hasTune ? w.TraceHubDropMeters   : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.TraceHubDropMeters : VeloxNeoTune.Wheel.TraceHubDropMeters);
+		SliderStiffnessOffset = hasTune ? w.StiffnessOffset  : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset : VeloxNeoTune.Wheel.StiffnessOffset);
+		SliderRadius      = hasTune ? w.Radius               : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RadiusMeters : VeloxNeoTune.Wheel.RadiusMeters);
+		SliderWidth       = hasTune ? w.Width                : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.WidthMeters : VeloxNeoTune.Wheel.WidthMeters);
 
 		var hasPowertrain = c is { IsValid: true } && c.PowertrainTune is not null;
 		var pt = hasPowertrain ? c.PowertrainTune : null;
 
-		SwitchIsAutomatic = hasPowertrain ? pt.TransmissionType == Transmission.TransmissionShiftType.Automatic : true;
+		SwitchIsAutomatic = hasPowertrain ? pt.TransmissionType == Transmission.TransmissionShiftType.Automatic : !isLada;
 		SwitchIsSequential = hasPowertrain ? pt.IsSequential : false;
-		SliderMaxPowerKw = hasPowertrain ? pt.MaxPowerKw : VeloxNeoTune.Motor.MaxPowerKw;
-		SliderRevLimiter = hasPowertrain ? pt.RevLimiterRpm : VeloxNeoTune.Motor.RevLimiterRpm;
-		SliderEngineInertia = hasPowertrain ? pt.EngineInertia : VeloxNeoTune.Motor.Inertia;
-		SliderEngineLoss = hasPowertrain ? pt.EngineLossPercent : VeloxNeoTune.Motor.EngineLossPercent;
-		SliderIdleRpm = hasPowertrain ? pt.IdleRpm : VeloxNeoTune.Motor.IdleRpm;
+		SliderMaxPowerKw = hasPowertrain ? pt.MaxPowerKw : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw : VeloxNeoTune.Motor.MaxPowerKw);
+		SliderRevLimiter = hasPowertrain ? pt.RevLimiterRpm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm : VeloxNeoTune.Motor.RevLimiterRpm);
+		SliderEngineInertia = hasPowertrain ? pt.EngineInertia : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia : VeloxNeoTune.Motor.Inertia);
+		SliderEngineLoss = hasPowertrain ? pt.EngineLossPercent : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent : VeloxNeoTune.Motor.EngineLossPercent);
+		SliderLossTorqueMult = hasPowertrain ? pt.LossTorqueMult : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult : 1f);
+		SliderIdleRpm = hasPowertrain ? pt.IdleRpm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm : VeloxNeoTune.Motor.IdleRpm);
 
-		SliderFinalGear = hasPowertrain ? pt.FinalGearRatio : VeloxNeoTune.Gearbox.FinalGearRatio;
-		SliderShiftDuration = hasPowertrain ? pt.ShiftDuration : VeloxNeoTune.Gearbox.ShiftDuration;
-		SliderUpshiftRpm = hasPowertrain ? pt.UpshiftRpm : VeloxNeoTune.Gearbox.UpshiftRpm;
-		SliderDownshiftRpm = hasPowertrain ? pt.DownshiftRpm : VeloxNeoTune.Gearbox.DownshiftRpm;
+		SliderFinalGear = hasPowertrain ? pt.FinalGearRatio : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio : VeloxNeoTune.Gearbox.FinalGearRatio);
+		SliderShiftDuration = hasPowertrain ? pt.ShiftDuration : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration : VeloxNeoTune.Gearbox.ShiftDuration);
+		SliderUpshiftRpm = hasPowertrain ? pt.UpshiftRpm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.UpshiftRpm : VeloxNeoTune.Gearbox.UpshiftRpm);
+		SliderDownshiftRpm = hasPowertrain ? pt.DownshiftRpm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.DownshiftRpm : VeloxNeoTune.Gearbox.DownshiftRpm);
 
-		SliderEngagementRpm = hasPowertrain ? pt.EngagementRpm : VeloxNeoTune.Coupling.EngagementRpm;
-		SliderEngagementRange = hasPowertrain ? pt.EngagementRange : VeloxNeoTune.Coupling.EngagementRange;
-		SliderThrottleOffset = hasPowertrain ? pt.ThrottleEngagementOffsetRpm : VeloxNeoTune.Coupling.ThrottleEngagementOffsetRpm;
-		SliderCreepTorque = hasPowertrain ? pt.CreepTorqueNm : VeloxNeoTune.Coupling.CreepTorqueNm;
+		SliderEngagementRpm = hasPowertrain ? pt.EngagementRpm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm : VeloxNeoTune.Coupling.EngagementRpm);
+		SliderEngagementRange = hasPowertrain ? pt.EngagementRange : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange : VeloxNeoTune.Coupling.EngagementRange);
+		SliderThrottleOffset = hasPowertrain ? pt.ThrottleEngagementOffsetRpm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm : VeloxNeoTune.Coupling.ThrottleEngagementOffsetRpm);
+		SliderCreepTorque = hasPowertrain ? pt.CreepTorqueNm : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm : VeloxNeoTune.Coupling.CreepTorqueNm);
 
-		SliderFrontalCd = hasPowertrain ? pt.FrontalCd : VeloxNeoTune.Aero.FrontalCd;
-		SliderSideCd = hasPowertrain ? pt.SideCd : VeloxNeoTune.Aero.SideCd;
-		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : VeloxNeoTune.Aero.MaxDownforceSpeed;
+		SliderFrontalCd = hasPowertrain ? pt.FrontalCd : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd : VeloxNeoTune.Aero.FrontalCd);
+		SliderSideCd = hasPowertrain ? pt.SideCd : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd : VeloxNeoTune.Aero.SideCd);
+		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed : VeloxNeoTune.Aero.MaxDownforceSpeed);
 
 		if ( c is { IsValid: true } && c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
 			SliderExteriorVolume = Math.Clamp( radio.ExteriorVolumeMultiplier, 0f, 5f );
@@ -695,6 +705,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_prevRevLimiter = SliderRevLimiter;
 		_prevEngineInertia = SliderEngineInertia;
 		_prevEngineLoss = SliderEngineLoss;
+		_prevLossTorqueMult = SliderLossTorqueMult;
 		_prevIdleRpm = SliderIdleRpm;
 		_prevFinalGear = SliderFinalGear;
 		_prevShiftDuration = SliderShiftDuration;
@@ -750,6 +761,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		MathF.Abs( SliderRevLimiter - _prevRevLimiter ) > 1f ||
 		MathF.Abs( SliderEngineInertia - _prevEngineInertia ) > 0.001f ||
 		MathF.Abs( SliderEngineLoss - _prevEngineLoss ) > 0.001f ||
+		MathF.Abs( SliderLossTorqueMult - _prevLossTorqueMult ) > 0.001f ||
 		MathF.Abs( SliderIdleRpm - _prevIdleRpm ) > 1f ||
 		MathF.Abs( SliderFinalGear - _prevFinalGear ) > 0.001f ||
 		MathF.Abs( SliderShiftDuration - _prevShiftDuration ) > 0.001f ||
@@ -816,6 +828,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		pt.EngineInertia = SliderEngineInertia;
 		pt.EngineLossPercent = SliderEngineLoss;
 		pt.IdleRpm = SliderIdleRpm;
+		pt.LossTorqueMult = Math.Clamp( SliderLossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax );
 		
 		pt.FinalGearRatio = SliderFinalGear;
 		pt.ShiftDuration = SliderShiftDuration;
@@ -888,6 +901,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderRevLimiter = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
 		SliderEngineInertia = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
 		SliderEngineLoss = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
+		SliderLossTorqueMult = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult;
 		SliderIdleRpm = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm;
 
 		SliderFinalGear = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio;
@@ -1107,36 +1121,45 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 				)
 			),
 			HashCode.Combine(
-				Player.FindLocalPlayer()?.WantsHideHud ?? false,
-				(int)SliderSpring,
-				(int)SliderRebound,
-				(int)SliderCompression,
 				HashCode.Combine(
-					HashCode.Combine(
-						(int)(SliderRideHeight * 1000f),
-						(int)(SliderGrip * 100f),
-						(int)SliderPeakF,
-						(int)SliderPeakS,
-						(int)(SliderHubDrop * 10000f),
-						(int)(SliderStiffnessOffset * 1000f),
-						(int)(SliderRadius * 1000f),
-						(int)(SliderWidth * 1000f)
-					),
+					Player.FindLocalPlayer()?.WantsHideHud ?? false,
+					(int)SliderSpring,
+					(int)SliderRebound,
+					(int)SliderCompression,
+					(int)SliderMaxPowerKw,
+					(int)SliderRevLimiter,
+					(int)(SliderLossTorqueMult * 1000f),
+					SwitchIsAutomatic ? 1 : 0
+				),
+				HashCode.Combine(
+					SwitchIsSequential ? 1 : 0,
 					HashCode.Combine(
 						HashCode.Combine(
-							(int)(SliderHornVolume * 1000f),
-							(int)(SliderEngineSfxVolume * 1000f),
-							(int)(SliderEngineSfxPitch * 1000f),
-							(int)(SliderRedlineMult * 1000f)
+							(int)(SliderRideHeight * 1000f),
+							(int)(SliderGrip * 100f),
+							(int)SliderPeakF,
+							(int)SliderPeakS,
+							(int)(SliderHubDrop * 10000f),
+							(int)(SliderStiffnessOffset * 1000f),
+							(int)(SliderRadius * 1000f),
+							(int)(SliderWidth * 1000f)
 						),
 						HashCode.Combine(
-							(int)(SliderWobbleFrequencyMult * 1000f),
-							(int)(SliderWobbleStrengthMult * 1000f),
-							(int)(SliderLayerHolostie * 1000f),
-							(int)(SliderLayerLowRev * 1000f),
-							(int)(SliderLayerMidRev * 1000f),
-							(int)(SliderLayerHighRev * 1000f),
-							(int)(SliderExteriorVolume * 1000f)
+							HashCode.Combine(
+								(int)(SliderHornVolume * 1000f),
+								(int)(SliderEngineSfxVolume * 1000f),
+								(int)(SliderEngineSfxPitch * 1000f),
+								(int)(SliderRedlineMult * 1000f)
+							),
+							HashCode.Combine(
+								(int)(SliderWobbleFrequencyMult * 1000f),
+								(int)(SliderWobbleStrengthMult * 1000f),
+								(int)(SliderLayerHolostie * 1000f),
+								(int)(SliderLayerLowRev * 1000f),
+								(int)(SliderLayerMidRev * 1000f),
+								(int)(SliderLayerHighRev * 1000f),
+								(int)(SliderExteriorVolume * 1000f)
+							)
 						)
 					)
 				)

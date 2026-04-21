@@ -28,6 +28,8 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 		
 		CreatePowertrain();
 
+		Vehicles.Lada2107.Lada2107Tune.ApplyBaselineIfLada2107( this );
+
 		ApplyWheelTuneFromInspector();
 
 		if ( Engine.IsValid() && Engine.Type == Engine.EngineType.ICE )

@@ -27,6 +27,7 @@ public static class VehicleWheelTuneCloudApply
 			if ( src.EngineInertia.HasValue ) destPt.EngineInertia = src.EngineInertia.Value;
 			if ( src.EngineLossPercent.HasValue ) destPt.EngineLossPercent = src.EngineLossPercent.Value;
 			if ( src.IdleRpm.HasValue ) destPt.IdleRpm = src.IdleRpm.Value;
+			if ( src.LossTorqueMult.HasValue ) destPt.LossTorqueMult = src.LossTorqueMult.Value;
 
 			if ( src.TransmissionType.HasValue ) destPt.TransmissionType = src.TransmissionType.Value;
 			if ( src.IsSequential.HasValue ) destPt.IsSequential = src.IsSequential.Value;
@@ -104,6 +105,7 @@ public static class VehicleWheelTuneCloudApply
 			dto.EngineInertia = pt.EngineInertia;
 			dto.EngineLossPercent = pt.EngineLossPercent;
 			dto.IdleRpm = pt.IdleRpm;
+			dto.LossTorqueMult = pt.LossTorqueMult;
 
 			dto.TransmissionType = pt.TransmissionType;
 			dto.IsSequential = pt.IsSequential;
