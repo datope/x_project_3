@@ -536,31 +536,17 @@ public class Transmission : PowertrainComponent
 		if ( IsShifting )
 			return;
 
-		float dt = Time.Delta;
 		bool isManual = TransmissionType == TransmissionShiftType.Manual;
 
 		//Debug.Log($"Shift from {currentGear} to {targetGear}, instant: {instant}");
 
-		// Immediately start shift ban to prevent repeated shifts while this one has not finished
-		if ( !isManual )
-			IsPostShiftBanActive = true;
-
 		IsShifting = true;
 		ShiftProgress = 0f;
+		IsPostShiftBanActive = false;
 
-		// Run the first half of shift timer
-		//float shiftTimer = 0;
-		//float halfDuration = ShiftDuration * 0.5f;
+		if ( !instant && ShiftDuration > 0f )
+			await Task.DelayRealtimeSeconds( ShiftDuration );
 
-		//if ( !instant )
-		//	while ( shiftTimer < halfDuration )
-		//	{
-		//		ShiftProgress = shiftTimer / ShiftDuration;
-		//		shiftTimer += dt;
-		//		await Task.DelayRealtimeSeconds( dt );
-		//	}
-
-		// Do the shift at the half point of shift duration
 		Gear = targetGear;
 		if ( currentGear < targetGear )
 			OnGearUpShift?.Invoke();
@@ -569,33 +555,14 @@ public class Transmission : PowertrainComponent
 
 		OnGearShift?.Invoke();
 
-		// Run the second half of the shift timer
-		//if ( !instant )
-		//	while ( shiftTimer < ShiftDuration )
-		//	{
-		//		ShiftProgress = shiftTimer / ShiftDuration;
-		//		shiftTimer += dt;
-		//		await Task.DelayRealtimeSeconds( dt );
-		//	}
-
-
-		// Shift has finished
 		ShiftProgress = 1f;
 		IsShifting = false;
 
-		// Run post shift ban only if not manual as blocking user input feels unresponsive and post shift ban
-		// exists to prevent auto transmission from hunting.
-		if ( !isManual )
+		// Run post shift ban only for automatic shifting to prevent hunting.
+		if ( !isManual && PostShiftBan > 0f )
 		{
-			// Post shift ban timer
-			float postShiftBanTimer = 0;
-			while ( postShiftBanTimer < PostShiftBan )
-			{
-				postShiftBanTimer += dt;
-				await Task.DelayRealtimeSeconds( dt );
-			}
-
-			// Post shift ban has finished
+			IsPostShiftBanActive = true;
+			await Task.DelayRealtimeSeconds( PostShiftBan );
 			IsPostShiftBanActive = false;
 		}
 	}
@@ -611,29 +578,11 @@ public class Transmission : PowertrainComponent
 		float throttleInput = car.SwappedThrottle;
 		float brakeInput = car.SwappedBrakes;
 		int currentGear = Gear;
-		// Assign base shift points
-		_targetDownshiftRPM = car.Engine.EstimatedPeakPowerRPM - 2000;
-		_targetUpshiftRPM = car.Engine.EstimatedPeakPowerRPM;
-
-		// Calculate shift points for variable shift RPM
-		//if ( VariableShiftPoint )
-		//{
-		//	// Smooth throttle input so that the variable shift point does not shift suddenly and cause gear hunting
-		//	_smoothedThrottleInput = MathX.Lerp( _smoothedThrottleInput, throttleInput, Time.Delta * 2f );
-		//	float revLimiterRPM = car.Engine.RevLimiterRPM;
-
-		//	_targetUpshiftRPM = _upshiftRPM + Math.Clamp( _smoothedThrottleInput * VariableShiftIntensity, 0f, 1f ) * _upshiftRPM;
-		//	_targetUpshiftRPM = Math.Clamp( _targetUpshiftRPM, _upshiftRPM, revLimiterRPM * 0.97f );
-
-		//	_targetDownshiftRPM = _downshiftRPM + Math.Clamp( _smoothedThrottleInput * VariableShiftIntensity, 0f, 1f ) * _downshiftRPM;
-		//	_targetDownshiftRPM = Math.Clamp( _targetDownshiftRPM, car.Engine.IdleRPM * 1.1f, _targetUpshiftRPM * 0.7f );
-
-		//	// Add incline modifier
-		//	float inclineModifier = Math.Clamp( car.WorldRotation.Forward.Dot( Vector3.Up ) * InclineEffectCoeff, 0f, 1f );
-
-		//	_targetUpshiftRPM += revLimiterRPM * inclineModifier;
-		//	_targetDownshiftRPM += revLimiterRPM * inclineModifier;
-		//}
+		// Use the configured tune values directly as the base shift points.
+		_targetDownshiftRPM = Math.Max( DownshiftRPM, 0f );
+		_targetUpshiftRPM = Math.Max( UpshiftRPM, 0f );
+		if ( _targetUpshiftRPM <= _targetDownshiftRPM )
+			_targetUpshiftRPM = _targetDownshiftRPM + 250f;
 
 
 		// In neutral

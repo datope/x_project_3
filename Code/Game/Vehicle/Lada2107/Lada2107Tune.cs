@@ -16,7 +16,7 @@ public static class Lada2107Tune
 {
     public static class Chassis
     {
-        public const float MassKg = 900f;
+        public const float MassKg = 1060f;
         public static readonly Vector3 AngularDrag = new( -0.1f, -0.1f, -3 );
         public static readonly Vector3 BodyInertiaTensor = new( 800000, 6000000, 4000000 );
         public const float ColliderFriction = 0.3f;
@@ -52,40 +52,46 @@ public static class Lada2107Tune
     public static class Motor
     {
         public const float IdleRpm = 850f;                    // Классика — ниже холостые
-        public const float MaxPowerKw = 105f;                 // Чуть скромнее, чем в универсальном тюне
-        public const float EngineLossPercent = 0.78f;         // Чуть больше потерь — как у карбюраторного мотора
+        public const float MaxPowerKw = 118f;                 // Выше — проще докрутить верх на длинных передачах
+        public const float EngineLossPercent = 0.50f;         // Меньше паразитных потерь — тяга держится к редлайну
         public const float RevLimiterRpm = 6400f;             // Классический красный предел
         public const float RevLimiterCutoffDuration = 0.18f;  // Более "рубленый" лимитер
         public const float StartDuration = 0.65f;             // Дольше крутит стартер — характерно
-        public const float Inertia = 0.32f;                   // Тяжелее раскручивается — больше "моментности"
+        public const float Inertia = 0.26f;                   // Чуть легче набор оборотов (4–5-я быстрее к лимитеру)
         /// <summary> Множитель к внутреннему loss torque (ICE). 1 = как в формуле движка. </summary>
         public const float LossTorqueMult = 1f;
 
         /// <summary>
-        /// Специально заточенная кривая под классическую 2107 — более "низовой" и "живой" характер.
-        /// Больше момента на низах и в середине, чем в универсальном VeloxNeoTune.
+        /// Кривая с сильным верхом: широкое плато у редлайна (~RevLimiterRpm).
         /// </summary>
         public static Curve DefaultPowerCurve() => new( new List<Curve.Frame>
         {
-            new( 0.00f, 0.35f ),   // Очень слабенько на холостых
-            new( 0.12f, 0.68f ),   // Быстрый подъём
-            new( 0.28f, 0.92f ),   // Хороший момент в середине
-            new( 0.45f, 1.00f ),   // Пик в районе 2800-3500 об/мин — типично для классики
-            new( 0.65f, 0.94f ),
-            new( 0.82f, 0.71f ),   // Раньше начинает падать
-            new( 1.00f, 0.38f ),   // Крутить выше 6000 уже почти бесполезно
+            new( 0.00f, 0.32f ),
+            new( 0.10f, 0.58f ),
+            new( 0.22f, 0.82f ),
+            new( 0.36f, 0.93f ),
+            new( 0.48f, 0.98f ),
+            new( 0.55f, 1.00f ),
+            new( 0.65f, 1.00f ),
+            new( 0.75f, 1.00f ),
+            new( 0.85f, 1.00f ),
+            new( 0.92f, 1.00f ),
+            new( 1.00f, 1.00f ),
         } );
     }
 
     public static class Gearbox
     {
-        public static readonly float[] ForwardGearRatios = { 3.67f, 2.10f, 1.36f, 1.00f, 0.82f }; // Более "классические" передаточные для 2107
-        public static readonly float[] ReverseGearRatios = { -3.53f };
-        public const float FinalGearRatio = 4.1f;           // Чуть короче, чем в универсальном тюне — лучше динамика
-        public const float UpshiftRpm = 5200f;              // Выше, чем было — любит крутиться
-        public const float DownshiftRpm = 2100f;            // Более агрессивный дауншифт
-        public const float PostShiftBan = 0.45f;
-        public const float ShiftDuration = 0.25f;           // Чуть медленнее — механика старой коробки
+        /// <summary>
+        /// 1–4 оставлены плотнее, а 5-я сделана короче, чтобы мотор держал верх и доходил до красной зоны под нагрузкой.
+        /// </summary>
+        public static readonly float[] ForwardGearRatios = { 3.20f, 1.96f, 1.34f, 1.00f, 0.87f };
+        public static readonly float[] ReverseGearRatios = { -3.45f };
+        public const float FinalGearRatio = 4.18f;
+        public const float UpshiftRpm = 5200f;
+        public const float DownshiftRpm = 2100f;
+        public const float PostShiftBan = 0.82f;
+        public const float ShiftDuration = 0.52f;
         public const float VariableShiftIntensity = 0.45f;
         public const float DnrSpeedThreshold = 0.35f;
         public const float Inertia = 0.018f;
@@ -118,21 +124,21 @@ public static class Lada2107Tune
 
     public static class Wheel
     {
-        public const float RadiusMeters = 0.32f;                    // Классические Жигулевские колёса чуть меньше
-        public const float WidthMeters = 0.155f;                    // Шире контакт — лучше держит старую резину
+        public const float RadiusMeters = 0.36f;                    // Классические Жигулевские колёса чуть меньше
+        public const float WidthMeters = 0.135f;                    // Шире контакт — лучше держит старую резину
         public const float MassKg = 6.2f;                           // Тяжелее колёса — больше инерции
-        public const float RestLengthMeters = 0.58f;
-        public const float TraceHubDropMeters = 0.18f;
+        public const float RestLengthMeters = 0.65f;
+        public const float TraceHubDropMeters = 0.22f;
         public const float SpringStiffness = 16500f;                // Мягче пружины — классическая подвеска
         public const float ReboundStiffness = 1850f;
         public const float CompressionStiffness = 2100f;
         public const float InertiaOverride = 1.85f;                 // Тяжелее крутятся
         public const float StiffnessOffset = 0.96f;
         public const float SurfaceGrip = 0.92f;                     // Чуть хуже держит — старая резина
-        public const float SurfaceResistance = 0.072f;              // Больше сопротивление качению
+        public const float SurfaceResistance = 0.088f;              // Чуть больше сопротивление качению
         public const float GripMult = 0.94f;
         public const float LoadRating = 5200f;
-        public const float RollingResistanceTorque = 62f;           // Сильнее сопротивление качению
+        public const float RollingResistanceTorque = 74f;           // Чуть сильнее катящее сопротивление
         public const float PeakForwardFriction = 9800f;             // Меньше пика по газу — классика
         public const float PeakSideFriction = 16500f;               // Меньше бокового сцепления — легче в занос
     }
@@ -187,8 +193,8 @@ public static class Lada2107Tune
         pt.IdleRpm = Motor.IdleRpm;
         pt.LossTorqueMult = Motor.LossTorqueMult;
 
-        pt.TransmissionType = Transmission.TransmissionShiftType.Manual;
-        pt.IsSequential = false;
+        pt.TransmissionType = Transmission.TransmissionShiftType.Automatic;
+        pt.IsSequential = true;
 
         pt.FinalGearRatio = Gearbox.FinalGearRatio;
         pt.ShiftDuration = Gearbox.ShiftDuration;
@@ -215,6 +221,8 @@ public static class Lada2107Tune
             return;
         if ( VehicleCloudId.Resolve( chassis.GameObject ) != "lada2107" )
             return;
+
+        chassis.Mass = Chassis.MassKg;
 
         chassis.WheelTuneAll ??= new VeloxNeoWheelTuneData();
         CopyWheelTuneTo( chassis.WheelTuneAll );

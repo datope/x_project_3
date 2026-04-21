@@ -58,7 +58,6 @@ public abstract partial class VeloxNeoBase
 
 		Transmission.Output = Differential;
 
-		Transmission.TransmissionType = Transmission.TransmissionShiftType.Automatic;
 		Transmission.DNRShiftType = Transmission.AutomaticTransmissionDNRShiftType.Auto;
 
 		//PowertrainWheels = Differential.Components.GetAll<WheelPowertrain>( FindMode.InDescendants ).ToList();

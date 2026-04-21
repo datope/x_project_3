@@ -1,4 +1,4 @@
-﻿{
+{
     "RootObject": {
         "__guid": "e2207000-0000-4000-8000-000000000001",
         "__version": 2,
@@ -57,7 +57,7 @@
                     "Roll": false
                 },
                 "MassCenterOverride": "21,0,0",
-                "MassOverride": 900,
+                "MassOverride": 1060,
                 "MinImpactDamageSpeed": 500,
                 "MotionEnabled": true,
                 "OnComponentDestroy": null,
@@ -101,7 +101,7 @@
                     "go": "e2207e01-0000-4000-8000-000000000001",
                     "component_type": "VeloxNeo.Engine"
                 },
-                "Mass": 900,
+                "Mass": 1060,
                 "GripOffset": 0,
                 "MotorWheels": [
                     {
@@ -139,7 +139,7 @@
                     "PeakSideFriction": 18000,
                     "Radius": 0.35,
                     "ReboundStiffness": 2200,
-                    "RestLength": 0.6,
+                    "RestLength": 0.65,
                     "RollingResistanceTorque": 48,
                     "SpringStiffness": 20000,
                     "SteerMultiplier": 0,
@@ -147,7 +147,7 @@
                     "SurfaceGrip": 1,
                     "SurfaceResistance": 0.05,
                     "Tire": null,
-                    "TraceHubDropMeters": 0.2,
+                    "TraceHubDropMeters": 0.22,
                     "Width": 0.1
                 }
             },

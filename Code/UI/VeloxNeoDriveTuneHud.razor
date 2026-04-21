@@ -1,4 +1,4 @@
-﻿@using Sandbox;
+@using Sandbox;
 @using Sandbox.UI;
 @using VeloxNeo;
 @using VeloxNeo.Driving;
@@ -91,6 +91,16 @@
 
 						@if ( ActiveTab == 0 )
 						{
+						<div class="th-group-title">Chassis</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Vehicle mass</span>
+								<span class="th-param-val">@SliderChassisMass.ToString( "0" ) kg</span>
+							</div>
+							<div class="th-param-desc">Total body mass — lighter feels more agile; heavier improves stability</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMin)" max="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassStep)" Value:bind=@SliderChassisMass NumberFormat="0" />
+						</div>
+
 						<div class="th-group-title">Springs & Dampers</div>
 						<div class="th-slider-row">
 							<div class="th-slider-head">
@@ -177,6 +187,24 @@
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
+								<span class="th-param-name">Surface resistance</span>
+								<span class="th-param-val">@SliderSurfaceResistance.ToString( "0.000" )</span>
+							</div>
+							<div class="th-param-desc">Dimensionless rolling-resistance coefficient (Crr-like) — higher adds more drag from the tire/surface model</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceStep)" Value:bind=@SliderSurfaceResistance NumberFormat="0.000" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rolling resistance torque</span>
+								<span class="th-param-val">@SliderRollingResistanceTorque.ToString( "0" ) Nm</span>
+							</div>
+							<div class="th-param-desc">Constant resistive torque per wheel (same units as engine/brake torque in the drivetrain) — higher hurts acceleration and coasting</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueStep)" Value:bind=@SliderRollingResistanceTorque NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
 								<span class="th-param-name">Forward Friction</span>
 								<span class="th-param-val">@SliderPeakF.ToString( "0" ) N</span>
 							</div>
@@ -228,18 +256,18 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Engine Inertia</span>
-								<span class="th-param-val">@SliderEngineInertia.ToString( "0.00" )</span>
+								<span class="th-param-val">@SliderEngineInertia.ToString( "0.00" ) kg*m2</span>
 							</div>
-							<div class="th-param-desc">How fast the engine spins up. Lower means more responsive, higher means smoother but sluggish revs.</div>
+							<div class="th-param-desc">Flywheel / crank equivalent inertia in the sim (SI). Lower — revs change faster; higher — smoother, lazier throttle response.</div>
 							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaStep)" Value:bind=@SliderEngineInertia NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Engine Loss</span>
-								<span class="th-param-val">@SliderEngineLoss.ToString( "0.00" )</span>
+								<span class="th-param-val">@((SliderEngineLoss * 100f).ToString( "0" )) %</span>
 							</div>
-							<div class="th-param-desc">Internal friction losses. Lower means more power reaches wheels, higher means more power is lost to heat.</div>
+							<div class="th-param-desc">Parasitic power loss as a fraction of peak power (pumping + friction term on the power curve). Lower — more power left for the wheels.</div>
 							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentStep)" Value:bind=@SliderEngineLoss NumberFormat="0.00" />
 						</div>
 
@@ -254,12 +282,12 @@
 
 						<div class="th-group-title">Gearbox</div>
 						
-						<div class="th-switch-row" @onclick=@(() => { SwitchIsAutomatic = !SwitchIsAutomatic; ApplyToVehicle(); StateHasChanged(); })>
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsManualGearbox = !SwitchIsManualGearbox; ApplyToVehicle(); StateHasChanged(); })>
 							<div class="th-switch-text">
-								<div class="th-param-name">Automatic Gearbox</div>
-								<div class="th-param-desc">Automatically shifts gears up and down for you</div>
+								<div class="th-param-name">Manual Gearbox</div>
+								<div class="th-param-desc">Shifts one gear at a time with mouse buttons: LMB upshift, RMB downshift</div>
 							</div>
-							<div class="th-switch-track @(SwitchIsAutomatic ? "active" : "")">
+							<div class="th-switch-track @(SwitchIsManualGearbox ? "active" : "")">
 								<div class="th-switch-thumb"></div>
 							</div>
 						</div>

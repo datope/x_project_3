@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.Driving;
@@ -61,7 +61,7 @@ public partial class VeloxNeoChassis
 		VehicleSoundTune ??= new VeloxNeoVehicleSoundTuneData();
 		Components.TryGet<VeloxNeoCar>( out var cloudCar, FindMode.EverythingInSelfAndAncestors );
 		Components.TryGet<VehicleRadio>( out var cloudRadio, FindMode.EverythingInSelfAndAncestors );
-		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll, PowertrainTune, VehicleSoundTune, cloudCar, cloudRadio );
+		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll, PowertrainTune, VehicleSoundTune, cloudCar, cloudRadio, this );
 		return true;
 	}
 }

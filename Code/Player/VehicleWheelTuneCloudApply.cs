@@ -2,11 +2,12 @@
 using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.Driving;
+using Sandbox.UI;
 
 /// <summary> Copy cloud DTO into <see cref="VeloxNeoWheelTuneData"/> and <see cref="VeloxNeoPowertrainTuneData"/> (Tune HUD fields). </summary>
 public static class VehicleWheelTuneCloudApply
 {
-	public static void CopyTo( VehicleWheelTuneCloudDto src, VeloxNeoWheelTuneData destW, VeloxNeoPowertrainTuneData destPt, VeloxNeoVehicleSoundTuneData destSound = null, VeloxNeoCar destCar = null, VehicleRadio destRadio = null )
+	public static void CopyTo( VehicleWheelTuneCloudDto src, VeloxNeoWheelTuneData destW, VeloxNeoPowertrainTuneData destPt, VeloxNeoVehicleSoundTuneData destSound = null, VeloxNeoCar destCar = null, VehicleRadio destRadio = null, VeloxNeoChassis destChassis = null )
 	{
 		destW.SpringStiffness      = src.SpringStiffness;
 		destW.ReboundStiffness     = src.ReboundStiffness;
@@ -19,6 +20,8 @@ public static class VehicleWheelTuneCloudApply
 		destW.StiffnessOffset      = src.StiffnessOffset;
 		destW.Radius               = src.Radius;
 		destW.Width                = src.Width;
+		if ( src.SurfaceResistance.HasValue ) destW.SurfaceResistance = src.SurfaceResistance.Value;
+		if ( src.RollingResistanceTorque.HasValue ) destW.RollingResistanceTorque = src.RollingResistanceTorque.Value;
 
 		if ( destPt is not null )
 		{
@@ -79,9 +82,12 @@ public static class VehicleWheelTuneCloudApply
 
 		if ( destRadio is not null && src.ExteriorRadioVolume.HasValue )
 			destRadio.ExteriorVolumeMultiplier = System.Math.Clamp( src.ExteriorRadioVolume.Value, 0f, 5f );
+
+		if ( destChassis is not null && src.ChassisMassKg.HasValue )
+			destChassis.Mass = System.Math.Clamp( src.ChassisMassKg.Value, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
 	}
 
-	public static VehicleWheelTuneCloudDto FromVehicle( VeloxNeoWheelTuneData w, VeloxNeoPowertrainTuneData pt, VeloxNeoVehicleSoundTuneData sound = null, VeloxNeoCar car = null, VehicleRadio radio = null )
+	public static VehicleWheelTuneCloudDto FromVehicle( VeloxNeoWheelTuneData w, VeloxNeoPowertrainTuneData pt, VeloxNeoVehicleSoundTuneData sound = null, VeloxNeoCar car = null, VehicleRadio radio = null, VeloxNeoChassis chassis = null )
 	{
 		var dto = new VehicleWheelTuneCloudDto
 		{
@@ -95,7 +101,9 @@ public static class VehicleWheelTuneCloudApply
 			TraceHubDropMeters   = w.TraceHubDropMeters,
 			StiffnessOffset      = w.StiffnessOffset,
 			Radius               = w.Radius,
-			Width                = w.Width
+			Width                = w.Width,
+			SurfaceResistance    = w.SurfaceResistance,
+			RollingResistanceTorque = w.RollingResistanceTorque
 		};
 
 		if ( pt is not null )
@@ -161,6 +169,9 @@ public static class VehicleWheelTuneCloudApply
 
 		if ( radio is not null )
 			dto.ExteriorRadioVolume = radio.ExteriorVolumeMultiplier;
+
+		if ( chassis is not null )
+			dto.ChassisMassKg = chassis.Mass;
 
 		return dto;
 	}

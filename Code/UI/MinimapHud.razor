@@ -167,6 +167,9 @@
     private int _otherPlayersHash;
     /// <summary> Bumps <see cref="BuildHash"/> for local player arrow (position, yaw, mmapfix smoothing). </summary>
     private int _localPlayerMarkerHash;
+    private Vector3 _localPlayerMarkerPosition;
+    private float _localPlayerMarkerYaw;
+    private bool _hasLocalPlayerMarkerSnapshot;
     private Panel _mapImagePanel;
     private Texture _lastMapTexture;
     private bool IsVisible => ( !(Player.FindLocalPlayer()?.WantsHideHud ?? false) || (MinimapSource?.IsExpanded == true) ) && !TuneshopTuneSession.IsActive;
@@ -242,12 +245,11 @@
             }
 
             _localPlayerMarkerHash = 0;
-            var localPl = Player.FindLocalPlayer();
-            if ( localPl.IsValid() )
+            if ( TryGetLocalPlayerMarkerTarget( out var localPlayerPosition, out var localPlayerYaw ) )
             {
                 _localPlayerMarkerHash = HashCode.Combine(
-                    localPl.GameObject.WorldPosition,
-                    GetPlayerFacingYaw( localPl ),
+                    localPlayerPosition,
+                    localPlayerYaw,
                     MinimapSource.SmoothedMapYaw,
                     MinimapSource.IsExpanded );
             }
@@ -280,6 +282,33 @@
         return player.EyeTransform.Rotation.Yaw();
     }
 
+    /// <summary> Keep the last known local player position so the marker survives the death-to-respawn gap. </summary>
+    private bool TryGetLocalPlayerMarkerTarget( out Vector3 worldPosition, out float yaw )
+    {
+        var player = Player.FindLocalPlayer();
+        if ( player.IsValid() )
+        {
+            worldPosition = player.GameObject.WorldPosition;
+            yaw = GetPlayerFacingYaw( player );
+
+            _localPlayerMarkerPosition = worldPosition;
+            _localPlayerMarkerYaw = yaw;
+            _hasLocalPlayerMarkerSnapshot = true;
+            return true;
+        }
+
+        if ( _hasLocalPlayerMarkerSnapshot )
+        {
+            worldPosition = _localPlayerMarkerPosition;
+            yaw = _localPlayerMarkerYaw;
+            return true;
+        }
+
+        worldPosition = default;
+        yaw = 0f;
+        return false;
+    }
+
     private string GetDebugGridLayerStyle()
     {
         if ( Minimap.MmapFix != 0 || MinimapSource == null || MinimapSource.IsExpanded )
@@ -291,8 +320,10 @@
     /// <summary> Как <see cref="CalculateIconStyle"/>: нормаль камеры + кламп к краю на большой карте; на малой — центр (камера следует за игроком). Плюс поворот по yaw / mmapfix. </summary>
     private string GetLocalPlayerIconStyle()
     {
-        var player = Player.FindLocalPlayer();
-        if ( !player.IsValid() || MinimapSource == null || MinimapSource.MapCamera == null )
+        if ( MinimapSource == null || MinimapSource.MapCamera == null )
+            return "display: none;";
+
+        if ( !TryGetLocalPlayerMarkerTarget( out var playerPosition, out var playerYaw ) )
             return "display: none;";
 
         var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -306,7 +337,7 @@
         }
         else
         {
-            var sn = MinimapSource.MapCamera.PointToScreenNormal( player.GameObject.WorldPosition );
+            var sn = MinimapSource.MapCamera.PointToScreenNormal( playerPosition );
             float nx = sn.x - 0.5f;
             float ny = sn.y - 0.5f;
             ClampMinimapNormalToEdge( ref nx, ref ny );
@@ -317,13 +348,12 @@
         string transformRot;
         if ( Minimap.MmapFix == 0 && !MinimapSource.IsExpanded )
         {
-            var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, GetPlayerFacingYaw( player ) );
+            var lag = MathX.DeltaDegrees( MinimapSource.SmoothedMapYaw, playerYaw );
             transformRot = $"rotate({(-lag).ToString(inv)}deg)";
         }
         else
         {
-            var yaw = GetPlayerFacingYaw( player );
-            var forward = Rotation.FromYaw( yaw ).Forward;
+            var forward = Rotation.FromYaw( playerYaw ).Forward;
             var deg = MathX.RadianToDegree( MathF.Atan2( -forward.x, forward.y ) );
             var baseDeg = -deg;
             const float offsetDeg = 270f;
@@ -336,11 +366,13 @@
 
     private bool IsLocalPlayerIconOutOfBounds()
     {
-        var player = Player.FindLocalPlayer();
-        if ( !player.IsValid() || MinimapSource == null || !MinimapSource.IsExpanded || MinimapSource.MapCamera == null )
+        if ( MinimapSource == null || !MinimapSource.IsExpanded || MinimapSource.MapCamera == null )
             return false;
 
-        var sn = MinimapSource.MapCamera.PointToScreenNormal( player.GameObject.WorldPosition );
+        if ( !TryGetLocalPlayerMarkerTarget( out var playerPosition, out _ ) )
+            return false;
+
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( playerPosition );
         float nx = sn.x - 0.5f;
         float ny = sn.y - 0.5f;
         return IsMinimapNormalOutOfBounds( nx, ny );

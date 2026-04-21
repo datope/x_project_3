@@ -15,6 +15,11 @@ public sealed class VehicleWheelTuneCloudDto
 	public float StiffnessOffset { get; set; }
 	public float Radius { get; set; }
 	public float Width { get; set; }
+	public float? SurfaceResistance { get; set; }
+	public float? RollingResistanceTorque { get; set; }
+
+	/// <summary> Chassis body mass in kg (maps to VeloxNeoBase.Mass). </summary>
+	public float? ChassisMassKg { get; set; }
 
 	// Powertrain - Engine
 	public float? MaxPowerKw { get; set; }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox;
@@ -296,7 +296,7 @@ public sealed class VeloxNeoPowertrainTuneData
 
 	// Transmission
 	[Property, Group( "Transmission" )] public Transmission.TransmissionShiftType TransmissionType { get; set; } = Transmission.TransmissionShiftType.Automatic;
-	[Property, Group( "Transmission" )] public bool IsSequential { get; set; } = false;
+	[Property, Group( "Transmission" )] public bool IsSequential { get; set; } = true;
 	[Property, Group( "Transmission" )] public float FinalGearRatio { get; set; } = VeloxNeoTune.Gearbox.FinalGearRatio;
 	[Property, Group( "Transmission" )] public float ShiftDuration { get; set; } = VeloxNeoTune.Gearbox.ShiftDuration;
 	[Property, Group( "Transmission" )] public float UpshiftRpm { get; set; } = VeloxNeoTune.Gearbox.UpshiftRpm;

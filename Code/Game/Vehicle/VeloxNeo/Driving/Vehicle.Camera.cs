@@ -1,10 +1,24 @@
-using System;
+﻿using System;
 using Sandbox.Driving;
+using Sandbox.Rendering;
 
 namespace VeloxNeo.Driving;
 
 public partial class VeloxNeoVehicle : Component.ICollisionListener
 {
+	/// <summary> Добавка к FOV из префов при стоянке (шире «дефолт» в машине). </summary>
+	private const float DrivingFovIdleAddDeg = 9f;
+
+	/// <summary> Км/ч по <see cref="VeloxNeo.VeloxNeoBase.TotalSpeed"/> как в звуке (<c>InchToMeter * 3.6</c>). </summary>
+	private const float FovLaunchKmh = 100f;
+
+	/// <summary> Максимум градусов к FOV от скорости в диапазоне 0…100 км/ч (линейно). </summary>
+	private const float FovFirst100KmhExtraMaxDeg = 24f;
+
+	/// <summary> Конец «хвоста»: линейно от <see cref="FovFirst100KmhExtraMaxDeg"/> на 100 км/ч до этой суммы на 600 км/ч. </summary>
+	private const float FovTailEndKmh = 400f;
+
+	private const float FovSpeedExtraTotalAt600KmhDeg = 50f;
 
 	public float yawSensitivity = 0.5f; // Reduced for smoother control
 	public float pitchSensitivity = 0.5f; // Reduced for smoother control
@@ -82,7 +96,7 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 		UpdateCameraAngles( controller );
 
 		float speed = Controller.Velocity.Length;
-		DoEffects( Time.Delta, speed );
+		DoEffects( Time.Delta, speed, controller );
 
 		return CameraSetup( controller );
 	}
@@ -218,9 +232,29 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 
 
 
-	private float currentFOV = 80f;
-	private void DoEffects( float dt, float speed )
+	private float currentFOV;
+	private PlayerController _fovAccelDriver;
+	private float _fovSmoothedLonSpeed;
+	private float _fovSpeedExtraSmoothed;
+	private float _fovAccelExtraSmoothed;
+
+	private void DoEffects( float dt, float speed, PlayerController controller )
 	{
+		float dtSafe = Math.Clamp( dt, 0.0001f, 0.05f );
+
+		// Локально: не зависит от порядка partial и избегает «нет в контексте», если файл расколот/продублирован.
+		static float SpeedFovExtraFromKmh( float sk )
+		{
+			sk = Math.Max( 0f, sk );
+			// 0…100 км/ч: линейно 0 → +16°
+			if ( sk <= FovLaunchKmh )
+				return ( sk / FovLaunchKmh ) * FovFirst100KmhExtraMaxDeg;
+			// 100…600 км/ч: линейно +16° → +50° суммарно к FOV от скорости; выше 600 — плато +50°
+			const float tailSpanKmh = FovTailEndKmh - FovLaunchKmh;
+			float t = Math.Clamp( ( sk - FovLaunchKmh ) / tailSpanKmh, 0f, 1f );
+			return FovFirst100KmhExtraMaxDeg +
+			       t * ( FovSpeedExtraTotalAt600KmhDeg - FovFirst100KmhExtraMaxDeg );
+		}
 
 		// Обновляем ViewPunch
 		punchPitch = ExpDecay( punchPitch, 0, 6, dt / 10 ) + punchVelPitch;
@@ -233,10 +267,42 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 		punchVelYaw = ExpDecay( punchVelYaw, 0, decay, dt );
 		punchVelRoll = ExpDecay( punchVelRoll, 0, decay, dt );
 
-		speed -= 400;
-		float targetFOV = 70 + Math.Clamp( speed * 0.01f, 0, 10 );
+		float baseFov = Screen.CreateVerticalFieldOfView( Preferences.FieldOfView, 9.0f / 16.0f ) + DrivingFovIdleAddDeg;
+		float speedKmh = Controller.TotalSpeed.InchToMeter() * 3.6f;
 
-		currentFOV = ExpDecay( currentFOV, targetFOV, 2, dt );
+		float lonSpeed = Vector3.Dot( Controller.Velocity, WorldRotation.Forward );
+
+		if ( _fovAccelDriver != controller )
+		{
+			_fovAccelDriver = controller;
+			currentFOV = baseFov;
+			_fovSmoothedLonSpeed = lonSpeed;
+			_fovSpeedExtraSmoothed = SpeedFovExtraFromKmh( speedKmh );
+			_fovAccelExtraSmoothed = 0f;
+		}
+
+		// Производная от сглаженной продольной скорости — без высокочастотного шума физики.
+		float lonSpeedPrev = _fovSmoothedLonSpeed;
+		_fovSmoothedLonSpeed = ExpDecay( _fovSmoothedLonSpeed, lonSpeed, 14f, dtSafe );
+		float lonAccel = ( _fovSmoothedLonSpeed - lonSpeedPrev ) / dtSafe;
+		lonAccel = Math.Clamp( lonAccel, -4000f, 4000f );
+
+		float accelTargetDeg = MathX.Remap( Math.Max( 0f, lonAccel ), 0f, 480f, 0f, 18f, true );
+		if ( speedKmh < FovLaunchKmh )
+			accelTargetDeg *= 1.55f;
+		accelTargetDeg = Math.Min( accelTargetDeg, 26f );
+
+		_fovAccelExtraSmoothed = ExpDecay( _fovAccelExtraSmoothed, accelTargetDeg, 11f, dtSafe );
+
+		float speedTargetDeg = SpeedFovExtraFromKmh( speedKmh );
+		_fovSpeedExtraSmoothed = ExpDecay( _fovSpeedExtraSmoothed, speedTargetDeg, 4.2f, dtSafe );
+
+		float targetFov = baseFov + _fovSpeedExtraSmoothed + _fovAccelExtraSmoothed;
+		// Скорость до +50, разгон ещё ~до 26 — запас по общему «плюсу» над базой
+		float maxExtra = 85f;
+		targetFov = Math.Min( targetFov, baseFov + maxExtra );
+
+		currentFOV = ExpDecay( currentFOV, targetFov, 4f, dtSafe );
 
 		float mult = Math.Clamp( speed * 0.0005f, 0, 1 ) * shakeStrength * (VehicleFix3rdView.Enabled ? 0f : 1f);
 

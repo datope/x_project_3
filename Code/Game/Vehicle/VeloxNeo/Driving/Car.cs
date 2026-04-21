@@ -174,7 +174,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		if ( !IsProxy && Controller is { IsValid: true } && Controller.Driver is null )
 			return;
 
-		// Only the host should push gearbox state over the network; offline / no lobby still needs automatic.
+		// Only the host should push gearbox state over the network.
 		if ( Networking.IsActive && !Networking.IsHost )
 			return;
 
@@ -182,8 +182,6 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 			return;
 
 		Controller.CanInputSwapping = true;
-		Controller.Transmission.TransmissionType = TransmissionShiftType.Automatic;
-		Controller.Transmission.DNRShiftType = AutomaticTransmissionDNRShiftType.Auto;
 	}
 
 	protected override void DrawGizmos()

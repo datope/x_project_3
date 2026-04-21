@@ -416,6 +416,25 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		Effects.Current.SpawnBlood( WorldPosition, Vector3.Up, 500.0f );
 	}
 
+	/// <summary> Тюн-шоп с орбитой использует обычный FOV; в машине на дороге — нет. </summary>
+	private static bool ShouldPreserveVeloxDrivingFieldOfView( PlayerController pc )
+	{
+		if ( pc is not { IsValid: true } || pc.IsProxy || pc.Scene is null )
+			return false;
+		if ( TuneshopTuneSession.IsActive )
+			return false;
+
+		foreach ( var chair in pc.Scene.GetAll<BaseChair>() )
+		{
+			if ( !chair.IsOccupied || chair.GetOccupant() != pc )
+				continue;
+			if ( chair is VeloxNeoVehicle.Seat seat && seat.IsDriver && seat.Vehicle.IsValid() )
+				return true;
+		}
+
+		return false;
+	}
+
 	void PlayerController.IEvents.OnEyeAngles( ref Angles ang )
 	{
 		var player = Components.Get<Player>();
@@ -428,7 +447,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	{
 		// Set up initial field of view from preferences
 		camera.FovAxis = CameraComponent.Axis.Vertical;
-		camera.FieldOfView = Screen.CreateVerticalFieldOfView( Preferences.FieldOfView, 9.0f / 16.0f );
+		// VeloxNeo sets driving FOV in Seat.CalculateEyeTransform → CameraSetup; don't stomp it here.
+		if ( !ShouldPreserveVeloxDrivingFieldOfView( Controller ) )
+			camera.FieldOfView = Screen.CreateVerticalFieldOfView( Preferences.FieldOfView, 9.0f / 16.0f );
 
 		IPlayerEvent.Post( x => x.OnCameraSetup( camera ) );
 
