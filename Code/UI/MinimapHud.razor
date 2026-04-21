@@ -1,4 +1,4 @@
-@using Sandbox;
+﻿@using Sandbox;
 @using Sandbox.UI;
 @using System.Linq;
 @using VeloxNeo.Driving;
@@ -14,7 +14,7 @@
     }
     else
     {
-        <div class="close-big-map" onclick=@(() => MinimapSource.ToggleExpanded())>✖</div>
+        <div class="close-big-map" onclick=@(() => MinimapSource.ToggleExpanded())>×</div>
     }
 
     <div class="minimap-wrapper">
@@ -26,7 +26,7 @@
                     @if ( MapDebug && MinimapSource.MapTexture.IsValid() )
                     {
                         var ts = MinimapSource.MapTexture.Size;
-                        <div class="map-debug-texture-size">MapTexture @( (int)ts.x )Г—@( (int)ts.y )</div>
+                        <div class="map-debug-texture-size">MapTexture @( (int)ts.x )×@( (int)ts.y )</div>
                     }
 
                     @if ( MapDebug )
@@ -37,7 +37,7 @@
                         var playerPos = player.GameObject.WorldPosition.WithZ(0);
                         var extent = MinimapSource.CurrentZoom;
 
-                        // РџРѕРґР±РёСЂР°РµРј С€Р°Рі СЃРµС‚РєРё С‡С‚РѕР±С‹ РІР»РµР·Р°Р»Рѕ ~5 Р»РёРЅРёР№ РїРѕ РєР°Р¶РґРѕР№ РѕСЃРё
+                        // Подбираем шаг сетки чтобы влезало ~5 линий по каждой оси
                         float targetStep = extent * 2f / 5f;
                         float magnitude = (float)System.Math.Pow(10, System.Math.Floor(System.Math.Log10(targetStep)));
                         float residual = targetStep / magnitude;
@@ -127,12 +127,12 @@
             <div class="map-nav-container">
                 <div class="map-nav-arrows">
                     <div class="nav-row">
-                        <div class="nav-btn up" onmousedown=@(() => _panY = -1) onmouseup=@(() => _panY = 0) onmouseout=@(() => _panY = 0)>▲</div>
+                        <div class="nav-btn up" onmousedown=@(() => _panY = -1) onmouseup=@(() => _panY = 0) onmouseout=@(() => _panY = 0)>↑</div>
                     </div>
                     <div class="nav-row">
-                        <div class="nav-btn left" onmousedown=@(() => _panX = -1) onmouseup=@(() => _panX = 0) onmouseout=@(() => _panX = 0)>◀</div>
-                        <div class="nav-btn down" onmousedown=@(() => _panY = 1) onmouseup=@(() => _panY = 0) onmouseout=@(() => _panY = 0)>▼</div>
-                        <div class="nav-btn right" onmousedown=@(() => _panX = 1) onmouseup=@(() => _panX = 0) onmouseout=@(() => _panX = 0)>▶</div>
+                        <div class="nav-btn left" onmousedown=@(() => _panX = -1) onmouseup=@(() => _panX = 0) onmouseout=@(() => _panX = 0)>←</div>
+                        <div class="nav-btn down" onmousedown=@(() => _panY = 1) onmouseup=@(() => _panY = 0) onmouseout=@(() => _panY = 0)>↓</div>
+                        <div class="nav-btn right" onmousedown=@(() => _panX = 1) onmouseup=@(() => _panX = 0) onmouseout=@(() => _panX = 0)>→</div>
                     </div>
                 </div>
                 <div class="map-zoom-buttons">
@@ -197,7 +197,7 @@
                 _lastScreenWidth = w;
                 _lastScreenHeight = h;
                 int sidePx = (int)System.Math.Round( h * 0.8f );
-                Log.Info( $"[MinimapHud] Screen {w}x{h} в†’ expanded map target square: {sidePx}x{sidePx} px (80% of height)" );
+                Log.Info( $"[MinimapHud] Screen {w}x{h} → expanded map target square: {sidePx}x{sidePx} px (80% of height)" );
             }
         }
 
@@ -210,7 +210,7 @@
         {
             SyncMapTexturePanel();
 
-            // Р—Р°РєСЂС‹С‚РёРµ Р±РѕР»СЊС€РѕР№ РєР°СЂС‚С‹ РєСЂРµСЃС‚РёРєРѕРј РЅРµ РїСЂРѕС…РѕРґРёС‚ С‡РµСЂРµР· slot9 вЂ” РѕС‚РїСѓСЃРєР°РµРј РјС‹С€СЊ Р·РґРµСЃСЊ
+            // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
             {
                 Mouse.Visibility = MouseVisibility.Auto;
@@ -243,7 +243,7 @@
 
                 if ( moveDelta.LengthSquared > 0 )
                 {
-                    // РљР°СЂС‚Р° РІ СЂР°Р·РІС‘СЂРЅСѓС‚РѕРј РІРёРґРµ РІСЃРµРіРґР° "СЃРµРІРµСЂ СЃРІРµСЂС…Сѓ" (Rotation.FromPitch(90))
+                    // Карта в развёрнутом виде всегда "север сверху" (Rotation.FromPitch(90))
                     MinimapSource.PanOffset += new Vector2( -moveDelta.y * panSpeed, -moveDelta.x * panSpeed );
                 }
             }
@@ -307,7 +307,7 @@
         return $"transform: rotate({MinimapSource.SmoothedMapYaw.ToString(inv)}deg); transform-origin: 50% 50%;";
     }
 
-    /// <summary> РљР°Рє <see cref="CalculateIconStyle"/>: РЅРѕСЂРјР°Р»СЊ РєР°РјРµСЂС‹ + РєР»Р°РјРї Рє РєСЂР°СЋ РЅР° Р±РѕР»СЊС€РѕР№ РєР°СЂС‚Рµ; РЅР° РјР°Р»РѕР№ вЂ” С†РµРЅС‚СЂ (РєР°РјРµСЂР° СЃР»РµРґСѓРµС‚ Р·Р° РёРіСЂРѕРєРѕРј). РџР»СЋСЃ РїРѕРІРѕСЂРѕС‚ РїРѕ yaw / mmapfix. </summary>
+    /// <summary> Как <see cref="CalculateIconStyle"/>: нормаль камеры + кламп к краю на большой карте; на малой — центр (камера следует за игроком). Плюс поворот по yaw / mmapfix. </summary>
     private string GetLocalPlayerIconStyle()
     {
         var player = Player.FindLocalPlayer();
@@ -457,7 +457,7 @@
         if ( !player.IsValid() || MinimapSource?.MapCamera == null )
             return "display: none;";
 
-        // РЎС‚Р°РІРёРј РґРµР±Р°Рі-РёРіСЂРѕРєР° РЅР° 2000 РµРґРёРЅРёС† РІРїРµСЂС‘Рґ РѕС‚ Р»РѕРєР°Р»СЊРЅРѕРіРѕ РёРіСЂРѕРєР°
+        // Ставим дебаг-игрока на 2000 единиц вперёд от локального игрока
         var fakePos = player.GameObject.WorldPosition + player.EyeTransform.Rotation.Forward * 2000f;
         var sn = MinimapSource.MapCamera.PointToScreenNormal( fakePos );
         float nx = sn.x - 0.5f;
@@ -493,3 +493,4 @@
         return HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash );
     }
 }
+

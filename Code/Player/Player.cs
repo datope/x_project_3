@@ -12,7 +12,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 {
 	public static Player FindLocalPlayer() => Game.ActiveScene.GetAllComponents<Player>().Where( x => x.IsLocalPlayer ).FirstOrDefault();
 
-	/// <summary> Р›РѕРєР°Р»СЊРЅС‹Р№ РёРіСЂРѕРє СЃРёРґРёС‚ РІ Р»СЋР±РѕРј <see cref="BaseChair"/> (РІ С‚.С‡. РјР°С€РёРЅР°). </summary>
+	/// <summary> Локальный игрок сидит в любом <see cref="BaseChair"/> (в т.ч. машина). </summary>
 	public static bool IsLocalPlayerInSeat()
 	{
 		var player = FindLocalPlayer();
@@ -72,7 +72,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	protected override void OnStart()
 	{
-		// РЎРѕСЃС‚РѕСЏРЅРёРµ TuneHud РїРµСЂРµР¶РёРІР°РµС‚ РїРµСЂРµР·Р°С…РѕРґ; Р±РµР· СЃР±СЂРѕСЃР° HUD С‚СЋРЅР° РѕСЃС‚Р°С‘С‚СЃСЏ В«РІРєР»СЋС‡С‘РЅРЅС‹РјВ» Р±РµР· РјР°С€РёРЅС‹/СЃРµСЃСЃРёРё.
+		// Состояние TuneHud переживает перезаход; без сброса HUD тюна остаётся «включённым» без машины/сессии.
 		if ( IsLocalPlayer )
 		{
 			VeloxNeoDriveTuneHud.TuneHud = 0;
@@ -302,13 +302,13 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		if ( !WantsHideHud && !TuneshopTuneSession.IsActive )
 		{
 			var hud = Scene.Camera.Hud;
-			// Р—РґРѕСЂРѕРІСЊРµ С‚РµРїРµСЂСЊ РІ СЃР°РјРѕРј РЅРёР·Сѓ (РЅР°Рґ РѕС‚СЃС‚СѓРїРѕРј)
+			// Здоровье теперь в самом низу (над отступом)
 			var hudX = 300f * Hud.Scale;
 			var healthY = Screen.Size.y - 32f * Hud.Scale;
 
 			DrawVitals( hud, new Vector2( hudX, healthY ) );
 
-			// РЎРєРѕСЂРѕСЃС‚СЊ / РґРµРЅСЊРіРё / СЂР°Р±РѕС‚Р°: РЅРёР¶РЅРёР№ РєСЂР°Р№ JOB РЅР° РѕРґРЅРѕР№ Р»РёРЅРёРё СЃ РЅРёР¶РЅРёРј РєСЂР°РµРј HEALTH
+			// Скорость / деньги / работа: нижний край JOB на одной линии с нижним краем HEALTH
 			DrawSpeed( hud, healthY );
 		}
 	}
@@ -529,27 +529,27 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			var dist = (currentPos - _lastSeatPos).Length;
 			_lastSeatPos = currentPos;
 			
-			// Р•СЃР»Рё С‚РµР»РµРїРѕСЂС‚РЅСѓР»РёСЃСЊ, РЅРµ СЃС‡РёС‚Р°РµРј
+			// Если телепортнулись, не считаем
 			if ( dist < 4000f )
 			{
 				speedKmh = MathX.InchToMeter( dist / Time.Delta ) * 3.6f;
 			}
 
-			// РЎС‡РёС‚С‹РІР°РµРј РІРІРѕРґ С‚РѕР»СЊРєРѕ РєРѕРіРґР° СЃРёРґРёРј (РёРјРµРЅР° РёР· Input.config + СЃС‚Р°СЂС‹Рµ Р°Р»РёР°СЃС‹)
+			// Считываем ввод только когда сидим (имена из Input.config + старые алиасы)
 			var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
 			var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
 
 			var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
 			var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
 
-			// РџР»Р°РІРЅРѕРµ РїСЂРёР±Р»РёР¶РµРЅРёРµ (Approach) РґР»СЏ РІРёР·СѓР°Р»СЊРЅРѕРіРѕ СЌС„С„РµРєС‚Р°
+			// Плавное приближение (Approach) для визуального эффекта
 			_visualThrottle = _visualThrottle.Approach( rawThrottle, Time.Delta * 5f );
 			_visualBrake = _visualBrake.Approach( rawBrake, Time.Delta * 5f );
 
 			throttle = _visualThrottle;
 			brake = _visualBrake;
 
-			// Ищем chassis в иерархии кресла
+			// Ищем VeloxNeoBase вверх по Parent (шасси) для передачи и RPM
 			for ( var go = chair.GameObject; go.IsValid(); go = go.Parent )
 			{
 				if ( go.Components.TryGet<VeloxNeo.VeloxNeoBase>( out var ladaCh ) && ladaCh.IsValid() )
@@ -575,7 +575,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		float anchorY = HudPainterExtensions.GetRightHudColumnAnchorYForJobBottomAligned( jobRowBottomY, throttle, brake );
 		var bottomright = new Vector2( Screen.Size.x - 32f * scale, anchorY );
 
-		// Р•СЃР»Рё Р·РЅР°РµРј РїРµСЂРµРґР°С‡Сѓ/RPM вЂ” СЃРґРІРёРіР°РµРј SPEED РІРІРµСЂС… РЅР° РІС‹СЃРѕС‚Сѓ СЃС‚СЂРѕРєРё GEAR/RPM
+		// Если знаем передачу/RPM — сдвигаем SPEED вверх на высоту строки GEAR/RPM
 		float gearRpmRowH = vehicleGear != null ? (40f * scale + 4f * scale) : 0f;
 
 		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake, gearRpmRowH );
@@ -584,7 +584,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		var job = PlayerData?.JobTitle ?? "";
 		hud.DrawMoneyAndProfession( money, job, bottomright );
 
-		// РџРµСЂРµРґР°С‡Р° Рё RPM вЂ” РјРµР¶РґСѓ SPEED Рё GAS
+		// Передача и RPM — между SPEED и GAS
 		if ( vehicleGear != null )
 		{
 			float gapHud = 4f * scale;

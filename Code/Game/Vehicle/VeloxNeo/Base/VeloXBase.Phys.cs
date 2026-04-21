@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using System;
 
 namespace VeloxNeo;
@@ -55,7 +55,7 @@ public abstract partial class VeloxNeoBase
 			wheel.GripOffset = -GripOffset;
 		}
 
-		// s_2114_4k: СѓРґРµСЂР¶Р°РЅРёРµ РЅР° РјРµСЃС‚Рµ Р±РµР· РіР°Р·Р°/С‚РѕСЂРјРѕР·Р° РЅР° РјР°Р»РѕР№ СЃРєРѕСЂРѕСЃС‚Рё.
+		// s_2114_4k: удержание на месте без газа/тормоза на малой скорости.
 		if ( TotalSpeed < 25 && !AnyInput )
 		{
 			wheel.BrakeTorque = HandbrakeForce;

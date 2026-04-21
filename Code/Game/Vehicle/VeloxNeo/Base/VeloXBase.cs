@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 
 namespace VeloxNeo;
 
 
 public abstract partial class VeloxNeoBase : Component, IGameObjectNetworkEvents, IScenePhysicsEvents
 {
-	[ConVar( "xcphydebug", Help = "Р’РєР»СЋС‡РёС‚СЊ СѓСЃРёР»РµРЅРЅРѕРµ Р»РѕРіРёСЂРѕРІР°РЅРёРµ РїСЂРё СЃС‚РѕР»РєРЅРѕРІРµРЅРёСЏС… (1 - РІРєР», 0 - РІС‹РєР»)" )]
+	[ConVar( "xcphydebug", Help = "Включить усиленное логирование при столкновениях (1 - вкл, 0 - выкл)" )]
 	public static bool XcPhyDebug { get; set; }
 
 	[Sync, Change( nameof( OnEngineIgnitionChange ) )]

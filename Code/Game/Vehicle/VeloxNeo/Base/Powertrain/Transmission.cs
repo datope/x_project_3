@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using System.Collections.Generic;
 using System;
 
@@ -421,7 +421,7 @@ public class Transmission : PowertrainComponent
 		// Run the shift function
 		_referenceShiftRPM = CalculateNoSlipRPM();
 		// No-slip RPM follows road speed only; under wheelspin the engine can rev far above that
-		// while the car barely accelerates вЂ” upshift would never trigger. Use actual crank RPM too.
+		// while the car barely accelerates — upshift would never trigger. Use actual crank RPM too.
 		var eng = Controller.Engine;
 		if ( eng is not null && eng.IsValid() )
 			_referenceShiftRPM = Math.Max( _referenceShiftRPM, eng.OutputRPM );

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 namespace VeloxNeo.Driving;
 
 public partial class VeloxNeoVehicle
@@ -56,7 +56,7 @@ public partial class VeloxNeoVehicle
 			}
 		}
 
-		// РЈРїСЂР°РІР»РµРЅРёРµ РїРµСЂРµРґРЅРёРјРё С„Р°СЂР°РјРё СЃ СѓС‡С‘С‚РѕРј РіРѕС‚РѕРІРЅРѕСЃС‚Рё РІСЃРµС… РєРѕРЅС‚СЂРѕР»Р»РµСЂРѕРІ
+		// Управление передними фарами с учётом готовности всех контроллеров
 		bool wantLightsOn = LastHeadlightState == LightState.On;
 		bool allControllersReady = _lightControllers.Count() == 0 || _lightControllers.All( lc => lc.Progress >= 1.0f );
 		SetLightsEnabled( wantLightsOn && allControllersReady );
@@ -103,7 +103,7 @@ public partial class VeloxNeoVehicle
 		if ( LastHeadlightState == state ) return;
 		LastHeadlightState = state;
 
-		// Р•СЃР»Рё РєРѕРЅС‚СЂРѕР»Р»РµСЂРѕРІ РЅРµС‚, РїСЂРёРјРµРЅСЏРµРј СЃРѕСЃС‚РѕСЏРЅРёРµ РЅРµРјРµРґР»РµРЅРЅРѕ
+		// Если контроллеров нет, применяем состояние немедленно
 		if ( _lightControllers == null || _lightControllers.Count() == 0 )
 		{
 			SetLightsEnabled( state == LightState.On );

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using VeloxNeo;
 using VeloxNeo.Driving;
 using Sandbox;
@@ -9,10 +9,10 @@ namespace Sandbox.UI;
 [Category( "UI" )]
 public sealed partial class DragyHud : PanelComponent
 {
-	// в”Ђв”Ђв”Ђ Static toggle (survives frame boundaries) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Static toggle (survives frame boundaries) ────────────────────────────
 	public static bool IsOpen { get; private set; }
 
-	// в”Ђв”Ђв”Ђ Session state в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Session state ────────────────────────────────────────────────────────
 	private bool  _hasSession;
 	private float _sessionStart;    // Time.Now when session began
 	private float _currentElapsed;  // frozen when stopped, counts while running
@@ -20,12 +20,12 @@ public sealed partial class DragyHud : PanelComponent
 	private bool  _isStopped;
 	private float _stopTimer;       // seconds since speed dropped to 0
 
-	// в”Ђв”Ђв”Ђ Milestones в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Milestones ───────────────────────────────────────────────────────────
 	private static readonly float[] MilestoneKmh = { 60f, 100f, 200f, 300f, 400f, 500f };
 	private readonly bool[]  _milestoneReached   = new bool[6];
 	private readonly float[] _milestoneTime      = new float[6];
 
-	// в”Ђв”Ђв”Ђ Display helpers в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Display helpers ──────────────────────────────────────────────────────
 	private string MainTimeDisplay =>
 		_hasSession ? FormatTime( _currentElapsed ) : "--";
 
@@ -88,7 +88,7 @@ public sealed partial class DragyHud : PanelComponent
 		}
 	}
 
-	// в”Ђв”Ђв”Ђ Session control в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Session control ──────────────────────────────────────────────────────
 	private void StartSession()
 	{
 		_hasSession     = true;
@@ -117,7 +117,7 @@ public sealed partial class DragyHud : PanelComponent
 		}
 	}
 
-	// в”Ђв”Ђв”Ђ Lifecycle в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Lifecycle ────────────────────────────────────────────────────────────
 	protected override void OnStart()
 	{
 		Panel.AcceptsFocus = false;
@@ -145,13 +145,13 @@ public sealed partial class DragyHud : PanelComponent
 			ResetSession();
 		}
 
-		// в”Ђв”Ђв”Ђ Speed в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+		// ─── Speed ──────────────────────────────────────────────────────────
 		var chassis  = VeloxNeoDriveTuneHud.ResolveChassis();
 		float speedKmh = chassis is { IsValid: true }
 			? MathX.InchToMeter( chassis.TotalSpeed ) * 3.6f
 			: 0f;
 
-		// Toggle on "0" вЂ” only while in seat.
+		// Toggle on "0" — only while in seat.
 		// When opening while already moving, require a full stop before tracking starts.
 		if ( inSeat && Input.Keyboard.Pressed( "0" ) )
 		{
@@ -163,10 +163,10 @@ public sealed partial class DragyHud : PanelComponent
 		if ( !IsOpen )
 			return;
 
-		// в”Ђв”Ђв”Ђ State machine в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+		// ─── State machine ──────────────────────────────────────────────────
 		if ( _hasSession )
 		{
-			// Timer always counts from session start вЂ” never freezes mid-run
+			// Timer always counts from session start — never freezes mid-run
 			_currentElapsed = Time.Now - _sessionStart;
 
 			// Milestone capture + cloud PB (POST only when split improves)
@@ -186,7 +186,7 @@ public sealed partial class DragyHud : PanelComponent
 				return;
 			}
 
-			// Stop detection в†’ 3-second reset countdown
+			// Stop detection → 3-second reset countdown
 			if ( speedKmh < 2f )
 			{
 				if ( !_isStopped )
@@ -220,7 +220,7 @@ public sealed partial class DragyHud : PanelComponent
 	protected override int BuildHash() => HashCode.Combine(
 		IsOpen,
 		_hasSession,
-		(int)(_currentElapsed * 30f),   // 30 updates/s вЂ” smooth centisecond display
+		(int)(_currentElapsed * 30f),   // 30 updates/s — smooth centisecond display
 		HashCode.Combine(
 			_milestoneReached[0],
 			_milestoneReached[1],

@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using Sandbox.Audio;
 using System;
 using System.Collections.Generic;
@@ -130,7 +130,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	public float generatedPower;
 
 	/// <summary>
-	///     РљСЂСѓС‚СЏС‰РёР№ РјРѕРјРµРЅС‚ РЅР° РєРѕР»РµРЅРІР°Р»Рµ РёР· РєСЂРёРІРѕР№/РјРѕРґРµР»Рё ICE РґРѕ РІС‹С‡РёС‚Р°РЅРёСЏ СЂРµР°РєС†РёРё РёРЅРµСЂС†РёРё (РќВ·Рј). Р”Р»СЏ С‚РµР»РµРјРµС‚СЂРёРё/HUD.
+	///     Крутящий момент на коленвале из кривой/модели ICE до вычитания реакции инерции (Н·м). Для телеметрии/HUD.
 	/// </summary>
 	public float GeneratedTorqueNm { get; private set; }
 
@@ -147,7 +147,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	/// </summary>
 	[Property, Group( "Power" )] private float MaxPower { get; set; } = VeloxNeoTune.Motor.MaxPowerKw;
 
-	/// <summary>РњР°РєСЃ. РјРѕС‰РЅРѕСЃС‚СЊ (РєР’С‚) РґР»СЏ СЂР°РЅС‚Р°Р№Рј-РїРѕРґРєСЂСѓС‚РєРё (HUD Рё С‚.Рї.).</summary>
+	/// <summary>Макс. мощность (кВт) для рантайм-подкрутки (HUD и т.п.).</summary>
 	public float GetMaxPowerKw() => MaxPower;
 
 	public void SetMaxPowerKw( float kw )
@@ -198,7 +198,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	/// </summary>
 	[Property] private float RevLimiterRPM { get; set; } = VeloxNeoTune.Motor.RevLimiterRpm;
 
-	/// <summary>РћС‚СЃРµС‡РєР° РїРѕ RPM РґР»СЏ СЂР°РЅС‚Р°Р№Рј-РїРѕРґРєСЂСѓС‚РєРё.</summary>
+	/// <summary>Отсечка по RPM для рантайм-подкрутки.</summary>
 	public float GetRevLimiterRpm() => RevLimiterRPM;
 
 	public void SetRevLimiterRpm( float rpm )
@@ -428,14 +428,14 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		if ( Application.IsHeadless )
 			return;
 
-		// РЎРіР»Р°Р¶РµРЅРЅС‹Р№ РіР°Р· РґР»СЏ РјРёРєС€РµСЂР° EngineStream вЂ” РЅР° РІСЃРµС… РєР»РёРµРЅС‚Р°С… (РІ С‚.С‡. proxy), РёРЅР°С‡Рµ СЂРµРІ-СЃР»РѕРё
-		// РѕР±РЅСѓР»СЏСЋС‚СЃСЏ: UpdateEngine РЅРµ Р±РµР¶РёС‚ РЅР° proxy, Р° StreamEngineUpdate РІС‹Р·С‹РІР°РµС‚СЃСЏ Р·РґРµСЃСЊ РєР°Р¶РґС‹Р№ РєР°РґСЂ.
+		// Сглаженный газ для микшера EngineStream — на всех клиентах (в т.ч. proxy), иначе рев-слои
+		// обнуляются: UpdateEngine не бежит на proxy, а StreamEngineUpdate вызывается здесь каждый кадр.
 		UpdateStreamThrottleInput();
 
 		StreamEngineUpdate( Time.Delta, WorldPosition );
 	}
 
-	/// <summary> РЎРіР»Р°Р¶РµРЅРЅС‹Р№ РіР°Р· СЃ С€Р°СЃСЃРё РґР»СЏ РјРёРєС€РµСЂР° СЂРµРІРѕРІ Рё РєРѕРЅС‚СЂРѕР»Р»РµСЂРѕРІ (РІ С‚.С‡. РЅР° proxy). ThrottlePosition РЅР° authority РІС‹СЃС‚Р°РІР»СЏРµС‚ С„РёР·РёРєР° РІ CalculateTorque*. </summary>
+	/// <summary> Сглаженный газ с шасси для микшера ревов и контроллеров (в т.ч. на proxy). ThrottlePosition на authority выставляет физика в CalculateTorque*. </summary>
 	private void UpdateStreamThrottleInput()
 	{
 		if ( Controller is null || !Controller.IsValid() )
@@ -443,7 +443,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 		_userThrottleInput = _userThrottleInput.LerpTo( Controller.SwappedThrottle, 0.05f );
 
-		// РќР° proxy С„РёР·РёРєР° РґРІРёР¶РєР° РЅРµ Р±РµР¶РёС‚ вЂ” РґР»СЏ wobble РІ StreamEngineUpdate РїРѕРґСЃС‚Р°РІР»СЏРµРј РїРµРґР°Р»СЊ.
+		// На proxy физика движка не бежит — для wobble в StreamEngineUpdate подставляем педаль.
 		if ( IsProxy )
 			ThrottlePosition = _userThrottleInput;
 	}
@@ -616,8 +616,8 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		if ( !Ignition && !StarterActive )
 			return 0;
 
-		// Old velox behaviour: if ( RevLimiterActive ) only clamped throttle and skipped the else в†’ torque stayed 0.
-		// That makes the car sit on the limiter with almost no crank torque (wheels slip / light load в†’ high RPM в†’ no pull).
+		// Old velox behaviour: if ( RevLimiterActive ) only clamped throttle and skipped the else → torque stayed 0.
+		// That makes the car sit on the limiter with almost no crank torque (wheels slip / light load → high RPM → no pull).
 		float throttleEff = ThrottlePosition;
 		float limiterPowerScale = 1f;
 		if ( RevLimiterActive )
@@ -718,7 +718,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 	[Property] public EngineStream Stream { get; set; }
 
-	/// <summary>Р’РЅРµС€РЅРёР№ РјРЅРѕР¶РёС‚РµР»СЊ РіСЂРѕРјРєРѕСЃС‚Рё РІСЃРµРіРѕ СЃС‚СЂРёРјР° (decel/reverse Р·Р°РґР°СЋС‚ РёР· VeloXBase.Sound).</summary>
+	/// <summary>Внешний множитель громкости всего стрима (decel/reverse задают из VeloXBase.Sound).</summary>
 	public float ExternalVolumeMult { get; set; } = 1.0f;
 
 	public bool EngineSoundPaused => !IsRunning;
@@ -778,9 +778,9 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 	private float GetCrossfadeVolume( string id )
 	{
-		var f0 = LayerFade( 0.10f, 0.22f, RPMPercent ); // holostie в†’ low_rev
-		var f1 = LayerFade( 0.38f, 0.52f, RPMPercent ); // low_rev  в†’ mid_rev
-		var f2 = LayerFade( 0.62f, 0.76f, RPMPercent ); // mid_rev  в†’ high_rev
+		var f0 = LayerFade( 0.10f, 0.22f, RPMPercent ); // holostie → low_rev
+		var f1 = LayerFade( 0.38f, 0.52f, RPMPercent ); // low_rev  → mid_rev
+		var f2 = LayerFade( 0.62f, 0.76f, RPMPercent ); // mid_rev  → high_rev
 
 		return id switch
 		{
@@ -844,7 +844,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		float wobbleFreqM = Math.Clamp( vst?.WobbleFrequencyMult ?? 1f, 0f, TuneMax );
 		float wobbleStrM = Math.Clamp( vst?.WobbleStrengthMult ?? 1f, 0f, TuneMax );
 
-		// РќРµ Р·Р°РІСЏР·С‹РІР°РµРј Р·РІСѓРє С‚РѕР»СЊРєРѕ РЅР° IsRunning: РїСЂРё СЃС‚Р°СЂС‚РµСЂРµ/ignition Р·РІСѓРє С‚РѕР¶Рµ РґРѕР»Р¶РµРЅ Р¶РёС‚СЊ.
+		// Не завязываем звук только на IsRunning: при стартере/ignition звук тоже должен жить.
 		bool engineAudioActive = Ignition || StarterActive || IsRunning;
 
 		var globalPitch = 1.0f;
@@ -952,15 +952,15 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 			// Apply redline effect if needed
 			layerVolume *= layer.UseRedline ? redlineVolume : 1.0f;
 
-			// 5-СЃР»РѕР№РЅС‹Р№ РєСЂРѕСЃСЃС„РµР№Рґ РїРѕ RPM
+			// 5-слойный кроссфейд по RPM
 			layerVolume *= GetCrossfadeVolume( id );
 			layerVolume *= GetLayerVolumeTune( id, vst );
 
-			// Р РµРІ-СЃР»РѕРё Р·РІСѓС‡Р°С‚ С‚РѕР»СЊРєРѕ РєРѕРіРґР° РЅР°Р¶Р°С‚Р° РєРЅРѕРїРєР° РіР°Р·Р°.
+			// Рев-слои звучат только когда нажата кнопка газа.
 			if ( id != "holostie" && _userThrottleInput <= RevThrottleThreshold )
 				layerVolume = 0f;
 
-			// Р’РЅРµС€РЅРёР№ РјРЅРѕР¶РёС‚РµР»СЊ (decel / reverse РіР»СѓС€Р°С‚ engine stream)
+			// Внешний множитель (decel / reverse глушат engine stream)
 			layerVolume *= ExternalVolumeMult;
 
 			layerPitch *= globalPitch;

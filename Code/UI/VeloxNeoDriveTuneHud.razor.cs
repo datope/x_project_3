@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using Sandbox;
 using VeloxNeo;
@@ -8,7 +8,8 @@ namespace Sandbox.UI;
 
 /// <summary>
 /// Единое место: крайние значения и шаг слайдеров вкладки Suspension в tune HUD.
-/// Дефолты машины — в <see cref="VeloxNeoTune.Wheel" />.
+	/// Дефолты машины — в <see cref="VeloxNeo.Vehicles.Lada2107.Lada2107Tune" />.
+	/// Теперь Лада 2107 имеет сильно выраженный собственный характер (низовой мотор, классическая коробка, мягкая подвеска, свое сцепление).
 /// </summary>
 public static class VeloxNeoTuneHudSuspensionRanges
 {
@@ -165,20 +166,21 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private readonly VehicleTunePresetCloudDto[] _presetSlotData = new VehicleTunePresetCloudDto[PresetSlotLimit];
 	private int _selectedPresetSlot = -1;
 
-	// в”Ђв”Ђв”Ђ Suspension sliders (two-way bound via :bind in razor) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
-	public float SliderSpring      { get; set; } = VeloxNeoTune.Wheel.SpringStiffness;
-	public float SliderRebound     { get; set; } = VeloxNeoTune.Wheel.ReboundStiffness;
-	public float SliderCompression { get; set; } = VeloxNeoTune.Wheel.CompressionStiffness;
-	public float SliderRideHeight  { get; set; } = VeloxNeoTune.Wheel.RestLengthMeters;
-	public float SliderGrip        { get; set; } = VeloxNeoTune.Wheel.GripMult;
-	public float SliderPeakF       { get; set; } = VeloxNeoTune.Wheel.PeakForwardFriction;
-	public float SliderPeakS       { get; set; } = VeloxNeoTune.Wheel.PeakSideFriction;
-	public float SliderHubDrop     { get; set; } = VeloxNeoTune.Wheel.TraceHubDropMeters;
-	public float SliderStiffnessOffset { get; set; } = VeloxNeoTune.Wheel.StiffnessOffset;
-	public float SliderRadius      { get; set; } = VeloxNeoTune.Wheel.RadiusMeters;
-	public float SliderWidth       { get; set; } = VeloxNeoTune.Wheel.WidthMeters;
+	// ─── Suspension sliders (two-way bound via :bind in razor) ───────────────
+	// Теперь по умолчанию используем индивидуальный тюн Лады 2107
+	public float SliderSpring      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.SpringStiffness;
+	public float SliderRebound     { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness;
+	public float SliderCompression { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness;
+	public float SliderRideHeight  { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RestLengthMeters;
+	public float SliderGrip        { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult;
+	public float SliderPeakF       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction;
+	public float SliderPeakS       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction;
+	public float SliderHubDrop     { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.TraceHubDropMeters;
+	public float SliderStiffnessOffset { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset;
+	public float SliderRadius      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RadiusMeters;
+	public float SliderWidth       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.WidthMeters;
 
-	// в”Ђв”Ђв”Ђ Exterior в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Exterior ───────────────────────────────────────────────────────────
 	public Color SliderBodyColor      { get; set; } = Color.Red;
 	public float SliderBodyRoughness  { get; set; } = 1.65f;
 	public float SliderBodyMetalness  { get; set; } = 0.558f;
@@ -192,7 +194,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public float SliderBodyPaintFade  { get; set; } = 0.0f;
 
-	// в”Ђв”Ђв”Ђ Sound в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Sound ──────────────────────────────────────────────────────────────
 	public float SliderHornVolume { get; set; } = 1.0f;
 	public float SliderEngineSfxVolume { get; set; } = 1.0f;
 	public float SliderEngineSfxPitch { get; set; } = 1.0f;
@@ -205,29 +207,29 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public float SliderLayerHighRev { get; set; } = 1.0f;
 	public float SliderExteriorVolume { get; set; } = 1.0f;
 
-	// в”Ђв”Ђв”Ђ Powertrain в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Powertrain ─────────────────────────────────────────────────────────
 	public bool SwitchIsAutomatic      { get; set; } = true;
 	public bool SwitchIsSequential     { get; set; } = false;
 
-	public float SliderMaxPowerKw      { get; set; } = VeloxNeoTune.Motor.MaxPowerKw;
-	public float SliderRevLimiter      { get; set; } = VeloxNeoTune.Motor.RevLimiterRpm;
-	public float SliderEngineInertia   { get; set; } = VeloxNeoTune.Motor.Inertia;
-	public float SliderEngineLoss      { get; set; } = VeloxNeoTune.Motor.EngineLossPercent;
-	public float SliderIdleRpm         { get; set; } = VeloxNeoTune.Motor.IdleRpm;
+	public float SliderMaxPowerKw      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw;
+	public float SliderRevLimiter      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
+	public float SliderEngineInertia   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
+	public float SliderEngineLoss      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
+	public float SliderIdleRpm         { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm;
 
-	public float SliderFinalGear       { get; set; } = VeloxNeoTune.Gearbox.FinalGearRatio;
-	public float SliderShiftDuration   { get; set; } = VeloxNeoTune.Gearbox.ShiftDuration;
-	public float SliderUpshiftRpm      { get; set; } = VeloxNeoTune.Gearbox.UpshiftRpm;
-	public float SliderDownshiftRpm    { get; set; } = VeloxNeoTune.Gearbox.DownshiftRpm;
+	public float SliderFinalGear       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio;
+	public float SliderShiftDuration   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration;
+	public float SliderUpshiftRpm      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.UpshiftRpm;
+	public float SliderDownshiftRpm    { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.DownshiftRpm;
 
-	public float SliderEngagementRpm   { get; set; } = VeloxNeoTune.Coupling.EngagementRpm;
-	public float SliderEngagementRange { get; set; } = VeloxNeoTune.Coupling.EngagementRange;
-	public float SliderThrottleOffset  { get; set; } = VeloxNeoTune.Coupling.ThrottleEngagementOffsetRpm;
-	public float SliderCreepTorque     { get; set; } = VeloxNeoTune.Coupling.CreepTorqueNm;
+	public float SliderEngagementRpm   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm;
+	public float SliderEngagementRange { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange;
+	public float SliderThrottleOffset  { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm;
+	public float SliderCreepTorque     { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm;
 
-	public float SliderFrontalCd       { get; set; } = VeloxNeoTune.Aero.FrontalCd;
-	public float SliderSideCd          { get; set; } = VeloxNeoTune.Aero.SideCd;
-	public float SliderMaxDownforceSpeed { get; set; } = VeloxNeoTune.Aero.MaxDownforceSpeed;
+	public float SliderFrontalCd       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd;
+	public float SliderSideCd          { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd;
+	public float SliderMaxDownforceSpeed { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed;
 
 	private string PresetNameDraft
 	{
@@ -260,7 +262,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
-	// в”Ђв”Ђв”Ђ Helpers в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Helpers ─────────────────────────────────────────────────────────────
 
 	private static bool OtherUiWantsMouse()
 	{
@@ -591,7 +593,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		return Game.ActiveScene?.GetAllComponents<VeloxNeoChassis>().FirstOrDefault();
 	}
 
-	// в”Ђв”Ђв”Ђ Slider state в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Slider state ─────────────────────────────────────────────────────────
 
 	private void PullFromChassis()
 	{
@@ -781,7 +783,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		MathF.Abs( SliderLayerHighRev - _prevLayerHighRev ) > 0.01f ||
 		MathF.Abs( SliderExteriorVolume - _prevExteriorVolume ) > 0.01f;
 
-	// в”Ђв”Ђв”Ђ Public actions (called from Razor template) в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Public actions (called from Razor template) ──────────────────────────
 
 	public void ApplyToVehicle()
 	{
@@ -867,6 +869,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public void ResetToDefaults()
 	{
+		// Теперь в первую очередь используем индивидуальный тюн Лады 2107
 		SliderSpring          = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.SpringStiffness;
 		SliderRebound         = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness;
 		SliderCompression     = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness;
@@ -879,27 +882,27 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderRadius          = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RadiusMeters;
 		SliderWidth           = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.WidthMeters;
 
-		SwitchIsAutomatic = true;
+		SwitchIsAutomatic = false;           // По умолчанию механика для классики
 		SwitchIsSequential = false;
-		SliderMaxPowerKw = VeloxNeoTune.Motor.MaxPowerKw;
-		SliderRevLimiter = VeloxNeoTune.Motor.RevLimiterRpm;
-		SliderEngineInertia = VeloxNeoTune.Motor.Inertia;
-		SliderEngineLoss = VeloxNeoTune.Motor.EngineLossPercent;
-		SliderIdleRpm = VeloxNeoTune.Motor.IdleRpm;
+		SliderMaxPowerKw = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw;
+		SliderRevLimiter = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
+		SliderEngineInertia = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
+		SliderEngineLoss = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
+		SliderIdleRpm = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm;
 
-		SliderFinalGear = VeloxNeoTune.Gearbox.FinalGearRatio;
-		SliderShiftDuration = VeloxNeoTune.Gearbox.ShiftDuration;
-		SliderUpshiftRpm = VeloxNeoTune.Gearbox.UpshiftRpm;
-		SliderDownshiftRpm = VeloxNeoTune.Gearbox.DownshiftRpm;
+		SliderFinalGear = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio;
+		SliderShiftDuration = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration;
+		SliderUpshiftRpm = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.UpshiftRpm;
+		SliderDownshiftRpm = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.DownshiftRpm;
 
-		SliderEngagementRpm = VeloxNeoTune.Coupling.EngagementRpm;
-		SliderEngagementRange = VeloxNeoTune.Coupling.EngagementRange;
-		SliderThrottleOffset = VeloxNeoTune.Coupling.ThrottleEngagementOffsetRpm;
-		SliderCreepTorque = VeloxNeoTune.Coupling.CreepTorqueNm;
+		SliderEngagementRpm = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm;
+		SliderEngagementRange = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange;
+		SliderThrottleOffset = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm;
+		SliderCreepTorque = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm;
 
-		SliderFrontalCd = VeloxNeoTune.Aero.FrontalCd;
-		SliderSideCd = VeloxNeoTune.Aero.SideCd;
-		SliderMaxDownforceSpeed = VeloxNeoTune.Aero.MaxDownforceSpeed;
+		SliderFrontalCd = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd;
+		SliderSideCd = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd;
+		SliderMaxDownforceSpeed = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed;
 
 		SliderBodyColor = Color.Red;
 		SliderBodyRoughness = 1.65f;
@@ -933,7 +936,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		StateHasChanged();
 	}
 
-	/// <summary> Owner client в†’ Railway: save <see cref="VeloxNeoWheelTuneData"/> for this car. </summary>
+	/// <summary> Owner client → Railway: save <see cref="VeloxNeoWheelTuneData"/> for this car. </summary>
 	private static void TryPushVehicleTuneToCloud( VeloxNeoChassis chassis )
 	{
 		if ( chassis is not { IsValid: true } || chassis.IsProxy )
@@ -965,7 +968,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		TuneHud = 0;
 	}
 
-	// в”Ђв”Ђв”Ђ Lifecycle в”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђв”Ђ
+	// ─── Lifecycle ────────────────────────────────────────────────────────────
 
 	protected override void OnStart()
 	{

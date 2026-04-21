@@ -1,18 +1,18 @@
-﻿using Sandbox;
+using Sandbox;
 using Sandbox.Utility;
 using System;
 
 namespace VeloxNeo;
 
-// РџРѕРґРІРµСЃРєР° StepPhys / TraceWheel вЂ” РєР°Рє meteorlab.gt Base/Wheel/VeloXWheel.cs (С†РёР»РёРЅРґСЂ, РїСЂРѕРµРєС†РёСЏ РґР»РёРЅС‹, СЃР¶Р°С‚РёРµ 0вЂ¦RestLength, РґРµРјРїС„РµСЂ Сѓ РєРѕРЅС†Р° С…РѕРґР°, Ackermann *15).
-// РЎРѕС…СЂР°РЅРµРЅРѕ: VeloxNeoBase, ResolveVehicleReference, VeloxNeo_wheel_phys_debug, DebugLastAppliedForce, HUD-РїРѕР»СЏ UpdateVisuals.
+// Подвеска StepPhys / TraceWheel — как meteorlab.gt Base/Wheel/VeloXWheel.cs (цилиндр, проекция длины, сжатие 0…RestLength, демпфер у конца хода, Ackermann *15).
+// Сохранено: VeloxNeoBase, ResolveVehicleReference, VeloxNeo_wheel_phys_debug, DebugLastAppliedForce, HUD-поля UpdateVisuals.
 
 [Group( "VeloxNeo" )]
 [Title( "Lada 2108 - Wheel" )]
 public partial class VeloxNeoWheel : Component
 {
-	/// <summary>0 = РІС‹РєР». 1 = HUD + РєСЂР°С‚РєРёР№ Р»РѕРі РїСЂРё РїРѕС‚РµСЂРµ РєРѕРЅС‚Р°РєС‚Р°. 2 = + Р»РѕРі FzPointв‰¤0 РїСЂРё hit. 3 = СЂР°Р·РІС‘СЂРЅСѓС‚С‹Р№ Р»РѕРі contact lost (РІСЃРµ СЃСЌРјРїР»С‹, РєСѓР·РѕРІ, Р·РѕРЅРґ РІРЅРёР·).</summary>
-	[ConVar( "VeloxNeo_wheel_phys_debug", Help = "0=off, 1=HUD+contact lost, 2=+Fzв‰¤0 on hit, 3=verbose contact lost" )]
+	/// <summary>0 = выкл. 1 = HUD + краткий лог при потере контакта. 2 = + лог FzPoint≤0 при hit. 3 = развёрнутый лог contact lost (все сэмплы, кузов, зонд вниз).</summary>
+	[ConVar( "VeloxNeo_wheel_phys_debug", Help = "0=off, 1=HUD+contact lost, 2=+Fz≤0 on hit, 3=verbose contact lost" )]
 	public static int WheelPhysDebug { get; set; }
 	[Property, Group( "Suspension" ), Sync] public float Radius { get; set; } = VeloxNeoTune.Wheel.RadiusMeters;
 	[Property, Group( "Suspension" ), Sync] public float Width { get; set; } = VeloxNeoTune.Wheel.WidthMeters;
@@ -28,8 +28,8 @@ public partial class VeloxNeoWheel : Component
 	public bool AutoSimulate = true;
 
 
-	public float BaseInertia => Mass * (Radius * Radius); // kgВ·mВІ
-	[Property] public float Inertia { get; set; } = VeloxNeoTune.Wheel.InertiaOverride; // kgВ·mВІ
+	public float BaseInertia => Mass * (Radius * Radius); // kg·m²
+	[Property] public float Inertia { get; set; } = VeloxNeoTune.Wheel.InertiaOverride; // kg·m²
 	[Property] public bool IsFront { get; protected set; }
 	[Property] public float SteerMultiplier { get; set; }
 
@@ -41,14 +41,14 @@ public partial class VeloxNeoWheel : Component
 	[Sync] public bool IsOnGround { get; private set; }
 
 
-	/// <summary>РњРѕРјРµРЅС‚ РїСЂРёРІРѕРґР°; РїРёС€РµС‚СЃСЏ РІ <see cref="WheelPowertrain.ForwardStep"/> РЅР° СЃС‚РѕСЂРѕРЅРµ, РєРѕС‚РѕСЂР°СЏ СЃРёРјСѓР»РёСЂСѓРµС‚ РјР°С€РёРЅСѓ (РІР»Р°РґРµР»РµС† РѕР±СЉРµРєС‚Р°). Р‘РµР· [Sync] вЂ” РёРЅР°С‡Рµ FromHost Р»РѕРјР°РµС‚ СЃРёРјСѓР»СЏС†РёСЋ Сѓ РєР»РёРµРЅС‚СЃРєРѕРіРѕ РІР»Р°РґРµР»СЊС†Р°.</summary>
+	/// <summary>Момент привода; пишется в <see cref="WheelPowertrain.ForwardStep"/> на стороне, которая симулирует машину (владелец объекта). Без [Sync] — иначе FromHost ломает симуляцию у клиентского владельца.</summary>
 	[Property] public float DriveTorque { get; set; }
 	[Property] public float BrakeTorque { get; set; }
 
-	/// <summary>Р’РµРєС‚РѕСЂ СЃРёР»С‹ РІ РїРѕСЃР»РµРґРЅРµРј С„РёР·С€Р°РіРµ РґР»СЏ <see cref="Rigidbody.ApplyForceAt"/> (HUD / РѕС‚Р»Р°РґРєР°).</summary>
+	/// <summary>Вектор силы в последнем физшаге для <see cref="Rigidbody.ApplyForceAt"/> (HUD / отладка).</summary>
 	[Property, ReadOnly, Group( "Debug" )] public Vector3 DebugLastAppliedForce { get; private set; }
 
-	// вЂ”вЂ”вЂ” РїРѕРґРІРµСЃРєР° / С‚СЂР°СЃСЃ (С†РµРЅС‚СЂР°Р»СЊРЅС‹Р№ СЃСЌРјРїР» 3Г— С€РёСЂРёРЅР°), СЃРј. VeloxNeo_wheel_phys_debug вЂ”вЂ”вЂ”
+	// ——— подвеска / трасс (центральный сэмпл 3× ширина), см. VeloxNeo_wheel_phys_debug ———
 	[Property, ReadOnly, Group( "Debug" )] public bool DebugPhysUsedCylinder { get; private set; }
 	[Property, ReadOnly, Group( "Debug" )] public float DebugPhysTraceSpeed { get; private set; }
 	[Property, ReadOnly, Group( "Debug" )] public bool DebugPhysTraceHit { get; private set; }
@@ -65,8 +65,8 @@ public partial class VeloxNeoWheel : Component
 	[Property, ReadOnly, Group( "Debug" )] public int DebugPhysHitCount { get; private set; }
 
 	/// <summary>
-	/// РЎРґРІРёРі СЃС‚Р°СЂС‚Р° Р»СѓС‡Р° РІРЅРёР· РІ **РґСЋР№РјР°С…** РІ Р»РѕРєР°Р»Рµ **РєСѓР·РѕРІР°** (<c>vehicle.WorldTransform.PointToWorld(StartPos + вЂ¦ + Down*LengthOffset)</c>), РєР°Рє <c>LengthOffset</c> РІ cars <c>VeloXWheel</c>.
-	/// РўСЋРЅ: <see cref="VeloxNeoWheelTuneData.TraceHubDropMeters"/> в†’ РґСЋР№РјС‹ РІ <see cref="VeloxNeoWheelTuneData.ApplyTo"/>.
+	/// Сдвиг старта луча вниз в **дюймах** в локале **кузова** (<c>vehicle.WorldTransform.PointToWorld(StartPos + … + Down*LengthOffset)</c>), как <c>LengthOffset</c> в cars <c>VeloXWheel</c>.
+	/// Тюн: <see cref="VeloxNeoWheelTuneData.TraceHubDropMeters"/> → дюймы в <see cref="VeloxNeoWheelTuneData.ApplyTo"/>.
 	/// </summary>
 	[Property, Group( "Suspension" ), Sync] public float LengthOffset { get; set; }
 
@@ -88,18 +88,18 @@ public partial class VeloxNeoWheel : Component
 	public VeloxNeoBase Vehicle { get; set; }
 	private bool _warnedMissingVehicle;
 
-	/// <summary>РљРѕРїРёСЏ СѓРіР»РѕРІ СЂСѓР»СЏ С€Р°СЃСЃРё (<c>SteerAngle</c>) РІ РјРѕРјРµРЅС‚ <see cref="UpdateVisuals"/>.</summary>
+	/// <summary>Копия углов руля шасси (<c>SteerAngle</c>) в момент <see cref="UpdateVisuals"/>.</summary>
 	public Angles DebugChassisSteerAngle { get; private set; }
-	/// <summary>Р›РѕРєР°Р»СЊРЅС‹Р№ РїРѕРІРѕСЂРѕС‚ СЃС‚СѓРїРёС†С‹ РѕС‚ СЂСѓР»СЏ (С‚РѕР»СЊРєРѕ <c>Rotation.From(...)</c>, Р±РµР· <c>RotationToWorld</c>).</summary>
+	/// <summary>Локальный поворот ступицы от руля (только <c>Rotation.From(...)</c>, без <c>RotationToWorld</c>).</summary>
 	public Rotation DebugSteerLocalRotation { get; private set; }
-	/// <summary><c>TransformRotationSteer</c> = Р»РѕРєР°Р»СЊРЅС‹Р№ СЂСѓР»СЊ РІ РјРёСЂРѕРІС‹С… РѕСЃСЏС… (РґРѕ RollAngle).</summary>
+	/// <summary><c>TransformRotationSteer</c> = локальный руль в мировых осях (до RollAngle).</summary>
 	public Rotation DebugSteerBasisRotation { get; private set; }
-	/// <summary><see cref="GameObject.WorldRotation"/> СЃС‚СѓРїРёС†С‹ РїРѕСЃР»Рµ <see cref="UpdateVisuals"/>.</summary>
+	/// <summary><see cref="GameObject.WorldRotation"/> ступицы после <see cref="UpdateVisuals"/>.</summary>
 	public Rotation DebugHubWorldRotation { get; private set; }
-	/// <summary><c>wheel_visual</c> world rot РїРѕСЃР»Рµ РѕР±РЅРѕРІР»РµРЅРёСЏ СЃС‚СѓРїРёС†С‹.</summary>
+	/// <summary><c>wheel_visual</c> world rot после обновления ступицы.</summary>
 	public Rotation DebugWheelVisualWorldRotation { get; private set; }
 	public bool DebugUpdateVisualsSkipped { get; private set; }
-	/// <summary>РђСЂРіСѓРјРµРЅС‚С‹ <see cref="Rotation.From"/> РґР»СЏ HUD (РєР°Рє meteorlab.gt <c>VeloXWheel</c>).</summary>
+	/// <summary>Аргументы <see cref="Rotation.From"/> для HUD (как meteorlab.gt <c>VeloXWheel</c>).</summary>
 	public float DebugSteerFromPitch { get; private set; }
 	public float DebugSteerFromYaw { get; private set; }
 	public float DebugSteerFromRoll { get; private set; }
@@ -110,7 +110,7 @@ public partial class VeloxNeoWheel : Component
 
 	public float Caster => (Vehicle as VeloxNeoChassis).Caster;
 
-	// meteorlab.gt VeloXWheel.TransformRotationSteer (Ackermann *15, РЅРµ 25).
+	// meteorlab.gt VeloXWheel.TransformRotationSteer (Ackermann *15, не 25).
 	Rotation TransformRotationSteer => Vehicle.WorldTransform.RotationToWorld(
 		Rotation.From(
 			Vehicle.SteerAngle.pitch,
@@ -137,7 +137,7 @@ public partial class VeloxNeoWheel : Component
 			if ( !_warnedMissingVehicle )
 			{
 				_warnedMissingVehicle = true;
-				Log.Warning( $"VeloxNeoWheel '{GameObject.Name}': РЅРµ РЅР°Р№РґРµРЅ VeloxNeoBase РїРѕ РїСЂРµРґРєР°Рј. РљРѕР»РµСЃРѕ РЅРµ Р±СѓРґРµС‚ С„РёР·РёРєРё/СЂСѓР»СЏ, РїРѕРєР° С€Р°СЃСЃРё РЅРµ РІ РѕРґРЅРѕР№ РёРµСЂР°СЂС…РёРё СЃ РєРѕР»РµСЃРѕРј (РёР»Рё РїРѕРґ РѕР±С‰РёРј Root)." );
+				Log.Warning( $"VeloxNeoWheel '{GameObject.Name}': не найден VeloxNeoBase по предкам. Колесо не будет физики/руля, пока шасси не в одной иерархии с колесом (или под общим Root)." );
 			}
 		}
 
@@ -188,7 +188,7 @@ public partial class VeloxNeoWheel : Component
 
 		if ( vis is not null && vis.IsValid() )
 		{
-			// РњРµС€ РєРѕР»РµСЃР°: X,Z вЂ” СЂР°РґРёСѓСЃ (РґРёСЃРє РІ РїР»РѕСЃРєРѕСЃС‚Рё XZ), Y вЂ” С€РёСЂРёРЅР° РїРѕРєСЂС‹С€РєРё. РџРѕРґРіРѕРЅСЏР№ РѕСЃРё РїРѕРґ РјРѕРґРµР»СЊ РїСЂРё РЅРµРѕР±С…РѕРґРёРјРѕСЃС‚Рё.
+			// Меш колеса: X,Z — радиус (диск в плоскости XZ), Y — ширина покрышки. Подгоняй оси под модель при необходимости.
 			const float refW = VeloxNeoTune.Wheel.WidthMeters;
 			const float refR = VeloxNeoTune.Wheel.RadiusMeters;
 			var sWidth = Math.Clamp( Width / refW, 0.15f, 4f );
@@ -475,7 +475,7 @@ public partial class VeloxNeoWheel : Component
 		Log.Warning( sb.ToString() );
 	}
 
-	// meteorlab.gt VeloXWheel.TraceWheel вЂ” РІСЃРµРіРґР° С†РёР»РёРЅРґСЂ; РґР»РёРЅР° РїРѕ РїСЂРѕРµРєС†РёРё РЅР° РѕСЃСЊ СЃС‚РѕР№РєРё.
+	// meteorlab.gt VeloXWheel.TraceWheel — всегда цилиндр; длина по проекции на ось стойки.
 	private bool TraceWheel( VeloxNeoBase vehicle, ref WheelTraceData wheelTraceData, Vector3 start, Vector3 end, float width, in float dt, bool recordCenterSample )
 	{
 		RunCylinderWheelTrace( this, vehicle, start, end, width, out var trace );

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Sandbox;
 
@@ -38,7 +38,7 @@ public partial class Clutch : PowertrainComponent
 		Manual
 	}
 
-	[Property] public ClutchControlType РЎontrolType { get; set; } = ClutchControlType.Automatic;
+	[Property] public ClutchControlType ControlType { get; set; } = ClutchControlType.Automatic;
 
 	/// <summary>
 	/// The RPM range in which the clutch will go from disengaged to engaged and vice versa. 
@@ -81,7 +81,7 @@ public partial class Clutch : PowertrainComponent
 		}
 
 		// Adjust clutch engagement based on conditions
-		if ( РЎontrolType == ClutchControlType.Automatic )
+		if ( ControlType == ClutchControlType.Automatic )
 		{
 			Engine engine = Controller.Engine;
 			// Override engagement when shifting to smoothly engage and disengage gears
@@ -119,7 +119,7 @@ public partial class Clutch : PowertrainComponent
 			}
 
 		}
-		else if ( РЎontrolType == ClutchControlType.Manual )
+		else if ( ControlType == ClutchControlType.Manual )
 		{
 			// Manual clutch engagement through user input
 			ClutchInput = Controller.IsClutching;
@@ -164,7 +164,7 @@ public partial class Clutch : PowertrainComponent
 		OutputInertia = (inertiaSum + halfClutchInertia) * _clutchEngagement + halfClutchInertia;
 
 		// Allow the torque output to be only up to the slip torque valu.
-		// Р•СЃР»Рё РїРёРє РїРѕ РєСЂРёРІРѕР№ = 0 (Р±РёС‚Р°СЏ РєСЂРёРІР°СЏ/С‚СЋРЅ), clamp РЅРµ РґРѕР»Р¶РµРЅ РѕР±РЅСѓР»СЏС‚СЊ РІСЃСЋ С‚СЏРіСѓ.
+		// Если пик по кривой = 0 (битая кривая/тюн), clamp не должен обнулять всю тягу.
 		float peakForClamp = Math.Max( Controller.Engine.EstimatedPeakTorque, 1f );
 		float outputTorqueClamp = peakForClamp * 1.5f * _clutchEngagement;
 

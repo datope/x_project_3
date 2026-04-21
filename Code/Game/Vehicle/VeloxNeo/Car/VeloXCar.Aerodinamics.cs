@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using System;
 using System.Collections.Generic;
 
@@ -17,7 +17,7 @@ public partial class VeloxNeoChassis
 	[Property, Feature( "Aerodinamics" )] public float FrontalCd { get; set; } = VeloxNeoTune.Aero.FrontalCd;
 	[Property, Feature( "Aerodinamics" )] public float SideCd { get; set; } = VeloxNeoTune.Aero.SideCd;
 	[Property, Feature( "Aerodinamics" )] public float MaxDownforceSpeed { get; set; } = VeloxNeoTune.Aero.MaxDownforceSpeed;
-	/// <summary>РЎРј. <see cref="VeloxNeoTune.Aero.LongitudinalDragScale"/>; РјРѕР¶РЅРѕ РєСЂСѓС‚РёС‚СЊ РЅР° РїСЂРµС„Р°Р±Рµ Р±РµР· РїСЂР°РІРєРё С‚СЋРЅР°.</summary>
+	/// <summary>См. <see cref="VeloxNeoTune.Aero.LongitudinalDragScale"/>; можно крутить на префабе без правки тюна.</summary>
 	[Property, Feature( "Aerodinamics" )] public float LongitudinalDragScale { get; set; } = VeloxNeoTune.Aero.LongitudinalDragScale;
 	[Property, Feature( "Aerodinamics" )] private List<DownforcePoint> DownforcePoints { get; set; } = [];
 

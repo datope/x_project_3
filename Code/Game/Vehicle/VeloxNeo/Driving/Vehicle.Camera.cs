@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Sandbox.Driving;
 
 namespace VeloxNeo.Driving;
@@ -49,11 +49,11 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 
 	private void ApplyCollisionEffects( float force, Vector3 localDirection, Vector3 contactPoint )
 	{
-		// РЎР±СЂР°СЃС‹РІР°РµРј С‚Р°Р№РјРµСЂ С‚СЂСЏСЃРєРё
+		// Сбрасываем таймер тряски
 		timeSinceCollision = 0;
 		currentShakeIntensity = force;
 
-		// Р’С‹С‡РёСЃР»СЏРµРј РёРЅС‚РµРЅСЃРёРІРЅРѕСЃС‚СЊ ViewPunch РЅР° РѕСЃРЅРѕРІРµ СЃРёР»С‹ Рё РЅР°РїСЂР°РІР»РµРЅРёСЏ
+		// Вычисляем интенсивность ViewPunch на основе силы и направления
 		float pitchForce = CalculatePitchForce( force, localDirection, contactPoint );
 
 		ViewPunch( pitchForce, 0, 0 );
@@ -61,14 +61,14 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 
 	private float CalculatePitchForce( float force, Vector3 localDirection, Vector3 contactPoint )
 	{
-		// РЈРґР°СЂ СЃРїРµСЂРµРґРё/СЃР·Р°РґРё РІС‹Р·С‹РІР°РµС‚ РєРёРІР°РЅРёРµ РєР°РјРµСЂС‹
+		// Удар спереди/сзади вызывает кивание камеры
 		float frontBackInfluence = Math.Abs( localDirection.x );
 
-		// РЈРґР°СЂ СЃРЅРёР·Сѓ/СЃРІРµСЂС…Сѓ С‚Р°РєР¶Рµ РІР»РёСЏРµС‚ РЅР° pitch
+		// Удар снизу/сверху также влияет на pitch
 		float verticalInfluence = Math.Abs( localDirection.z ) * 0.5f;
 
-		// РћРїСЂРµРґРµР»СЏРµРј РЅР°РїСЂР°РІР»РµРЅРёРµ (РІРїРµСЂРµРґ/РЅР°Р·Р°Рґ)
-		float direction = Math.Sign( localDirection.x ) * -1; // РРЅРІРµСЂС‚РёСЂСѓРµРј РґР»СЏ РµСЃС‚РµСЃС‚РІРµРЅРЅРѕРіРѕ СЌС„С„РµРєС‚Р°
+		// Определяем направление (вперед/назад)
+		float direction = Math.Sign( localDirection.x ) * -1; // Инвертируем для естественного эффекта
 
 		return force * (frontBackInfluence + verticalInfluence) * direction * 2f;
 	}
@@ -203,14 +203,14 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 	public void ViewPunch( float pitch, float yaw, float roll = 0f )
 	{
 
-		// РџСЂРёРјРµРЅСЏРµРј С‚РѕР»СЊРєРѕ РµСЃР»Рё РЅРѕРІС‹Р№ РёРјРїСѓР»СЊСЃ СЃРёР»СЊРЅРµРµ С‚РµРєСѓС‰РµРіРѕ
+		// Применяем только если новый импульс сильнее текущего
 		if ( MathF.Abs( pitch ) < MathF.Abs( punchVelPitch ) ) return;
 
 		punchVelPitch = pitch;
 		punchVelYaw = yaw;
 		punchVelRoll = roll;
 
-		// РЎР±СЂР°СЃС‹РІР°РµРј С‚РµРєСѓС‰РёР№ СѓРіРѕР» С‚СЂСЏСЃРєРё
+		// Сбрасываем текущий угол тряски
 		punchPitch = 0;
 		punchYaw = 0;
 		punchRoll = 0;
@@ -222,12 +222,12 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 	private void DoEffects( float dt, float speed )
 	{
 
-		// РћР±РЅРѕРІР»СЏРµРј ViewPunch
+		// Обновляем ViewPunch
 		punchPitch = ExpDecay( punchPitch, 0, 6, dt / 10 ) + punchVelPitch;
 		punchYaw = ExpDecay( punchYaw, 0, 6, dt / 10 ) + punchVelYaw;
 		punchRoll = ExpDecay( punchRoll, 0, 6, dt / 10 ) + punchVelRoll;
 
-		// Р—Р°С‚СѓС…Р°РЅРёРµ СЃРєРѕСЂРѕСЃС‚Рё С‚СЂСЏСЃРєРё
+		// Затухание скорости тряски
 		float decay = 10;
 		punchVelPitch = ExpDecay( punchVelPitch, 0, decay, dt );
 		punchVelYaw = ExpDecay( punchVelYaw, 0, decay, dt );
@@ -256,7 +256,7 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 	}
 
 	/// <summary>
-	/// РџСЂРё РѕС€РёР±РєРµ &lt; smallAngleDegrees вЂ” РјРµРґР»РµРЅРЅС‹Р№ РґРѕРіРѕРЅ, РёРЅР°С‡Рµ Р±С‹СЃС‚СЂС‹Р№. РЎС‹СЂС‹Рµ С†РµР»Рё Р·Р°СЂР°РЅРµРµ СЃРіР»Р°Р¶РµРЅС‹ (СЂР°Р·РІРѕСЂРѕС‚/Р·Р°РґРЅРёР№ С…РѕРґ Р±РµР· СЂС‹РІРєР°).
+	/// При ошибке &lt; smallAngleDegrees — медленный догон, иначе быстрый. Сырые цели заранее сглажены (разворот/задний ход без рывка).
 	/// </summary>
 	private static float UpdateFix3rdAngleFollow(
 		float current,

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace VeloxNeo;
@@ -315,7 +315,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		if ( Application.IsHeadless )
 			return;
 
-		// РљР»Р°РєСЃРѕРЅ вЂ” С‚РѕР»СЊРєРѕ Сѓ РІР»Р°РґРµР»СЊС†Р° Рё РµСЃР»Рё РѕРЅ Р·Р° СЂСѓР»РµРј
+		// Клаксон — только у владельца и если он за рулем
 		if ( !IsProxy && IsDriver )
 			UpdateHornInput();
 
@@ -324,7 +324,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 			hornMult = Math.Clamp( chSound.VehicleSoundTune.HornVolumeMult, 0f, 5f );
 		UpdateOverlapLoop( _hornLoop, HornSoundPath, _hornActive ? hornMult : 0f, 1f, 0f, HornLoopEnd, true, true );
 
-		// Р—Р°РїСѓСЃРє РґРІРёРіР°С‚РµР»СЏ
+		// Запуск двигателя
 		if ( EngineIgnition && !_lastIgnition )
 		{
 			var ignSf = EnsureOneShotFile( EngineStartPath );
@@ -342,7 +342,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		if ( _ignitionHandle.IsValid() && Time.Now >= _ignitionStopTime )
 			_ignitionHandle.Stop();
 
-		// РџРµСЂРµРєР»СЋС‡РµРЅРёРµ РїРµСЂРµРґР°С‡Рё
+		// Переключение передачи
 		if ( Transmission.IsValid() && Transmission.Gear != _lastGear )
 		{
 			if ( _lastGear != 0 && GearShiftSound is not null && GearShiftSound.IsValid() )
@@ -354,7 +354,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 			_lastGear = Transmission.Gear;
 		}
 
-		// РўРѕСЂРјРѕР¶РµРЅРёРµ РґРІРёРіР°С‚РµР»РµРј
+		// Торможение двигателем
 		bool engineRunning = Engine.IsValid() && Engine.IsRunning;
 		bool isDecel = engineRunning
 			&& Throttle < 0.05f
@@ -366,7 +366,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		float decelPitch = Engine.IsValid() ? 0.9f + Engine.RPMPercent * 0.2f : 1f;
 		UpdateOverlapLoop( _tormojenieLoop, TormojenieSoundPath, _decelFade * VehicleSoundVolume, decelPitch, 0f, TormojenieLoopEnd );
 
-		// Р—Р°РґРЅСЏСЏ РїРµСЂРµРґР°С‡Р°
+		// Задняя передача
 		bool isReverse = engineRunning && Transmission.IsValid() && Transmission.Gear < 0;
 		_reverseFade = isReverse ? 1f : 0f;
 		UpdateOverlapLoop( _reverseLoop, ReverseSoundPath, _reverseFade * ReverseSoundVolume, 1f, ReverseLoopStart, ReverseLoopEnd );
@@ -401,7 +401,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		float tireSkidPitch = 0.9f + tireSkidSpeedFactor * 0.18f;
 		UpdateOverlapLoop( _tireSkidLoop, TireSkidPath, tireSkidVolume, tireSkidPitch, 0f, TireSkidLoopEnd, false, false );
 
-		// Р“Р»СѓС€РёРј engine stream: reverse вЂ” РїРѕР»РЅРѕСЃС‚СЊСЋ, decel вЂ” РЅР° 80%
+		// Глушим engine stream: reverse — полностью, decel — на 80%
 		if ( Engine.IsValid() )
 			Engine.ExternalVolumeMult = (1f - _reverseFade) * (1f - _decelFade * 0.8f);
 	}
@@ -507,24 +507,24 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		{
 			if ( Body.IsValid() && Body.PhysicsBody.IsValid() )
 			{
-				if ( speed > 20f ) // РњРёРЅРёРјР°Р»СЊРЅР°СЏ СЃРєРѕСЂРѕСЃС‚СЊ СЃР±Р»РёР¶РµРЅРёСЏ (~2 РєРј/С‡)
+				if ( speed > 20f ) // Минимальная скорость сближения (~2 км/ч)
 				{
-					// Normal РІСЃРµРіРґР° СѓРєР°Р·С‹РІР°РµС‚ РѕС‚ Other Рє РЅР°Рј. РРЅРІРµСЂС‚РёСЂСѓРµРј, С‡С‚РѕР±С‹ РїРѕР»СѓС‡РёС‚СЊ РІРµРєС‚РѕСЂ СѓРґР°СЂР° РѕС‚ РЅР°СЃ Рє Other.
+					// Normal всегда указывает от Other к нам. Инвертируем, чтобы получить вектор удара от нас к Other.
 					var impulseNormal = -collision.Contact.Normal;
 					
-					// РЎС‡РёС‚Р°РµРј СЃРёР»Сѓ СѓРґР°СЂР°, Р±РµСЂСЏ СЃРєРѕСЂРѕСЃС‚СЊ РјР°С€РёРЅ Рё РїСЂРѕРµС†РёСЂСѓСЏ РµС‘ РЅР° РІРµРєС‚РѕСЂ РЅРѕСЂРјР°Р»Рё СѓРґР°СЂР°
+					// Считаем силу удара, беря скорость машин и проецируя её на вектор нормали удара
 					var myVelDot = Body.Velocity.Dot( impulseNormal );
 					var otherVelDot = otherPhysicsBody.Velocity.Dot( impulseNormal );
 
-					// Р•СЃР»Рё РґСЂСѓРіР°СЏ РјР°С€РёРЅР° РїРѕС‡С‚Рё СЃС‚РѕРёС‚ (РµРµ РѕР±С‰Р°СЏ СЃРєРѕСЂРѕСЃС‚СЊ РјРµРЅСЊС€Рµ ~5 РєРј/С‡), 
-					// РёР»Рё РјС‹ РІ СЃС‚РѕСЂРѕРЅСѓ СѓРґР°СЂР° РґРІРёРіР°Р»РёСЃСЊ Р±С‹СЃС‚СЂРµРµ, С‡РµРј РѕРЅР°
+					// Если другая машина почти стоит (ее общая скорость меньше ~5 км/ч), 
+					// или мы в сторону удара двигались быстрее, чем она
 					if ( otherPhysicsBody.Velocity.LengthSquared < 1000f || myVelDot > otherVelDot )
 					{
 						var flatNormal = impulseNormal.WithZ( 0 );
 						if ( flatNormal.LengthSquared > 0.01f )
 							impulseNormal = flatNormal.Normal;
 
-						// РЈРІРµР»РёС‡РёР» РјРЅРѕР¶РёС‚РµР»СЊ, С‚Р°Рє РєР°Рє РЅРµРїРѕРґРІРёР¶РЅС‹Рµ РјР°С€РёРЅС‹ С‚СЏР¶РµР»РµРµ СЃРґРІРёРЅСѓС‚СЊ
+						// Увеличил множитель, так как неподвижные машины тяжелее сдвинуть
 						var impulse = impulseNormal * speed * Body.PhysicsBody.Mass * 0.8f;
 
 						if ( XcPhyDebug )

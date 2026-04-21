@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using System;
 using System.Collections.Generic;
 namespace VeloxNeo;
@@ -126,8 +126,8 @@ internal class TreeBuilder
 			Right = BuildTree( diff, items, mid + 1, end ),
 			Diff = diff
 		};
-		// Р›РёСЃС‚СЊСЏ СѓР¶Рµ РїРѕРІРµСЃРёР»Рё WheelPowertrain РЅР° diff.Output / OutputB. РќРµР»СЊР·СЏ Р·Р°С‚РёСЂР°С‚СЊ null-Р°РјРё:
-		// node.Left.Diff Сѓ Р»РёСЃС‚Р° null вЂ” РёРЅР°С‡Рµ РјРѕРјРµРЅС‚ СЃ РљРџРџ РЅРёРєСѓРґР° РЅРµ СѓС…РѕРґРёС‚ (ОЈ DriveTorque = 0).
+		// Листья уже повесили WheelPowertrain на diff.Output / OutputB. Нельзя затирать null-ами:
+		// node.Left.Diff у листа null — иначе момент с КПП никуда не уходит (Σ DriveTorque = 0).
 		diff.Output = node.Left.IsLeaf ? node.Left.Item : node.Left.Diff;
 		diff.OutputB = node.Right.IsLeaf ? node.Right.Item : node.Right.Diff;
 		return node;

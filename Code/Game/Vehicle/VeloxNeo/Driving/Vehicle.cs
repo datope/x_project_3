@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using VeloxNeo;
 using Sandbox.Driving;
@@ -210,7 +210,7 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 
 	private PlayerController lastDriver;
 
-	private const float MaxRenderDistanceSq = 11800f * 11800f; // ~300 Рј
+	private const float MaxRenderDistanceSq = 11800f * 11800f; // ~300 м
 
 	protected override void OnUpdate()
 	{

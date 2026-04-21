@@ -6,7 +6,7 @@ using Sandbox.UI;
 namespace VeloxNeo.Driving;
 
 /// <summary>
-/// Р РµР¶РёРј С‚СЋРЅ-С€РѕРїР° РёР· Р·РѕРЅС‹: С‚СЋРЅ-HUD, РѕСЂР±РёС‚Р°Р»СЊРЅР°СЏ РєР°РјРµСЂР°, РјС‹С€СЊ РґР»СЏ UI. РџР°СЂР°РјРµС‚СЂС‹ РѕСЂР±РёС‚С‹ вЂ” СЃС‚Р°С‚РёС‡РµСЃРєРёРµ СЃРІРѕР№СЃС‚РІР° РЅРёР¶Рµ (Р·РѕРЅР° РјРѕР¶РµС‚ РїРѕРґСЃС‚СЂР°РёРІР°С‚СЊ СЂР°РґРёСѓСЃ/РІС‹СЃРѕС‚Сѓ).
+/// Режим тюн-шопа из зоны: тюн-HUD, орбитальная камера, мышь для UI. Параметры орбиты — статические свойства ниже (зона может подстраивать радиус/высоту).
 /// </summary>
 public static class TuneshopTuneSession
 {
@@ -44,8 +44,8 @@ public static class TuneshopTuneSession
 			.IgnoreGameObjectHierarchy( vehicle.GameObject.Root )
 			.Run();
 
-		// РџРѕ СѓРјРѕР»С‡Р°РЅРёСЋ С‡Р°С‰Рµ yaw+30В° (С‚Р°С‡РєР° РІРёР·СѓР°Р»СЊРЅРѕ СЃРїСЂР°РІР°, С‚СЋРЅ-HUD СЃР»РµРІР°). Р’РµС‚РєСѓ yawв€’30В° Р±РµСЂС‘Рј С‚РѕР»СЊРєРѕ РµСЃР»Рё
-		// СЃРїСЂР°РІР° РѕС‚ РјР°С€РёРЅС‹ Р·Р°РјРµС‚РЅРѕ Р±РѕР»СЊС€Рµ РІРѕР·РґСѓС…Р°, С‡РµРј СЃР»РµРІР° (СЃ Р·Р°РїР°СЃРѕРј OrbitSideBiasWorldUnits).
+		// По умолчанию чаще yaw+30° (тачка визуально справа, тюн-HUD слева). Ветку yaw−30° берём только если
+		// справа от машины заметно больше воздуха, чем слева (с запасом OrbitSideBiasWorldUnits).
 		if ( trRight.Distance > trLeft.Distance + OrbitSideBiasWorldUnits )
 			_orbitYawDeg = vehicle.WorldRotation.Angles().yaw + 30f;
 		else
@@ -87,8 +87,8 @@ public static class TuneshopTuneSession
 	}
 
 	/// <summary>
-	/// РљР°Р¶РґС‹Р№ РєР°РґСЂ РІС‹СЃС‚Р°РІР»СЏРµС‚ <see cref="Sandbox.UI.VehicleMusicPanel"/>: РІ С‚СЋРЅС€РѕРїРµ РїСЂРё СЂР°СЃРєСЂС‹С‚РѕРј РїР»РµРµСЂРµ (M)
-	/// РєРѕР»РµСЃРѕ РёРґС‘С‚ РЅР° РіСЂРѕРјРєРѕСЃС‚СЊ вЂ” РѕСЂР±РёС‚Р° РЅРµ РґРѕР»Р¶РЅР° Р·СѓРјРёС‚СЊСЃСЏ С‚РµРј Р¶Рµ СЃРєСЂРѕР»Р»РѕРј.
+	/// Каждый кадр выставляет <see cref="Sandbox.UI.VehicleMusicPanel"/>: в тюншопе при раскрытом плеере (M)
+	/// колесо идёт на громкость — орбита не должна зумиться тем же скроллом.
 	/// </summary>
 	public static bool OrbitDefersMouseWheelToMusicVolume { get; private set; }
 

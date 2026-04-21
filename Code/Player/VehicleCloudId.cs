@@ -3,7 +3,7 @@ using Sandbox;
 /// <summary> Stable slug per prefab for cloud vehicle_tunes / vehicle_dragy keys. </summary>
 public static class VehicleCloudId
 {
-	/// <summary> Root vehicle GameObject name в†’ id (e.g. Lada2107New в†’ lada2107new). </summary>
+	/// <summary> Root vehicle GameObject name > id (e.g. Lada2107New > lada2107new). </summary>
 	public static string Resolve( GameObject root )
 	{
 		if ( root is null || !root.IsValid() )

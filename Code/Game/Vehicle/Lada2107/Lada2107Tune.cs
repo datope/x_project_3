@@ -7,7 +7,10 @@ using VeloxNeo;
 namespace VeloxNeo.Vehicles.Lada2107;
 
 /// <summary>
-/// Tuning parameters for Lada 2107
+/// Главный файл с настройками Лады 2107.
+/// Содержит все индивидуальные параметры, чтобы машина имела ярко выраженный классический характер 
+/// (низовой мотор, характерная коробка, мягкая подвеска, свое поведение сцепления и т.д.).
+/// VeloxNeoTune.cs теперь используется только как fallback.
 /// </summary>
 public static class Lada2107Tune
 {
@@ -48,38 +51,42 @@ public static class Lada2107Tune
 
     public static class Motor
     {
-        public const float IdleRpm = 900f;
-        public const float MaxPowerKw = 120f;
-        public const float EngineLossPercent = 0.8f;
-        public const float RevLimiterRpm = 6700f;
-        public const float RevLimiterCutoffDuration = 0.12f;
-        public const float StartDuration = 0.5f;
-        public const float Inertia = 0.25f;
+        public const float IdleRpm = 850f;                    // Классика — ниже холостые
+        public const float MaxPowerKw = 105f;                 // Чуть скромнее, чем в универсальном тюне
+        public const float EngineLossPercent = 0.78f;         // Чуть больше потерь — как у карбюраторного мотора
+        public const float RevLimiterRpm = 6400f;             // Классический красный предел
+        public const float RevLimiterCutoffDuration = 0.18f;  // Более "рубленый" лимитер
+        public const float StartDuration = 0.65f;             // Дольше крутит стартер — характерно
+        public const float Inertia = 0.32f;                   // Тяжелее раскручивается — больше "моментности"
 
+        /// <summary>
+        /// Специально заточенная кривая под классическую 2107 — более "низовой" и "живой" характер.
+        /// Больше момента на низах и в середине, чем в универсальном VeloxNeoTune.
+        /// </summary>
         public static Curve DefaultPowerCurve() => new( new List<Curve.Frame>
         {
-            new( 0, 0.4f ),
-            new( 0.16f, 0.65f ),
-            new( 0.32f, 0.85f ),
-            new( 0.64f, 1f ),
-            new( 0.8f, 0.9f ),
-            new( 0.9f, 0.6f ),
-            new( 1f, 0.2f ),
+            new( 0.00f, 0.35f ),   // Очень слабенько на холостых
+            new( 0.12f, 0.68f ),   // Быстрый подъём
+            new( 0.28f, 0.92f ),   // Хороший момент в середине
+            new( 0.45f, 1.00f ),   // Пик в районе 2800-3500 об/мин — типично для классики
+            new( 0.65f, 0.94f ),
+            new( 0.82f, 0.71f ),   // Раньше начинает падать
+            new( 1.00f, 0.38f ),   // Крутить выше 6000 уже почти бесполезно
         } );
     }
 
     public static class Gearbox
     {
-        public static readonly float[] ForwardGearRatios = { 3.59f, 2.02f, 1.38f, 1f, 0.87f };
-        public static readonly float[] ReverseGearRatios = { -4f };
-        public const float FinalGearRatio = 4.3f;
-        public const float UpshiftRpm = 2800f;
-        public const float DownshiftRpm = 1400f;
-        public const float PostShiftBan = 0.5f;
-        public const float ShiftDuration = 0.2f;
-        public const float VariableShiftIntensity = 0.3f;
-        public const float DnrSpeedThreshold = 0.4f;
-        public const float Inertia = 0.01f;
+        public static readonly float[] ForwardGearRatios = { 3.67f, 2.10f, 1.36f, 1.00f, 0.82f }; // Более "классические" передаточные для 2107
+        public static readonly float[] ReverseGearRatios = { -3.53f };
+        public const float FinalGearRatio = 4.1f;           // Чуть короче, чем в универсальном тюне — лучше динамика
+        public const float UpshiftRpm = 5200f;              // Выше, чем было — любит крутиться
+        public const float DownshiftRpm = 2100f;            // Более агрессивный дауншифт
+        public const float PostShiftBan = 0.45f;
+        public const float ShiftDuration = 0.25f;           // Чуть медленнее — механика старой коробки
+        public const float VariableShiftIntensity = 0.45f;
+        public const float DnrSpeedThreshold = 0.35f;
+        public const float Inertia = 0.018f;
 
         public static VeloxNeo.Transmission.TransmissionGearingProfile DefaultGearingProfile()
         {
@@ -93,12 +100,12 @@ public static class Lada2107Tune
 
     public static class Coupling
     {
-        public const float EngagementRpm = 1200f;
-        public const float ThrottleEngagementOffsetRpm = 400f;
-        public const float EngagementRange = 400f;
-        public const float Inertia = 0.02f;
-        public const float CreepTorqueNm = 50f;
-        public const float CreepSpeedLimitInchesPerSec = 150f;
+        public const float EngagementRpm = 1350f;                    // Выше — более "механический" хват
+        public const float ThrottleEngagementOffsetRpm = 520f;      // Чуть больше газа нужно, чтобы сцепление схватило
+        public const float EngagementRange = 380f;
+        public const float Inertia = 0.028f;                         // Тяжелее — больше "отдача" при броске сцепления
+        public const float CreepTorqueNm = 38f;                      // Меньше — классика не так сильно ползёт
+        public const float CreepSpeedLimitInchesPerSec = 95f;       // Значительно медленнее ползучесть
     }
 
     public static class PowertrainRuntime
@@ -109,23 +116,23 @@ public static class Lada2107Tune
 
     public static class Wheel
     {
-        public const float RadiusMeters = 0.35f;
-        public const float WidthMeters = 0.1f;
-        public const float MassKg = 5f;
-        public const float RestLengthMeters = 0.6f;
-        public const float TraceHubDropMeters = 0.2f;
-        public const float SpringStiffness = 20000f;
-        public const float ReboundStiffness = 2200f;
-        public const float CompressionStiffness = 2400f;
-        public const float InertiaOverride = 1.5f;
-        public const float StiffnessOffset = 1f;
-        public const float SurfaceGrip = 1f;
-        public const float SurfaceResistance = 0.05f;
-        public const float GripMult = 1f;
-        public const float LoadRating = 5400f;
-        public const float RollingResistanceTorque = 48f;
-        public const float PeakForwardFriction = 11000f;
-        public const float PeakSideFriction = 18000f;
+        public const float RadiusMeters = 0.32f;                    // Классические Жигулевские колёса чуть меньше
+        public const float WidthMeters = 0.155f;                    // Шире контакт — лучше держит старую резину
+        public const float MassKg = 6.2f;                           // Тяжелее колёса — больше инерции
+        public const float RestLengthMeters = 0.58f;
+        public const float TraceHubDropMeters = 0.18f;
+        public const float SpringStiffness = 16500f;                // Мягче пружины — классическая подвеска
+        public const float ReboundStiffness = 1850f;
+        public const float CompressionStiffness = 2100f;
+        public const float InertiaOverride = 1.85f;                 // Тяжелее крутятся
+        public const float StiffnessOffset = 0.96f;
+        public const float SurfaceGrip = 0.92f;                     // Чуть хуже держит — старая резина
+        public const float SurfaceResistance = 0.072f;              // Больше сопротивление качению
+        public const float GripMult = 0.94f;
+        public const float LoadRating = 5200f;
+        public const float RollingResistanceTorque = 62f;           // Сильнее сопротивление качению
+        public const float PeakForwardFriction = 9800f;             // Меньше пика по газу — классика
+        public const float PeakSideFriction = 16500f;               // Меньше бокового сцепления — легче в занос
     }
 
     public static class WheelOrder

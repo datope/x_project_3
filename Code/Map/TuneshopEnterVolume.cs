@@ -1,10 +1,10 @@
-﻿using System.Linq;
+using System.Linq;
 using VeloxNeo.Driving;
 using Sandbox.UI;
 
 /// <summary>
-/// РњР°СЂРєРµСЂ С‚СЋРЅРёРЅРі-Р·РѕРЅС‹: РІРёРґРёРјС‹Р№ С†РёР»РёРЅРґСЂ, Р·РѕРЅР° РїРµСЂРµСЃРµС‡РµРЅРёСЏ СЃ AABB РјР°С€РёРЅС‹ (С‡Р°СЃС‚РёС‡РЅС‹Р№ Р·Р°РµР·Рґ).
-/// Р’ Р·РѕРЅРµ: С…РёРЅС‚; РґРµР№СЃС‚РІРёРµ <c>TuneshopTune</c> (РїРѕ СѓРјРѕР»С‡Р°РЅРёСЋ T) вЂ” РѕС‚РєСЂС‹С‚СЊ/Р·Р°РєСЂС‹С‚СЊ СЂРµР¶РёРј С‚СЋРЅ-С€РѕРїР°.
+/// Маркер тюнинг-зоны: видимый цилиндр, зона пересечения с AABB машины (частичный заезд).
+/// В зоне: хинт; действие <c>TuneshopTune</c> (по умолчанию T) — открыть/закрыть режим тюн-шопа.
 /// </summary>
 [Title( "Tuneshop enter volume" )]
 [Category( "Map" )]
@@ -48,7 +48,7 @@ public sealed class TuneshopEnterVolume : Component
 	private TimeSince _boundsPoll;
 	private bool _cachedInZone;
 
-	/// <summary>HUD: Р»РѕРєР°Р»СЊРЅС‹Р№ РёРіСЂРѕРє РЅР° Р›Р°РґРµ, AABB РјР°С€РёРЅС‹ РїРµСЂРµСЃРµРєР°РµС‚ С†РёР»РёРЅРґСЂ Р·РѕРЅС‹.</summary>
+	/// <summary>HUD: локальный игрок на Ладе, AABB машины пересекает цилиндр зоны.</summary>
 	public bool IsLocalPlayerInZone()
 	{
 		if ( Scene.IsEditor || !Game.IsPlaying )

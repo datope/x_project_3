@@ -1,4 +1,4 @@
-﻿using VeloxNeo;
+using VeloxNeo;
 using static VeloxNeo.Transmission;
 
 namespace VeloxNeo.Driving;
@@ -49,10 +49,10 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		hsv.Value = MathX.Lerp( hsv.Value, 0.8f, fade * 0.5f );
 		var finalColor = hsv.ToColor();
 		
-		// РЎР±СЂР°СЃС‹РІР°РµРј РіР»РѕР±Р°Р»СЊРЅС‹Р№ Tint РІСЃРµР№ РјРѕРґРµР»Рё РІ Р±РµР»С‹Р№
+		// Сбрасываем глобальный Tint всей модели в белый
 		Color = Color.White;
 		
-		// РљСЂР°СЃРёРј РўРћР›Р¬РљРћ РјР°С‚РµСЂРёР°Р» РєСѓР·РѕРІР° РЅР°РїСЂСЏРјСѓСЋ
+		// Красим ТОЛЬКО материал кузова напрямую
 		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_vColorTint", finalColor );
 		
 		// Roughness

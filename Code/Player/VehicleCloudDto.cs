@@ -1,7 +1,7 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text.Json.Serialization;
 
-/// <summary> Serialized JSON under vehicle_tunes[vehicleId] вЂ” mirrors Tune HUD sliders / <see cref="VeloxNeo.VeloxNeoWheelTuneData"/> subset. </summary>
+/// <summary> Serialized JSON under vehicle_tunes[vehicleId] — mirrors Tune HUD sliders / <see cref="VeloxNeo.VeloxNeoWheelTuneData"/> subset. </summary>
 public sealed class VehicleWheelTuneCloudDto
 {
 	public float SpringStiffness { get; set; }
@@ -82,7 +82,7 @@ public sealed class VehicleTunePresetCloudDto
 	public VehicleWheelTuneCloudDto Tune { get; set; } = new();
 }
 
-/// <summary> Serialized JSON under vehicle_dragy[vehicleId] вЂ” best times in seconds (lower = better). </summary>
+/// <summary> Serialized JSON under vehicle_dragy[vehicleId] — best times in seconds (lower = better). </summary>
 public sealed class VehicleDragyCloudDto
 {
 	[JsonPropertyName( "0_60" )] public float? Zero60 { get; set; }

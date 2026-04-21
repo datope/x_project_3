@@ -49,10 +49,10 @@
       "Scale": "1,1,1",
       "Tags": "mapobject",
       "Enabled": true,
-      "NetworkMode": 2,
+      "NetworkMode": 0,
       "NetworkFlags": 0,
       "NetworkOrphaned": 0,
-      "NetworkTransmit": true,
+      "NetworkTransmit": false,
       "OwnerTransfer": 1,
       "Components": [],
       "Children": [
@@ -66,10 +66,10 @@
           "Scale": "1,1,1",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 2,
+          "NetworkMode": 0,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": true,
+          "NetworkTransmit": false,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -102,10 +102,10 @@
           "Scale": "1,1,1",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 2,
+          "NetworkMode": 0,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": true,
+          "NetworkTransmit": false,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -138,10 +138,10 @@
           "Scale": "1,1,1",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 2,
+          "NetworkMode": 0,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": true,
+          "NetworkTransmit": false,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -174,10 +174,10 @@
           "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 2,
+          "NetworkMode": 0,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": true,
+          "NetworkTransmit": false,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -217,10 +217,10 @@
           "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 2,
+          "NetworkMode": 0,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": true,
+          "NetworkTransmit": false,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -260,10 +260,10 @@
           "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 2,
+          "NetworkMode": 0,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": true,
+          "NetworkTransmit": false,
           "OwnerTransfer": 1,
           "Components": [
             {

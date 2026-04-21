@@ -18,7 +18,7 @@ public sealed class MinimapStaticIconsSpawner : Component
 	{
 		for ( var i = 0; i < TuningSalonPositions.Length; i++ )
 		{
-			var go = new GameObject( true, $"Minimap Icon - Tuning Salon {i + 1}" );
+			var go = new GameObject( false, $"Minimap Icon - Tuning Salon {i + 1}" );
 			if ( IconsParent.IsValid() )
 				go.Parent = IconsParent;
 			go.WorldPosition = TuningSalonPositions[i];

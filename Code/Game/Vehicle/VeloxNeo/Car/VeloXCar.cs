@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using System;
 using System.Collections.Generic;
 
@@ -8,10 +8,10 @@ namespace VeloxNeo;
 [Title( "Lada 2108 - Car" )]
 public partial class VeloxNeoChassis : VeloxNeoBase
 {
-	/// <summary>Р•СЃР»Рё РІРєР» вЂ” <see cref="WheelPowertrain"/> РїРѕРґСЃС‚Р°РІР»СЏРµС‚ РЅР° РєРѕР»РµСЃРѕ Р·Р°РґР°РЅРЅС‹Р№ <see cref="DebugDriveTorqueNm"/> РІРјРµСЃС‚Рѕ РјРѕРјРµРЅС‚Р° СЃ РјРѕС‚РѕСЂР° (С‚РѕР»СЊРєРѕ РѕС‚Р»Р°РґРєР° С‚СЂРµРЅРёСЏ/С€Р°СЃСЃРё).</summary>
+	/// <summary>Если вкл — <see cref="WheelPowertrain"/> подставляет на колесо заданный <see cref="DebugDriveTorqueNm"/> вместо момента с мотора (только отладка трения/шасси).</summary>
 	[Property, Group( "Debug" )] public bool DebugDriveTorqueOverride { get; set; }
 
-	/// <summary>РњРѕРјРµРЅС‚ РїСЂРёРІРѕРґР° РЅР° РєР°Р¶РґРѕРµ РјРѕС‚РѕСЂРЅРѕРµ РєРѕР»РµСЃРѕ (РќВ·Рј), РєРѕРіРґР° РІРєР»СЋС‡С‘РЅ <see cref="DebugDriveTorqueOverride"/>.</summary>
+	/// <summary>Момент привода на каждое моторное колесо (Н·м), когда включён <see cref="DebugDriveTorqueOverride"/>.</summary>
 	[Property, Group( "Debug" )] public float DebugDriveTorqueNm { get; set; }
 
 	protected override void OnStart()

@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using System;
 
 namespace VeloxNeo;
@@ -167,12 +167,12 @@ public partial class Differential : PowertrainComponent
 			return;
 		}
 
-		// РњРёРЅРёРјР°Р»СЊРЅС‹Р№ РјРѕРјРµРЅС‚ С‚СЂРµРЅРёСЏ, РґР°Р¶Рµ РµСЃР»Рё СЂР°Р·РЅРёС†С‹ СЃРєРѕСЂРѕСЃС‚РµР№ РЅРµС‚
+		// Минимальный момент трения, даже если разницы скоростей нет
 		float preloadTorque = MathF.Abs( T ) * 0.5f;
 		float speedDiff = Wa - Wb;
 		float ramp = T > 0 ? powerRamp : coastRamp;
 
-		// РћСЃРЅРѕРІРЅРѕР№ РјРѕРјРµРЅС‚ С‚СЂРµРЅРёСЏ LSD (Р·Р°РІРёСЃРёС‚ РѕС‚ СЂР°Р·РЅРёС†С‹ СЃРєРѕСЂРѕСЃС‚РµР№ Рё preload)
+		// Основной момент трения LSD (зависит от разницы скоростей и preload)
 		float frictionTorque = ramp * (slipTorque * MathF.Abs( speedDiff ) + preloadTorque);
 		frictionTorque = MathF.Min( frictionTorque, MathF.Abs( T ) * 0.5f );
 
