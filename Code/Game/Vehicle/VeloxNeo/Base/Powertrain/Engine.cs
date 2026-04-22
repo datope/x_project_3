@@ -720,6 +720,10 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 	[Property] public EngineStream Stream { get; set; }
 
+	/// <summary> Как <c>low_rev</c>/<c>high_rev</c> в engstr, но путь в коде; играет при ≥95% RPM, громкость/питч как у слоя <c>high_rev</c>. Пусто — отключён. </summary>
+	[Property, Group( "Engine Sound" ), ResourceType( "wav" )]
+	public string RevLimAudioPath { get; set; } = "xcars/2107new/sounds/wavs/rev_lim.wav";
+
 	/// <summary>Внешний множитель громкости всего стрима (decel/reverse задают из VeloXBase.Sound).</summary>
 	public float ExternalVolumeMult { get; set; } = 1.0f;
 
@@ -753,6 +757,8 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	}
 
 	private readonly Dictionary<string, LayerLoopState> EngineSounds = [];
+	private readonly LayerLoopState _revLimLayer = new();
+	private const float RevLimRpmThreshold = 0.95f;
 
 	protected override void OnDestroy()
 	{
@@ -760,6 +766,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 		foreach ( var item in EngineSounds.Values )
 			item.StopAll();
+		_revLimLayer.StopAll();
 	}
 
 	private static void UpdateLayerHandle( SoundHandle handle, Vector3 position, bool isLocal, float volume, float pitch, bool paused )
@@ -1025,6 +1032,134 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 				XCarSoundDebug.Info( $"{GameObject.Name}:{id}: loop handoff completed" );
 			}
 
+		}
+
+		UpdateRevLimLayer( position, isLocal, engineAudioActive, engVolM, globalPitch, vst, redlineVolume );
+	}
+
+	private void UpdateRevLimLayer( Vector3 position, bool isLocal, bool engineAudioActive, float engVolM, float globalPitch, VeloxNeoVehicleSoundTuneData vst, float redlineVolume )
+	{
+		if ( Stream is null || Stream.Parameters is null )
+		{
+			_revLimLayer.StopAll();
+			return;
+		}
+
+		if ( string.IsNullOrWhiteSpace( RevLimAudioPath ) )
+		{
+			_revLimLayer.StopAll();
+			return;
+		}
+
+		const string id = "rev_lim";
+		var state = _revLimLayer;
+
+		if ( !engineAudioActive || RPMPercent < RevLimRpmThreshold )
+		{
+			state.StopAll();
+			return;
+		}
+
+		// Как слой high_rev: redline (если в engstr у high_rev UseRedline), кроссфейд, тюн слоя, газ, ExternalVolume
+		float layerVolume = 1f;
+		if ( Stream.Layers is not null
+			&& Stream.Layers.TryGetValue( "high_rev", out var highRev ) && highRev.UseRedline )
+			layerVolume *= redlineVolume;
+		layerVolume *= GetCrossfadeVolume( "high_rev" );
+		layerVolume *= GetLayerVolumeTune( "high_rev", vst );
+		if ( _userThrottleInput <= RevThrottleThreshold )
+			layerVolume = 0f;
+		layerVolume *= ExternalVolumeMult;
+
+		float finalVolume = layerVolume * Stream.Parameters.Volume * engVolM;
+		if ( finalVolume < 0.0001f )
+		{
+			state.StopAll();
+			return;
+		}
+
+		ulong sourceCrc = XCarSoundDebug.GetMountedFileCrc( RevLimAudioPath );
+		bool pathChanged = !string.Equals( state.LoadedPath, RevLimAudioPath, StringComparison.OrdinalIgnoreCase );
+		bool fileChanged = sourceCrc != 0 && sourceCrc != state.LoadedCrc;
+		if ( pathChanged || fileChanged || state.File is null || !state.File.IsValid() )
+		{
+			state.StopAll();
+			state.File = default;
+			state.LoadedPath = RevLimAudioPath;
+			state.LoadedCrc = sourceCrc;
+			state.LoggedDurationFailure = false;
+			if ( !string.IsNullOrEmpty( RevLimAudioPath ) )
+			{
+				state.File = SoundFile.Load( RevLimAudioPath );
+				if ( state.File is null || !state.File.IsValid() )
+					XCarSoundDebug.Warn( $"{GameObject.Name}:{id}: failed to load '{RevLimAudioPath}'" );
+				else
+					XCarSoundDebug.Info( $"{GameObject.Name}:{id}: loaded '{RevLimAudioPath}'" );
+			}
+		}
+
+		bool fullyFadedOut = !engineAudioActive;
+		if ( state.File is null || !state.File.IsValid() )
+			return;
+
+		if ( !state.Current.IsValid() )
+		{
+			state.Current = Sound.PlayFile( state.File );
+			if ( state.Current.IsValid() )
+				XCarSoundDebug.Info( $"{GameObject.Name}:{id}: started current loop" );
+		}
+
+		if ( !state.Current.IsValid() )
+			return;
+
+		float layerPitch = globalPitch;
+		float v = finalVolume;
+		float currentGain = 1f;
+		float nextGain = 0f;
+		bool canLoopBlend = XCarSoundDebug.TryGetDuration(
+			state.File,
+			out float fileDuration,
+			$"{GameObject.Name}:{id}",
+			!state.LoggedDurationFailure
+		);
+		state.LoggedDurationFailure = !canLoopBlend;
+
+		if ( canLoopBlend && !state.Next.IsValid() )
+		{
+			float preloadStartTime = Math.Max( 0f, fileDuration - EngineLoopPrewarmSeconds );
+			if ( state.Current.Time >= preloadStartTime )
+			{
+				state.Next = Sound.PlayFile( state.File );
+				UpdateLayerHandle( state.Next, position, isLocal, 0f, layerPitch, fullyFadedOut );
+				if ( state.Next.IsValid() )
+					XCarSoundDebug.Info( $"{GameObject.Name}:{id}: prewarmed next loop at {state.Current.Time:0.000}/{fileDuration:0.000}s" );
+			}
+		}
+
+		if ( canLoopBlend && state.Next.IsValid() )
+		{
+			float crossfadeStartTime = Math.Max( 0f, fileDuration - EngineLoopCrossfadeSeconds );
+			if ( state.Current.Time >= crossfadeStartTime )
+			{
+				float crossfadeProgress = Math.Clamp(
+					(state.Current.Time - crossfadeStartTime) / EngineLoopCrossfadeSeconds,
+					0f,
+					1f
+				);
+				currentGain = 1f - crossfadeProgress;
+				nextGain = crossfadeProgress;
+			}
+		}
+
+		UpdateLayerHandle( state.Current, position, isLocal, v * currentGain, layerPitch, fullyFadedOut );
+		UpdateLayerHandle( state.Next, position, isLocal, v * nextGain, layerPitch, fullyFadedOut );
+
+		if ( state.Next.IsValid() && nextGain >= 0.999f )
+		{
+			if ( state.Current.IsValid() ) state.Current.Stop();
+			state.Current = state.Next;
+			state.Next = default;
+			XCarSoundDebug.Info( $"{GameObject.Name}:{id}: loop handoff completed" );
 		}
 	}
 }

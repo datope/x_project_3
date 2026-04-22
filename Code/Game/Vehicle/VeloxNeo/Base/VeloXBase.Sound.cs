@@ -569,7 +569,10 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		{
 			selectedPath = HardCollisionPath;
 			selectedKind = "crash_high";
-			selectedVolume = MathX.Remap( speed, HardCrashMinSpeed, 1800f, 0.80f, 1.20f, true ) * VehicleSoundVolume;
+			// На пороге силы удара = 1× громкости; в 2 раза сильнее порога = 2×, в 10 = 10× (база как раньше на нижней границе remapping).
+			var hardHitStrengthRatio = speed / HardCrashMinSpeed;
+			const float hardCrashBaseVolume = 0.80f;
+			selectedVolume = hardHitStrengthRatio * hardCrashBaseVolume * VehicleSoundVolume;
 			selectedCooldown = HardCrashCooldownSeconds;
 			useHardHaptics = true;
 		}
