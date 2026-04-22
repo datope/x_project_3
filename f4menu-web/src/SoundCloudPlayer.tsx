@@ -207,16 +207,9 @@ export default function SoundCloudPlayer() {
 
   const applyBridgeHashClientConnect = useCallback(() => {
     if (!window.location.hash.includes('sbox-scclientconnect=')) return;
-    // Parse full fragment before finish() — other bridge handlers run after and would see an empty hash.
-    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
-    const muteStr = new URLSearchParams(raw).get('sbox-scmute');
-    if (muteStr !== null) {
-      isMutedRef.current = muteStr === '1';
-      applyEffectiveVolume();
-    }
     lastConnectTimeRef.current = Date.now();
     finish();
-  }, [applyEffectiveVolume]);
+  }, []);
 
   const applyBridgeHashVolume = useCallback(() => {
     if (!window.location.hash.includes('sbox-scvolume=')) return;
@@ -252,23 +245,6 @@ export default function SoundCloudPlayer() {
           else if (typeof w.seek === 'function') w.seek(next);
         } catch { /* ignore */ }
       });
-    } catch { /* ignore */ }
-    finish();
-  }, []);
-
-  /** Absolute seek in milliseconds (e.g. 0 = start of track). Host: #sbox-scseekto=0&n=… */
-  const applyBridgeHashSeekTo = useCallback(() => {
-    if (!window.location.hash.includes('sbox-scseekto=')) return;
-    const w = widgetRef.current;
-    if (!w) { finish(); return; }
-    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
-    const seekStr = new URLSearchParams(raw).get('sbox-scseekto');
-    if (seekStr === null) { finish(); return; }
-    const ms = parseInt(seekStr, 10);
-    if (Number.isNaN(ms) || ms < 0) { finish(); return; }
-    try {
-      if (typeof w.seekTo === 'function') w.seekTo(ms);
-      else if (typeof w.seek === 'function') w.seek(ms);
     } catch { /* ignore */ }
     finish();
   }, []);
@@ -387,7 +363,6 @@ export default function SoundCloudPlayer() {
         applyBridgeHashPlay();
         applyBridgeHashPlayIfPaused();
         applyBridgeHashSeek();
-        applyBridgeHashSeekTo();
         applyBridgeHashNext();
         applyBridgeHashPrev();
         applyBridgeHashVolume();
@@ -396,7 +371,7 @@ export default function SoundCloudPlayer() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashSeekTo, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute, applyEffectiveVolume]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute, applyEffectiveVolume]);
 
   // ── Effects ─────────────────────────────────────────────────────────────────
 
@@ -414,7 +389,6 @@ export default function SoundCloudPlayer() {
       applyBridgeHashPlay();
       applyBridgeHashPlayIfPaused();
       applyBridgeHashSeek();
-      applyBridgeHashSeekTo();
       applyBridgeHashNext();
       applyBridgeHashPrev();
       applyBridgeHashVolume();
@@ -422,7 +396,7 @@ export default function SoundCloudPlayer() {
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashSeekTo, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
 
   useEffect(() => {
     if (!playerUrl) return;
