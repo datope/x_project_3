@@ -1,0 +1,21 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( _visible )
+	{
+		<div class="st-outer">
+			<div class="st-panel">
+				<div class="st-bar">
+					<div class="st-label">TRAP</div>
+				</div>
+				<div class="st-mid">
+					<div class="st-kmh">@_kmhText</div>
+					<div class="st-unit">km/h</div>
+				</div>
+			</div>
+		</div>
+	}
+</root>

@@ -1,4 +1,4 @@
-﻿{
+{
   "__guid": "2c6c7f19-bf01-4c03-9bc4-764e44c4862c",
   "GameObjects": [
     {
@@ -1064,6 +1064,38 @@
               "__guid": "d1a2b3c4-e5f6-4a7b-8c9d-0e1f2a3b4c5f",
               "__enabled": true,
               "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "e2f2b3c4-f5a6-4781-b234-5c6d7e8f9012",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "SpeedTrapHud",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.SpeedTrapHud",
+              "__guid": "e2f2b3c4-f5a6-4781-b234-5c6d7e8f9013",
+              "__enabled": true,
+              "Flags": 0,
+              "ShowSeconds": 3.4,
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,

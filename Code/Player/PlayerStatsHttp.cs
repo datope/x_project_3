@@ -37,6 +37,10 @@ public static class PlayerStatsHttp
 		/// <summary> Per-vehicle Dragy PB (POST only on record). Omitted from periodic sync. </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, VehicleDragyCloudDto> VehicleDragy { get; set; }
+
+		/// <summary> Per-speedtrap max speed PB. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public Dictionary<string, float> SpeedtrapRecords { get; set; }
 	}
 
 	private sealed class VaultDto

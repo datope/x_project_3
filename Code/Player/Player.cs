@@ -21,6 +21,14 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		return player.Scene.GetAll<BaseChair>().Any( x => x.IsOccupied && x.GetOccupant() == pc );
 	}
 
+	/// <summary> Сидит в любом <see cref="BaseChair"/> (машина, стул и т.д.). </summary>
+	private bool IsOccupyingAnySeat()
+	{
+		if ( !Controller.IsValid() || Scene is null )
+			return false;
+		return Scene.GetAll<BaseChair>().Any( x => x.IsValid() && x.IsOccupied && x.GetOccupant() == Controller );
+	}
+
 	public static T FindLocalWeapon<T>() where T : BaseCarryable => FindLocalPlayer()?.GetComponentInChildren<T>( true );
 	public static T FindLocalToolMode<T>() where T : ToolMode => FindLocalPlayer()?.GetComponentInChildren<T>( true );
 
@@ -92,11 +100,10 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	protected override void OnDestroy()
 	{
-		if ( Networking.IsHost && PlayerData.IsValid() && PlayerData.GameObject.IsValid() )
-		{
-			// Unparent before we are destroyed so it lives on for the next spawn
+		// Нужно и на клиенте: иначе при смерти пешки (в т.ч. в тачке) вместе с ней гаснет PlayerData
+		// с UTimeTracker / HUD, Session сбрасывается в 0, «всё пропадает» до устойчивого sync.
+		if ( PlayerData.IsValid() && PlayerData.GameObject.IsValid() )
 			PlayerData.GameObject.SetParent( null );
-		}
 	}
 
 	/// <summary>
@@ -388,10 +395,15 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		// We didn't die
 		if ( Health >= 1 ) return;
 
-		GameManager.Current.OnDeath( this, dmg );
+		// В сидушке: та же смерть, что и у kill (без Gib/Crush) — в тачке от дави выглядит нормальнее
+		var deathDmg = IsOccupyingAnySeat()
+			? new DamageInfo( 5000, GameObject, null ) { Position = dmg.Position, Origin = dmg.Origin }
+			: dmg;
+
+		GameManager.Current.OnDeath( this, deathDmg );
 
 		Health = 0;
-		Kill( dmg );
+		Kill( deathDmg );
 	}
 
 	[Rpc.Broadcast( NetFlags.HostOnly )]

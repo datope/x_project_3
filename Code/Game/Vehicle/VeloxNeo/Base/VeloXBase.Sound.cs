@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using VeloxNeo.Driving;
 
 namespace VeloxNeo;
 
@@ -67,6 +68,18 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 	private const float LightCrashCooldownSeconds = 3.0f;
 	private const float HardCrashCooldownSeconds = 3.0f;
 	private const float ScrapeCooldownSeconds = 3.0f;
+
+	/// <summary> Пороги урона пешеходу от |NormalSpeed|: 3000+ = 100, 2000–3000 = 50, 1000–2000 линейно 10–40. </summary>
+	private static float GetPlayerVehicleCrushDamage( float normalSpeed )
+	{
+		if ( normalSpeed < 1000f )
+			return 0f;
+		if ( normalSpeed >= 3000f )
+			return 100f;
+		if ( normalSpeed >= 2000f )
+			return 50f;
+		return MathX.Remap( normalSpeed, 1000f, 2000f, 10f, 40f, true );
+	}
 
 	private sealed class LoopingSoundState
 	{
@@ -479,6 +492,61 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		var speed = MathF.Abs( collision.Contact.NormalSpeed );
 		var otherGo = collision.Other.GameObject;
 		var otherPhysicsBody = collision.Other.Body;
+
+		// Только на сервере: кто наносит урон = логика симуляции; кто ПОЛУЧАЕТ — hitPlayer / водитель / пассажиры (любой клиент).
+		if ( Networking.IsHost )
+		{
+			var crushDmg = GetPlayerVehicleCrushDamage( speed );
+			if ( crushDmg > 0f )
+			{
+				var vehicle = GameObject.Root.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
+				var src = vehicle.IsValid() ? vehicle.GameObject : GameObject;
+				var contact = collision.Contact.Point;
+				var origin = WorldPosition;
+
+				void ApplyCrush( Player target )
+				{
+					if ( !target.IsValid() )
+						return;
+					var dmg = new DamageInfo( crushDmg, src, null )
+					{
+						Position = contact,
+						Origin = origin
+					};
+					dmg.Tags.Add( DamageTags.Crush );
+					target.OnDamage( dmg );
+				}
+
+				static Player PlayerFromController( PlayerController controller )
+				{
+					if ( !controller.IsValid() )
+						return null;
+					return controller.GameObject.Components.Get<Player>( FindMode.EverythingInSelfAndAncestors );
+				}
+
+				// Пешеход / другой игрок снаружи (не пассажир этой машины)
+				if ( otherGo.IsValid() )
+				{
+					var hitPlayer = otherGo.Root.Components.Get<Player>( FindMode.EverythingInSelfAndDescendants );
+					if ( hitPlayer.IsValid() )
+					{
+						var isOurOccupant = vehicle.IsValid()
+							&& ( vehicle.Driver == hitPlayer.Controller
+								|| ( vehicle.Passengers is { } p && p.Contains( hitPlayer.Controller ) ) );
+						if ( !isOurOccupant )
+							ApplyCrush( hitPlayer );
+					}
+				}
+
+				// Водитель и пассажиры (в т.ч. удар в стену: other без Player, но |NormalSpeed| большой)
+				if ( vehicle.IsValid() )
+				{
+					ApplyCrush( PlayerFromController( vehicle.Driver ) );
+					foreach ( var pass in vehicle.Passengers )
+						ApplyCrush( PlayerFromController( pass ) );
+				}
+			}
+		}
 
 		if ( XcPhyDebug )
 		{

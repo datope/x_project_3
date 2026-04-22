@@ -1,0 +1,61 @@
+{
+  "RootObject": {
+    "__guid": "7a3c9e1f-2b4d-4e6f-8a0b-1c2d3e4f5a6b",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "SpeedTrap",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "2.74000001,2.74000001,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 0,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 0,
+    "NetworkTransmit": false,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "Sandbox.ModelRenderer",
+        "__guid": "8b4d0e2a-3c5e-4f7a-9b1c-2d3e4f5a6b7c",
+        "__enabled": true,
+        "Flags": 0,
+        "BodyGroups": 18446744073709551615,
+        "CreateAttachments": false,
+        "LodOverride": null,
+        "MaterialGroup": "default",
+        "MaterialOverride": null,
+        "Materials": null,
+        "Model": "models/map/speedtrap.vmdl",
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "RenderOptions": {
+          "GameLayer": true,
+          "OverlayLayer": false,
+          "BloomLayer": false,
+          "AfterUILayer": false
+        },
+        "RenderType": "On",
+        "Tint": "1,1,1,1"
+      },
+      {
+        "__type": "SpeedTrapZone",
+        "__guid": "d4e3f0a1-b2c3-4056-c789-0de1f2a3b4c5",
+        "__enabled": true,
+        "Flags": 0,
+        "MinSecondsBetweenHits": 0.75,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null
+      }
+    ],
+    "Children": []
+  }
+}

@@ -39,6 +39,22 @@ public static class PlayerVehicleCloudSync
 		PlayerStatsHttp.ReplaceSnapshot( merged );
 	}
 
+	/// <summary> Merge Speedtrap PB (server keeps maximum). Call only when record is improved. </summary>
+	public static async Task PushSpeedtrapRecordAsync( long steamId, string trapId, float speedKmh )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( trapId ) )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.SpeedtrapRecords = new Dictionary<string, float>( StringComparer.Ordinal )
+		{
+			[trapId] = speedKmh
+		};
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
 	public static async Task PushVehicleTunePresetAsync( long steamId, VehicleTunePresetCloudDto preset )
 	{

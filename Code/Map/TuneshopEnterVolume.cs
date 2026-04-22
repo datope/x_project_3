@@ -39,8 +39,6 @@ public sealed class TuneshopEnterVolume : Component
 
 	[Property, Group( "Color pulse" )] public float TintAlpha { get; set; } = 0.82f;
 
-	[Property, Group( "Culling" )] public float MaxRenderDistance { get; set; } = 11800f;
-
 	private GameObject _visual;
 	private ModelRenderer _mr;
 	private float _yawDeg;
@@ -135,13 +133,6 @@ public sealed class TuneshopEnterVolume : Component
 	{
 		if ( !_visual.IsValid() )
 			return;
-
-		var cam = Scene.Camera;
-		if ( cam.IsValid() )
-		{
-			var distSq = (GameObject.WorldPosition - cam.WorldPosition).LengthSquared;
-			_mr.Enabled = distSq < MaxRenderDistance * MaxRenderDistance;
-		}
 
 		if ( !_mr.Enabled )
 			return;

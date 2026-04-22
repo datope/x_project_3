@@ -22,9 +22,6 @@ public sealed class TuneshopFloatingWrench : Component
 
 	[Property, Group( "Bob" )] public float BobSpeed { get; set; } = 1.2f;
 
-	// 1 метр ≈ 39.37 юнитов; 300 м ≈ 11800
-	[Property, Group( "Culling" )] public float MaxRenderDistance { get; set; } = 11800f;
-
 	private GameObject _visual;
 	private ModelRenderer _mr;
 	private float _yawDeg;
@@ -46,13 +43,6 @@ public sealed class TuneshopFloatingWrench : Component
 	{
 		if ( !_visual.IsValid() )
 			return;
-
-		var cam = Scene.Camera;
-		if ( cam.IsValid() )
-		{
-			var distSq = (GameObject.WorldPosition - cam.WorldPosition).LengthSquared;
-			_mr.Enabled = distSq < MaxRenderDistance * MaxRenderDistance;
-		}
 
 		if ( !_mr.Enabled )
 			return;
