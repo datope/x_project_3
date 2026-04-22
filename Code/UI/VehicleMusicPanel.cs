@@ -774,6 +774,27 @@ public sealed class VehicleMusicPanel : Component
 		_web.Url = $"{baseUrl}#sbox-scvolume={vol}&n={_bridgeNonce}";
 	}
 
+	/// <summary> Seek the SoundCloud widget to the start of the track (host hash bridge → f4menu-web). </summary>
+	public void BridgeSeekToStart()
+	{
+		// sbox-scseek with a large negative delta: Math.max(0, currentPos + delta) = 0.
+		// This uses the existing seek bridge that is already live in production f4menu-web.
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scseek=-9999999&n={_bridgeNonce}";
+	}
+
+	private void BridgeSeekToMs( int positionMs )
+	{
+		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )
+			return;
+		var baseUrl = _loadedUrl.Split( '#' )[0];
+		_bridgeNonce++;
+		_web.Url = $"{baseUrl}#sbox-scseekto={positionMs}&n={_bridgeNonce}";
+	}
+
 	private void BridgeClientConnected()
 	{
 		if ( _web is null || !_web.IsValid() || string.IsNullOrEmpty( _loadedUrl ) )

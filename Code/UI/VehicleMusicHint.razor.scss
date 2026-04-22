@@ -54,10 +54,19 @@ VehicleMusicHint {
 		}
 	}
 
-	.expanded-hints {
+	.hints-column {
 		position: absolute;
 		top: 46px;
 		right: calc( 100% + 14px );
+		flex-direction: column;
+		gap: 8px;
+		align-items: flex-end;
+		overflow: visible;
+		// Let clicks on expanded-hints pass through; playlist-popup sets pointer-events: all.
+		pointer-events: none;
+	}
+
+	.expanded-hints {
 		width: 272px;
 		padding: 14px 16px;
 		flex-direction: column;
@@ -113,19 +122,10 @@ VehicleMusicHint {
 				letter-spacing: 0.4px;
 			}
 
-			&.is-active {
-				.key {
-					background-color: rgba( 7, 222, 32, 0.18 );
-					border-color: rgba( 7, 222, 32, 0.9 );
-				}
-			}
 		}
 	}
 
 	.playlist-popup {
-		position: absolute;
-		top: 280px;
-		right: calc( 100% + 14px );
 		width: 332px;
 		min-width: 332px;
 		max-width: 332px;
@@ -159,6 +159,10 @@ VehicleMusicHint {
 			border-radius: 0;
 			font-size: 13px;
 			font-family: Poppins, sans-serif;
+			// Same idea as VeloxNeoDriveTuneHud TextEntry.th-presets-input: without pointer-events
+			// the caret often does not show / input feels broken under a pointer-events: none root.
+			pointer-events: all;
+			caret-color: #fff;
 
 			&:focus {
 				border-color: #07de20;
@@ -194,6 +198,7 @@ VehicleMusicHint {
 			font-family: Poppins, sans-serif;
 			text-transform: uppercase;
 			letter-spacing: 0.4px;
+			pointer-events: all;
 
 			&:hover {
 				background-color: rgba( 255, 255, 255, 0.12 );

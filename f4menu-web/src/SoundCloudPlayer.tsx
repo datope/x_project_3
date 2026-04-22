@@ -256,6 +256,23 @@ export default function SoundCloudPlayer() {
     finish();
   }, []);
 
+  /** Absolute seek in milliseconds (e.g. 0 = start of track). Host: #sbox-scseekto=0&n=… */
+  const applyBridgeHashSeekTo = useCallback(() => {
+    if (!window.location.hash.includes('sbox-scseekto=')) return;
+    const w = widgetRef.current;
+    if (!w) { finish(); return; }
+    const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+    const seekStr = new URLSearchParams(raw).get('sbox-scseekto');
+    if (seekStr === null) { finish(); return; }
+    const ms = parseInt(seekStr, 10);
+    if (Number.isNaN(ms) || ms < 0) { finish(); return; }
+    try {
+      if (typeof w.seekTo === 'function') w.seekTo(ms);
+      else if (typeof w.seek === 'function') w.seek(ms);
+    } catch { /* ignore */ }
+    finish();
+  }, []);
+
   // ── bindWidget ──────────────────────────────────────────────────────────────
 
   const bindWidget = useCallback(async () => {
@@ -370,6 +387,7 @@ export default function SoundCloudPlayer() {
         applyBridgeHashPlay();
         applyBridgeHashPlayIfPaused();
         applyBridgeHashSeek();
+        applyBridgeHashSeekTo();
         applyBridgeHashNext();
         applyBridgeHashPrev();
         applyBridgeHashVolume();
@@ -378,7 +396,7 @@ export default function SoundCloudPlayer() {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
-  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute, applyEffectiveVolume]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashSeekTo, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute, applyEffectiveVolume]);
 
   // ── Effects ─────────────────────────────────────────────────────────────────
 
@@ -396,6 +414,7 @@ export default function SoundCloudPlayer() {
       applyBridgeHashPlay();
       applyBridgeHashPlayIfPaused();
       applyBridgeHashSeek();
+      applyBridgeHashSeekTo();
       applyBridgeHashNext();
       applyBridgeHashPrev();
       applyBridgeHashVolume();
@@ -403,7 +422,7 @@ export default function SoundCloudPlayer() {
     };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
-  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
+  }, [playerUrl, applyBridgeHashClientConnect, applyBridgeHashToggle, applyBridgeHashPause, applyBridgeHashPlay, applyBridgeHashPlayIfPaused, applyBridgeHashSeek, applyBridgeHashSeekTo, applyBridgeHashNext, applyBridgeHashPrev, applyBridgeHashVolume, applyBridgeHashMute]);
 
   useEffect(() => {
     if (!playerUrl) return;
