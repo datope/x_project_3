@@ -191,8 +191,7 @@ async function main() {
       if (startTime > 0 && streamUrl.includes('.m3u8')) {
         const host = req.get('host');
         const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-        // .m3u8 in path so s&box MusicPlayer/VideoPlayer can detect HLS (query-only URLs fail with Unsupported file format '')
-        const proxyUrl = `${protocol}://${host}/api/sc-hls/playlist.m3u8?url=${encodeURIComponent(streamUrl)}&startTime=${startTime}`;
+        const proxyUrl = `${protocol}://${host}/api/sc-playlist?url=${encodeURIComponent(streamUrl)}&startTime=${startTime}`;
         streamUrl = proxyUrl;
       }
 
@@ -203,7 +202,7 @@ async function main() {
     }
   });
 
-  // Эндпоинт: обрезанный master/c variant HLS. Два пути: legacy и с .m3u8 (для s&box).
+  // Эндпоинт: обрезанный master/variant HLS.
   const handleScPlaylistProxy = async (req, res) => {
     const streamUrl = req.query.url;
     const startTime = parseFloat(req.query.startTime || '0');
@@ -270,7 +269,6 @@ async function main() {
     }
   };
   app.get('/api/sc-playlist', handleScPlaylistProxy);
-  app.get('/api/sc-hls/playlist.m3u8', handleScPlaylistProxy);
 
   // Serve static files from Vite build
   app.use(express.static(path.join(__dirname, 'dist')));
