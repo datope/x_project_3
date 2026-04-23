@@ -384,6 +384,18 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		}
 	}
 
+	[Rpc.Host]
+	public void TakeCollisionDamage( float damage, Vector3 position, Vector3 origin )
+	{
+		var dmg = new DamageInfo( damage, GameObject, null )
+		{
+			Position = position,
+			Origin = origin
+		};
+		dmg.Tags.Add( DamageTags.Crush );
+		OnDamage( dmg );
+	}
+
 	public void OnDamage( in DamageInfo dmg )
 	{
 		if ( Health < 1 ) return;

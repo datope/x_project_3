@@ -14,6 +14,12 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 {
 	[Property, Group( "Trigger" )] public float MinSecondsBetweenHits { get; set; } = 0.75f;
 
+	[Property, Group( "Culling" )] public float MaxRenderDistance { get; set; } = 11800f;
+
+	private const string DefaultModelPath = "models/map/speedtrap.vmdl";
+
+	[Property, Group( "Model" )] public string ModelPath { get; set; } = DefaultModelPath;
+
 	/// <summary> Machine-readable id used for cloud PB key (e.g. "trap_1"). </summary>
 	[Property, Group( "Trigger" )] public string SpeedTrapId { get; set; } = "trap_1";
 
@@ -24,16 +30,49 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 	[Property, Group( "Leaderboard" )] public float LeaderboardProximityMeters { get; set; } = 15f;
 
 	private ModelCollider _collider;
+	private GameObject _visual;
+	private ModelRenderer _mr;
 	private float _lastFireTime = -1e9f;
 
 	protected override void OnStart()
 	{
+		_visual = new GameObject( true, "speedtrap_visual" );
+		_visual.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_visual.Parent = GameObject;
+		_visual.LocalPosition = Vector3.Zero;
+		_visual.LocalRotation = Rotation.Identity;
+
+		_mr = _visual.Components.Create<ModelRenderer>();
+		_mr.Model = Model.Load( ModelPath );
+
 		_collider = Components.Get<ModelCollider>( FindMode.EverythingInSelf );
 		if ( !_collider.IsValid() )
 			_collider = Components.Create<ModelCollider>();
 
+		_collider.Model = _mr.Model;
+
 		// Keep as trigger so vehicles pass through the gate visually.
 		_collider.IsTrigger = true;
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( _mr is not { IsValid: true } )
+			return;
+
+		if ( Scene.IsEditor && !Game.IsPlaying )
+		{
+			_mr.Enabled = true;
+			return;
+		}
+
+		var cam = Scene.Camera;
+		if ( !cam.IsValid() )
+			return;
+
+		var maxSq = MaxRenderDistance * MaxRenderDistance;
+		var distSq = (GameObject.WorldPosition - cam.WorldPosition).LengthSquared;
+		_mr.Enabled = distSq < maxSq;
 	}
 
 	/// <summary> True when the local player is within <see cref="LeaderboardProximityMeters"/> of this zone. </summary>
@@ -52,62 +91,24 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 
 	void ITriggerListener.OnTriggerEnter( Collider other )
 	{
+		if ( !Networking.IsHost )
+			return;
+
 		if ( !Game.IsPlaying )
 			return;
 
-		var localCh = VeloxNeoDriveTuneHud.ResolveChassisFromLocalDriver();
-		if ( localCh is not { IsValid: true } )
-			return;
-
 		var vehicleRoot = other.GameObject?.Root;
-		if ( !vehicleRoot.IsValid() || vehicleRoot != localCh.GameObject.Root )
+		var chassis = vehicleRoot?.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
+		if ( chassis is not { IsValid: true } )
 			return;
 
 		var t = (float)Time.Now;
 		if ( t - _lastFireTime < MinSecondsBetweenHits )
 			return;
+		_lastFireTime = t;
 
-		FireTrap( localCh );
-	}
+		var kmh = chassis.TotalSpeed.InchToMeter() * 3.6f;
 
-	private void FireTrap( VeloxNeoChassis localCh )
-	{
-		_lastFireTime = (float)Time.Now;
-		var kmh = localCh.TotalSpeed.InchToMeter() * 3.6f;
-
-		if ( !Application.IsDedicatedServer )
-		{
-			Sound.Play( "sounds/map/speedtrap.sound" );
-		}
-
-		var pl = Player.FindLocalPlayer();
-		var pd = pl?.PlayerData;
-		var localSteamId = (pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ))
-			? pd.SteamId
-			: 0L;
-
-		float? prevBest = null;
-		if ( localSteamId != 0L
-		     && PlayerStatsHttp.LastSnapshot.TryGetValue( localSteamId, out var snap )
-		     && snap?.SpeedtrapRecords is { } rmap
-		     && rmap.TryGetValue( SpeedTrapId, out var prevKmh ) )
-		{
-			prevBest = prevKmh;
-		}
-
-		var isNewPb = !prevBest.HasValue || kmh > prevBest.Value + 0.0001f;
-
-		SpeedTrapHud.Show( new SpeedTrapHud.ShowArgs
-		{
-			SpeedKmh     = kmh,
-			IsNewPb      = isNewPb,
-			PrevBestKmh  = prevBest,
-			TrapId       = SpeedTrapId,
-			TrapLabel    = TrapDisplayName,
-			LocalSteamId = localSteamId
-		} );
-
-		if ( isNewPb && localSteamId != 0L && !string.IsNullOrWhiteSpace( SpeedTrapId ) )
-			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( localSteamId, SpeedTrapId, kmh );
+		chassis.TriggerSpeedtrap( SpeedTrapId, TrapDisplayName, kmh );
 	}
 }

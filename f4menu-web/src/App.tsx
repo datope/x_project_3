@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import SoundCloudPlayer from './SoundCloudPlayer';
+import ProxyTest from './ProxyTest';
 // v1.0.3 - reactive ratings
 import {
   Text,
@@ -775,6 +776,10 @@ export default function App() {
 
   if (mode === 'soundcloud') {
     return <SoundCloudPlayer />;
+  }
+
+  if (mode === 'proxy-test') {
+    return <ProxyTest />;
   }
 
   const userData = normalizeUser(payload.user);

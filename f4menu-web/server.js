@@ -183,92 +183,96 @@ async function main() {
           trackInfo = await play.soundcloud(tracks[0].url);
       }
 
-      const streamInfo = await play.stream_from_info(trackInfo);
-      let streamUrl = streamInfo.url;
+      // Не возвращаем streamInfo напрямую, а отдаём ссылку на наш прокси
+      const host = req.get('host');
+      const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+      const proxyUrl = `${protocol}://${host}/api/sc-proxy/stream.mp3?url=${encodeURIComponent(trackInfo.url)}&startTime=${startTime}`;
 
-      // Если запрошена перемотка и это m3u8 стрим - отдаём ссылку на наш собственный прокси-плейлист, 
-      // потому что s&box блокирует data: URI
-      if (startTime > 0 && streamUrl.includes('.m3u8')) {
-        const host = req.get('host');
-        const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-        const proxyUrl = `${protocol}://${host}/api/sc-playlist?url=${encodeURIComponent(streamUrl)}&startTime=${startTime}`;
-        streamUrl = proxyUrl;
-      }
-
-      res.json({ streamUrl });
+      res.json({ streamUrl: proxyUrl });
     } catch (e) {
       console.error('SoundCloud stream extraction error:', e);
       res.status(500).json({ error: String(e.message || e) });
     }
   });
 
-  // Эндпоинт: обрезанный master/variant HLS.
-  const handleScPlaylistProxy = async (req, res) => {
-    const streamUrl = req.query.url;
+  // Эндпоинт: ручная склейка HLS-кусков (Live Radio)
+  app.get('/api/sc-proxy/stream.mp3', async (req, res) => {
+    const scUrl = req.query.url;
     const startTime = parseFloat(req.query.startTime || '0');
 
-    if (!streamUrl) return res.status(400).send('Missing url');
+    if (!scUrl) return res.status(400).send('Missing url');
 
     try {
-      const m3u8Res = await fetch(streamUrl);
+      const clientID = await play.getFreeClientID();
+      await play.setToken({ soundcloud: { client_id: clientID } });
+
+      const info = await play.soundcloud(scUrl);
+      const streamInfo = await play.stream_from_info(info);
+      const m3u8Url = streamInfo.url;
+
+      res.writeHead(200, {
+        'Content-Type': 'audio/mpeg',
+        'Cache-Control': 'no-cache, no-store, must-revalidate',
+        'Pragma': 'no-cache',
+        'Expires': '0',
+        'Connection': 'close'
+      });
+
+      if (!m3u8Url.includes('.m3u8')) {
+        // Если вдруг вернулся прогрессивный MP3 (очень редко бывает)
+        const progressiveRes = await fetch(m3u8Url);
+        progressiveRes.body.pipe(res);
+        return;
+      }
+
+      // Скачиваем m3u8 плейлист
+      const m3u8Res = await fetch(m3u8Url);
       if (!m3u8Res.ok) {
-        return res.status(m3u8Res.status).send('Failed to fetch upstream playlist');
+        throw new Error('Failed to fetch m3u8 playlist');
       }
 
       const m3u8Text = await m3u8Res.text();
       const lines = m3u8Text.split('\n');
-
-      let modifiedM3u8 = [];
+      
+      const segments = [];
       let currentTotalTime = 0;
-      let skipMode = true;
-
+      
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim();
-        if (!line) continue;
-
-        // Заголовки оставляем
-        if (
-          line.startsWith('#EXTM3U') ||
-          line.startsWith('#EXT-X-VERSION') ||
-          line.startsWith('#EXT-X-PLAYLIST-TYPE') ||
-          line.startsWith('#EXT-X-TARGETDURATION') ||
-          line.startsWith('#EXT-X-MEDIA-SEQUENCE')
-        ) {
-          modifiedM3u8.push(line);
-          continue;
-        }
-
         if (line.startsWith('#EXTINF:')) {
           const durationStr = line.substring(8).split(',')[0];
           const duration = parseFloat(durationStr);
-
-          if (skipMode) {
-            if (currentTotalTime + duration > startTime) {
-              // Нашли нужный сегмент, с него начинаем
-              skipMode = false;
-              modifiedM3u8.push(line); // EXTINF
-              modifiedM3u8.push(lines[i + 1].trim()); // URL сегмента
-            }
-            currentTotalTime += duration;
-          } else {
-            // Добавляем оставшиеся сегменты
-            modifiedM3u8.push(line);
-            modifiedM3u8.push(lines[i + 1].trim());
+          const segUrl = lines[i + 1].trim();
+          
+          if (currentTotalTime + duration > startTime) {
+            segments.push(segUrl);
           }
-          i++; // пропускаем URL строку в цикле
-        } else if (!skipMode) {
-          modifiedM3u8.push(line); // Например #EXT-X-ENDLIST
+          currentTotalTime += duration;
+          i++; // пропускаем следующую строку (URL), так как мы её уже обработали
         }
       }
 
-      res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
-      res.send(modifiedM3u8.join('\n'));
+      // Последовательно скачиваем и льём куски клиенту (S&box)
+      for (const segUrl of segments) {
+        try {
+          const segRes = await fetch(segUrl);
+          if (segRes.ok) {
+            const arrayBuffer = await segRes.arrayBuffer();
+            res.write(Buffer.from(arrayBuffer));
+          }
+        } catch (e) {
+          console.error('Segment fetch error:', e);
+          break; // Если ошибка сети, прерываем этот стрим
+        }
+      }
+      res.end(); // Закрываем соединение, когда трек закончился
+
     } catch (e) {
-      console.error('Playlist proxy error:', e);
-      res.status(500).send(String(e.message || e));
+      console.error('Proxy stream error:', e);
+      if (!res.headersSent) res.status(500).send(String(e.message || e));
+      else res.end();
     }
-  };
-  app.get('/api/sc-playlist', handleScPlaylistProxy);
+  });
 
   // Serve static files from Vite build
   app.use(express.static(path.join(__dirname, 'dist')));

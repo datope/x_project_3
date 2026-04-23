@@ -49,26 +49,12 @@
       "Scale": "1,1,1",
       "Tags": "mapobject",
       "Enabled": true,
-      "NetworkMode": 0,
+      "NetworkMode": 2,
       "NetworkFlags": 0,
       "NetworkOrphaned": 0,
-      "NetworkTransmit": false,
+      "NetworkTransmit": true,
       "OwnerTransfer": 1,
-      "Components": [
-        {
-          "__type": "MapObjectsRenderCulling",
-          "__guid": "a1c2d3e4-f5a6-4789-b012-3c4d5e6f7080",
-          "__enabled": true,
-          "Flags": 0,
-          "MaxRenderDistance": 11800,
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        }
-      ],
+      "Components": [],
       "Children": [
         {
           "__guid": "8d4e2c10-9f3a-4b1e-8c7d-6a5b4c3d2e1a",
@@ -80,10 +66,10 @@
           "Scale": "1,1,1",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 0,
+          "NetworkMode": 2,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": false,
+          "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -116,10 +102,10 @@
           "Scale": "1,1,1",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 0,
+          "NetworkMode": 2,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": false,
+          "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -152,10 +138,10 @@
           "Scale": "1,1,1",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 0,
+          "NetworkMode": 2,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": false,
+          "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -188,10 +174,10 @@
           "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 0,
+          "NetworkMode": 2,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": false,
+          "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -230,10 +216,10 @@
           "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 0,
+          "NetworkMode": 2,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": false,
+          "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -272,10 +258,10 @@
           "Scale": "0.075,0.075,0.075",
           "Tags": "",
           "Enabled": true,
-          "NetworkMode": 0,
+          "NetworkMode": 2,
           "NetworkFlags": 0,
           "NetworkOrphaned": 0,
-          "NetworkTransmit": false,
+          "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
             {
@@ -320,33 +306,6 @@
           "NetworkTransmit": true,
           "OwnerTransfer": 1,
           "Components": [
-            {
-              "__type": "Sandbox.ModelRenderer",
-              "__guid": "0c6d1f4b-4d5e-4f9a-0b2c-3d4e5f6a7b8c",
-              "__enabled": true,
-              "Flags": 0,
-              "BodyGroups": 18446744073709551615,
-              "CreateAttachments": false,
-              "LodOverride": null,
-              "MaterialGroup": "default",
-              "MaterialOverride": null,
-              "Materials": null,
-              "Model": "models/map/speedtrap.vmdl",
-              "OnComponentDestroy": null,
-              "OnComponentDisabled": null,
-              "OnComponentEnabled": null,
-              "OnComponentFixedUpdate": null,
-              "OnComponentStart": null,
-              "OnComponentUpdate": null,
-              "RenderOptions": {
-                "GameLayer": true,
-                "OverlayLayer": false,
-                "BloomLayer": false,
-                "AfterUILayer": false
-              },
-              "RenderType": "On",
-              "Tint": "1,1,1,1"
-            },
             {
               "__type": "SpeedTrapZone",
               "__guid": "c3a4b5d6-e7f8-4901-a2b3-c4d5e6f70819",

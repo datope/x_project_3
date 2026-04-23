@@ -493,8 +493,8 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		var otherGo = collision.Other.GameObject;
 		var otherPhysicsBody = collision.Other.Body;
 
-		// Только на сервере: кто наносит урон = логика симуляции; кто ПОЛУЧАЕТ — hitPlayer / водитель / пассажиры (любой клиент).
-		if ( Networking.IsHost )
+		// Только клиент (симулирующий машину) считает и отправляет урон на сервер.
+		if ( !IsProxy )
 		{
 			var crushDmg = GetPlayerVehicleCrushDamage( speed );
 			if ( crushDmg > 0f )
@@ -508,13 +508,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 				{
 					if ( !target.IsValid() )
 						return;
-					var dmg = new DamageInfo( crushDmg, src, null )
-					{
-						Position = contact,
-						Origin = origin
-					};
-					dmg.Tags.Add( DamageTags.Crush );
-					target.OnDamage( dmg );
+					target.TakeCollisionDamage( crushDmg, contact, origin );
 				}
 
 				static Player PlayerFromController( PlayerController controller )

@@ -161,6 +161,11 @@ export default function SoundCloudPlayer() {
           w.getCurrentSound((sound) => {
             const trackUrl = sound?.permalink_url || '';
             if (!trackUrl) return;
+
+            // Игнорируем повторную отправку того же самого трека, чтобы не вызывать "дёрганье" 3D аудио 
+            // при посадке в машину и открытии/закрытии плеера (когда срабатывает событие PLAY или PLAY_IF_PAUSED).
+            if (trackUrl === lastTrackUrlRef.current) return;
+
             let playlistUrl = '';
             try { playlistUrl = new URL(playerUrl).searchParams.get('url') || ''; } catch { /* ignore */ }
             lastTrackUrlRef.current = trackUrl;
@@ -259,6 +264,7 @@ export default function SoundCloudPlayer() {
       if (!window.SC?.Widget) { setError('SC.Widget not available'); return; }
       const factory = window.SC.Widget;
       const widget = factory(el);
+
       widget.bind(factory.Events.READY, () => {
         widgetRef.current = widget;
         document.title = 'SC_READY'; // Emit ready signal for host

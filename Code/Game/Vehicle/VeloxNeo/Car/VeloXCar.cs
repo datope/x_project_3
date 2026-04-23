@@ -76,4 +76,46 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 
 		Body.AngularVelocity -= Body.WorldRotation.Forward * force * dt;
 	}
+
+	[Rpc.Broadcast]
+	public void TriggerSpeedtrap( string trapId, string trapLabel, float kmh )
+	{
+		// UI показываем только тому клиенту, который сейчас за рулем этой машины
+		if ( Sandbox.UI.VeloxNeoDriveTuneHud.ResolveChassisFromLocalDriver() != this ) return;
+
+		if ( !Application.IsDedicatedServer )
+		{
+			Sound.Play( "sounds/map/speedtrap.sound" );
+		}
+
+		var pl = Player.FindLocalPlayer();
+		var pd = pl?.PlayerData;
+		var localSteamId = (pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ))
+			? pd.SteamId
+			: 0L;
+
+		float? prevBest = null;
+		if ( localSteamId != 0L
+		     && PlayerStatsHttp.LastSnapshot.TryGetValue( localSteamId, out var snap )
+		     && snap?.SpeedtrapRecords is { } rmap
+		     && rmap.TryGetValue( trapId, out var prevKmh ) )
+		{
+			prevBest = prevKmh;
+		}
+
+		var isNewPb = !prevBest.HasValue || kmh > prevBest.Value + 0.0001f;
+
+		Sandbox.UI.SpeedTrapHud.Show( new Sandbox.UI.SpeedTrapHud.ShowArgs
+		{
+			SpeedKmh     = kmh,
+			IsNewPb      = isNewPb,
+			PrevBestKmh  = prevBest,
+			TrapId       = trapId,
+			TrapLabel    = trapLabel,
+			LocalSteamId = localSteamId
+		} );
+
+		if ( isNewPb && localSteamId != 0L && !string.IsNullOrWhiteSpace( trapId ) )
+			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( localSteamId, trapId, kmh );
+	}
 }

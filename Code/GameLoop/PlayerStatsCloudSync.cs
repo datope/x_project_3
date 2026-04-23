@@ -27,6 +27,25 @@ public sealed class PlayerStatsCloudSync : Component
 	{
 		PlayerStatsHttp.ApiBaseUrl = string.IsNullOrWhiteSpace( ApiBaseUrl ) ? PlayerStatsHttp.DefaultApiBaseUrl : ApiBaseUrl;
 		PlayerStatsHttp.SharedSecret = SharedSecret ?? "";
+
+		if ( !IsOfflineOrHost )
+		{
+			// Lazy load leaderboards for clients on connect
+			_ = FetchInitialSnapshotAsync();
+		}
+	}
+
+	private async Task FetchInitialSnapshotAsync()
+	{
+		try
+		{
+			var snap = await PlayerStatsHttp.GetSnapshotAsync();
+			PlayerStatsHttp.ReplaceSnapshot( snap );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerStatsCloudSync: failed to fetch initial snapshot for client" );
+		}
 	}
 
 	protected override void OnUpdate()

@@ -44,6 +44,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 	private ShowArgs    _args          = new();
 	private List<LbRow> _lbRows        = new();
 	private int         _nameRevision  = -1;
+	private int         _statsRevision = -1;
 
 	// ─── Static entry point ───────────────────────────────────────────────────
 
@@ -55,6 +56,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 		_instance._args          = args;
 		_instance._lbRows        = BuildVisibleRows( args );
 		_instance._nameRevision  = SteamPersonaCache.Revision;
+		_instance._statsRevision = PlayerStatsHttp.Revision;
 		_instance._visible       = true;
 		_instance._hideAfter     = (float)Time.Now + _instance.ShowSeconds;
 	}
@@ -197,11 +199,12 @@ public sealed partial class SpeedTrapHud : PanelComponent
 			return;
 		}
 
-		// Rebuild rows when new Steam names arrive from async fetches
-		if ( _visible && SteamPersonaCache.Revision != _nameRevision )
+		// Rebuild rows when new Steam names arrive from async fetches or stats update
+		if ( _visible && (SteamPersonaCache.Revision != _nameRevision || PlayerStatsHttp.Revision != _statsRevision) )
 		{
 			_lbRows       = BuildVisibleRows( _args );
 			_nameRevision = SteamPersonaCache.Revision;
+			_statsRevision = PlayerStatsHttp.Revision;
 		}
 	}
 
@@ -226,6 +229,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 		_args.IsNewPb,
 		_args.TrapLabel,
 		_lbRows.Count,
-		_nameRevision
+		_nameRevision,
+		_statsRevision
 	);
 }

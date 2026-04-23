@@ -54,6 +54,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 	private LbRow       _selfRow;
 	private int         _currentPage;
 	private int         _nameRevision   = -1;
+	private int         _statsRevision  = -1;
 
 	// ─── Computed ─────────────────────────────────────────────────────────────
 
@@ -165,8 +166,8 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		if ( _isOpen && !_nearbyFound )
 			SetOpen( false );
 
-		// Rebuild rows when async Steam names arrive
-		if ( _isOpen && SteamPersonaCache.Revision != _nameRevision )
+		// Rebuild rows when async Steam names arrive or stats snapshot updates
+		if ( _isOpen && (SteamPersonaCache.Revision != _nameRevision || PlayerStatsHttp.Revision != _statsRevision) )
 			RebuildRows();
 
 		// Handle T press
@@ -232,6 +233,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 			return;
 		}
 		_nameRevision = SteamPersonaCache.Revision;
+		_statsRevision = PlayerStatsHttp.Revision;
 		var localSteamId = GetLocalSteamId();
 
 		var entries = new List<(long steamId, float kmh)>();
@@ -332,6 +334,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 	private void RebuildDummyRows()
 	{
 		_nameRevision    = SteamPersonaCache.Revision;
+		_statsRevision   = PlayerStatsHttp.Revision;
 		_activeTrapLabel = string.IsNullOrWhiteSpace( _activeTrapLabel ) ? DebugTrapLabel : _activeTrapLabel;
 
 		var rng  = new Random( 42 );
@@ -381,5 +384,5 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		_currentPage,
 		_allRows.Count,
 		_nameRevision,
-		_selfRow?.Place
+		_statsRevision
 	);}

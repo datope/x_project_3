@@ -56,6 +56,9 @@ public static class PlayerStatsHttp
 	/// <summary> Last successful GET/POST merge snapshot (host) for leaderboards. </summary>
 	public static Dictionary<long, PlayerLocalStatsData> LastSnapshot { get; } = new();
 
+	/// <summary> Revision counter incremented when snapshot is updated. </summary>
+	public static int Revision { get; private set; }
+
 	public static void ReplaceSnapshot( Dictionary<long, PlayerLocalStatsData> next )
 	{
 		LastSnapshot.Clear();
@@ -65,6 +68,7 @@ public static class PlayerStatsHttp
 				continue;
 			LastSnapshot[kv.Key] = kv.Value;
 		}
+		Revision++;
 	}
 
 	public static async Task<Dictionary<long, PlayerLocalStatsData>> GetSnapshotAsync()
