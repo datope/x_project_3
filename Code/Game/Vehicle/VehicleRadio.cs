@@ -121,13 +121,12 @@ public sealed class VehicleRadio : Component
 		if ( GameObject.Network.Owner != Connection.Local ) return;
 
 		_pendingFetchUrl = trackUrl;
-		var urlWithParam = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
-		if ( startTime > 0 )
-		{
-			urlWithParam += $"&startTime={startTime.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
-		}
 		
-		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl} | start={startTime:F1}s" );
+		// 3D Radio stream ALWAYS starts from 0 to provide a clean MP3 header to the S&box VideoPlayer decoder
+		var urlWithParam = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
+		// startTime is intentionally ignored for 3D playback.
+		
+		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl} | forced start=0s" );
 		try
 		{
 			var response = await Http.RequestAsync( urlWithParam, "GET" );
