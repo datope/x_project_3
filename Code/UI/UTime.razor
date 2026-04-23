@@ -63,7 +63,7 @@
 
     protected override void OnUpdate()
     {
-        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen );
 
         var localPlayer = Player.FindLocalPlayer();
         

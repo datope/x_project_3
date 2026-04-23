@@ -18,6 +18,9 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 	/// <summary> Human-readable label shown in the HUD header (e.g. "Speed Trap #1"). </summary>
 	[Property, Group( "Display" )] public string TrapDisplayName { get; set; } = "Speed Trap #1";
 
+	/// <summary> Proximity radius (metres) for leaderboard hint. </summary>
+	[Property, Group( "Leaderboard" )] public float LeaderboardProximityMeters { get; set; } = 15f;
+
 	[Property, Group( "Audio" )]
 	public SoundEvent CrossSound { get; set; } = new( "sounds/map/speedtrap.sound" );
 
@@ -33,8 +36,21 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 		_collider.IsTrigger = true;
 	}
 
-	void ITriggerListener.OnTriggerEnter( Collider other )
+	/// <summary> True when the local player is within <see cref="LeaderboardProximityMeters"/> of this zone. </summary>
+	public bool IsLocalPlayerNearby()
 	{
+		if ( Scene.IsEditor || !Game.IsPlaying )
+			return false;
+
+		var pl = Player.FindLocalPlayer();
+		if ( pl?.Controller is not { IsValid: true } pc )
+			return false;
+
+		var distInch = (pc.WorldPosition - WorldPosition).Length;
+		return MathX.InchToMeter( distInch ) <= LeaderboardProximityMeters;
+	}
+
+	void ITriggerListener.OnTriggerEnter( Collider other )	{
 		if ( !Game.IsPlaying )
 			return;
 

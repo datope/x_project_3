@@ -191,7 +191,8 @@ async function main() {
       if (startTime > 0 && streamUrl.includes('.m3u8')) {
         const host = req.get('host');
         const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-        const proxyUrl = `${protocol}://${host}/api/sc-playlist?url=${encodeURIComponent(streamUrl)}&startTime=${startTime}`;
+        // .m3u8 in path so s&box MusicPlayer/VideoPlayer can detect HLS (query-only URLs fail with Unsupported file format '')
+        const proxyUrl = `${protocol}://${host}/api/sc-hls/playlist.m3u8?url=${encodeURIComponent(streamUrl)}&startTime=${startTime}`;
         streamUrl = proxyUrl;
       }
 
@@ -202,8 +203,8 @@ async function main() {
     }
   });
 
-  // Эндпоинт который отдаёт сам обрезанный текстовый плейлист
-  app.get('/api/sc-playlist', async (req, res) => {
+  // Эндпоинт: обрезанный master/c variant HLS. Два пути: legacy и с .m3u8 (для s&box).
+  const handleScPlaylistProxy = async (req, res) => {
     const streamUrl = req.query.url;
     const startTime = parseFloat(req.query.startTime || '0');
 
@@ -217,53 +218,59 @@ async function main() {
 
       const m3u8Text = await m3u8Res.text();
       const lines = m3u8Text.split('\n');
-      
+
       let modifiedM3u8 = [];
       let currentTotalTime = 0;
       let skipMode = true;
-      
+
       for (let i = 0; i < lines.length; i++) {
         const line = lines[i].trim();
         if (!line) continue;
-        
+
         // Заголовки оставляем
-        if (line.startsWith('#EXTM3U') || line.startsWith('#EXT-X-VERSION') || 
-            line.startsWith('#EXT-X-PLAYLIST-TYPE') || line.startsWith('#EXT-X-TARGETDURATION') || 
-            line.startsWith('#EXT-X-MEDIA-SEQUENCE')) {
+        if (
+          line.startsWith('#EXTM3U') ||
+          line.startsWith('#EXT-X-VERSION') ||
+          line.startsWith('#EXT-X-PLAYLIST-TYPE') ||
+          line.startsWith('#EXT-X-TARGETDURATION') ||
+          line.startsWith('#EXT-X-MEDIA-SEQUENCE')
+        ) {
           modifiedM3u8.push(line);
           continue;
         }
-        
+
         if (line.startsWith('#EXTINF:')) {
           const durationStr = line.substring(8).split(',')[0];
           const duration = parseFloat(durationStr);
-          
+
           if (skipMode) {
             if (currentTotalTime + duration > startTime) {
               // Нашли нужный сегмент, с него начинаем
               skipMode = false;
               modifiedM3u8.push(line); // EXTINF
-              modifiedM3u8.push(lines[i+1].trim()); // URL сегмента
+              modifiedM3u8.push(lines[i + 1].trim()); // URL сегмента
             }
             currentTotalTime += duration;
           } else {
             // Добавляем оставшиеся сегменты
             modifiedM3u8.push(line);
-            modifiedM3u8.push(lines[i+1].trim());
+            modifiedM3u8.push(lines[i + 1].trim());
           }
           i++; // пропускаем URL строку в цикле
         } else if (!skipMode) {
           modifiedM3u8.push(line); // Например #EXT-X-ENDLIST
         }
       }
-      
+
       res.setHeader('Content-Type', 'application/vnd.apple.mpegurl');
       res.send(modifiedM3u8.join('\n'));
     } catch (e) {
       console.error('Playlist proxy error:', e);
       res.status(500).send(String(e.message || e));
     }
-  });
+  };
+  app.get('/api/sc-playlist', handleScPlaylistProxy);
+  app.get('/api/sc-hls/playlist.m3u8', handleScPlaylistProxy);
 
   // Serve static files from Vite build
   app.use(express.static(path.join(__dirname, 'dist')));

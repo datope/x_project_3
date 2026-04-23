@@ -1,0 +1,87 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+
+	@* ── Hint chip (shown whenever nearby or open) ── *@
+	<div class="slb-hint">
+		<div class="chat_entry row-top">
+			<div class="key">T</div>
+			<div class="author">@HintActionText</div>
+		</div>
+		@if ( !_isOpen )
+		{
+			<div class="chat_entry row-sub">
+				<div class="message">@_hintTrapLabel</div>
+			</div>
+		}
+	</div>
+
+	@* ── Full leaderboard panel (only when open) ── *@
+	@if ( _isOpen )
+	{
+		<div class="slb-panel">
+
+			<div class="slb-header">
+				<div class="slb-header-text">@_activeTrapLabel</div>
+			</div>
+
+			@* Local player — pinned only when not on current page *@
+			@if ( ShowSelfRow )
+			{
+				<div class="slb-self-row @((_selfRow.IsTop1) ? "is-top1" : "is-local")">
+					<div class="slb-dot"></div>
+					<div class="slb-place">@SelfPlaceText</div>
+					<div class="slb-name">@_selfRow.Name</div>
+					<div class="slb-kmh">@FormatKmh( _selfRow.Kmh )</div>
+				</div>
+				<div class="slb-divider"></div>
+			}
+
+			@* Paged rows *@
+			@if ( HasRows )
+			{
+				@foreach ( var row in PageRows )
+				{
+					<div class="@RowClasses( row )">
+						<div class="slb-dot"></div>
+						<div class="slb-place">@(row.Place).</div>
+						<div class="slb-name">@row.Name</div>
+						<div class="slb-kmh">@FormatKmh( row.Kmh )</div>
+					</div>
+				}
+			}
+			else
+			{
+				<div class="slb-empty">No records yet</div>
+			}
+
+			@* Pagination *@
+			@if ( TotalPages > 1 )
+			{
+				<div class="slb-pages">
+					@foreach ( var p in GetPageNumbers() )
+					{
+						@if ( p == -1 )
+						{
+							<div class="slb-page-sep">···</div>
+						}
+						else
+						{
+							var pageIdx = p;
+							<div class="slb-page @(p == _currentPage ? "active" : "")"
+								 onclick=@(() => GoToPage( pageIdx ))>
+								@(p + 1)
+							</div>
+						}
+					}
+				</div>
+			}
+
+		</div>
+	}
+
+</root>
