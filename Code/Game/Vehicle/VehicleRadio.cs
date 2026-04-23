@@ -101,9 +101,22 @@ public sealed class VehicleRadio : Component
 	/// <summary> Called when the user scrubs the 2D player. Instead of seeking, we refetch the m3u8 trimmed from the backend. </summary>
 	public void OnSeekRequested( float currentTime )
 	{
-		// Seeking is intentionally disabled. 
-		// The web player handles revert rubberbanding via SoundCloud Widget API.
-		return;
+		if ( !IsCallerAuthorized() ) return;
+		
+		// Компенсируем задержку (ping + backend fetch + S&box buffer)
+		var compensatedTime = currentTime + 1.5f;
+		
+		RadioLog( $"[VR] OnSeekRequested: {currentTime:F2}s - Requesting refetch with startTime={compensatedTime:F2}s" );
+		
+		// If we know the current track, refetch it with the new startTime
+		if ( !string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) )
+		{
+			// Need to get backendApiBase from somewhere. Assuming it's still available via the active music panel.
+			var musicPanel = Scene.GetAllComponents<Sandbox.UI.VehicleMusicPanel>().FirstOrDefault();
+			var baseUrl = musicPanel != null ? musicPanel.WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app";
+			
+			FetchAndPlayStream( _lastKnownTrackUrl, CurrentPlaylistUrl, baseUrl, compensatedTime );
+		}
 	}
 
 	public void OnStateChanged( bool isPlaying, float volume )
@@ -121,12 +134,13 @@ public sealed class VehicleRadio : Component
 		if ( GameObject.Network.Owner != Connection.Local ) return;
 
 		_pendingFetchUrl = trackUrl;
-		
-		// 3D Radio stream ALWAYS starts from 0 to provide a clean MP3 header to the S&box VideoPlayer decoder
 		var urlWithParam = $"{backendApiBase}/api/sc-stream?url={System.Uri.EscapeDataString( trackUrl )}";
-		// startTime is intentionally ignored for 3D playback.
+		if ( startTime > 0 )
+		{
+			urlWithParam += $"&startTime={startTime.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+		}
 		
-		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl} | forced start=0s" );
+		RadioLog( $"FetchAndPlayStream: GET /api/sc-stream | track={trackUrl} | start={startTime:F1}s" );
 		try
 		{
 			var response = await Http.RequestAsync( urlWithParam, "GET" );
