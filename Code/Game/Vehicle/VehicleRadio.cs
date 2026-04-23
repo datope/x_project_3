@@ -101,18 +101,9 @@ public sealed class VehicleRadio : Component
 	/// <summary> Called when the user scrubs the 2D player. Instead of seeking, we refetch the m3u8 trimmed from the backend. </summary>
 	public void OnSeekRequested( float currentTime )
 	{
-		if ( !IsCallerAuthorized() ) return;
-		RadioLog( $"[VR] OnSeekRequested: {currentTime:F2}s - Requesting refetch with startTime" );
-		
-		// If we know the current track, refetch it with the new startTime
-		if ( !string.IsNullOrWhiteSpace( _lastKnownTrackUrl ) )
-		{
-			// Need to get backendApiBase from somewhere. Assuming it's still available via the active music panel.
-			var musicPanel = Scene.GetAllComponents<Sandbox.UI.VehicleMusicPanel>().FirstOrDefault();
-			var baseUrl = musicPanel != null ? musicPanel.WebPlayerBaseUrl : "https://f4menu-web-production.up.railway.app";
-			
-			FetchAndPlayStream( _lastKnownTrackUrl, CurrentPlaylistUrl, baseUrl, currentTime );
-		}
+		// Seeking is intentionally disabled. 
+		// The web player handles revert rubberbanding via SoundCloud Widget API.
+		return;
 	}
 
 	public void OnStateChanged( bool isPlaying, float volume )
