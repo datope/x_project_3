@@ -42,6 +42,12 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	[Sync( SyncFlags.FromHost )] public PlayerData PlayerData { get; set; }
 
+	const float VehicleCrushHealIntervalSeconds = 6f;
+
+	/// <summary> Только на хосте: HP, потерянные от <see cref="DamageTags.Crush"/> (удар VeloxNeo), которые ещё должны вернуться. </summary>
+	float _vehicleCrushHealDebt;
+	TimeSince _vehicleCrushSinceHealTick;
+
 	[Header( "Icons" )]
 	[Property] public Texture HealthIcon { get; set; }
 	[Property] public Texture ArmourIcon { get; set; }
@@ -76,6 +82,32 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 			return false;
 		}
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( !Networking.IsHost )
+			return;
+		if ( _vehicleCrushHealDebt <= 0f )
+			return;
+		if ( Health >= MaxHealth )
+		{
+			_vehicleCrushHealDebt = 0f;
+			return;
+		}
+		if ( PlayerData.IsGodMode )
+			return;
+		if ( _vehicleCrushSinceHealTick < VehicleCrushHealIntervalSeconds )
+			return;
+
+		var room = MaxHealth - Health;
+		if ( room <= 0f )
+			return;
+
+		var chunk = Math.Min( 1f, Math.Min( _vehicleCrushHealDebt, room ) );
+		Health += chunk;
+		_vehicleCrushHealDebt -= chunk;
+		_vehicleCrushSinceHealTick = 0;
 	}
 
 	protected override void OnStart()
@@ -215,6 +247,8 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	/// </summary>
 	void Kill( in DamageInfo d )
 	{
+		_vehicleCrushHealDebt = 0f;
+
 		//
 		// Play the flatline sound on the dying player's client (host invokes Owner RPC)
 		//
@@ -381,6 +415,14 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		}
 
 		Health -= damage;
+
+		if ( Networking.IsHost && dmg.Tags.Contains( DamageTags.Crush ) && damage > 0f )
+		{
+			var debtWasEmpty = _vehicleCrushHealDebt <= 0f;
+			_vehicleCrushHealDebt += damage;
+			if ( debtWasEmpty )
+				_vehicleCrushSinceHealTick = 0;
+		}
 
 		NotifyOnDamage( new IPlayerEvent.DamageParams()
 		{

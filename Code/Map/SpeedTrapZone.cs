@@ -12,7 +12,14 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 {
 	[Property, Group( "Trigger" )] public float MinSecondsBetweenHits { get; set; } = 0.75f;
 
+	/// <summary> Machine-readable id used for cloud PB key (e.g. "trap_1"). </summary>
 	[Property, Group( "Trigger" )] public string SpeedTrapId { get; set; } = "trap_1";
+
+	/// <summary> Human-readable label shown in the HUD header (e.g. "Speed Trap #1"). </summary>
+	[Property, Group( "Display" )] public string TrapDisplayName { get; set; } = "Speed Trap #1";
+
+	[Property, Group( "Audio" )]
+	public SoundEvent CrossSound { get; set; } = new( "sounds/map/speedtrap.sound" );
 
 	private ModelCollider _collider;
 	private float _lastFireTime = -1e9f;
@@ -45,34 +52,42 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 
 		_lastFireTime = t;
 		var kmh = localCh.TotalSpeed.InchToMeter() * 3.6f;
-		SpeedTrapHud.Show( kmh );
 
-		TryPushSpeedtrapPbIfImproved( kmh );
-	}
+		if ( !Application.IsDedicatedServer )
+		{
+			var snd = GameObject.PlaySound( CrossSound );
+			if ( snd.IsValid() )
+				snd.SpacialBlend = 0f;
+		}
 
-	private void TryPushSpeedtrapPbIfImproved( float speedKmh )
-	{
 		var pl = Player.FindLocalPlayer();
-		if ( pl?.PlayerData is not { IsValid: true } pd )
-			return;
-
-		if ( !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
-			return;
-
-		if ( string.IsNullOrWhiteSpace( SpeedTrapId ) )
-			return;
+		var pd = pl?.PlayerData;
+		var localSteamId = (pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ))
+			? pd.SteamId
+			: 0L;
 
 		float? prevBest = null;
-		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row )
-		     && row?.SpeedtrapRecords is { } rmap
+		if ( localSteamId != 0L
+		     && PlayerStatsHttp.LastSnapshot.TryGetValue( localSteamId, out var snap )
+		     && snap?.SpeedtrapRecords is { } rmap
 		     && rmap.TryGetValue( SpeedTrapId, out var prevKmh ) )
 		{
 			prevBest = prevKmh;
 		}
 
-		if ( prevBest.HasValue && speedKmh <= prevBest.Value + 0.0001f )
-			return;
+		var isNewPb = !prevBest.HasValue || kmh > prevBest.Value + 0.0001f;
 
-		_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( pd.SteamId, SpeedTrapId, speedKmh );
+		SpeedTrapHud.Show( new SpeedTrapHud.ShowArgs
+		{
+			SpeedKmh     = kmh,
+			IsNewPb      = isNewPb,
+			PrevBestKmh  = prevBest,
+			TrapId       = SpeedTrapId,
+			TrapLabel    = TrapDisplayName,
+			LocalSteamId = localSteamId
+		} );
+
+		if ( isNewPb && localSteamId != 0L && !string.IsNullOrWhiteSpace( SpeedTrapId ) )
+			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( localSteamId, SpeedTrapId, kmh );
 	}
 }

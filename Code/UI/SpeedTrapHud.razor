@@ -6,16 +6,46 @@
 <root>
 	@if ( _visible )
 	{
-		<div class="st-outer">
-			<div class="st-panel">
-				<div class="st-bar">
-					<div class="st-label">TRAP</div>
-				</div>
-				<div class="st-mid">
-					<div class="st-kmh">@_kmhText</div>
+		<div class="st-panel">
+
+			<div class="st-top">
+				<div class="st-title">@TrapLabel</div>
+			</div>
+
+			<div class="st-mid @(IsNewPb ? "is-pb" : "")">
+				@if ( IsNewPb )
+				{
+					<div class="st-pb-badge">NEW PB!</div>
+				}
+				<div class="st-speed-row">
+					<div class="st-kmh">@SpeedText</div>
 					<div class="st-unit">km/h</div>
 				</div>
+				@if ( ShowDelta )
+				{
+					<div class="st-delta">@DeltaText</div>
+				}
 			</div>
+
+			@if ( HasLb )
+			{
+				<div class="st-lb">
+					@foreach ( var row in _lbRows )
+					{
+						@if ( row.GapAbove )
+						{
+							<div class="st-lb-sep">···</div>
+						}
+						<div class="st-lb-row @(row.IsLocal ? "is-local" : "") @(row.IsTop1 ? "is-top1" : "")">
+							<div class="st-lb-dot"></div>
+							<div class="st-lb-place">@(row.Place).</div>
+							<div class="st-lb-name">@row.Name</div>
+							<div class="st-lb-kmh">@FormatKmh( row.Kmh )</div>
+						</div>
+					}
+				</div>
+			}
+
 		</div>
 	}
 </root>

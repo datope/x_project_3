@@ -7,64 +7,95 @@ SpeedTrapHud
 	pointer-events: none;
 	flex-direction: column;
 	align-items: center;
-	transition: opacity 0.12s ease-in-out;
+	transition: opacity 0.15s ease-in-out;
 
 	&.hide
 	{
 		opacity: 0;
 	}
 
-	.st-outer
-	{
-		flex-direction: column;
-		align-items: center;
-	}
-
+	// ─── Card — no radius, flush sections, same DNA as Dragy ─────────────────
 	.st-panel
 	{
 		flex-direction: column;
 		align-items: stretch;
-		min-width: 180px;
+		min-width: 264px;
 		border-radius: 0;
 		overflow: hidden;
 	}
 
-	.st-bar
+	// ─── Header ───────────────────────────────────────────────────────────────
+	.st-top
 	{
 		background-color: rgba(4, 4, 4, 0.78);
-		padding: 5px 14px 4px;
+		padding: 7px 18px 5px;
 		align-items: center;
 		justify-content: center;
 	}
 
-	.st-label
+	.st-title
 	{
 		font-family: Helvetica, Arial, sans-serif;
-		font-size: 12px;
+		font-size: 13px;
 		font-weight: 700;
 		color: rgba(255, 255, 255, 0.7);
-		letter-spacing: 0.22em;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
 	}
 
+	// ─── Mid — speed readout ──────────────────────────────────────────────────
 	.st-mid
 	{
 		background-color: rgba(4, 4, 4, 0.58);
-		padding: 2px 16px 8px;
-		flex-direction: row;
-		align-items: baseline;
+		padding: 4px 18px 10px;
+		flex-direction: column;
+		align-items: center;
 		justify-content: center;
-		gap: 6px;
+		gap: 0px;
 	}
 
+	// NEW PB badge
+	.st-pb-badge
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		color: #f0c844;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		margin-bottom: 0px;
+		text-shadow: 0 0 18px rgba(240, 200, 68, 0.55);
+
+		&:intro
+		{
+			opacity: 0;
+			transform: translateY( -4px );
+		}
+	}
+
+	.st-speed-row
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 7px;
+	}
+
+	// Big speed number — white by default, gold when new PB
 	.st-kmh
 	{
 		font-family: Helvetica, Arial, sans-serif;
-		font-size: 52px;
+		font-size: 66px;
 		font-weight: 700;
 		color: #ffffff;
-		letter-spacing: -1px;
-		line-height: 1.05;
-		text-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+		letter-spacing: -2px;
+		line-height: 1.1em;
+		text-shadow: 0 0 30px rgba(255, 255, 255, 0.18);
+	}
+
+	.st-mid.is-pb .st-kmh
+	{
+		color: #f0c844;
+		text-shadow: 0 0 32px rgba(240, 200, 68, 0.4);
 	}
 
 	.st-unit
@@ -72,6 +103,138 @@ SpeedTrapHud
 		font-family: Helvetica, Arial, sans-serif;
 		font-size: 13px;
 		font-weight: 600;
+		color: rgba(255, 255, 255, 0.75);
+	}
+
+	.st-mid.is-pb .st-unit
+	{
+		color: rgba(240, 200, 68, 0.8);
+	}
+
+	// Delta line (only when NOT a new PB)
+	.st-delta
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 400;
 		color: rgba(255, 255, 255, 0.8);
+		letter-spacing: 0.02em;
+		margin-top: 2px;
+	}
+
+	// ─── Leaderboard section ──────────────────────────────────────────────────
+	.st-lb
+	{
+		background-color: rgba(4, 4, 4, 0.78);
+		padding: 7px 16px 9px;
+		flex-direction: column;
+		gap: 8px;
+
+		&:intro
+		{
+			opacity: 0;
+		}
+	}
+
+	.st-lb-sep
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		font-weight: 400;
+		color: rgba(255, 255, 255, 0.28);
+		text-align: center;
+		letter-spacing: 0.1em;
+	}
+
+	.st-lb-row
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 9px;
+
+		&:intro
+		{
+			opacity: 0;
+			transform: translateY( 4px );
+		}
+	}
+
+	// Dot indicator — dim by default, gold for #1, bright green for local player
+	.st-lb-dot
+	{
+		width: 8px;
+		height: 8px;
+		border-radius: 4px;
+		background-color: rgba(255, 255, 255, 0.2);
+		flex-shrink: 0;
+	}
+
+	.st-lb-row.is-top1 .st-lb-dot
+	{
+		background-color: #f0c844;
+		box-shadow: 0 0 6px rgba(240, 200, 68, 0.6);
+	}
+
+	.st-lb-row.is-local .st-lb-dot
+	{
+		background-color: #52e052;
+		box-shadow: 0 0 6px rgba(82, 224, 82, 0.7);
+	}
+
+	// is-top1 overrides is-local when player achieves #1
+	.st-lb-row.is-local.is-top1 .st-lb-dot
+	{
+		background-color: #f0c844;
+		box-shadow: 0 0 6px rgba(240, 200, 68, 0.6);
+	}
+
+	.st-lb-place
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 14px;
+		font-weight: 700;
+		color: rgba(255, 255, 255, 0.55);
+		width: 22px;
+		flex-shrink: 0;
+	}
+
+	.st-lb-row.is-top1 .st-lb-place
+	{
+		color: rgba(240, 200, 68, 0.9);
+	}
+
+	.st-lb-row.is-local .st-lb-place
+	{
+		color: rgba(82, 224, 82, 0.9);
+	}
+
+	// is-top1 overrides is-local when player achieves #1
+	.st-lb-row.is-local.is-top1 .st-lb-place
+	{
+		color: rgba(240, 200, 68, 0.9);
+	}
+
+	.st-lb-name
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 14px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.82);
+		flex-grow: 1;
+	}
+
+	.st-lb-row.is-local .st-lb-name
+	{
+		color: #ffffff;
+		font-weight: 700;
+	}
+
+	.st-lb-kmh
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 14px;
+		font-weight: 700;
+		color: #ffffff;
+		text-align: right;
 	}
 }

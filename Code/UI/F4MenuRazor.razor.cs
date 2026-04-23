@@ -283,6 +283,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 						SteamProfileXmlPersonaCache[item.steamId] = name;
 					}
 
+					SteamPersonaCache.Set( item.steamId, name );
 					any = true;
 				}
 			}
