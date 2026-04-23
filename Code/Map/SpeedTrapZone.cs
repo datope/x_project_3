@@ -1,9 +1,11 @@
 using Sandbox;
-using VeloxNeo;
+using Sandbox.Audio;
 using Sandbox.UI;
+using VeloxNeo;
 
 /// <summary>
 /// Триггер замера скорости: при проезде локального игрока показывает <see cref="SpeedTrapHud" />.
+/// Работает через физический trigger collider.
 /// </summary>
 [Title( "Speed trap zone" )]
 [Category( "Map" )]
@@ -21,9 +23,6 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 	/// <summary> Proximity radius (metres) for leaderboard hint. </summary>
 	[Property, Group( "Leaderboard" )] public float LeaderboardProximityMeters { get; set; } = 15f;
 
-	[Property, Group( "Audio" )]
-	public SoundEvent CrossSound { get; set; } = new( "sounds/map/speedtrap.sound" );
-
 	private ModelCollider _collider;
 	private float _lastFireTime = -1e9f;
 
@@ -33,6 +32,7 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 		if ( !_collider.IsValid() )
 			_collider = Components.Create<ModelCollider>();
 
+		// Keep as trigger so vehicles pass through the gate visually.
 		_collider.IsTrigger = true;
 	}
 
@@ -50,12 +50,9 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 		return MathX.InchToMeter( distInch ) <= LeaderboardProximityMeters;
 	}
 
-	void ITriggerListener.OnTriggerEnter( Collider other )	{
+	void ITriggerListener.OnTriggerEnter( Collider other )
+	{
 		if ( !Game.IsPlaying )
-			return;
-
-		var t = (float)Time.Now;
-		if ( t - _lastFireTime < MinSecondsBetweenHits )
 			return;
 
 		var localCh = VeloxNeoDriveTuneHud.ResolveChassisFromLocalDriver();
@@ -63,17 +60,24 @@ public sealed class SpeedTrapZone : Component, Component.ITriggerListener
 			return;
 
 		var vehicleRoot = other.GameObject?.Root;
-		if ( !vehicleRoot.IsValid() || localCh.GameObject.Root != vehicleRoot )
+		if ( !vehicleRoot.IsValid() || vehicleRoot != localCh.GameObject.Root )
 			return;
 
-		_lastFireTime = t;
+		var t = (float)Time.Now;
+		if ( t - _lastFireTime < MinSecondsBetweenHits )
+			return;
+
+		FireTrap( localCh );
+	}
+
+	private void FireTrap( VeloxNeoChassis localCh )
+	{
+		_lastFireTime = (float)Time.Now;
 		var kmh = localCh.TotalSpeed.InchToMeter() * 3.6f;
 
 		if ( !Application.IsDedicatedServer )
 		{
-			var snd = GameObject.PlaySound( CrossSound );
-			if ( snd.IsValid() )
-				snd.SpacialBlend = 0f;
+			Sound.Play( "sounds/map/speedtrap.sound" );
 		}
 
 		var pl = Player.FindLocalPlayer();

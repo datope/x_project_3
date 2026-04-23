@@ -6,6 +6,17 @@ alwaysApply: true
 
 # s&box Development Guide
 
+**This project is a multiplayer racing game.**
+
+**CRITICAL RULE:** All code, components, networking, UI/HUDs (including Razor panels in `system.scene`), physics, leaderboards, minimaps, speed traps, racing logic, and game systems **MUST work correctly for BOTH the host (server) AND all connected clients.** 
+
+Always consider:
+- Host vs Client responsibilities (`Networking.IsHost`, `IsClient`)
+- Proper network synchronization with `[Sync]`, RPCs (`[Authority]`, `[Broadcast]`), `NetworkSpawn()`
+- Late-joining clients and replication
+- UI/HUD elements that must function identically across all players
+- Scene loading behavior in multiplayer (`racing.scene` + `system.scene`)
+
 s&box uses C# with a **component-based scene system** (similar to Unity). Code runs in a sandboxed .NET environment.
 
 ## Reference Files

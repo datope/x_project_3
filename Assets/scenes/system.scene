@@ -18,22 +18,6 @@
       "OwnerTransfer": 1,
       "Components": [
         {
-          "__type": "MinimapStaticIconsSpawner",
-          "__guid": "8a71d02c-7f51-4e4b-873f-2b0e6b5d38c1",
-          "__enabled": true,
-          "Flags": 0,
-          "IconsParent": {
-            "_type": "gameobject",
-            "go": "a8f7e6d5-c4b3-2a10-9f8e-7d6c5b4a3021"
-          },
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        },
-        {
           "__type": "Sandbox.ScreenPanel",
           "__guid": "42a0b84e-b84b-4e0f-9cae-4fa995ba60a2",
           "__enabled": true,
@@ -71,11 +55,11 @@
           "Components": [],
           "Children": [
             {
-              "__guid": "cae70528-f86c-4a2b-bef0-5c5b5ada0e48",
+              "__guid": "7674286c-7efd-448e-8cac-9c9e76bd10fd",
               "__version": 2,
               "Flags": 0,
               "Name": "Minimap Icon - Tuning Salon 1",
-              "Position": "-25306.9551,103544.023,774.218506",
+              "Position": "-25399.416,103455.43,900",
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "",
@@ -88,7 +72,7 @@
               "Components": [
                 {
                   "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "0b4da9c1-1d1c-40b0-83eb-4759cffb10e7",
+                  "__guid": "8e4e0c81-aa44-47d3-a2d8-524463679383",
                   "__enabled": true,
                   "Flags": 0,
                   "IconPath": "/ui/minimap/wrench.png",
@@ -104,11 +88,11 @@
               "Children": []
             },
             {
-              "__guid": "f3530b3d-ad77-414a-83de-c71a11c59881",
+              "__guid": "e96ed8c4-db4d-48c3-9b7c-ea8130e8674e",
               "__version": 2,
               "Flags": 0,
               "Name": "Minimap Icon - Tuning Salon 2",
-              "Position": "1816.46265,124852.508,774.218506",
+              "Position": "1724.0022,124763.914,900",
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "",
@@ -121,7 +105,7 @@
               "Components": [
                 {
                   "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "5c9a8a03-e8b2-444e-bd69-8ba3e116293a",
+                  "__guid": "a00b5cd2-c4a0-421e-bcf2-b4fc93fca778",
                   "__enabled": true,
                   "Flags": 0,
                   "IconPath": "/ui/minimap/wrench.png",
@@ -137,11 +121,11 @@
               "Children": []
             },
             {
-              "__guid": "34b22336-b33a-447d-ac90-55673a48bacd",
+              "__guid": "f462d6c4-1494-4dd8-a376-3f11b0706d41",
               "__version": 2,
               "Flags": 0,
               "Name": "Minimap Icon - Tuning Salon 3",
-              "Position": "-20738.8262,48294.4961,774.218506",
+              "Position": "-20831.2871,48205.8984,900",
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "",
@@ -154,7 +138,7 @@
               "Components": [
                 {
                   "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "47d572ae-4a66-4a8e-bd36-5342338b6d2b",
+                  "__guid": "2eba3fcb-d5c0-4d4b-a7cf-116b13b54977",
                   "__enabled": true,
                   "Flags": 0,
                   "IconPath": "/ui/minimap/wrench.png",
@@ -170,11 +154,11 @@
               "Children": []
             },
             {
-              "__guid": "3eaf06cf-913a-48e9-8839-5d0f55706597",
+              "__guid": "1910d1da-40de-44de-b684-bbedd1e7f77f",
               "__version": 2,
               "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 1",
-              "Position": "-25306.9551,103544.023,774.218506",
+              "Name": "Minimap Icon - Speed trap 1",
+              "Position": "-19674,126622.547,900",
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "",
@@ -187,274 +171,10 @@
               "Components": [
                 {
                   "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "ab0ae2a0-f6f8-4d48-9839-ddb465d43ae9",
+                  "__guid": "90b76787-f2e9-484f-b076-3f6e2355adf3",
                   "__enabled": true,
                   "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "5797ba77-8fdf-4a22-9c2c-519cd0ae12bf",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 2",
-              "Position": "1816.46265,124852.508,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "85b5c61a-e460-432a-bc64-9208488bcf84",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "ba7fbe61-3fb2-4542-b999-14c5d3645a05",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 3",
-              "Position": "-20738.8262,48294.4961,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "57a3557c-b1b2-4b4d-b163-154bfa5ba046",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "80ee889a-e1a3-4d52-a214-c2ed58e3450c",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 1",
-              "Position": "-25306.9551,103544.023,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "fefd7750-fdff-4351-8f01-bf71102b0cbe",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "3b8bc938-f2ba-4d4a-8c1f-852b09973a9f",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 2",
-              "Position": "1816.46265,124852.508,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "b7f14958-7f39-4199-8c91-072aa02330ee",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "185263b1-f42d-436e-ab9e-53a320b68a11",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 3",
-              "Position": "-20738.8262,48294.4961,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "c18d03cc-2f62-4153-a075-85109ae5429d",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "4902d4b0-3e4a-4305-b10e-a2904c3f1109",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 1",
-              "Position": "-25306.9551,103544.023,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "9a3b2888-47ad-434c-ac65-7ff844e2d795",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "767d5343-9cf2-4a72-8096-d3e98420ee94",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 2",
-              "Position": "1816.46265,124852.508,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "c8f47531-8e1c-483f-a001-a4984a3394d3",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
-                  "IconScale": 1,
-                  "OnComponentDestroy": null,
-                  "OnComponentDisabled": null,
-                  "OnComponentEnabled": null,
-                  "OnComponentFixedUpdate": null,
-                  "OnComponentStart": null,
-                  "OnComponentUpdate": null
-                }
-              ],
-              "Children": []
-            },
-            {
-              "__guid": "7300731f-7eac-4531-ad4b-375f6c30a904",
-              "__version": 2,
-              "Flags": 0,
-              "Name": "Minimap Icon - Tuning Salon 3",
-              "Position": "-20738.8262,48294.4961,774.218506",
-              "Rotation": "0,0,0,1",
-              "Scale": "1,1,1",
-              "Tags": "",
-              "Enabled": true,
-              "NetworkMode": 2,
-              "NetworkFlags": 0,
-              "NetworkOrphaned": 0,
-              "NetworkTransmit": true,
-              "OwnerTransfer": 1,
-              "Components": [
-                {
-                  "__type": "Sandbox.UI.MinimapIcon",
-                  "__guid": "5a6eaffd-48ed-4a4f-98f8-eccb6696c802",
-                  "__enabled": true,
-                  "Flags": 0,
-                  "IconPath": "/ui/minimap/wrench.png",
+                  "IconPath": "/ui/minimap/speedtrap.png",
                   "IconScale": 1,
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,

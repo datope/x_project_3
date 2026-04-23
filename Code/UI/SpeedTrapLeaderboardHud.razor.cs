@@ -84,19 +84,38 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		if ( _isOpen == open )
 			return;
 
-		_isOpen        = open;
+		_isOpen           = open;
 		IsLeaderboardOpen = open;
 
 		if ( open )
 		{
-			Mouse.Visibility   = MouseVisibility.Visible;
 			Panel.AcceptsFocus = true;
+			// Only capture mouse if pagination is needed
+			if ( TotalPages > 1 )
+				Mouse.Visibility = MouseVisibility.Visible;
 		}
 		else
 		{
 			InputFocus.Clear();
 			Mouse.Visibility   = MouseVisibility.Auto;
 			Panel.AcceptsFocus = false;
+		}
+	}
+
+	/// <summary> Call after RebuildRows to sync mouse capture with current page count. </summary>
+	private void SyncMouseCapture()
+	{
+		if ( !_isOpen )
+			return;
+
+		if ( TotalPages > 1 )
+		{
+			Mouse.Visibility = MouseVisibility.Visible;
+		}
+		else
+		{
+			InputFocus.Clear();
+			Mouse.Visibility = MouseVisibility.Auto;
 		}
 	}
 
@@ -262,6 +281,8 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		{
 			_selfRow = null;
 		}
+
+		SyncMouseCapture();
 	}
 
 	// ─── Pagination ───────────────────────────────────────────────────────────
