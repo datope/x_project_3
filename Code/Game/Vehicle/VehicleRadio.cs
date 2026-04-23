@@ -89,6 +89,14 @@ public sealed class VehicleRadio : Component
 		if ( !IsCallerAuthorized() ) return;
 		if ( string.IsNullOrWhiteSpace( trackUrl ) ) return;
 
+		// Защита от дубликатов (дёрганья звука при посадке в машину / открытии UI).
+		// Если трек тот же самый, мы не перезапрашиваем его у бекенда с нуля.
+		if ( trackUrl == _lastKnownTrackUrl && !string.IsNullOrEmpty( StreamUrl ) )
+		{
+			RadioLog( $"[VR] OnTrackChanged: IGNORED DUPLICATE | url={trackUrl}" );
+			return;
+		}
+
 		if ( !string.IsNullOrWhiteSpace( playlistUrl ) )
 			CurrentPlaylistUrl = playlistUrl;
 
