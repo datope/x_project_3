@@ -1,6 +1,7 @@
 using Sandbox;
 using System;
 using System.Collections.Generic;
+using VeloxNeo.Driving;
 
 namespace VeloxNeo;
 
@@ -98,9 +99,10 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 		if ( localSteamId != 0L
 		     && PlayerStatsHttp.LastSnapshot.TryGetValue( localSteamId, out var snap )
 		     && snap?.SpeedtrapRecords is { } rmap
-		     && rmap.TryGetValue( trapId, out var prevKmh ) )
+		     && rmap.TryGetValue( trapId, out var prevRec )
+		     && prevRec is not null )
 		{
-			prevBest = prevKmh;
+			prevBest = prevRec.SpeedKmh;
 		}
 
 		var isNewPb = !prevBest.HasValue || kmh > prevBest.Value + 0.0001f;
@@ -116,6 +118,11 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 		} );
 
 		if ( isNewPb && localSteamId != 0L && !string.IsNullOrWhiteSpace( trapId ) )
-			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( localSteamId, trapId, kmh );
+		{
+			var vid = "";
+			if ( Components.TryGet<VeloxNeoVehicle>( out var vv ) && vv is { IsValid: true } )
+				vid = VehicleCloudId.Resolve( vv.GameObject );
+			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( localSteamId, trapId, kmh, vid );
+		}
 	}
 }

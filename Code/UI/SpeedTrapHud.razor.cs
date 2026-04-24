@@ -74,9 +74,9 @@ public sealed partial class SpeedTrapHud : PanelComponent
 		{
 			if ( kv.Value?.SpeedtrapRecords is not { } rec )
 				continue;
-			if ( !rec.TryGetValue( args.TrapId, out var k ) || k <= 0f )
+			if ( !rec.TryGetValue( args.TrapId, out var st ) || st is not { } || st.SpeedKmh <= 0f )
 				continue;
-			entries.Add( (kv.Key, k) );
+			entries.Add( (kv.Key, st.SpeedKmh) );
 
 			// Ensure async name fetch for every player in this trap's leaderboard
 			SteamPersonaCache.EnsureFetched( kv.Key );

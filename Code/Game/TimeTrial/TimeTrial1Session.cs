@@ -88,6 +88,7 @@ public static class TimeTrial1Session
 			var total = t - _startTime;
 			_active = false;
 			ClearSpawned();
+			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
 			TimeTrialHud.NotifyFinished( total, _sectorTimes );
 			return;
 		}
@@ -149,12 +150,43 @@ public static class TimeTrial1Session
 			var total = t - _startTime;
 			_active = false;
 			ClearSpawned();
+			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
 			TimeTrialHud.NotifyFinished( total, _sectorTimes );
 			return;
 		}
 
 		RefreshCheckpointVisuals( scene );
 		TimeTrialHud.NotifyStateChanged();
+	}
+
+	/// <summary> Отправка в облако только при улучшении <paramref name="totalSeconds"/> (отсечки уезжают вместе с забегом). </summary>
+	private static void TryPushTimeTrialPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits )
+	{
+		var pl = Player.FindLocalPlayer();
+		if ( pl?.PlayerData is not { IsValid: true } pd )
+			return;
+		var sid = pd.SteamId;
+		if ( !SteamIdRules.IsUsableSteam64Id( sid ) )
+			return;
+		var tid = TimeTrial1Data.TrialId;
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( sid, out var row )
+		     && row?.TimeTrialRecords is { } map
+		     && map.TryGetValue( tid, out var oldPb )
+		     && oldPb is not null
+		     && totalSeconds >= oldPb.TotalSeconds - 0.0001f )
+			return;
+
+		if ( !TryGetLocalVehicle( out var veh ) || !veh.IsValid() )
+			return;
+		var vehicleId = VehicleCloudId.Resolve( veh.GameObject );
+
+		var dto = new TimeTrialPbCloudDto
+		{
+			TotalSeconds = totalSeconds,
+			Splits = cumulativeSplits is { Count: > 0 } ? new List<float>( cumulativeSplits ) : new(),
+			VehicleId = vehicleId
+		};
+		_ = PlayerVehicleCloudSync.PushTimeTrialRecordAsync( sid, tid, dto );
 	}
 
 	private static bool TryHitCheckpoint( int index, BBox vehicleBounds )

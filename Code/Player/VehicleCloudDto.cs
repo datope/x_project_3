@@ -98,3 +98,23 @@ public sealed class VehicleDragyCloudDto
 	[JsonPropertyName( "0_400" )] public float? Zero400 { get; set; }
 	[JsonPropertyName( "0_500" )] public float? Zero500 { get; set; }
 }
+
+/// <summary> Serialized JSON under speedtrap_records[trapId] — max speed + car that set the PB (как dragy привязан к тачке). </summary>
+public sealed class SpeedtrapRecordCloudDto
+{
+	public float SpeedKmh { get; set; }
+
+	/// <summary> <see cref="VehicleCloudId.Resolve"/> string, e.g. <c>lada2107</c>. </summary>
+	public string VehicleId { get; set; } = "";
+}
+
+/// <summary> Serialized JSON under time_trial_records[trialId] — best total (lower = better) + cumulative splits at each CP. </summary>
+public sealed class TimeTrialPbCloudDto
+{
+	public float TotalSeconds { get; set; }
+
+	public List<float> Splits { get; set; } = new();
+
+	/// <summary> Car that set this PB (<see cref="VehicleCloudId.Resolve"/>). </summary>
+	public string VehicleId { get; set; } = "";
+}

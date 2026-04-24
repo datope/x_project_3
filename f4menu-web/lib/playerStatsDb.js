@@ -85,17 +85,57 @@ function mergeVehicleDragy(prevJ, incomingJ) {
   return a;
 }
 
+/** Accept legacy value: plain number or { SpeedKmh, VehicleId }. */
+function normalizeSpeedtrapEntry(e) {
+  if (e == null) return null;
+  if (typeof e === 'number' && Number.isFinite(e)) {
+    return { SpeedKmh: e, VehicleId: '' };
+  }
+  if (typeof e === 'object' && !Array.isArray(e)) {
+    const sp = Number(e.SpeedKmh ?? e.speedKmh);
+    const vid = String(e.VehicleId ?? e.vehicleId ?? '').trim();
+    if (Number.isFinite(sp)) {
+      return { SpeedKmh: sp, VehicleId: vid };
+    }
+  }
+  return null;
+}
+
+function normalizeSpeedtrapMap(raw) {
+  if (!raw || typeof raw !== 'object') return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const n = normalizeSpeedtrapEntry(v);
+    if (n) out[k] = n;
+  }
+  return out;
+}
+
 /**
- * Per-speedtrap, keep fastest time (maximum speed km/h).
+ * Per-speedtrap, keep best run (maximum speed km/h); store VehicleId from the improving client.
  */
 function mergeSpeedtrapRecords(prevJ, incomingJ) {
-  const a = prevJ && typeof prevJ === 'object' ? { ...prevJ } : {};
+  const a = {};
+  for (const [k, v] of Object.entries(
+    prevJ && typeof prevJ === 'object' ? prevJ : {}
+  )) {
+    const n = normalizeSpeedtrapEntry(v);
+    if (n) a[k] = n;
+  }
   if (!incomingJ || typeof incomingJ !== 'object') return a;
   for (const [trapId, incVal] of Object.entries(incomingJ)) {
-    const pn = Number(a[trapId]);
-    const nn = Number(incVal);
+    const inc = normalizeSpeedtrapEntry(incVal);
+    if (!inc) continue;
+    const prevE = a[trapId];
+    const pn = prevE ? Number(prevE.SpeedKmh) : NaN;
+    const nn = inc.SpeedKmh;
     if (Number.isFinite(nn)) {
-      if (!Number.isFinite(pn) || nn > pn) a[trapId] = nn;
+      if (!Number.isFinite(pn) || nn > pn) {
+        a[trapId] = {
+          SpeedKmh: nn,
+          VehicleId: inc.VehicleId || '',
+        };
+      }
     }
   }
   return a;
@@ -121,10 +161,12 @@ function mergeTimeTrialRecords(prevJ, incomingJ) {
       : Array.isArray(inc.splits)
         ? inc.splits.map((x) => Number(x))
         : [];
+    const incVid = String(inc.VehicleId ?? inc.vehicleId ?? '').trim();
     if (!Number.isFinite(prevTotal) || incTotal < prevTotal) {
       a[trialId] = {
         TotalSeconds: incTotal,
         Splits: incSplits.filter((x) => Number.isFinite(x)),
+        VehicleId: incVid,
       };
     }
   }
@@ -194,6 +236,29 @@ export async function createPlayerStatsStore(options = {}) {
 
   await seedFromJsonIfEmpty();
 
+  function normalizeTimeTrialEntry(e) {
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return null;
+    const total = Number(e.TotalSeconds ?? e.totalSeconds);
+    if (!Number.isFinite(total)) return null;
+    const splits = Array.isArray(e.Splits)
+      ? e.Splits.map((x) => Number(x)).filter((x) => Number.isFinite(x))
+      : Array.isArray(e.splits)
+        ? e.splits.map((x) => Number(x)).filter((x) => Number.isFinite(x))
+        : [];
+    const vid = String(e.VehicleId ?? e.vehicleId ?? '').trim();
+    return { TotalSeconds: total, Splits: splits, VehicleId: vid };
+  }
+
+  function normalizeTimeTrialMap(raw) {
+    if (!raw || typeof raw !== 'object') return {};
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      const n = normalizeTimeTrialEntry(v);
+      if (n) out[k] = n;
+    }
+    return out;
+  }
+
   async function loadPlayerStats() {
     const { data, error } = await supabase
       .from('player_stats')
@@ -216,11 +281,8 @@ export async function createPlayerStatsStore(options = {}) {
         VehicleTunes: r.vehicle_tunes && typeof r.vehicle_tunes === 'object' ? r.vehicle_tunes : {},
         VehicleTunePresets: Array.isArray(r.vehicle_tune_presets) ? r.vehicle_tune_presets : [],
         VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
-        SpeedtrapRecords: r.speedtrap_records && typeof r.speedtrap_records === 'object' ? r.speedtrap_records : {},
-        TimeTrialRecords:
-          r.time_trial_records && typeof r.time_trial_records === 'object'
-            ? r.time_trial_records
-            : {},
+        SpeedtrapRecords: normalizeSpeedtrapMap(r.speedtrap_records),
+        TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
       };
     }
     return { Players };

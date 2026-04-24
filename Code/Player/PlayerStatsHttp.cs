@@ -38,9 +38,14 @@ public static class PlayerStatsHttp
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, VehicleDragyCloudDto> VehicleDragy { get; set; }
 
-		/// <summary> Per-speedtrap max speed PB. </summary>
+		/// <summary> Per-speedtrap max speed PB + car id (legacy GET may still be plain number until next merge). </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
-		public Dictionary<string, float> SpeedtrapRecords { get; set; }
+		[JsonConverter( typeof( SpeedtrapRecordsDictionaryConverter ) )]
+		public Dictionary<string, SpeedtrapRecordCloudDto> SpeedtrapRecords { get; set; }
+
+		/// <summary> Per time-trial id: best total time + cumulative splits (POST on PB). </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public Dictionary<string, TimeTrialPbCloudDto> TimeTrialRecords { get; set; }
 	}
 
 	private sealed class VaultDto

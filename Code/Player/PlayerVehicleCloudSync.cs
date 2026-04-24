@@ -40,15 +40,35 @@ public static class PlayerVehicleCloudSync
 	}
 
 	/// <summary> Merge Speedtrap PB (server keeps maximum). Call only when record is improved. </summary>
-	public static async Task PushSpeedtrapRecordAsync( long steamId, string trapId, float speedKmh )
+	public static async Task PushSpeedtrapRecordAsync( long steamId, string trapId, float speedKmh, string vehicleId )
 	{
 		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( trapId ) )
 			return;
 
 		var row = BuildRowWithExistingEconomy( steamId );
-		row.SpeedtrapRecords = new Dictionary<string, float>( StringComparer.Ordinal )
+		row.SpeedtrapRecords = new Dictionary<string, SpeedtrapRecordCloudDto>( StringComparer.Ordinal )
 		{
-			[trapId] = speedKmh
+			[trapId] = new SpeedtrapRecordCloudDto
+			{
+				SpeedKmh = speedKmh,
+				VehicleId = vehicleId ?? ""
+			}
+		};
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
+	/// <summary> Merge time-trial PB (server keeps minimum <see cref="TimeTrialPbCloudDto.TotalSeconds"/>). Call only when total time improved. </summary>
+	public static async Task PushTimeTrialRecordAsync( long steamId, string trialId, TimeTrialPbCloudDto pb )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( trialId ) || pb is null )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.TimeTrialRecords = new Dictionary<string, TimeTrialPbCloudDto>( StringComparer.Ordinal )
+		{
+			[trialId] = pb
 		};
 
 		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );

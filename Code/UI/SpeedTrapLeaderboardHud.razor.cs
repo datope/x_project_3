@@ -239,9 +239,10 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		var entries = new List<(long steamId, float kmh)>();
 		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
 		{
-			if ( kv.Value?.SpeedtrapRecords?.TryGetValue( _activeTrapId, out var k ) == true && k > 0f )
+			if ( kv.Value?.SpeedtrapRecords?.TryGetValue( _activeTrapId, out var st ) == true
+			     && st is { SpeedKmh: > 0f } )
 			{
-				entries.Add( (kv.Key, k) );
+				entries.Add( (kv.Key, st.SpeedKmh) );
 				SteamPersonaCache.EnsureFetched( kv.Key );
 			}
 		}
