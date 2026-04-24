@@ -17,8 +17,22 @@ public static class TimeTrial1Data
 		new( 4220.63623f, 107574.625f, 925.989258f ),
 		new( 5342.47705f, 107408.086f, 1122.52393f ),
 		new( 5288.31641f, 106832.328f, 1122.52393f ),
-		new( 3992.82861f, 107045.43f, 1319.05896f ),
+		new( 4062.8291f, 107045.43f, 1319.05896f ),
 		new( 4946.11377f, 105449.25f, 1319.05896f ),
+	} );
+
+	/// <summary> Кватернион (x,y,z,w) на чекпоинт; cp4 (индекс 3) — без отдельного значения, Identity; финиш — Identity. </summary>
+	public static readonly IReadOnlyList<Rotation> CheckpointWorldRotations = new ReadOnlyCollection<Rotation>( new List<Rotation>
+	{
+		Rotation.Parse( "0,0,0.766044438,-0.642787635" ),
+		Rotation.Parse( "0,0,1,-0.0000000437113883" ),
+		Rotation.Parse( "0,0,0.707106769,0.707106769" ),
+		Rotation.Identity,
+		Rotation.Parse( "0,0,0.707106769,-0.707106769" ),
+		Rotation.Parse( "0,0,1,-0.0000000437113883" ),
+		Rotation.Parse( "0,0,0.707106769,0.707106769" ),
+		Rotation.Parse( "0,0,0.965925813,-0.258819044" ),
+		Rotation.Identity,
 	} );
 
 	/// <summary> Радиус сферы (индексы 0..7) в метрах. </summary>

@@ -167,6 +167,8 @@
     private int _otherPlayersHash;
     /// <summary> Bumps <see cref="BuildHash"/> for local player arrow (position, yaw, mmapfix smoothing). </summary>
     private int _localPlayerMarkerHash;
+    /// <summary> Таймтриал: иначе при неподвижном игроке маркер не сдвинется при смене чекпоинта. </summary>
+    private int _timeTrialMinimapHash;
     private Vector3 _localPlayerMarkerPosition;
     private float _localPlayerMarkerYaw;
     private bool _hasLocalPlayerMarkerSnapshot;
@@ -253,6 +255,10 @@
                     MinimapSource.SmoothedMapYaw,
                     MinimapSource.IsExpanded );
             }
+
+            _timeTrialMinimapHash = HashCode.Combine(
+                TimeTrial1Session.IsActive,
+                TimeTrial1Session.ProgressCompleted );
         }
 
         StateHasChanged();
@@ -503,7 +509,7 @@
             tw = (int)tex.Size.x;
             th = (int)tex.Size.y;
         }
-        return HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash );
+        return HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
     }
 }
 

@@ -263,7 +263,9 @@ public static class TimeTrial1Session
 		go.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 		go.Parent = _spawnParent;
 		go.WorldPosition = pos;
-		go.WorldRotation = Rotation.Identity;
+		go.WorldRotation = index < TimeTrial1Data.CheckpointWorldRotations.Count
+			? TimeTrial1Data.CheckpointWorldRotations[index]
+			: Rotation.Identity;
 		var rootS = index == TimeTrial1Data.LastCheckpointIndex
 			? TimeTrial1Data.LastCheckpointRootScale
 			: TimeTrial1Data.IntermediateCheckpointRootScale;
