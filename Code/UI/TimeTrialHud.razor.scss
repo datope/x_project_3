@@ -171,12 +171,26 @@ TimeTrialHud
 
 	// ─── Table (4 columns) ───────────────────────────────────────────────────
 
+	.tt-table-container
+	{
+		flex-direction: column;
+		width: 100%;
+		height: 400px;
+		overflow: hidden;
+		position: relative;
+		margin-top: 10px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+	}
+
 	.tt-table
 	{
 		flex-direction: column;
 		width: 100%;
-		margin-top: 10px;
-		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		transition: top 0.3s ease-out;
 		padding-top: 6px;
 	}
 

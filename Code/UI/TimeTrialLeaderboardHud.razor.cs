@@ -26,13 +26,19 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 	private LbRow       _selfRow;
 	private int         _nameRevision   = -1;
 	private int         _statsRevision  = -1;
+	private string      _boardTrialId   = TimeTrial1Data.TrialId;
 
 	public static bool IsLeaderboardOpen { get; private set; }
 
 	private List<LbRow> PageRows => _allRows.Take( PageSize ).ToList();
 
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( r => r.IsLocal );
-	public bool ShowBoard => _inZone && !TimeTrial1Session.IsActive && !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
+	public bool ShowBoard => _inZone && !TimeTrial1Session.IsActive && !TimeTrial2Session.IsActive
+		&& !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
+
+	public string BoardTitle => _boardTrialId == TimeTrial2Data.TrialId
+		? "Circuit time trial"
+		: "Parking uphill time trial";
 
 	protected override void OnStart()
 	{
@@ -44,7 +50,20 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		Panel.AcceptsFocus = false;
 		
 		var sc = Game.ActiveScene;
-		_inZone = sc is { IsValid: true } && TimeTrial1Session.IsLocalPlayerInAnyStartZone( sc );
+		_inZone = false;
+		if ( sc is { IsValid: true } )
+		{
+			if ( TimeTrial1Session.IsLocalPlayerInAnyStartZone( sc ) )
+			{
+				_inZone = true;
+				_boardTrialId = TimeTrial1Data.TrialId;
+			}
+			else if ( TimeTrial2Session.IsLocalPlayerInAnyStartZone( sc ) )
+			{
+				_inZone = true;
+				_boardTrialId = TimeTrial2Data.TrialId;
+			}
+		}
 
 		IsLeaderboardOpen = ShowBoard;
 
@@ -81,7 +100,7 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		var entries = new List<(long steamId, float time)>();
 		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
 		{
-			if ( kv.Value?.TimeTrialRecords?.TryGetValue( TimeTrial1Data.TrialId, out var tt ) == true
+			if ( kv.Value?.TimeTrialRecords?.TryGetValue( _boardTrialId, out var tt ) == true
 			     && tt is { TotalSeconds: > 0f } )
 			{
 				entries.Add( (kv.Key, tt.TotalSeconds) );
@@ -161,8 +180,11 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 	}
 
 	protected override int BuildHash() => HashCode.Combine(
+		BoardTitle,
 		_inZone,
+		_boardTrialId,
 		TimeTrial1Session.IsActive,
+		TimeTrial2Session.IsActive,
 		_allRows.Count,
 		_nameRevision,
 		_statsRevision

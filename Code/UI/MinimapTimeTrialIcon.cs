@@ -12,6 +12,8 @@ namespace Sandbox.UI;
 [Icon( "timer" )]
 public sealed class MinimapTimeTrialIcon : Component
 {
+	[Property] public string TimeTrialId { get; set; } = "tt_1";
+
 	protected override void OnUpdate()
 	{
 		if ( !Game.IsPlaying || Scene.IsEditor )
@@ -29,7 +31,7 @@ public sealed class MinimapTimeTrialIcon : Component
 
 		var scene = go.Scene;
 		var start = scene.GetAllComponents<TimeTrialStartMarker>()
-			.FirstOrDefault( m => m is { IsValid: true } && m.TimeTrialId == TimeTrial1Data.TrialId );
+			.FirstOrDefault( m => m is { IsValid: true } && m.TimeTrialId == TimeTrialId );
 
 		if ( start is not { IsValid: true } )
 		{
@@ -39,14 +41,25 @@ public sealed class MinimapTimeTrialIcon : Component
 
 		icon.Enabled = true;
 
-		if ( TimeTrial1Session.IsActive
-		     && TimeTrial1Session.ProgressCompleted < TimeTrial1Data.CheckpointWorldPositions.Count )
+		if ( TimeTrialId == TimeTrial2Data.TrialId )
 		{
-			GameObject.WorldPosition = TimeTrial1Data.CheckpointWorldPositions[TimeTrial1Session.ProgressCompleted];
+			if ( TimeTrial2Session.IsActive
+			     && TimeTrial2Session.ProgressCompleted < TimeTrial2Data.CheckpointWorldPositions.Count )
+			{
+				GameObject.WorldPosition = TimeTrial2Data.CheckpointWorldPositions[TimeTrial2Session.ProgressCompleted];
+			}
+			else
+				GameObject.WorldPosition = start.GameObject.WorldPosition;
 		}
 		else
 		{
-			GameObject.WorldPosition = start.GameObject.WorldPosition;
+			if ( TimeTrial1Session.IsActive
+			     && TimeTrial1Session.ProgressCompleted < TimeTrial1Data.CheckpointWorldPositions.Count )
+			{
+				GameObject.WorldPosition = TimeTrial1Data.CheckpointWorldPositions[TimeTrial1Session.ProgressCompleted];
+			}
+			else
+				GameObject.WorldPosition = start.GameObject.WorldPosition;
 		}
 	}
 }

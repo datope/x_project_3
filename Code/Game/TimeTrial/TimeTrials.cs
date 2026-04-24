@@ -1,0 +1,17 @@
+using Sandbox;
+
+/// <summary> Общие флаги и отмена для нескольких таймтриалов. </summary>
+public static class TimeTrials
+{
+	public static bool IsAnyActive => TimeTrial1Session.IsActive || TimeTrial2Session.IsActive;
+
+	public static void CancelAllIn( Scene scene )
+	{
+		if ( scene is not { IsValid: true } )
+			return;
+		if ( TimeTrial1Session.IsActive )
+			TimeTrial1Session.Cancel( scene );
+		if ( TimeTrial2Session.IsActive )
+			TimeTrial2Session.Cancel( scene );
+	}
+}

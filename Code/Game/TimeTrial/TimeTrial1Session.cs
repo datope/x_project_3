@@ -45,6 +45,9 @@ public static class TimeTrial1Session
 		if ( _active || scene is null || !scene.IsValid() || !Game.IsPlaying )
 			return false;
 
+		if ( TimeTrial2Session.IsActive )
+			return false;
+
 		if ( !TryGetLocalVehicle( out _ ) )
 			return false;
 
@@ -81,7 +84,7 @@ public static class TimeTrial1Session
 		_lastPassTime = t;
 		_progressCompleted++;
 
-		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart );
+		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart, TimeTrial1Data.TrialId );
 
 		if ( _progressCompleted >= TimeTrial1Data.CheckpointWorldPositions.Count )
 		{
@@ -89,7 +92,7 @@ public static class TimeTrial1Session
 			_active = false;
 			ClearSpawned();
 			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
-			TimeTrialHud.NotifyFinished( total, _sectorTimes );
+			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial1Data.TrialId );
 			return;
 		}
 
@@ -143,7 +146,7 @@ public static class TimeTrial1Session
 		_lastPassTime = t;
 		_progressCompleted++;
 
-		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart );
+		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart, TimeTrial1Data.TrialId );
 
 		if ( _progressCompleted >= TimeTrial1Data.CheckpointWorldPositions.Count )
 		{
@@ -151,7 +154,7 @@ public static class TimeTrial1Session
 			_active = false;
 			ClearSpawned();
 			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
-			TimeTrialHud.NotifyFinished( total, _sectorTimes );
+			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial1Data.TrialId );
 			return;
 		}
 

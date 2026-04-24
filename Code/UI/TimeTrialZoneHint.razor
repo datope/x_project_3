@@ -10,7 +10,7 @@
 		<div class="chat-hint">
 			<div class="chat_entry row-top">
 				<div class="key">@KeyLabel</div>
-				<div class="author">Parking uphill time trial</div>
+				<div class="author">@ZoneTitle</div>
 			</div>
 			<div class="chat_entry row-sub">
 				<div class="message">@MessageText</div>
@@ -24,6 +24,7 @@
 	private const string MessageEnter = "Press to start time trial";
 	private string KeyLabel { get; set; } = "T";
 	private string MessageText { get; set; } = MessageEnter;
+	private string ZoneTitle { get; set; } = "Parking uphill time trial";
 
 	private bool Show { get; set; }
 
@@ -44,11 +45,16 @@
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
 		var scene = Game.ActiveScene;
-		var inZone = scene is { IsValid: true }
-			&& TimeTrial1Session.IsLocalPlayerInAnyStartZone( scene )
-			&& !TimeTrial1Session.IsActive;
+		var in1 = scene is { IsValid: true } && TimeTrial1Session.IsLocalPlayerInAnyStartZone( scene );
+		var in2 = scene is { IsValid: true } && TimeTrial2Session.IsLocalPlayerInAnyStartZone( scene );
+		if ( in2 && !in1 ) ZoneTitle = "Circuit time trial";
+		else if ( in1 ) ZoneTitle = "Parking uphill time trial";
+		else ZoneTitle = "Parking uphill time trial";
 
-		Show = inZone && !hideHud && !TuneshopTuneSession.IsActive;
+		var inZone = in1 || in2;
+		Show = inZone && !hideHud && !TuneshopTuneSession.IsActive
+			&& !TimeTrial1Session.IsActive
+			&& !TimeTrial2Session.IsActive;
 
 		Panel.Style.ZIndex = 115;
 		Panel.Style.Left = 0;
@@ -59,5 +65,5 @@
 		SetClass( "hide", !Show );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, TuneshopTuneSession.IsActive, TimeTrial1Session.IsActive );
+	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, ZoneTitle, TuneshopTuneSession.IsActive, TimeTrial1Session.IsActive, TimeTrial2Session.IsActive );
 }

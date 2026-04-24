@@ -1,4 +1,4 @@
-﻿@using Sandbox;
+@using Sandbox;
 @using Sandbox.UI;
 @using System.Linq;
 @using VeloxNeo.Driving;
@@ -76,6 +76,20 @@
         <div class="icons-layer">
             @foreach ( var icon in Scene.GetAllComponents<MinimapIcon>() )
             {
+                @if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive )
+                {
+                    // Во время таймтриала показываем только иконки чекпоинтов (MinimapTimeTrialIcon)
+                    var ttIcon = icon.Components.Get<MinimapTimeTrialIcon>();
+                    if ( ttIcon == null )
+                        continue;
+                        
+                    // Скрываем иконки других таймтриалов, оставляем только активный
+                    if ( TimeTrial1Session.IsActive && ttIcon.TimeTrialId != TimeTrial1Data.TrialId )
+                        continue;
+                    if ( TimeTrial2Session.IsActive && ttIcon.TimeTrialId != TimeTrial2Data.TrialId )
+                        continue;
+                }
+
                 <div class="map-icon @(IsIconOutOfBounds(icon) ? "out" : "")" style=@CalculateIconStyle(icon)>
                     <div class="icon-img" style="background-image: url('@icon.IconPath');"></div>
                     @if ( MapDebug )
@@ -258,7 +272,9 @@
 
             _timeTrialMinimapHash = HashCode.Combine(
                 TimeTrial1Session.IsActive,
-                TimeTrial1Session.ProgressCompleted );
+                TimeTrial1Session.ProgressCompleted,
+                TimeTrial2Session.IsActive,
+                TimeTrial2Session.ProgressCompleted );
         }
 
         StateHasChanged();

@@ -5,11 +5,28 @@
 
 <root>
 	@* ── Right side: timer + sector table ── *@
-	@if ( TimeTrial1Session.IsActive || ShowFinished )
+	@if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || ShowFinished )
 	{
-		var isActive = TimeTrial1Session.IsActive;
-		var sectors = isActive ? TimeTrial1Session.SectorTimes : FinishedSectors;
-		var currentCp = isActive ? TimeTrial1Session.ProgressCompleted : FinishedSectors.Count;
+		var t1a = TimeTrial1Session.IsActive;
+		var t2a = TimeTrial2Session.IsActive;
+		var isActive = t1a || t2a;
+		var sectors = isActive
+			? (t1a ? TimeTrial1Session.SectorTimes : TimeTrial2Session.SectorTimes)
+			: FinishedSectors;
+		var currentCp = isActive
+			? (t1a ? TimeTrial1Session.ProgressCompleted : TimeTrial2Session.ProgressCompleted)
+			: FinishedSectors.Count;
+
+		// Расчёт скролла для таблицы
+		// Высота строки ~24px (включая gap). Показываем окно ~400px (около 16-17 строк).
+		// Держим текущий чекпоинт примерно посередине (сдвиг на ~8 строк).
+		var rowHeight = 24;
+		var visibleRows = 16;
+		var targetRow = Math.Max( 0, currentCp - (visibleRows / 2) );
+		// Не скроллим дальше конца
+		var maxScroll = Math.Max( 0, TotalSectors + 1 - visibleRows );
+		targetRow = Math.Min( targetRow, maxScroll );
+		var topOffset = -(targetRow * rowHeight);
 
 		var timerClass = "tt-time";
 		if ( isActive && currentCp > 0 )
@@ -29,11 +46,11 @@
 		<div class="tt-panel-container">
 			<div class="tt-panel">
 				<div class="tt-top">
-					<div class="tt-title">Parking uphill time trial</div>
+					<div class="tt-title">@PanelTitle</div>
 				</div>
 				<div class="tt-mid">
 					<div class="tt-row-label">@(ShowFinished ? "Total time" : "Elapsed")</div>
-					<div class="@timerClass">@FormatSeconds( isActive ? TimeTrial1Session.ElapsedSeconds : FinishedTotal )</div>
+					<div class="@timerClass">@FormatSeconds( isActive ? (t1a ? TimeTrial1Session.ElapsedSeconds : TimeTrial2Session.ElapsedSeconds) : FinishedTotal )</div>
 
 					@if ( ShowNewWrFlash || ShowNewPbFlash )
 					{
@@ -42,98 +59,100 @@
 						</div>
 					}
 
-					<div class="tt-table">
-						<div class="tt-tr tt-th">
-							<div class="tt-td tt-col-sec">Sector</div>
-							<div class="tt-td tt-col-time">Time</div>
-							<div class="tt-td tt-col-pb">PB</div>
-							<div class="tt-td tt-col-wr">WR</div>
-						</div>
-						@for ( var i = 0; i < TotalSectors; i++ )
-						{
-							var isFinish = i == TotalSectors - 1;
-							var name = isFinish ? "Finish" : $"Sector {i + 1}";
-							var hasTime = i < currentCp;
-							var t = hasTime ? sectors[i] : 0f;
-							var pbt = isFinish ? _pb?.TotalSeconds : (_pb?.Splits?.Count > i ? _pb.Splits[i] : null);
-							var wrt = isFinish ? _wr?.TotalSeconds : (_wr?.Splits?.Count > i ? _wr.Splits[i] : null);
+					<div class="tt-table-container">
+						<div class="tt-table" style="top: @(topOffset)px;">
+							<div class="tt-tr tt-th">
+								<div class="tt-td tt-col-sec">Sector</div>
+								<div class="tt-td tt-col-time">Time</div>
+								<div class="tt-td tt-col-pb">PB</div>
+								<div class="tt-td tt-col-wr">WR</div>
+							</div>
+							@for ( var i = 0; i < TotalSectors; i++ )
+							{
+								var isFinish = i == TotalSectors - 1;
+								var name = isFinish ? "Finish" : $"Sector {i + 1}";
+								var hasTime = i < currentCp;
+								var t = hasTime ? sectors[i] : 0f;
+								var pbt = isFinish ? _pb?.TotalSeconds : (_pb?.Splits?.Count > i ? _pb.Splits[i] : null);
+								var wrt = isFinish ? _wr?.TotalSeconds : (_wr?.Splits?.Count > i ? _wr.Splits[i] : null);
 
-							var rowClass = "tt-tr";
-							if ( hasTime ) rowClass += " is-crossed";
-							if ( isFinish ) rowClass += " is-finish-row";
+								var rowClass = "tt-tr";
+								if ( hasTime ) rowClass += " is-crossed";
+								if ( isFinish ) rowClass += " is-finish-row";
 
-							<div class="@rowClass">
-								<div class="tt-td tt-col-sec">@name</div>
-								@if ( hasTime )
-								{
-									if ( isFinish )
+								<div class="@rowClass">
+									<div class="tt-td tt-col-sec">@name</div>
+									@if ( hasTime )
 									{
-										var tc = "tt-td tt-col-time";
-										if ( ShowFinished && FinishIsNewWr ) tc += " is-gold";
-										else if ( ShowFinished && FinishIsNewPb ) tc += " is-green";
-										<div class="@tc">@FormatSeconds(t)</div>
-										@if ( ShowFinished && FinishIsNewPb )
+										if ( isFinish )
 										{
-											<div class="tt-td tt-col-pb"><div class="tt-cell-new">NEW PB!</div></div>
+											var tc = "tt-td tt-col-time";
+											if ( ShowFinished && FinishIsNewWr ) tc += " is-gold";
+											else if ( ShowFinished && FinishIsNewPb ) tc += " is-green";
+											<div class="@tc">@FormatSeconds(t)</div>
+											@if ( ShowFinished && FinishIsNewPb )
+											{
+												<div class="tt-td tt-col-pb"><div class="tt-cell-new">NEW PB!</div></div>
+											}
+											else
+											{
+												<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
+											}
+											@if ( ShowFinished && FinishIsNewWr )
+											{
+												<div class="tt-td tt-col-wr"><div class="tt-cell-new is-gold">NEW WR!!!</div></div>
+											}
+											else
+											{
+												<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
+											}
 										}
 										else
 										{
-											<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
+											var dPb = pbt.HasValue ? t - pbt.Value : (float?)null;
+											var dWr = wrt.HasValue ? t - wrt.Value : (float?)null;
+											var isNewPb = dPb.HasValue && dPb.Value < -0.001f;
+											var isNewWr = dWr.HasValue && dWr.Value < -0.001f;
+											var isLastCrossed = i == currentCp - 1 && ShowSplitFlash;
+
+											<div class="tt-td tt-col-time">@FormatSeconds(t)</div>
+											<div class="tt-td tt-col-pb @DeltaClass(dPb, false)">
+												@if ( isNewPb && isLastCrossed )
+												{
+													<div class="tt-cell-new">NEW PB!</div>
+												}
+												else
+												{
+													@FormatDelta(dPb)
+												}
+											</div>
+											<div class="tt-td tt-col-wr @DeltaClass(dWr, true)">
+												@if ( isNewWr && isLastCrossed )
+												{
+													<div class="tt-cell-new is-gold">NEW WR!!!</div>
+												}
+												else
+												{
+													@FormatDelta(dWr)
+												}
+											</div>
 										}
-										@if ( ShowFinished && FinishIsNewWr )
-										{
-											<div class="tt-td tt-col-wr"><div class="tt-cell-new is-gold">NEW WR!!!</div></div>
-										}
-										else
-										{
-											<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
-										}
+									}
+									else if ( isFinish )
+									{
+										<div class="tt-td tt-col-time">—</div>
+										<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
+										<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
 									}
 									else
 									{
-										var dPb = pbt.HasValue ? t - pbt.Value : (float?)null;
-										var dWr = wrt.HasValue ? t - wrt.Value : (float?)null;
-										var isNewPb = dPb.HasValue && dPb.Value < -0.001f;
-										var isNewWr = dWr.HasValue && dWr.Value < -0.001f;
-										var isLastCrossed = i == currentCp - 1 && ShowSplitFlash;
-
-										<div class="tt-td tt-col-time">@FormatSeconds(t)</div>
-										<div class="tt-td tt-col-pb @DeltaClass(dPb, false)">
-											@if ( isNewPb && isLastCrossed )
-											{
-												<div class="tt-cell-new">NEW PB!</div>
-											}
-											else
-											{
-												@FormatDelta(dPb)
-											}
-										</div>
-										<div class="tt-td tt-col-wr @DeltaClass(dWr, true)">
-											@if ( isNewWr && isLastCrossed )
-											{
-												<div class="tt-cell-new is-gold">NEW WR!!!</div>
-											}
-											else
-											{
-												@FormatDelta(dWr)
-											}
-										</div>
+										<div class="tt-td tt-col-time">—</div>
+										<div class="tt-td tt-col-pb">—</div>
+										<div class="tt-td tt-col-wr">—</div>
 									}
-								}
-								else if ( isFinish )
-								{
-									<div class="tt-td tt-col-time">—</div>
-									<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
-									<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
-								}
-								else
-								{
-									<div class="tt-td tt-col-time">—</div>
-									<div class="tt-td tt-col-pb">—</div>
-									<div class="tt-td tt-col-wr">—</div>
-								}
-							</div>
-						}
+								</div>
+							}
+						</div>
 					</div>
 				</div>
 			</div>

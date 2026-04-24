@@ -1,4 +1,4 @@
-﻿@using Sandbox;
+@using Sandbox;
 @using Sandbox.UI;
 @namespace Sandbox.UI
 @using VeloxNeo.Driving;
@@ -27,7 +27,7 @@
             <div class="tt-cancel-hint chat-hint">
                 <div class="chat_entry row-top">
                     <div class="key">@CancelHintKeyLabel</div>
-                    <div class="author">Parking uphill time trial</div>
+                    <div class="author">@TimeTrialCancelAuthor</div>
                 </div>
                 <div class="chat_entry row-sub">
                     <div class="message">Press to cancel time trial</div>
@@ -78,13 +78,17 @@
 
     private bool ShowTimeTrialCancelHint { get; set; }
     private string CancelHintKeyLabel { get; set; } = "T";
+    private string TimeTrialCancelAuthor =>
+        TimeTrial1Session.IsActive
+            ? "Parking uphill time trial"
+            : (TimeTrial2Session.IsActive ? "Circuit time trial" : "Time trial");
 
     protected override void OnUpdate()
     {
         var key = Input.GetButtonOrigin( "TuneshopTune" );
         CancelHintKeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
 
-        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive;
+        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive;
 
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen );
 
@@ -136,6 +140,6 @@
         return $"{time.Minutes}m {time.Seconds}s";
     }
 
-    protected override int BuildHash() => System.HashCode.Combine( SessionTime.CeilToInt(), TotalTime.CeilToInt(), TargetTracker?.SessionTime.CeilToInt() ?? 0, animLevel, ShowTimeTrialCancelHint, CancelHintKeyLabel );
+    protected override int BuildHash() => System.HashCode.Combine( SessionTime.CeilToInt(), TotalTime.CeilToInt(), TargetTracker?.SessionTime.CeilToInt() ?? 0, animLevel, ShowTimeTrialCancelHint, CancelHintKeyLabel, TimeTrialCancelAuthor, TimeTrial2Session.IsActive );
 }
 

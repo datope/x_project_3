@@ -4,23 +4,23 @@ public sealed partial class Player
 {
 	void IPlayerEvent.OnDied( IPlayerEvent.DiedParams args )
 	{
-		if ( !IsLocalPlayer || !Game.IsPlaying || !TimeTrial1Session.IsActive )
+		if ( !IsLocalPlayer || !Game.IsPlaying || !TimeTrials.IsAnyActive )
 			return;
 		CancelTimeTrialInScene();
 	}
 
 	private void CancelTimeTrialInScene()
 	{
-		if ( !TimeTrial1Session.IsActive )
+		if ( !TimeTrials.IsAnyActive )
 			return;
 		var s = Scene;
 		if ( s is { IsValid: true } )
-			TimeTrial1Session.Cancel( s );
+			TimeTrials.CancelAllIn( s );
 		else
 		{
 			s = Game.ActiveScene;
 			if ( s is { IsValid: true } )
-				TimeTrial1Session.Cancel( s );
+				TimeTrials.CancelAllIn( s );
 		}
 	}
 }

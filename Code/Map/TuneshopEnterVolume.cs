@@ -111,7 +111,8 @@ public sealed class TuneshopEnterVolume : Component
 		if ( !IsLocalPlayerInZone() )
 			return;
 
-		if ( TimeTrial1Session.IsLocalPlayerInAnyStartZone( GameObject.Scene ) )
+		if ( TimeTrial1Session.IsLocalPlayerInAnyStartZone( GameObject.Scene )
+		     || TimeTrial2Session.IsLocalPlayerInAnyStartZone( GameObject.Scene ) )
 			return;
 
 		if ( TuneshopTuneSession.IsActive )

@@ -19,7 +19,7 @@ public sealed class TimeTrialFinishMeshTrigger : Component, Component.ITriggerLi
 		if ( Scene.IsEditor || !Game.IsPlaying )
 			return;
 
-		if ( !TimeTrial1Session.IsActive )
+		if ( !TimeTrial1Session.IsActive && !TimeTrial2Session.IsActive )
 			return;
 
 		var root = other.GameObject?.Root;
@@ -45,6 +45,9 @@ public sealed class TimeTrialFinishMeshTrigger : Component, Component.ITriggerLi
 		if ( scene is not { IsValid: true } )
 			return;
 
-		TimeTrial1Session.OnFinishLineMeshTrigger( scene, t );
+		if ( TimeTrial1Session.IsActive )
+			TimeTrial1Session.OnFinishLineMeshTrigger( scene, t );
+		else
+			TimeTrial2Session.OnFinishLineMeshTrigger( scene, t );
 	}
 }

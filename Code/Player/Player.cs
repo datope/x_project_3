@@ -1,4 +1,4 @@
-﻿using Sandbox;
+using Sandbox;
 using Sandbox.CameraNoise;
 using Sandbox.Rendering;
 using Sandbox.UI;
@@ -118,6 +118,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			VeloxNeoDriveTuneHud.TuneHud = 0;
 			VeloxNeoDriveTuneHud.TuneHudTab = 0;
 			TuneshopTuneSession.End();
+
+			if ( TimeTrials.IsAnyActive )
+				CancelTimeTrialInScene();
 		}
 
 		var targets = Scene.GetAllComponents<DeathCameraTarget>()
@@ -132,7 +135,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	protected override void OnDestroy()
 	{
-		if ( IsLocalPlayer && Game.IsPlaying && TimeTrial1Session.IsActive )
+		if ( IsLocalPlayer && Game.IsPlaying && TimeTrials.IsAnyActive )
 			CancelTimeTrialInScene();
 
 		// Нужно и на клиенте: иначе при смерти пешки (в т.ч. в тачке) вместе с ней гаснет PlayerData

@@ -152,8 +152,8 @@ public sealed class TimeTrialStartMarker : Component
 		// Скрываем визуал старта у локального гоняющегося игрока (таймтриал активен).
 		var hideForActiveTrial = Game.IsPlaying
 			&& !Scene.IsEditor
-			&& TimeTrial1Session.IsActive
-			&& TimeTrialId == TimeTrial1Data.TrialId;
+			&& ( (TimeTrial1Session.IsActive && TimeTrialId == TimeTrial1Data.TrialId)
+			     || (TimeTrial2Session.IsActive && TimeTrialId == TimeTrial2Data.TrialId) );
 
 		var cam = Scene.Camera;
 		var inEditorPreview = Scene.IsEditor && !Game.IsPlaying;

@@ -161,7 +161,7 @@ public sealed partial class DragyHud : PanelComponent
 			ResetSession();
 		}
 
-		if ( TimeTrial1Session.IsActive && IsOpen )
+		if ( TimeTrials.IsAnyActive && IsOpen )
 		{
 			IsOpen = false;
 			ResetSession();
@@ -174,7 +174,7 @@ public sealed partial class DragyHud : PanelComponent
 			: 0f;
 
 		// Toggle on "0" — only while in seat; time trial always blocks Dragy.
-		if ( inSeat && Input.Keyboard.Pressed( "0" ) && !TimeTrial1Session.IsActive )
+		if ( inSeat && Input.Keyboard.Pressed( "0" ) && !TimeTrials.IsAnyActive )
 		{
 			IsOpen = !IsOpen;
 			if ( IsOpen )

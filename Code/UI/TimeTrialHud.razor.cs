@@ -41,6 +41,8 @@ public sealed partial class TimeTrialHud : PanelComponent
 	private TimeTrialPbCloudDto _wr;
 	private int _nameRevision = -1;
 	private List<LbRow> _finishLbRows = new();
+	private string _finishedTrialId = TimeTrial1Data.TrialId;
+	private string _splitFlashTrialId = TimeTrial1Data.TrialId;
 
 	public static void NotifyStateChanged()
 	{
@@ -48,11 +50,12 @@ public sealed partial class TimeTrialHud : PanelComponent
 			_instance._uiRev++;
 	}
 
-	public static void NotifySplit( int checkpoint1Based, float elapsedFromStart )
+	public static void NotifySplit( int checkpoint1Based, float elapsedFromStart, string trialId )
 	{
 		if ( _instance is not { IsValid: true } )
 			return;
 
+		_instance._splitFlashTrialId = string.IsNullOrEmpty( trialId ) ? TimeTrial1Data.TrialId : trialId;
 		_instance._lastSplitCp = checkpoint1Based;
 		_instance._lastSplitCumulative = elapsedFromStart;
 
@@ -68,17 +71,21 @@ public sealed partial class TimeTrialHud : PanelComponent
 			_instance._newWrFlashUntil = (float)Time.Now + 2.4f;
 
 		_instance._splitFlashUntil = (float)Time.Now + 2.4f;
+		_instance.RefreshRecords();
 		_instance._uiRev++;
 	}
 
-	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> sectorTimes )
+	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> sectorTimes, string trialId )
 	{
 		if ( _instance is not { IsValid: true } )
 			return;
+		_instance._finishedTrialId = string.IsNullOrEmpty( trialId ) ? TimeTrial1Data.TrialId : trialId;
 		_instance._finished = true;
 		_instance._finishDisplayUntil = (float)Time.Now + 12f;
 		_instance._finishedSectors = new List<float>( sectorTimes );
 		_instance._finishedTotal = totalSeconds;
+
+		_instance.RefreshRecords();
 
 		var pbTot = _instance._pb?.TotalSeconds ?? float.MaxValue;
 		var wrTot = _instance._wr?.TotalSeconds ?? float.MaxValue;
@@ -105,7 +112,27 @@ public sealed partial class TimeTrialHud : PanelComponent
 	public bool ShowNewPbFlash => (float)Time.Now < _newPbFlashUntil;
 	public bool ShowNewWrFlash => (float)Time.Now < _newWrFlashUntil;
 
-	public int TotalSectors => TimeTrial1Data.CheckpointWorldPositions.Count;
+	public int TotalSectors
+	{
+		get
+		{
+			if ( TimeTrial1Session.IsActive ) return TimeTrial1Data.CheckpointWorldPositions.Count;
+			if ( TimeTrial2Session.IsActive ) return TimeTrial2Data.CheckpointWorldPositions.Count;
+			if ( ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId )
+				return TimeTrial2Data.CheckpointWorldPositions.Count;
+			if ( ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId )
+				return TimeTrial2Data.CheckpointWorldPositions.Count;
+			return TimeTrial1Data.CheckpointWorldPositions.Count;
+		}
+	}
+
+	/// <summary> Заголовок панели и хинта для текущего трека. </summary>
+	public string PanelTitle
+		=> (TimeTrial2Session.IsActive
+		    || (ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId)
+		    || (ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId))
+			? "Circuit time trial"
+			: "Parking uphill time trial";
 
 	public IReadOnlyList<LbRow> FinishLeaderboard => _finishLbRows;
 
@@ -138,7 +165,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 			_finished = false;
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
-		var show = (TimeTrial1Session.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
+		var show = (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
 
 		if ( show )
 		{
@@ -159,10 +186,11 @@ public sealed partial class TimeTrialHud : PanelComponent
 	{
 		_pb = null;
 		_wr = null;
+		var trialId = SelectRecordsTrialId();
 		var localSteamId = GetLocalSteamId();
 		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
 		{
-			if ( kv.Value?.TimeTrialRecords?.TryGetValue( TimeTrial1Data.TrialId, out var tt ) == true
+			if ( kv.Value?.TimeTrialRecords?.TryGetValue( trialId, out var tt ) == true
 				&& tt is { TotalSeconds: > 0f } )
 			{
 				if ( kv.Key == localSteamId )
@@ -174,15 +202,25 @@ public sealed partial class TimeTrialHud : PanelComponent
 		}
 	}
 
+	private string SelectRecordsTrialId()
+	{
+		if ( TimeTrial1Session.IsActive ) return TimeTrial1Data.TrialId;
+		if ( TimeTrial2Session.IsActive ) return TimeTrial2Data.TrialId;
+		if ( _finished && !string.IsNullOrEmpty( _finishedTrialId ) ) return _finishedTrialId;
+		if ( ShowSplitFlash && !string.IsNullOrEmpty( _splitFlashTrialId ) ) return _splitFlashTrialId;
+		return TimeTrial1Data.TrialId;
+	}
+
 	private void RebuildFinishLeaderboard( float myTotal )
 	{
 		_nameRevision = SteamPersonaCache.Revision;
 		var localSteamId = GetLocalSteamId();
+		var trialId = SelectRecordsTrialId();
 
 		var entries = new List<(long steamId, float time)>();
 		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
 		{
-			if ( kv.Value?.TimeTrialRecords?.TryGetValue( TimeTrial1Data.TrialId, out var tt ) == true
+			if ( kv.Value?.TimeTrialRecords?.TryGetValue( trialId, out var tt ) == true
 				&& tt is { TotalSeconds: > 0f } )
 			{
 				entries.Add( (kv.Key, tt.TotalSeconds) );
@@ -285,13 +323,23 @@ public sealed partial class TimeTrialHud : PanelComponent
 			: 0L;
 	}
 
-	protected override int BuildHash() => HashCode.Combine(
-		_uiRev,
-		TimeTrial1Session.IsActive,
-		TimeTrial1Session.ElapsedSeconds,
-		TimeTrial1Session.ProgressCompleted,
-		TimeTrial1Session.SectorTimes.Count,
-		ShowSplitFlash,
-		ShowFinished,
-		_finishedTotal );
+	protected override int BuildHash()
+	{
+		var h = new HashCode();
+		h.Add( _uiRev );
+		h.Add( TimeTrial1Session.IsActive );
+		h.Add( TimeTrial1Session.ElapsedSeconds );
+		h.Add( TimeTrial1Session.ProgressCompleted );
+		h.Add( TimeTrial1Session.SectorTimes.Count );
+		h.Add( TimeTrial2Session.IsActive );
+		h.Add( TimeTrial2Session.ElapsedSeconds );
+		h.Add( TimeTrial2Session.ProgressCompleted );
+		h.Add( TimeTrial2Session.SectorTimes.Count );
+		h.Add( ShowSplitFlash );
+		h.Add( ShowFinished );
+		h.Add( _finishedTotal );
+		h.Add( _splitFlashTrialId );
+		h.Add( _finishedTrialId );
+		return h.ToHashCode();
+	}
 }
