@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Sandbox;
+using Sandbox.UI;
+using VeloxNeo.Driving;
+
+/// <summary> Локальное состояние таймтриала 1: таймер, отсечки, динамические чекпойнты (только клиент текущего игрока). </summary>
+public static class TimeTrial1Session
+{
+	private static bool _active;
+	private static float _startTime;
+	private static int _progressCompleted;
+	private static readonly List<float> _sectorTimes = new();
+	private static readonly List<GameObject> _spawnedVisuals = new();
+	private static GameObject _spawnParent;
+	private static float _lastPassTime = -1e9f;
+	private const float MinSecondsBetweenPasses = 0.35f;
+	private const float MinSecondsAfterStartBeforePass = 0.4f;
+
+	public static bool IsActive => _active;
+	public static int ProgressCompleted => _progressCompleted;
+	/// <summary> Время от старта до проезда каждого чекпойнта (кумулятивно, по порядку CP). </summary>
+	public static IReadOnlyList<float> SectorTimes => _sectorTimes;
+	public static float ElapsedSeconds => _active ? (float)Time.Now - _startTime : 0f;
+
+	public static bool IsLocalPlayerInAnyStartZone( Scene scene )
+	{
+		if ( scene is null || !scene.IsValid() || scene.IsEditor || !Game.IsPlaying )
+			return false;
+
+		foreach ( var m in scene.GetAllComponents<TimeTrialStartMarker>() )
+		{
+			if ( m is not { IsValid: true } || m.TimeTrialId != TimeTrial1Data.TrialId )
+				continue;
+			if ( m.IsLocalPlayerInZone() )
+				return true;
+		}
+
+		return false;
+	}
+
+	public static bool TryStart( Scene scene )
+	{
+		if ( _active || scene is null || !scene.IsValid() || !Game.IsPlaying )
+			return false;
+
+		if ( !TryGetLocalVehicle( out _ ) )
+			return false;
+
+		_active = true;
+		_startTime = (float)Time.Now;
+		_progressCompleted = 0;
+		_sectorTimes.Clear();
+		_lastPassTime = -1e9f;
+		ClearSpawned();
+		EnsureSpawnParent( scene );
+		RefreshCheckpointVisuals( scene );
+		DragyHud.SuppressForTimeTrial();
+		TimeTrialHud.NotifyStateChanged();
+		return true;
+	}
+
+	/// <summary> Вызывается с меша финиша (<see cref="TimeTrialFinishMeshTrigger"/>). </summary>
+	public static void OnFinishLineMeshTrigger( Scene scene, float t )
+	{
+		if ( scene is not { IsValid: true } || !Game.IsPlaying || !_active )
+			return;
+		if ( !TryGetLocalVehicle( out _ ) )
+			return;
+		if ( _progressCompleted != TimeTrial1Data.LastCheckpointIndex )
+			return;
+		if ( t - _startTime < MinSecondsAfterStartBeforePass )
+			return;
+		if ( t - _lastPassTime < MinSecondsBetweenPasses )
+			return;
+
+		var nextIdx = _progressCompleted;
+		var elapsedFromStart = t - _startTime;
+		_sectorTimes.Add( elapsedFromStart );
+		_lastPassTime = t;
+		_progressCompleted++;
+
+		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart );
+
+		if ( _progressCompleted >= TimeTrial1Data.CheckpointWorldPositions.Count )
+		{
+			var total = t - _startTime;
+			_active = false;
+			ClearSpawned();
+			TimeTrialHud.NotifyFinished( total, _sectorTimes );
+			return;
+		}
+
+		RefreshCheckpointVisuals( scene );
+		TimeTrialHud.NotifyStateChanged();
+	}
+
+	public static void Cancel( Scene scene )
+	{
+		if ( !_active )
+			return;
+		_active = false;
+		ClearSpawned();
+		TimeTrialHud.NotifyStateChanged();
+	}
+
+	public static void Tick( Scene scene )
+	{
+		if ( scene is null || !scene.IsValid() || !Game.IsPlaying )
+			return;
+
+		if ( !_active )
+			return;
+
+		if ( !TryGetLocalVehicle( out var v ) )
+			return;
+
+		var root = v.GameObject.Root;
+		var b = root.GetBounds();
+		var t = (float)Time.Now;
+
+		if ( t - _startTime < MinSecondsAfterStartBeforePass )
+			return;
+
+		if ( t - _lastPassTime < MinSecondsBetweenPasses )
+			return;
+
+		if ( _progressCompleted >= TimeTrial1Data.CheckpointWorldPositions.Count )
+			return;
+
+		var nextIdx = _progressCompleted;
+		// Финиш: только <see cref="TimeTrialFinishMeshTrigger"/> + ModelCollider по мешу (как спидтрап).
+		if ( nextIdx == TimeTrial1Data.LastCheckpointIndex )
+			return;
+
+		if ( !TryHitCheckpoint( nextIdx, b ) )
+			return;
+
+		var elapsedFromStart = t - _startTime;
+		_sectorTimes.Add( elapsedFromStart );
+		_lastPassTime = t;
+		_progressCompleted++;
+
+		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart );
+
+		if ( _progressCompleted >= TimeTrial1Data.CheckpointWorldPositions.Count )
+		{
+			var total = t - _startTime;
+			_active = false;
+			ClearSpawned();
+			TimeTrialHud.NotifyFinished( total, _sectorTimes );
+			return;
+		}
+
+		RefreshCheckpointVisuals( scene );
+		TimeTrialHud.NotifyStateChanged();
+	}
+
+	private static bool TryHitCheckpoint( int index, BBox vehicleBounds )
+	{
+		var pos = TimeTrial1Data.CheckpointWorldPositions[index];
+		var r = TimeTrial1Data.InterCheckpointRadiusMeters.MeterToInch();
+		var dx = vehicleBounds.Center.x - pos.x;
+		var dy = vehicleBounds.Center.y - pos.y;
+		var dz = vehicleBounds.Center.z - pos.z;
+		return dx * dx + dy * dy + dz * dz <= r * r;
+	}
+
+	private static void EnsureSpawnParent( Scene scene )
+	{
+		if ( _spawnParent.IsValid() )
+			return;
+
+		var start = scene.GetAllComponents<TimeTrialStartMarker>()
+			.FirstOrDefault( m => m is { IsValid: true } && m.TimeTrialId == TimeTrial1Data.TrialId );
+		if ( start is { IsValid: true } && start.GameObject?.Parent is { IsValid: true } p )
+		{
+			_spawnParent = p;
+			return;
+		}
+
+		_spawnParent = new GameObject( true, "TimeTrial1Objects_Runtime" );
+		_spawnParent.Flags |= GameObjectFlags.NotSaved;
+	}
+
+	private static void ClearSpawned()
+	{
+		foreach ( var g in _spawnedVisuals )
+		{
+			if ( g.IsValid() )
+				g.Destroy();
+		}
+		_spawnedVisuals.Clear();
+	}
+
+	private static void RefreshCheckpointVisuals( Scene scene )
+	{
+		ClearSpawned();
+		if ( !_active )
+			return;
+
+		EnsureSpawnParent( scene );
+		if ( !_spawnParent.IsValid() )
+			return;
+
+		var indices = GetVisibleCheckpointIndices();
+		foreach ( var i in indices )
+		{
+			SpawnOne( scene, i );
+		}
+	}
+
+	/// <summary> После <paramref name="progressCompleted" /> пройденных: какие чекпойнты показать. </summary>
+	private static int[] GetVisibleCheckpointIndices()
+	{
+		var n = TimeTrial1Data.CheckpointWorldPositions.Count;
+		if ( _progressCompleted >= n )
+			return Array.Empty<int>();
+
+		if ( _progressCompleted == n - 1 )
+			return new[] { n - 1 };
+
+		return new[] { _progressCompleted, _progressCompleted + 1 };
+	}
+
+	private static void SpawnOne( Scene scene, int index )
+	{
+		var pos = TimeTrial1Data.CheckpointWorldPositions[index];
+		var go = new GameObject( true, $"tt1_cp_{index + 1}" );
+		go.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		go.Parent = _spawnParent;
+		go.WorldPosition = pos;
+		go.WorldRotation = Rotation.Identity;
+		var rootS = index == TimeTrial1Data.LastCheckpointIndex
+			? TimeTrial1Data.LastCheckpointRootScale
+			: TimeTrial1Data.IntermediateCheckpointRootScale;
+		go.LocalScale = new Vector3( rootS, rootS, rootS );
+
+		var m = go.Components.Create<TimeTrialCheckpointMarker>();
+		m.CheckpointId = $"cp_{index + 1}";
+		
+		if ( index == TimeTrial1Data.LastCheckpointIndex )
+		{
+			m.UseModelMeshTrigger = true;
+			m.ArrowIconPath = "models/sprites/finish.png";
+			m.BillboardMode = SpriteRenderer.BillboardMode.Always;
+		}
+
+		_spawnedVisuals.Add( go );
+	}
+
+	public static bool TryGetLocalVehicle( out VeloxNeoVehicle vehicle )
+	{
+		vehicle = null;
+		var player = Player.FindLocalPlayer();
+		if ( !player.IsValid() )
+			return false;
+		var pc = player.Controller;
+		if ( !pc.IsValid() )
+			return false;
+		var chair = player.Scene.GetAll<BaseChair>()
+			.FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == pc );
+		if ( chair is null || !chair.IsValid() )
+			return false;
+		var root = chair.GameObject.Root;
+		if ( !root.Components.TryGet<VeloxNeoVehicle>( out var v ) || !v.IsValid() )
+			return false;
+		vehicle = v;
+		return true;
+	}
+}

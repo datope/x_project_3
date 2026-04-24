@@ -25,7 +25,7 @@ Layer0
 
 	//---- Color ----
 	g_flModelTintAmount "1.000"
-	g_vColorTint "[0.196078 0.803922 0.196078 1.000000]"
+	g_vColorTint "[1.000000 1.000000 0.000000 1.000000]"
 	TextureColor "materials/default/default_color.tga"
 	TextureTintMask "materials/default/default_mask.tga"
 
@@ -51,7 +51,7 @@ Layer0
 	g_flSelfIllumScale "9.600"
 	g_vSelfIllumOffset "[0.000 0.000]"
 	g_vSelfIllumScrollSpeed "[0.000 0.500]"
-	g_vSelfIllumTint "[0.196078 0.803922 0.196078 1.000000]"
+	g_vSelfIllumTint "[1.000000 1.000000 0.000000 1.000000]"
 	TextureSelfIllumMask "materials/map/smoke-background-texture-white-abstract-design.jpg"
 
 	//---- Texture Coordinates ----

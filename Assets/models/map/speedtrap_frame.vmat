@@ -1,4 +1,5 @@
-// Frame part of speedtrap (from wrench look); two-sided for thin quads.
+// THIS FILE IS AUTO-GENERATED
+
 Layer0
 {
 	shader "shaders/complex.shader"
@@ -7,6 +8,8 @@ Layer0
 	F_ANISOTROPIC_GLOSS 1
 	F_SELF_ILLUM 1
 	F_SPECULAR 1
+
+	//---- Rendering ----
 	F_RENDER_BACKFACES 1
 
 	//---- Ambient Occlusion ----
@@ -16,7 +19,7 @@ Layer0
 
 	//---- Color ----
 	g_flModelTintAmount "1.000"
-	g_vColorTint "[0.196078 0.803922 0.196078 1.000000]"
+	g_vColorTint "[1.000000 1.000000 0.000000 1.000000]"
 	TextureColor "materials/default/default_color.tga"
 
 	//---- Fade ----
@@ -41,7 +44,7 @@ Layer0
 	g_flSelfIllumScale "2.996"
 	g_vSelfIllumOffset "[0.000 0.000]"
 	g_vSelfIllumScrollSpeed "[2.874 0.000]"
-	g_vSelfIllumTint "[0.196078 0.803922 0.196078 1.000000]"
+	g_vSelfIllumTint "[1.000000 1.000000 0.000000 1.000000]"
 	TextureSelfIllumMask "[0.294000 0.294000 0.294000 0.000000]"
 
 	//---- Texture Coordinates ----

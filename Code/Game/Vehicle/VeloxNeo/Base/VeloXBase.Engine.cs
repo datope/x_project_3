@@ -54,6 +54,24 @@ public abstract partial class VeloxNeoBase
 
 		Clutch.Output = Transmission;
 
+		// Сбрасываем зависший момент со всех колёс (лечит баг при смене AWD -> RWD)
+		if ( Wheels != null )
+		{
+			foreach ( var w in Wheels )
+			{
+				if ( w.IsValid() )
+				{
+					w.DriveTorque = 0f;
+					w.AutoSimulate = true;
+				}
+			}
+		}
+
+		if ( Differential.IsValid() )
+		{
+			Differential.GameObject.Destroy();
+		}
+
 		Differential = new TreeBuilder( Transmission, MotorWheels ).Root.Diff;
 
 		Transmission.Output = Differential;

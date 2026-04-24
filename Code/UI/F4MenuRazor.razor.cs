@@ -82,7 +82,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	public bool IsOpen { get; private set; }
 	public string ActiveTab { get; set; } = "jobs";
-	public F4Language Language { get; set; } = F4Language.Ru;
+	public F4Language Language { get; set; } = F4Language.En;
 
 	private static readonly object SteamNameCacheLock = new();
 	/// <summary> Persona name from <c>steamcommunity.com/profiles/*/ ?xml=1</c> only — primary source for leaderboard display. </summary>

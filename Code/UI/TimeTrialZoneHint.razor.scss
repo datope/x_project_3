@@ -1,0 +1,84 @@
+TimeTrialZoneHint
+{
+	position: absolute;
+	pointer-events: none;
+	display: flex;
+	flex-direction: row;
+	transition: opacity 0.2s ease-in-out;
+	left: 0;
+	width: 100%;
+	z-index: 115;
+	justify-content: center;
+	align-items: flex-end;
+
+	&.hide
+	{
+		display: none;
+	}
+
+	.chat-hint
+	{
+		font-size: 18px;
+		font-family: Poppins, sans-serif;
+		font-weight: 500;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.chat_entry
+	{
+		padding: 6px 14px;
+		gap: 10px;
+		border-radius: 0;
+		text-shadow: 1px 1px 0px rgba( 0, 0, 0, 0.65 );
+		align-items: center;
+		background-color: rgba( 0, 0, 0, 0.6 );
+		backdrop-filter: blur( 10px );
+		flex-direction: row;
+	}
+
+	.row-top
+	{
+		border-radius: 6px 6px 0 0;
+	}
+
+	.row-sub
+	{
+		border-radius: 0 0 6px 6px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.07 );
+	}
+
+	.key
+	{
+		background-color: rgba( 255, 255, 255, 0.22 );
+		border: 1px solid rgba( 255, 255, 255, 0.85 );
+		border-radius: 4px;
+		height: 28px;
+		min-width: 28px;
+		padding: 0 8px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		color: #ffffff;
+		font-size: 13px;
+		font-weight: 800;
+		text-transform: uppercase;
+		flex-shrink: 0;
+		padding-top: 2px;
+	}
+
+	.author
+	{
+		color: #4ec3f7;
+		white-space: nowrap;
+		flex-shrink: 0;
+		font-weight: 600;
+	}
+
+	.message
+	{
+		color: rgba( 255, 255, 255, 0.7 );
+		font-size: 15px;
+	}
+}

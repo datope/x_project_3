@@ -224,6 +224,20 @@
 						
 						@if ( ActiveTab == 1 )
 						{
+						<div class="th-group-title">Drive Type</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Drivetrain</span>
+								<span class="th-param-val">@SliderDrivetrain</span>
+							</div>
+							<div class="th-param-desc">Choose which wheels get power from the engine.</div>
+							<div class="th-presets-actions" style="margin-top: 10px;">
+								<div class="th-preset-btn @(SliderDrivetrain == "RWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "RWD"; ApplyToVehicle(); StateHasChanged(); })>RWD</div>
+								<div class="th-preset-btn @(SliderDrivetrain == "FWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "FWD"; ApplyToVehicle(); StateHasChanged(); })>FWD</div>
+								<div class="th-preset-btn @(SliderDrivetrain == "AWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "AWD"; ApplyToVehicle(); StateHasChanged(); })>AWD</div>
+							</div>
+						</div>
+
 						<div class="th-group-title">Engine</div>
 						
 						<div class="th-slider-row">

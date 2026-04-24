@@ -1,0 +1,75 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( TimeTrial1Session.IsActive )
+	{
+		<div class="tt-panel">
+			<div class="tt-top">
+				<div class="tt-title">Parking uphill time trial</div>
+			</div>
+			<div class="tt-mid">
+				<div class="tt-row-label">Elapsed</div>
+				<div class="tt-time">@FormatSeconds( TimeTrial1Session.ElapsedSeconds )</div>
+				<div class="tt-sub">Next: CP @(TimeTrial1Session.ProgressCompleted + 1)</div>
+				@if ( TimeTrial1Session.SectorTimes.Count > 0 )
+				{
+					<div class="tt-splits is-running">
+						<div class="tt-splits-head">Splits (from start)</div>
+						@for ( var i = 0; i < TimeTrial1Session.SectorTimes.Count; i++ )
+						{
+							var s = TimeTrial1Session.SectorTimes[i];
+							<div class="tt-split-row">CP @(i + 1) @FormatSeconds( s )</div>
+						}
+					</div>
+				}
+			</div>
+		</div>
+	}
+	@if ( ShowSplitFlash )
+	{
+		<div class="tt-panel tt-flash">
+			<div class="tt-top">
+				<div class="tt-title">CP @LastSplitCheckpoint</div>
+			</div>
+			<div class="tt-mid is-sector">
+				<div class="tt-row-label">Split</div>
+				<div class="tt-time">@FormatSeconds( LastSplitCumulative )</div>
+			</div>
+		</div>
+	}
+	@if ( ShowFinished )
+	{
+		<div class="tt-panel">
+			<div class="tt-top">
+				<div class="tt-title">Parking uphill time trial</div>
+			</div>
+			<div class="tt-mid is-finish">
+				<div class="tt-row-label">Total time</div>
+				<div class="tt-time">@FormatSeconds( FinishedTotal )</div>
+				<div class="tt-splits">
+					<div class="tt-splits-head">Splits (from start)</div>
+					@for ( var i = 0; i < FinishedSectors.Count; i++ )
+					{
+						var s = FinishedSectors[i];
+						<div class="tt-split-row">CP @(i + 1) @FormatSeconds( s )</div>
+					}
+				</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private string FormatSeconds( float sec )
+	{
+		if ( sec < 0f || float.IsNaN( sec ) )
+			sec = 0f;
+		var m = (int)(sec / 60f);
+		var s = sec - m * 60f;
+		return $"{m:00}:{s:00.000}";
+	}
+}

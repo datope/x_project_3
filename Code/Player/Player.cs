@@ -132,6 +132,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	protected override void OnDestroy()
 	{
+		if ( IsLocalPlayer && Game.IsPlaying && TimeTrial1Session.IsActive )
+			CancelTimeTrialInScene();
+
 		// Нужно и на клиенте: иначе при смерти пешки (в т.ч. в тачке) вместе с ней гаснет PlayerData
 		// с UTimeTracker / HUD, Session сбрасывается в 0, «всё пропадает» до устойчивого sync.
 		if ( PlayerData.IsValid() && PlayerData.GameObject.IsValid() )
@@ -248,6 +251,11 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	void Kill( in DamageInfo d )
 	{
 		_vehicleCrushHealDebt = 0f;
+
+		// Отцепляем PlayerData ДО уничтожения пешки, иначе движок может уничтожить
+		// дочерний объект раньше, чем сработает OnDestroy, и UTimeTracker пересоздастся.
+		if ( PlayerData.IsValid() && PlayerData.GameObject.IsValid() )
+			PlayerData.GameObject.SetParent( null );
 
 		//
 		// Play the flatline sound on the dying player's client (host invokes Owner RPC)

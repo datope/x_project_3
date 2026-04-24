@@ -239,6 +239,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public float SliderRevLimiter      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
 	public float SliderEngineInertia   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
 	public float SliderEngineLoss      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
+	public string SliderDrivetrain     { get; set; } = "RWD";
 	public float SliderLossTorqueMult  { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult;
 	public float SliderIdleRpm         { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm;
 
@@ -267,6 +268,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
 	private float _prevSurfaceResistance, _prevRollingResistanceTorque;
 	private float _prevChassisMass;
+
+	private string _prevDrivetrain;
 
 	private bool _prevSwitchIsManualGearbox, _prevSwitchIsSequential;
 	private float _prevMaxPowerKw, _prevRevLimiter, _prevEngineInertia, _prevEngineLoss, _prevLossTorqueMult, _prevIdleRpm;
@@ -653,6 +656,16 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var hasPowertrain = c is { IsValid: true } && c.PowertrainTune is not null;
 		var pt = hasPowertrain ? c.PowertrainTune : null;
 
+		if ( c is { IsValid: true } && c.MotorWheels != null )
+		{
+			int frontCount = c.MotorWheels.Count( w => w.IsFront );
+			int rearCount = c.MotorWheels.Count( w => !w.IsFront );
+			
+			if ( frontCount > 0 && rearCount > 0 ) SliderDrivetrain = "AWD";
+			else if ( frontCount > 0 ) SliderDrivetrain = "FWD";
+			else SliderDrivetrain = "RWD";
+		}
+
 		SwitchIsManualGearbox = hasPowertrain ? pt.TransmissionType == Transmission.TransmissionShiftType.Manual : false;
 		SwitchIsSequential = hasPowertrain ? pt.IsSequential : true;
 		SliderMaxPowerKw = hasPowertrain ? pt.MaxPowerKw : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw : VeloxNeoTune.Motor.MaxPowerKw);
@@ -730,6 +743,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_prevRollingResistanceTorque = SliderRollingResistanceTorque;
 		_prevChassisMass = SliderChassisMass;
 
+		_prevDrivetrain = SliderDrivetrain;
 		_prevSwitchIsManualGearbox = SwitchIsManualGearbox;
 		_prevSwitchIsSequential = SwitchIsSequential;
 		_prevMaxPowerKw = SliderMaxPowerKw;
@@ -789,6 +803,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		MathF.Abs( SliderSurfaceResistance - _prevSurfaceResistance ) > 0.0001f ||
 		MathF.Abs( SliderRollingResistanceTorque - _prevRollingResistanceTorque ) > 0.1f ||
 		MathF.Abs( SliderChassisMass - _prevChassisMass ) > 0.1f ||
+		SliderDrivetrain != _prevDrivetrain ||
 		SwitchIsManualGearbox != _prevSwitchIsManualGearbox ||
 		SwitchIsSequential != _prevSwitchIsSequential ||
 		MathF.Abs( SliderMaxPowerKw - _prevMaxPowerKw ) > 0.1f ||
@@ -882,6 +897,15 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		pt.SideCd = SliderSideCd;
 		pt.MaxDownforceSpeed = SliderMaxDownforceSpeed;
 
+		if ( SliderDrivetrain == "RWD" )
+			c.MotorWheels = c.Wheels.Where( w => !w.IsFront ).ToList();
+		else if ( SliderDrivetrain == "FWD" )
+			c.MotorWheels = c.Wheels.Where( w => w.IsFront ).ToList();
+		else // AWD
+			c.MotorWheels = new List<VeloxNeoWheel>( c.Wheels );
+
+		c.CreatePowertrain();
+
 		if ( c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
 			radio.ExteriorVolumeMultiplier = Math.Clamp( SliderExteriorVolume, 0f, 5f );
 
@@ -937,6 +961,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		SliderChassisMass = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg;
 
+		SliderDrivetrain = "RWD";
 		SwitchIsManualGearbox = false;
 		SwitchIsSequential = true;
 		SliderMaxPowerKw = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw;
@@ -1165,13 +1190,16 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			HashCode.Combine(
 				HashCode.Combine(
 					Player.FindLocalPlayer()?.WantsHideHud ?? false,
-					(int)SliderSpring,
-					(int)SliderRebound,
-					(int)SliderCompression,
-					(int)SliderMaxPowerKw,
-					(int)SliderRevLimiter,
-					(int)(SliderLossTorqueMult * 1000f),
-					SwitchIsManualGearbox ? 1 : 0
+					HashCode.Combine(
+						SliderDrivetrain,
+						(int)SliderSpring,
+						(int)SliderRebound,
+						(int)SliderCompression,
+						(int)SliderMaxPowerKw,
+						(int)SliderRevLimiter,
+						(int)(SliderLossTorqueMult * 1000f),
+						SwitchIsManualGearbox ? 1 : 0
+					)
 				),
 				HashCode.Combine(
 					SwitchIsSequential ? 1 : 0,

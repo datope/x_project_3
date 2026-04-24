@@ -971,6 +971,68 @@
           "Children": []
         },
         {
+          "__guid": "c1d2e3f4-a5b6-4789-c0d1-e2f3a4b5c6d7",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "TimeTrialHud",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.TimeTrialHud",
+              "__guid": "c1d2e3f4-a5b6-4789-c0d1-e2f3a4b5c6d8",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
+          "__guid": "d2e3f4a5-b6c7-4890-d1e2-f3a4b5c6d7e8",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Time trial zone hint",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.TimeTrialZoneHint",
+              "__guid": "d2e3f4a5-b6c7-4890-d1e2-f3a4b5c6d7e9",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "a9c8e7d6-b5a4-4321-8f0e-1d2c3b4a5960",
           "__version": 2,
           "Flags": 0,

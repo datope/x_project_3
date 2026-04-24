@@ -1,0 +1,146 @@
+TimeTrialHud
+{
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	width: 100%;
+	pointer-events: none;
+	flex-direction: column;
+	align-items: flex-end;
+	padding-right: 0;
+	transition: opacity 0.15s ease-in-out;
+
+	&.hide
+	{
+		opacity: 0;
+	}
+
+	.tt-panel
+	{
+		flex-direction: column;
+		align-items: stretch;
+		min-width: 264px;
+		border-radius: 0;
+		overflow: hidden;
+		margin-bottom: 8px;
+	}
+
+	.tt-flash
+	{
+		opacity: 0.98;
+	}
+
+	.tt-top
+	{
+		background-color: rgba(4, 4, 4, 0.78);
+		padding: 7px 18px 5px;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.tt-title
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		color: rgba(255, 255, 255, 0.7);
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+	}
+
+	.tt-mid
+	{
+		background-color: rgba(4, 4, 4, 0.58);
+		padding: 4px 18px 10px;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+	}
+
+	.tt-mid.is-sector
+	{
+		padding: 8px 18px 12px;
+	}
+
+	.tt-mid.is-finish
+	{
+		padding: 8px 18px 12px;
+	}
+
+	.tt-row-label
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.45);
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	.tt-time
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 52px;
+		font-weight: 700;
+		color: #ffffff;
+		letter-spacing: -1px;
+		line-height: 1.05em;
+		text-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
+	}
+
+	.tt-mid.is-sector .tt-time
+	{
+		color: #f0c844;
+		text-shadow: 0 0 24px rgba(240, 200, 68, 0.35);
+	}
+
+	.tt-mid.is-finish .tt-time
+	{
+		color: #52e052;
+		text-shadow: 0 0 24px rgba(82, 224, 82, 0.35);
+	}
+
+	.tt-sub
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		color: rgba(255, 255, 255, 0.55);
+	}
+
+	.tt-splits
+	{
+		flex-direction: column;
+		gap: 4px;
+		margin-top: 6px;
+		width: 100%;
+	}
+
+	.tt-splits.is-running
+	{
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid rgba(255, 255, 255, 0.1);
+		align-items: flex-start;
+		width: 100%;
+	}
+
+	.tt-splits-head
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 10px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.4);
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		margin-bottom: 2px;
+	}
+
+	.tt-split-row
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.78);
+	}
+}

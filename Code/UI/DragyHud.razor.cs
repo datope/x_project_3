@@ -12,6 +12,15 @@ public sealed partial class DragyHud : PanelComponent
 	// ─── Static toggle (survives frame boundaries) ────────────────────────────
 	public static bool IsOpen { get; private set; }
 
+	private static DragyHud _instance;
+
+	/// <summary> Time trial: закрыть панель и сбросить сессию; блокируется открытие клавишей 0. </summary>
+	public static void SuppressForTimeTrial()
+	{
+		IsOpen = false;
+		_instance?.ResetSession();
+	}
+
 	// ─── Session state ────────────────────────────────────────────────────────
 	private bool  _hasSession;
 	private float _sessionStart;    // Time.Now when session began
@@ -120,7 +129,14 @@ public sealed partial class DragyHud : PanelComponent
 	// ─── Lifecycle ────────────────────────────────────────────────────────────
 	protected override void OnStart()
 	{
+		_instance = this;
 		Panel.AcceptsFocus = false;
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( _instance == this )
+			_instance = null;
 	}
 
 	protected override void OnUpdate()
@@ -145,15 +161,20 @@ public sealed partial class DragyHud : PanelComponent
 			ResetSession();
 		}
 
+		if ( TimeTrial1Session.IsActive && IsOpen )
+		{
+			IsOpen = false;
+			ResetSession();
+		}
+
 		// ─── Speed ──────────────────────────────────────────────────────────
 		var chassis  = VeloxNeoDriveTuneHud.ResolveChassis();
 		float speedKmh = chassis is { IsValid: true }
 			? MathX.InchToMeter( chassis.TotalSpeed ) * 3.6f
 			: 0f;
 
-		// Toggle on "0" — only while in seat.
-		// When opening while already moving, require a full stop before tracking starts.
-		if ( inSeat && Input.Keyboard.Pressed( "0" ) )
+		// Toggle on "0" — only while in seat; time trial always blocks Dragy.
+		if ( inSeat && Input.Keyboard.Pressed( "0" ) && !TimeTrial1Session.IsActive )
 		{
 			IsOpen = !IsOpen;
 			if ( IsOpen )

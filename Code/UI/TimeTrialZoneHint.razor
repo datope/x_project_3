@@ -1,0 +1,63 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="layout-zone">
+	@if ( Show )
+	{
+		<div class="chat-hint">
+			<div class="chat_entry row-top">
+				<div class="key">@KeyLabel</div>
+				<div class="author">Parking uphill time trial</div>
+			</div>
+			<div class="chat_entry row-sub">
+				<div class="message">@MessageText</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private const string MessageEnter = "Press to start time trial";
+	private string KeyLabel { get; set; } = "T";
+	private string MessageText { get; set; } = MessageEnter;
+
+	private bool Show { get; set; }
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		var key = Input.GetButtonOrigin( "TuneshopTune" );
+		if ( string.IsNullOrWhiteSpace( key ) )
+			key = "T";
+		KeyLabel = key;
+
+		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
+		var scene = Game.ActiveScene;
+		var inZone = scene is { IsValid: true }
+			&& TimeTrial1Session.IsLocalPlayerInAnyStartZone( scene )
+			&& !TimeTrial1Session.IsActive;
+
+		Show = inZone && !hideHud && !TuneshopTuneSession.IsActive;
+
+		Panel.Style.ZIndex = 115;
+		Panel.Style.Left = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Bottom = 78f * Hud.Scale;
+		Panel.Style.Top = null;
+
+		SetClass( "hide", !Show );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, TuneshopTuneSession.IsActive, TimeTrial1Session.IsActive );
+}

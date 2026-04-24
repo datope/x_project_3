@@ -278,7 +278,7 @@ function isLanguage(value: string | null): value is Language {
 
 function readInitialLanguage(): Language {
   const storedLanguage = window.localStorage.getItem('f4menu-language');
-  return isLanguage(storedLanguage) ? storedLanguage : 'ru';
+  return isLanguage(storedLanguage) ? storedLanguage : 'en';
 }
 
 const fallbackUser: MenuUser = {
