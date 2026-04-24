@@ -102,6 +102,36 @@ function mergeSpeedtrapRecords(prevJ, incomingJ) {
 }
 
 /**
+ * Per time-trial id: keep best (minimum) TotalSeconds; replace Splits when improved.
+ */
+function mergeTimeTrialRecords(prevJ, incomingJ) {
+  const a =
+    prevJ && typeof prevJ === 'object'
+      ? JSON.parse(JSON.stringify(prevJ))
+      : {};
+  if (!incomingJ || typeof incomingJ !== 'object') return a;
+  for (const [trialId, inc] of Object.entries(incomingJ)) {
+    if (!inc || typeof inc !== 'object') continue;
+    const incTotal = Number(inc.TotalSeconds ?? inc.totalSeconds);
+    if (!Number.isFinite(incTotal)) continue;
+    const prevE = a[trialId] && typeof a[trialId] === 'object' ? a[trialId] : {};
+    const prevTotal = Number(prevE.TotalSeconds ?? prevE.totalSeconds);
+    const incSplits = Array.isArray(inc.Splits)
+      ? inc.Splits.map((x) => Number(x))
+      : Array.isArray(inc.splits)
+        ? inc.splits.map((x) => Number(x))
+        : [];
+    if (!Number.isFinite(prevTotal) || incTotal < prevTotal) {
+      a[trialId] = {
+        TotalSeconds: incTotal,
+        Splits: incSplits.filter((x) => Number.isFinite(x)),
+      };
+    }
+  }
+  return a;
+}
+
+/**
  * Player stats backed by Supabase Postgres. The game only talks to this repo's HTTP API.
  * @param {object} [options]
  * @param {string} [options.legacyJsonPath] — one-time seed when table is empty
@@ -168,7 +198,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data, error } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records'
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records'
       )
       .order('steam_id', { ascending: true });
     if (error) throw error;
@@ -187,6 +217,10 @@ export async function createPlayerStatsStore(options = {}) {
         VehicleTunePresets: Array.isArray(r.vehicle_tune_presets) ? r.vehicle_tune_presets : [],
         VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
         SpeedtrapRecords: r.speedtrap_records && typeof r.speedtrap_records === 'object' ? r.speedtrap_records : {},
+        TimeTrialRecords:
+          r.time_trial_records && typeof r.time_trial_records === 'object'
+            ? r.time_trial_records
+            : {},
       };
     }
     return { Players };
@@ -201,7 +235,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records'
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records'
       )
       .in('steam_id', keys);
     if (selErr) throw selErr;
@@ -227,6 +261,7 @@ export async function createPlayerStatsStore(options = {}) {
         vehicle_tune_presets: [],
         vehicle_dragy: {},
         speedtrap_records: {},
+        time_trial_records: {},
       };
 
       let spd = Math.max(
@@ -264,10 +299,12 @@ export async function createPlayerStatsStore(options = {}) {
       const prevPresetSlots = prev.vehicle_tune_presets || [];
       const prevDragy = prev.vehicle_dragy || {};
       const prevSpeedtraps = prev.speedtrap_records || {};
+      const prevTimeTrials = prev.time_trial_records || {};
       const incTunes = row.VehicleTunes;
       const incPresetSlots = row.VehicleTunePresets;
       const incDragy = row.VehicleDragy;
       const incSpeedtraps = row.SpeedtrapRecords;
+      const incTimeTrials = row.TimeTrialRecords;
       const mergedTunes =
         incTunes != null && typeof incTunes === 'object'
           ? mergeVehicleTunes(prevTunes, incTunes)
@@ -284,6 +321,10 @@ export async function createPlayerStatsStore(options = {}) {
         incSpeedtraps != null && typeof incSpeedtraps === 'object'
           ? mergeSpeedtrapRecords(prevSpeedtraps, incSpeedtraps)
           : prevSpeedtraps;
+      const mergedTimeTrials =
+        incTimeTrials != null && typeof incTimeTrials === 'object'
+          ? mergeTimeTrialRecords(prevTimeTrials, incTimeTrials)
+          : prevTimeTrials;
 
       rows.push({
         steam_id: sidStr,
@@ -295,6 +336,7 @@ export async function createPlayerStatsStore(options = {}) {
         vehicle_tune_presets: mergedPresetSlots,
         vehicle_dragy: mergedDragy,
         speedtrap_records: mergedSpeedtraps,
+        time_trial_records: mergedTimeTrials,
         updated_at: now,
       });
     }
