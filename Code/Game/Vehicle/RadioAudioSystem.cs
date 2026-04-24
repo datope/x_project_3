@@ -36,6 +36,11 @@ public sealed class RadioAudioSystem : Component
 
 	private readonly Dictionary<VehicleRadio, ActiveStream> _active = new();
 	private Mixer _radioMixer;
+	private readonly List<(VehicleRadio radio, float loudness)> _candidates = new();
+	private readonly Dictionary<VehicleRadio, float> _loudnessMap = new();
+	private readonly List<VehicleRadio> _cachedAllRadios = new();
+	private readonly List<VehicleRadio> _toRemove = new();
+	private RealTimeSince _sinceRadioScan;
 
 	private static void RadioLog( string msg )
 	{
@@ -57,9 +62,17 @@ public sealed class RadioAudioSystem : Component
 
 		var camPos = Scene.Camera.WorldPosition;
 
+		// Пересканировать все VehicleRadio в сцене раз в 0.5с, а не каждый кадр
+		if ( _sinceRadioScan > 0.5f )
+		{
+			_sinceRadioScan = 0;
+			_cachedAllRadios.Clear();
+			_cachedAllRadios.AddRange( Scene.GetAllComponents<VehicleRadio>() );
+		}
+
 		// 1. Build sorted candidate list (loudness descending), skip own car
-		var candidates = new List<(VehicleRadio radio, float loudness)>();
-		foreach ( var radio in Scene.GetAllComponents<VehicleRadio>() )
+		_candidates.Clear();
+		foreach ( var radio in _cachedAllRadios )
 		{
 			if ( !radio.IsValid() ) continue;
 			if ( !radio.IsPlaying || string.IsNullOrEmpty( radio.StreamUrl ) ) continue;
@@ -70,29 +83,29 @@ public sealed class RadioAudioSystem : Component
 
 			var falloff = VehicleRadio.AudioFalloff.Evaluate( normalized );
 			var loudness = ( radio.Volume / 100f ) * falloff;
-			candidates.Add( (radio, loudness) );
+			_candidates.Add( (radio, loudness) );
 		}
 
-		candidates.Sort( ( a, b ) => b.loudness.CompareTo( a.loudness ) );
+		_candidates.Sort( ( a, b ) => b.loudness.CompareTo( a.loudness ) );
 
 		// 2. Evict entries that are no longer valid / stopped playing
-		var toRemove = new List<VehicleRadio>();
+		_toRemove.Clear();
 		foreach ( var kv in _active )
 		{
 			var r = kv.Key;
 			if ( !r.IsValid() || !r.IsPlaying || string.IsNullOrEmpty( r.StreamUrl ) )
-				toRemove.Add( r );
+				_toRemove.Add( r );
 		}
-		foreach ( var r in toRemove )
+		foreach ( var r in _toRemove )
 			EvictRadio( r );
 
 		// 3. Build current-loudness lookup (including active radios not in candidate list → loudness 0)
-		var loudnessMap = new Dictionary<VehicleRadio, float>( candidates.Count );
-		foreach ( var (radio, loudness) in candidates )
-			loudnessMap[radio] = loudness;
+		_loudnessMap.Clear();
+		foreach ( var (radio, loudness) in _candidates )
+			_loudnessMap[radio] = loudness;
 
 		// 4. Try to add candidates that aren't active yet
-		foreach ( var (radio, loudness) in candidates )
+		foreach ( var (radio, loudness) in _candidates )
 		{
 			if ( _active.ContainsKey( radio ) ) continue;
 
@@ -106,10 +119,10 @@ public sealed class RadioAudioSystem : Component
 
 			// All slots full — evict the quietest active stream only if this candidate
 			// is significantly louder (hysteresis: prevents slot N↔N+1 flicker).
-			var quietest = FindQuietestActive( loudnessMap );
+			var quietest = FindQuietestActive( _loudnessMap );
 			if ( quietest == null ) break;
 
-			var quietestLoudness = loudnessMap.TryGetValue( quietest, out var ql ) ? ql : 0f;
+			var quietestLoudness = _loudnessMap.TryGetValue( quietest, out var ql ) ? ql : 0f;
 			if ( loudness > quietestLoudness * EvictionThreshold )
 			{
 				RadioLog( $"Evict {quietest.GameObject.Name} ({quietestLoudness:F3}) → {radio.GameObject.Name} ({loudness:F3})" );

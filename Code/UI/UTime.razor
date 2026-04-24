@@ -5,20 +5,35 @@
 @inherits PanelComponent
 
 <root>
-    <div class="utime-container">
-        <div class="labels">
-            <div class="label-row">
-                <label class="text">Session:</label>
-                <label class="time">@FormatTime( SessionTime )</label>
+    <div class="utime-row">
+        <div class="utime-container">
+            <div class="labels">
+                <div class="label-row">
+                    <label class="text">Session:</label>
+                    <label class="time">@FormatTime( SessionTime )</label>
+                </div>
+                <div class="label-row">
+                    <label class="text">Total:</label>
+                    <label class="time">@FormatTime( TotalTime )</label>
+                </div>
             </div>
-            <div class="label-row">
-                <label class="text">Total:</label>
-                <label class="time">@FormatTime( TotalTime )</label>
+            <div class="progress-bar-container">
+                <div class="progress-bar" style="width: @(Progress)%"></div>
             </div>
         </div>
-        <div class="progress-bar-container">
-            <div class="progress-bar" style="width: @(Progress)%"></div>
-        </div>
+
+        @if ( ShowTimeTrialCancelHint )
+        {
+            <div class="tt-cancel-hint chat-hint">
+                <div class="chat_entry row-top">
+                    <div class="key">@CancelHintKeyLabel</div>
+                    <div class="author">Parking uphill time trial</div>
+                </div>
+                <div class="chat_entry row-sub">
+                    <div class="message">Press to cancel time trial</div>
+                </div>
+            </div>
+        }
     </div>
 
     @* Панель теперь всегда в дереве, но её видимость и позиция зависят от animLevel *@
@@ -61,9 +76,17 @@
     // Наша переменная для анимации
     private float animLevel = 0f;
 
+    private bool ShowTimeTrialCancelHint { get; set; }
+    private string CancelHintKeyLabel { get; set; } = "T";
+
     protected override void OnUpdate()
     {
-        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen );
+        var key = Input.GetButtonOrigin( "TuneshopTune" );
+        CancelHintKeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
+
+        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive;
+
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen );
 
         var localPlayer = Player.FindLocalPlayer();
         
@@ -113,6 +136,6 @@
         return $"{time.Minutes}m {time.Seconds}s";
     }
 
-    protected override int BuildHash() => System.HashCode.Combine( SessionTime.CeilToInt(), TotalTime.CeilToInt(), TargetTracker?.SessionTime.CeilToInt() ?? 0, animLevel );
+    protected override int BuildHash() => System.HashCode.Combine( SessionTime.CeilToInt(), TotalTime.CeilToInt(), TargetTracker?.SessionTime.CeilToInt() ?? 0, animLevel, ShowTimeTrialCancelHint, CancelHintKeyLabel );
 }
 

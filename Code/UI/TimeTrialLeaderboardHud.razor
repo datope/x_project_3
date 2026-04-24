@@ -1,0 +1,45 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowBoard )
+	{
+		<div class="ttlb-panel">
+
+			<div class="ttlb-header">
+				<div class="ttlb-header-text">Parking uphill time trial</div>
+			</div>
+
+			@if ( ShowSelfRow )
+			{
+				<div class="ttlb-self-row @((_selfRow.IsTop1) ? "is-top1" : "is-local")">
+					<div class="ttlb-dot"></div>
+					<div class="ttlb-place">@SelfPlaceText</div>
+					<div class="ttlb-name">@_selfRow.Name</div>
+					<div class="ttlb-time">@FormatSeconds( _selfRow.TotalSeconds )</div>
+				</div>
+				<div class="ttlb-divider"></div>
+			}
+
+			@if ( HasRows )
+			{
+				@foreach ( var row in PageRows )
+				{
+					<div class="@RowClasses( row )">
+						<div class="ttlb-dot"></div>
+						<div class="ttlb-place">@(row.Place).</div>
+						<div class="ttlb-name">@row.Name</div>
+						<div class="ttlb-time">@FormatSeconds( row.TotalSeconds )</div>
+					</div>
+				}
+			}
+			else
+			{
+				<div class="ttlb-empty">No records yet</div>
+			}
+
+		</div>
+	}
+</root>

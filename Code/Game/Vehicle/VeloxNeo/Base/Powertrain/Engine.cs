@@ -49,16 +49,28 @@ internal static class XCarSoundDebug
 		}
 	}
 
+	private static readonly Dictionary<string, (ulong crc, RealTimeUntil nextCheck)> _crcCache = new( StringComparer.OrdinalIgnoreCase );
+
 	public static ulong GetMountedFileCrc( string path )
 	{
 		if ( string.IsNullOrWhiteSpace( path ) )
 			return 0;
 
+		// Кеш CRC — не обращаться к FS каждый кадр, только раз в 5 секунд.
+		// Hot-reload звуков в dev-режиме всё ещё работает с задержкой до 5с.
+		if ( _crcCache.TryGetValue( path, out var cached ) && !cached.nextCheck )
+			return cached.crc;
+
 		string normalizedPath = path.Replace( '\\', '/' );
 		if ( !FileSystem.Mounted.FileExists( normalizedPath ) )
+		{
+			_crcCache[path] = (0, 5f);
 			return 0;
+		}
 
-		return (ulong)FileSystem.Mounted.GetCrc( normalizedPath );
+		var crc = (ulong)FileSystem.Mounted.GetCrc( normalizedPath );
+		_crcCache[path] = (crc, 5f);
+		return crc;
 	}
 
 	public static SoundFile LoadPreferredFile( string path, out string resolvedPath )
@@ -308,9 +320,13 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	private float _load;
 
 
+	private VeloxNeoChassis _cachedChassis;
+
 	protected override void OnStart()
 	{
 		base.OnStart();
+
+		_cachedChassis = Components.GetInAncestorsOrSelf<VeloxNeoChassis>();
 
 		if ( Type == EngineType.ICE )
 		{
@@ -844,7 +860,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 		_loggedMissingStream = false;
 
-		var chassis = Components.GetInAncestorsOrSelf<VeloxNeoChassis>();
+		var chassis = _cachedChassis.IsValid() ? _cachedChassis : (_cachedChassis = Components.GetInAncestorsOrSelf<VeloxNeoChassis>());
 		var vst = chassis?.VehicleSoundTune;
 		const float TuneMax = 5f;
 		float engVolM = Math.Clamp( vst?.EngineVolumeMult ?? 1f, 0f, TuneMax );

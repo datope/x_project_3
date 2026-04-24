@@ -12,6 +12,12 @@ UTime {
         opacity: 0;
     }
 
+    .utime-row {
+        flex-direction: row;
+        align-items: flex-start;
+        gap: 10px;
+    }
+
     .utime-container {
         background-color: rgba(30, 30, 30, 0.85);
         border: 2px solid rgba(255, 255, 255, 0.05);
@@ -63,6 +69,66 @@ UTime {
                 box-shadow: 0 0 5px rgba(52, 168, 83, 0.4);
             }
         }
+    }
+
+    // Time trial cancel hint (same DNA as TimeTrialZoneHint / speedtrap chip)
+    .tt-cancel-hint.chat-hint {
+        font-size: 18px;
+        font-family: Poppins, sans-serif;
+        font-weight: 500;
+        flex-direction: column;
+        gap: 2px;
+        flex-shrink: 0;
+    }
+
+    .tt-cancel-hint .chat_entry {
+        padding: 6px 14px;
+        gap: 10px;
+        border-radius: 0;
+        text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.65);
+        align-items: center;
+        background-color: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(10px);
+        flex-direction: row;
+    }
+
+    .tt-cancel-hint .row-top {
+        border-radius: 6px 6px 0 0;
+    }
+
+    .tt-cancel-hint .row-sub {
+        border-radius: 0 0 6px 6px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .tt-cancel-hint .key {
+        background-color: rgba(255, 255, 255, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 4px;
+        height: 28px;
+        min-width: 28px;
+        padding: 0 8px;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 800;
+        text-transform: uppercase;
+        flex-shrink: 0;
+        padding-top: 2px;
+    }
+
+    .tt-cancel-hint .author {
+        color: #4ec3f7;
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-weight: 600;
+    }
+
+    .tt-cancel-hint .message {
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 15px;
     }
 
     .target-container {

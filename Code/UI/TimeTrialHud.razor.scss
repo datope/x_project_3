@@ -5,10 +5,8 @@ TimeTrialHud
 	right: 0;
 	top: 0;
 	width: 100%;
+	height: 100%;
 	pointer-events: none;
-	flex-direction: column;
-	align-items: flex-end;
-	padding-right: 0;
 	transition: opacity 0.15s ease-in-out;
 
 	&.hide
@@ -16,27 +14,58 @@ TimeTrialHud
 		opacity: 0;
 	}
 
-	.tt-panel
+	// ─── Layout anchors ─────────────────────────────────────────────────────
+
+	.tt-panel-container
+	{
+		position: absolute;
+		right: 24px;
+		top: 24px;
+		flex-direction: column;
+		align-items: flex-end;
+	}
+
+	.tt-center-container
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 36px;
+		width: 100%;
+		justify-content: center;
+		align-items: flex-start;
+	}
+
+	// ─── Shared panel chrome (DNA of speedtrap) ─────────────────────────────
+
+	.tt-panel, .tt-flash-panel
 	{
 		flex-direction: column;
 		align-items: stretch;
-		min-width: 264px;
+		min-width: 340px;
+		max-width: 340px;
 		border-radius: 0;
 		overflow: hidden;
-		margin-bottom: 8px;
+		box-shadow: 0 0 24px rgba( 0, 0, 0, 0.35 );
 	}
 
 	.tt-flash
 	{
 		opacity: 0.98;
+		&:intro
+		{
+			opacity: 0;
+			transform: translateY( -6px );
+		}
 	}
 
 	.tt-top
 	{
-		background-color: rgba(4, 4, 4, 0.78);
+		background-color: rgba( 4, 4, 4, 0.88 );
 		padding: 7px 18px 5px;
 		align-items: center;
 		justify-content: center;
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.06 );
 	}
 
 	.tt-title
@@ -44,15 +73,15 @@ TimeTrialHud
 		font-family: Helvetica, Arial, sans-serif;
 		font-size: 13px;
 		font-weight: 700;
-		color: rgba(255, 255, 255, 0.7);
+		color: rgba( 255, 255, 255, 0.7 );
 		letter-spacing: 0.18em;
 		text-transform: uppercase;
 	}
 
 	.tt-mid
 	{
-		background-color: rgba(4, 4, 4, 0.58);
-		padding: 4px 18px 10px;
+		background-color: rgba( 4, 4, 4, 0.78 );
+		padding: 6px 18px 12px;
 		flex-direction: column;
 		align-items: center;
 		gap: 2px;
@@ -60,12 +89,7 @@ TimeTrialHud
 
 	.tt-mid.is-sector
 	{
-		padding: 8px 18px 12px;
-	}
-
-	.tt-mid.is-finish
-	{
-		padding: 8px 18px 12px;
+		padding: 10px 18px 14px;
 	}
 
 	.tt-row-label
@@ -73,74 +97,362 @@ TimeTrialHud
 		font-family: Helvetica, Arial, sans-serif;
 		font-size: 11px;
 		font-weight: 600;
-		color: rgba(255, 255, 255, 0.45);
+		color: rgba( 255, 255, 255, 0.45 );
 		text-transform: uppercase;
 		letter-spacing: 0.12em;
 	}
 
+	// ─── Big timer ───────────────────────────────────────────────────────────
+
 	.tt-time
 	{
-		font-family: Helvetica, Arial, sans-serif;
-		font-size: 52px;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 48px;
 		font-weight: 700;
 		color: #ffffff;
 		letter-spacing: -1px;
 		line-height: 1.05em;
-		text-shadow: 0 0 24px rgba(255, 255, 255, 0.15);
+		text-shadow: 0 0 24px rgba( 255, 255, 255, 0.15 );
+		// Flex panel: center glyph run (text-align alone is unreliable on Panel)
+		flex-direction: row;
+		justify-content: center;
+		align-items: center;
 	}
 
-	.tt-mid.is-sector .tt-time
+	.tt-time.is-gold
 	{
 		color: #f0c844;
-		text-shadow: 0 0 24px rgba(240, 200, 68, 0.35);
+		text-shadow: 0 0 28px rgba( 240, 200, 68, 0.45 );
 	}
 
-	.tt-mid.is-finish .tt-time
+	.tt-time.is-green
 	{
 		color: #52e052;
-		text-shadow: 0 0 24px rgba(82, 224, 82, 0.35);
+		text-shadow: 0 0 28px rgba( 82, 224, 82, 0.45 );
 	}
 
-	.tt-sub
+	.tt-time.is-red
+	{
+		color: #f04444;
+	}
+
+	// ─── Record badge (blinks) ───────────────────────────────────────────────
+
+	@keyframes tt-record-blink
+	{
+		0%   { opacity: 1; transform: scale( 1.0 ); }
+		50%  { opacity: 0.5; transform: scale( 1.04 ); }
+		100% { opacity: 1; transform: scale( 1.0 ); }
+	}
+
+	.tt-record-badge
 	{
 		font-family: Helvetica, Arial, sans-serif;
-		font-size: 12px;
-		color: rgba(255, 255, 255, 0.55);
+		font-size: 13px;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		margin-top: 2px;
+		margin-bottom: 2px;
+		animation: tt-record-blink 0.9s ease-in-out infinite;
 	}
 
-	.tt-splits
+	.tt-record-badge.is-gold
+	{
+		color: #f0c844;
+		text-shadow: 0 0 20px rgba( 240, 200, 68, 0.65 );
+	}
+
+	.tt-record-badge.is-green
+	{
+		color: #52e052;
+		text-shadow: 0 0 20px rgba( 82, 224, 82, 0.6 );
+	}
+
+	// ─── Table (4 columns) ───────────────────────────────────────────────────
+
+	.tt-table
 	{
 		flex-direction: column;
-		gap: 4px;
-		margin-top: 6px;
 		width: 100%;
+		margin-top: 10px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+		padding-top: 6px;
 	}
 
-	.tt-splits.is-running
+	.tt-tr
 	{
-		margin-top: 8px;
-		padding-top: 8px;
-		border-top: 1px solid rgba(255, 255, 255, 0.1);
-		align-items: flex-start;
+		flex-direction: row;
 		width: 100%;
+		padding: 3px 0;
+		align-items: center;
 	}
 
-	.tt-splits-head
+	.tt-th .tt-td
 	{
 		font-family: Helvetica, Arial, sans-serif;
 		font-size: 10px;
-		font-weight: 600;
-		color: rgba(255, 255, 255, 0.4);
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.4 );
 		text-transform: uppercase;
-		letter-spacing: 0.1em;
-		margin-bottom: 2px;
+		letter-spacing: 0.12em;
 	}
 
-	.tt-split-row
+	.tt-tr.is-crossed
+	{
+		background-color: rgba( 255, 255, 255, 0.03 );
+	}
+
+	.tt-tr.is-finish-row
+	{
+		margin-top: 3px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+		padding-top: 6px;
+	}
+
+	.tt-td
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.55 );
+		align-items: center;
+	}
+
+	.tt-col-sec
+	{
+		flex: 1;
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 600;
+		justify-content: flex-start;
+		color: rgba( 255, 255, 255, 0.45 );
+	}
+
+	.tt-tr.is-crossed .tt-col-sec
+	{
+		color: rgba( 255, 255, 255, 0.9 );
+	}
+
+	.tt-col-time
+	{
+		width: 72px;
+		flex-shrink: 0;
+		justify-content: flex-end;
+		text-align: right;
+		color: rgba( 255, 255, 255, 0.92 );
+	}
+
+	.tt-col-pb, .tt-col-wr
+	{
+		width: 60px;
+		flex-shrink: 0;
+		justify-content: flex-end;
+		text-align: right;
+	}
+
+	// Intermediate rows — delta colors
+	.tt-col-pb.is-green  { color: #52e052; }
+	.tt-col-pb.is-red    { color: #f04444; }
+	.tt-col-pb.is-gold   { color: #f0c844; }
+	.tt-col-wr.is-green  { color: #52e052; }
+	.tt-col-wr.is-red    { color: #f04444; }
+	.tt-col-wr.is-gold   { color: #f0c844; }
+
+	// Finish row — absolute record times always colored
+	.tt-col-pb.is-green-abs
+	{
+		color: #52e052;
+		text-shadow: 0 0 8px rgba( 82, 224, 82, 0.35 );
+	}
+	.tt-col-wr.is-gold-abs
+	{
+		color: #f0c844;
+		text-shadow: 0 0 8px rgba( 240, 200, 68, 0.4 );
+	}
+
+	.tt-col-time.is-green
+	{
+		color: #52e052;
+		text-shadow: 0 0 8px rgba( 82, 224, 82, 0.35 );
+	}
+	.tt-col-time.is-gold
+	{
+		color: #f0c844;
+		text-shadow: 0 0 8px rgba( 240, 200, 68, 0.4 );
+	}
+
+	// ─── Inline "NEW PB!" / "NEW WR!!!" cell overlay ────────────────────────
+
+	.tt-cell-new
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 9px;
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		color: #52e052;
+		text-transform: uppercase;
+		animation: tt-record-blink 0.9s ease-in-out infinite;
+	}
+
+	.tt-cell-new.is-gold
+	{
+		color: #f0c844;
+	}
+
+	// ─── Center flash panel — split delta lines ──────────────────────────────
+
+	.tt-flash-deltas
+	{
+		flex-direction: row;
+		gap: 18px;
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+		width: 100%;
+		justify-content: center;
+	}
+
+	.tt-flash-delta-row
+	{
+		flex-direction: row;
+		align-items: baseline;
+		gap: 6px;
+	}
+
+	.tt-fd-label
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.4 );
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	.tt-fd-val
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 16px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.85 );
+	}
+
+	.tt-fd-val.is-green  { color: #52e052; }
+	.tt-fd-val.is-red    { color: #f04444; }
+	.tt-fd-val.is-gold   { color: #f0c844; }
+
+	// ─── Finish center mini-leaderboard (speedtrap parity) ──────────────────
+
+	.tt-lb
+	{
+		background-color: rgba( 4, 4, 4, 0.88 );
+		padding: 8px 16px 10px;
+		flex-direction: column;
+		gap: 7px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.06 );
+
+		&:intro
+		{
+			opacity: 0;
+		}
+	}
+
+	.tt-lb-sep
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		color: rgba( 255, 255, 255, 0.28 );
+		text-align: center;
+		letter-spacing: 0.1em;
+	}
+
+	.tt-lb-row
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 9px;
+
+		&:intro
+		{
+			opacity: 0;
+			transform: translateY( 4px );
+		}
+	}
+
+	.tt-lb-dot
+	{
+		width: 8px;
+		height: 8px;
+		border-radius: 4px;
+		background-color: rgba( 255, 255, 255, 0.2 );
+		flex-shrink: 0;
+	}
+
+	.tt-lb-row.is-top1 .tt-lb-dot
+	{
+		background-color: #f0c844;
+		box-shadow: 0 0 6px rgba( 240, 200, 68, 0.6 );
+	}
+
+	.tt-lb-row.is-local .tt-lb-dot
+	{
+		background-color: #52e052;
+		box-shadow: 0 0 6px rgba( 82, 224, 82, 0.7 );
+	}
+
+	.tt-lb-row.is-local.is-top1 .tt-lb-dot
+	{
+		background-color: #f0c844;
+		box-shadow: 0 0 6px rgba( 240, 200, 68, 0.6 );
+	}
+
+	.tt-lb-place
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.55 );
+		width: 22px;
+		flex-shrink: 0;
+	}
+
+	.tt-lb-row.is-top1 .tt-lb-place
+	{
+		color: rgba( 240, 200, 68, 0.9 );
+	}
+
+	.tt-lb-row.is-local .tt-lb-place
+	{
+		color: rgba( 82, 224, 82, 0.9 );
+	}
+
+	.tt-lb-row.is-local.is-top1 .tt-lb-place
+	{
+		color: rgba( 240, 200, 68, 0.9 );
+	}
+
+	.tt-lb-name
 	{
 		font-family: Helvetica, Arial, sans-serif;
 		font-size: 13px;
 		font-weight: 600;
-		color: rgba(255, 255, 255, 0.78);
+		color: rgba( 255, 255, 255, 0.82 );
+		flex-grow: 1;
+	}
+
+	.tt-lb-row.is-local .tt-lb-name
+	{
+		color: #ffffff;
+		font-weight: 700;
+	}
+
+	.tt-lb-time
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		color: #ffffff;
+		text-align: right;
 	}
 }

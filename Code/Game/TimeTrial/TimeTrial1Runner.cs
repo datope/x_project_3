@@ -20,6 +20,12 @@ public sealed class TimeTrial1Runner : Component
 
 		if ( TimeTrial1Session.IsActive )
 		{
+			if ( TryCancelTimeTrialInput() )
+			{
+				TimeTrial1Session.Cancel( sc );
+				return;
+			}
+
 			TimeTrial1Session.Tick( sc );
 			return;
 		}
@@ -40,6 +46,20 @@ public sealed class TimeTrial1Runner : Component
 			return;
 
 		TimeTrial1Session.TryStart( sc );
+	}
+
+	private static bool TryCancelTimeTrialInput()
+	{
+		if ( TuneshopTuneSession.IsActive )
+			return false;
+
+		if ( VeloxNeoDriveTuneHud.TuneHud != 0 )
+			return false;
+
+		if ( OtherUiBlocks() )
+			return false;
+
+		return Input.Pressed( "TuneshopTune" );
 	}
 
 	private static bool OtherUiBlocks()
