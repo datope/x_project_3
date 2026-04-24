@@ -511,6 +511,8 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 	void PlayerController.IEvents.PostCameraSetup( CameraComponent camera )
 	{
+		camera.EnablePostProcessing = GamePreferences.PostProcessing;
+
 		// Set up initial field of view from preferences
 		camera.FovAxis = CameraComponent.Axis.Vertical;
 		// VeloxNeo sets driving FOV in Seat.CalculateEyeTransform → CameraSetup; don't stomp it here.

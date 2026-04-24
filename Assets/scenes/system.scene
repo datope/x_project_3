@@ -185,6 +185,138 @@
                 }
               ],
               "Children": []
+            },
+            {
+              "__guid": "f6a7b8c9-d0e1-4234-f5a6-b7c8d9e0f1a6",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Speed trap 2",
+              "Position": "-14415.9014,101788.617,900",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "f6a7b8c9-d0e1-4234-f5a6-b7c8d9e0f1a7",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/speedtrap.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "a7b8c9d0-e1f2-4345-a6b7-c8d9e0f1a2b8",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Speed trap 3",
+              "Position": "-34824.9258,80145.3359,900",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "a7b8c9d0-e1f2-4345-a6b7-c8d9e0f1a2b9",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/speedtrap.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "b8c9d0e1-f2a3-4456-b7c8-d9e0f1a2b3c0",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Speed trap 4",
+              "Position": "-54930.5859,49849.0156,900",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "b8c9d0e1-f2a3-4456-b7c8-d9e0f1a2b3c1",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/speedtrap.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "c9d0e1f2-a3b4-4567-c8d9-e0f1a2b3c4d2",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Speed trap 5",
+              "Position": "1004.94928,66810.8438,900",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "c9d0e1f2-a3b4-4567-c8d9-e0f1a2b3c4d3",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/speedtrap.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
             }
           ]
         },

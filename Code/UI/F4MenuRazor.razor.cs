@@ -760,6 +760,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		StateHasChanged();
 	}
 
+	private bool PostProcessingEnabled => GamePreferences.PostProcessing;
+
+	private void TogglePostProcessing()
+	{
+		GamePreferences.PostProcessing = !GamePreferences.PostProcessing;
+		StateHasChanged();
+	}
+
 	public void Close()
 	{
 		if ( !IsOpen )
@@ -927,7 +935,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var core = HashCode.Combine(
 			HashCode.Combine( HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ), mhHash ),
 			_steamNameRevision );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "" ) );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", GamePreferences.PostProcessing ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Rank, string Stat );
@@ -963,6 +971,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string SettingsTitle { get; init; }
 		public string LanguageTitle { get; init; }
 		public string LanguageDescription { get; init; }
+		public string PostProcessingTitle { get; init; }
+		public string PostProcessingHint { get; init; }
 		public string MusicPlaylistTitle { get; init; }
 		public string MusicPlaylistDescription { get; init; }
 		public string MusicPlaylistPlaceholder { get; init; }
@@ -1011,6 +1021,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SettingsTitle = "Настройки",
 			LanguageTitle = "Язык интерфейса",
 			LanguageDescription = "Выбери язык для всех надписей в F4 menu.",
+			PostProcessingTitle = "Постобработка",
+			PostProcessingHint = "Отключите, если у вас есть артефакты изображения.",
 			MusicPlaylistTitle = "Плейлист SoundCloud",
 			MusicPlaylistDescription = "Вставь ссылку на плейлист или embed SoundCloud. Пустое поле вернет стандартный плейлист сервера.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
@@ -1053,6 +1065,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SettingsTitle = "Settings",
 			LanguageTitle = "Interface Language",
 			LanguageDescription = "Choose the language for all F4 menu labels.",
+			PostProcessingTitle = "Post-processing",
+			PostProcessingHint = "Turn off if you have image artifacts.",
 			MusicPlaylistTitle = "SoundCloud Playlist",
 			MusicPlaylistDescription = "Paste a SoundCloud playlist link or embed. Leave it empty to use the server default playlist.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
@@ -1095,6 +1109,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			SettingsTitle = "Parametres",
 			LanguageTitle = "Langue de l interface",
 			LanguageDescription = "Choisis la langue de toutes les inscriptions du menu F4.",
+			PostProcessingTitle = "Post-traitement",
+			PostProcessingHint = "Desactivez si vous avez des artefacts d'image.",
 			MusicPlaylistTitle = "Playlist SoundCloud",
 			MusicPlaylistDescription = "Colle un lien de playlist SoundCloud ou un embed. Laisse vide pour utiliser la playlist par defaut du serveur.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",

@@ -28,4 +28,11 @@ public static class GamePreferences
 	[ConVar( "sb.screenshake", ConVarFlags.Saved )]
 	[Range( 0.1f, 2f ), Step( 0.1f ), Group( "Camera" )]
 	public static float Screenshake { get; set; } = 0.3f;
+
+	/// <summary>
+	/// Full post-processing stack on the main camera (bloom, tonemap, etc.). Disable if you see ghosting or banding.
+	/// </summary>
+	[ConVar( "sb.postprocessing", ConVarFlags.Saved )]
+	[Group( "Camera" )]
+	public static bool PostProcessing { get; set; } = true;
 }

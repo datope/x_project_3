@@ -849,6 +849,33 @@ F4MenuRazor
 		flex-shrink: 0;
 		white-space: normal;
 		word-break: normal;
+
+		&.f4-settings-h--inline
+		{
+			margin-bottom: 0;
+			width: auto;
+			flex: 1 1 auto;
+			min-width: 0;
+		}
+	}
+
+	.f4-settings-heading-row
+	{
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		width: 100%;
+		margin-bottom: 8px;
+		flex-shrink: 0;
+
+		.f4-switch-row
+		{
+			margin-top: 0;
+			padding-bottom: 0;
+			margin-bottom: 0;
+		}
 	}
 
 	.f4-settings-hint
@@ -860,6 +887,84 @@ F4MenuRazor
 		flex-shrink: 0;
 		white-space: normal;
 		word-break: normal;
+
+		&.f4-settings-hint--after-heading
+		{
+			margin-top: 0;
+			margin-bottom: 0;
+		}
+	}
+
+	// Switch (same pattern as VeloxNeoDriveTuneHud th-switch)
+	.f4-switch-row
+	{
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: center;
+		padding-bottom: 4px;
+		margin-top: 4px;
+		margin-bottom: 0;
+		flex-shrink: 0;
+		pointer-events: all;
+		cursor: pointer;
+
+		&.f4-switch-row--trailing
+		{
+			justify-content: flex-end;
+		}
+
+		.f4-switch-text
+		{
+			display: flex;
+			flex-direction: column;
+			flex-grow: 1;
+			min-width: 0;
+			padding-right: 12px;
+		}
+
+		.f4-switch-name
+		{
+			color: #fff;
+			font-weight: 600;
+			font-size: 14px;
+			line-height: 1.3em;
+			margin-bottom: 0;
+		}
+
+		.f4-switch-track
+		{
+			width: 44px;
+			height: 24px;
+			border-radius: 12px;
+			background-color: rgba( 255, 255, 255, 0.11 );
+			position: relative;
+			transition: background-color 0.2s ease;
+			flex-shrink: 0;
+
+			&.active
+			{
+				background-color: rgba( 7, 222, 32, 0.6 );
+
+				.f4-switch-thumb
+				{
+					left: 22px;
+				}
+			}
+		}
+
+		.f4-switch-thumb
+		{
+			width: 20px;
+			height: 20px;
+			border-radius: 50%;
+			background-color: #ffffff;
+			position: absolute;
+			top: 2px;
+			left: 2px;
+			transition: left 0.2s ease;
+			box-shadow: 0 2px 4px rgba( 0, 0, 0, 0.3 );
+		}
 	}
 
 	TextEntry.f4-settings-input

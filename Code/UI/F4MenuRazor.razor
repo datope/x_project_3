@@ -234,6 +234,17 @@
                                     </div>
                                     </div>
                                     <div class="f4-settings-card">
+                                        <div class="f4-settings-heading-row">
+                                            <div class="f4-settings-h f4-settings-h--inline">@T.PostProcessingTitle</div>
+                                            <div class="f4-switch-row f4-switch-row--trailing" @onclick=@TogglePostProcessing>
+                                                <div class="f4-switch-track @(PostProcessingEnabled ? "active" : "")">
+                                                    <div class="f4-switch-thumb"></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="f4-settings-hint dim f4-settings-hint--after-heading">@T.PostProcessingHint</div>
+                                    </div>
+                                    <div class="f4-settings-card">
                                         <div class="f4-settings-h">@T.MusicPlaylistTitle</div>
                                         <div class="f4-settings-hint dim">@T.MusicPlaylistDescription</div>
                                         <TextEntry class="f4-settings-input" Value:bind=@MusicPlaylistInput placeholder="@T.MusicPlaylistPlaceholder"></TextEntry>
