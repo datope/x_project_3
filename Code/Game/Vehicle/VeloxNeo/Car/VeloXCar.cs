@@ -47,6 +47,9 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 		UpdateTCS();
 		var dt = Time.Delta;
 		SimulateAerodinamics( dt );
+		SimulateDownforce();
+		SimulateCurbAssist();
+		SimulateAntiRollBarLimit();
 		UpdateSteering( dt );
 		UpdateUnflip( dt );
 		UpdateDrift( dt );

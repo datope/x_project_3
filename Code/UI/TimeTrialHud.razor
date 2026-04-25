@@ -5,16 +5,17 @@
 
 <root>
 	@* ── Right side: timer + sector table ── *@
-	@if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || ShowFinished )
+	@if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || ShowFinished )
 	{
 		var t1a = TimeTrial1Session.IsActive;
 		var t2a = TimeTrial2Session.IsActive;
-		var isActive = t1a || t2a;
+		var t3a = TimeTrial3Session.IsActive;
+		var isActive = t1a || t2a || t3a;
 		var sectors = isActive
-			? (t1a ? TimeTrial1Session.SectorTimes : TimeTrial2Session.SectorTimes)
+			? (t1a ? TimeTrial1Session.SectorTimes : (t2a ? TimeTrial2Session.SectorTimes : TimeTrial3Session.SectorTimes))
 			: FinishedSectors;
 		var currentCp = isActive
-			? (t1a ? TimeTrial1Session.ProgressCompleted : TimeTrial2Session.ProgressCompleted)
+			? (t1a ? TimeTrial1Session.ProgressCompleted : (t2a ? TimeTrial2Session.ProgressCompleted : TimeTrial3Session.ProgressCompleted))
 			: FinishedSectors.Count;
 
 		// Расчёт скролла для таблицы
@@ -50,7 +51,7 @@
 				</div>
 				<div class="tt-mid">
 					<div class="tt-row-label">@(ShowFinished ? "Total time" : "Elapsed")</div>
-					<div class="@timerClass">@FormatSeconds( isActive ? (t1a ? TimeTrial1Session.ElapsedSeconds : TimeTrial2Session.ElapsedSeconds) : FinishedTotal )</div>
+					<div class="@timerClass">@FormatSeconds( isActive ? (t1a ? TimeTrial1Session.ElapsedSeconds : (t2a ? TimeTrial2Session.ElapsedSeconds : TimeTrial3Session.ElapsedSeconds)) : FinishedTotal )</div>
 
 					@if ( ShowNewWrFlash || ShowNewPbFlash )
 					{

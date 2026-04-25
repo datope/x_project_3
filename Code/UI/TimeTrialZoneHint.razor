@@ -47,14 +47,17 @@
 		var scene = Game.ActiveScene;
 		var in1 = scene is { IsValid: true } && TimeTrial1Session.IsLocalPlayerInAnyStartZone( scene );
 		var in2 = scene is { IsValid: true } && TimeTrial2Session.IsLocalPlayerInAnyStartZone( scene );
-		if ( in2 && !in1 ) ZoneTitle = "Circuit time trial";
+		var in3 = scene is { IsValid: true } && TimeTrial3Session.IsLocalPlayerInAnyStartZone( scene );
+		if ( in3 && !in2 && !in1 ) ZoneTitle = "City time trial";
+		else if ( in2 && !in1 ) ZoneTitle = "Circuit time trial";
 		else if ( in1 ) ZoneTitle = "Parking uphill time trial";
 		else ZoneTitle = "Parking uphill time trial";
 
-		var inZone = in1 || in2;
+		var inZone = in1 || in2 || in3;
 		Show = inZone && !hideHud && !TuneshopTuneSession.IsActive
 			&& !TimeTrial1Session.IsActive
-			&& !TimeTrial2Session.IsActive;
+			&& !TimeTrial2Session.IsActive
+			&& !TimeTrial3Session.IsActive;
 
 		Panel.Style.ZIndex = 115;
 		Panel.Style.Left = 0;
@@ -65,5 +68,5 @@
 		SetClass( "hide", !Show );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, ZoneTitle, TuneshopTuneSession.IsActive, TimeTrial1Session.IsActive, TimeTrial2Session.IsActive );
+	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, ZoneTitle, TuneshopTuneSession.IsActive, TimeTrial1Session.IsActive, TimeTrial2Session.IsActive, TimeTrial3Session.IsActive );
 }

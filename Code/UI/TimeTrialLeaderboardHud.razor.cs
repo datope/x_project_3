@@ -33,12 +33,18 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 	private List<LbRow> PageRows => _allRows.Take( PageSize ).ToList();
 
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( r => r.IsLocal );
-	public bool ShowBoard => _inZone && !TimeTrial1Session.IsActive && !TimeTrial2Session.IsActive
+	public bool ShowBoard => _inZone && !TimeTrial1Session.IsActive && !TimeTrial2Session.IsActive && !TimeTrial3Session.IsActive
 		&& !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
 
-	public string BoardTitle => _boardTrialId == TimeTrial2Data.TrialId
-		? "Circuit time trial"
-		: "Parking uphill time trial";
+	public string BoardTitle
+	{
+		get
+		{
+			if ( _boardTrialId == TimeTrial3Data.TrialId ) return "City time trial";
+			if ( _boardTrialId == TimeTrial2Data.TrialId ) return "Circuit time trial";
+			return "Parking uphill time trial";
+		}
+	}
 
 	protected override void OnStart()
 	{
@@ -62,6 +68,11 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 			{
 				_inZone = true;
 				_boardTrialId = TimeTrial2Data.TrialId;
+			}
+			else if ( TimeTrial3Session.IsLocalPlayerInAnyStartZone( sc ) )
+			{
+				_inZone = true;
+				_boardTrialId = TimeTrial3Data.TrialId;
 			}
 		}
 
@@ -179,14 +190,18 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		return cls;
 	}
 
-	protected override int BuildHash() => HashCode.Combine(
-		BoardTitle,
-		_inZone,
-		_boardTrialId,
-		TimeTrial1Session.IsActive,
-		TimeTrial2Session.IsActive,
-		_allRows.Count,
-		_nameRevision,
-		_statsRevision
-	);
+	protected override int BuildHash()
+	{
+		var hash = new HashCode();
+		hash.Add( BoardTitle );
+		hash.Add( _inZone );
+		hash.Add( _boardTrialId );
+		hash.Add( TimeTrial1Session.IsActive );
+		hash.Add( TimeTrial2Session.IsActive );
+		hash.Add( TimeTrial3Session.IsActive );
+		hash.Add( _allRows.Count );
+		hash.Add( _nameRevision );
+		hash.Add( _statsRevision );
+		return hash.ToHashCode();
+	}
 }

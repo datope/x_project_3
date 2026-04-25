@@ -119,21 +119,31 @@ public sealed partial class TimeTrialHud : PanelComponent
 		{
 			if ( TimeTrial1Session.IsActive ) return TimeTrial1Data.CheckpointWorldPositions.Count;
 			if ( TimeTrial2Session.IsActive ) return TimeTrial2Data.CheckpointWorldPositions.Count;
+			if ( TimeTrial3Session.IsActive ) return TimeTrial3Data.CheckpointWorldPositions.Count;
 			if ( ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId )
 				return TimeTrial2Data.CheckpointWorldPositions.Count;
+			if ( ShowFinished && _finishedTrialId == TimeTrial3Data.TrialId )
+				return TimeTrial3Data.CheckpointWorldPositions.Count;
 			if ( ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId )
 				return TimeTrial2Data.CheckpointWorldPositions.Count;
+			if ( ShowSplitFlash && _splitFlashTrialId == TimeTrial3Data.TrialId )
+				return TimeTrial3Data.CheckpointWorldPositions.Count;
 			return TimeTrial1Data.CheckpointWorldPositions.Count;
 		}
 	}
 
 	/// <summary> Заголовок панели и хинта для текущего трека. </summary>
 	public string PanelTitle
-		=> (TimeTrial2Session.IsActive
-		    || (ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId)
-		    || (ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId))
-			? "Circuit time trial"
-			: "Parking uphill time trial";
+	{
+		get
+		{
+			if ( TimeTrial3Session.IsActive || (ShowFinished && _finishedTrialId == TimeTrial3Data.TrialId) || (ShowSplitFlash && _splitFlashTrialId == TimeTrial3Data.TrialId) )
+				return "City time trial";
+			if ( TimeTrial2Session.IsActive || (ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId) || (ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId) )
+				return "Circuit time trial";
+			return "Parking uphill time trial";
+		}
+	}
 
 	public IReadOnlyList<LbRow> FinishLeaderboard => _finishLbRows;
 
@@ -166,7 +176,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 			_finished = false;
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
-		var show = (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
+		var show = (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
 
 		if ( show )
 		{
@@ -207,6 +217,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 	{
 		if ( TimeTrial1Session.IsActive ) return TimeTrial1Data.TrialId;
 		if ( TimeTrial2Session.IsActive ) return TimeTrial2Data.TrialId;
+		if ( TimeTrial3Session.IsActive ) return TimeTrial3Data.TrialId;
 		if ( _finished && !string.IsNullOrEmpty( _finishedTrialId ) ) return _finishedTrialId;
 		if ( ShowSplitFlash && !string.IsNullOrEmpty( _splitFlashTrialId ) ) return _splitFlashTrialId;
 		return TimeTrial1Data.TrialId;
@@ -336,6 +347,10 @@ public sealed partial class TimeTrialHud : PanelComponent
 		h.Add( TimeTrial2Session.ElapsedSeconds );
 		h.Add( TimeTrial2Session.ProgressCompleted );
 		h.Add( TimeTrial2Session.SectorTimes.Count );
+		h.Add( TimeTrial3Session.IsActive );
+		h.Add( TimeTrial3Session.ElapsedSeconds );
+		h.Add( TimeTrial3Session.ProgressCompleted );
+		h.Add( TimeTrial3Session.SectorTimes.Count );
 		h.Add( ShowSplitFlash );
 		h.Add( ShowFinished );
 		h.Add( _finishedTotal );

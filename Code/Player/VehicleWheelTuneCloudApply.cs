@@ -85,6 +85,16 @@ public static class VehicleWheelTuneCloudApply
 
 		if ( destChassis is not null && src.ChassisMassKg.HasValue )
 			destChassis.Mass = System.Math.Clamp( src.ChassisMassKg.Value, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
+		if ( destChassis is not null && src.Downforce.HasValue )
+			destChassis.Downforce = System.Math.Clamp( src.Downforce.Value, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax );
+		if ( destChassis is not null && src.AntiRollBarEnabled.HasValue )
+			destChassis.AntiRollBarEnabled = src.AntiRollBarEnabled.Value;
+		if ( destChassis is not null && src.CurbAssistEnabled.HasValue )
+			destChassis.CurbAssistEnabled = src.CurbAssistEnabled.Value;
+		if ( destChassis is not null && src.MaxRollDegrees.HasValue )
+			destChassis.MaxRollDegrees = System.Math.Clamp( src.MaxRollDegrees.Value, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		if ( destChassis is not null && src.MaxPitchDegrees.HasValue )
+			destChassis.MaxPitchDegrees = System.Math.Clamp( src.MaxPitchDegrees.Value, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
 	}
 
 	public static VehicleWheelTuneCloudDto FromVehicle( VeloxNeoWheelTuneData w, VeloxNeoPowertrainTuneData pt, VeloxNeoVehicleSoundTuneData sound = null, VeloxNeoCar car = null, VehicleRadio radio = null, VeloxNeoChassis chassis = null )
@@ -171,7 +181,14 @@ public static class VehicleWheelTuneCloudApply
 			dto.ExteriorRadioVolume = radio.ExteriorVolumeMultiplier;
 
 		if ( chassis is not null )
+		{
 			dto.ChassisMassKg = chassis.Mass;
+			dto.Downforce = chassis.Downforce;
+			dto.AntiRollBarEnabled = chassis.AntiRollBarEnabled;
+			dto.CurbAssistEnabled = chassis.CurbAssistEnabled;
+			dto.MaxRollDegrees = chassis.MaxRollDegrees;
+			dto.MaxPitchDegrees = chassis.MaxPitchDegrees;
+		}
 
 		return dto;
 	}

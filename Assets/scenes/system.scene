@@ -409,6 +409,52 @@
                 }
               ],
               "Children": []
+            },
+            {
+              "__guid": "f0f1f2f3-5555-6666-7777-8888999900ba",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Time trial 3",
+              "Position": "-24124.9492,79728.7188,850",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "f0f1f2f3-5555-6666-7777-8888999900bb",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/time_trial.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                },
+                {
+                  "__type": "Sandbox.UI.MinimapTimeTrialIcon",
+                  "__guid": "f0f1f2f3-5555-6666-7777-8888999900bc",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "TimeTrialId": "tt_3",
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
             }
           ]
         },

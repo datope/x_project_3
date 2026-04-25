@@ -41,7 +41,17 @@ public sealed class MinimapTimeTrialIcon : Component
 
 		icon.Enabled = true;
 
-		if ( TimeTrialId == TimeTrial2Data.TrialId )
+		if ( TimeTrialId == TimeTrial3Data.TrialId )
+		{
+			if ( TimeTrial3Session.IsActive
+			     && TimeTrial3Session.ProgressCompleted < TimeTrial3Data.CheckpointWorldPositions.Count )
+			{
+				GameObject.WorldPosition = TimeTrial3Data.CheckpointWorldPositions[TimeTrial3Session.ProgressCompleted];
+			}
+			else
+				GameObject.WorldPosition = start.GameObject.WorldPosition;
+		}
+		else if ( TimeTrialId == TimeTrial2Data.TrialId )
 		{
 			if ( TimeTrial2Session.IsActive
 			     && TimeTrial2Session.ProgressCompleted < TimeTrial2Data.CheckpointWorldPositions.Count )

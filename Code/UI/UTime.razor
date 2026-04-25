@@ -81,14 +81,14 @@
     private string TimeTrialCancelAuthor =>
         TimeTrial1Session.IsActive
             ? "Parking uphill time trial"
-            : (TimeTrial2Session.IsActive ? "Circuit time trial" : "Time trial");
+            : (TimeTrial2Session.IsActive ? "Circuit time trial" : (TimeTrial3Session.IsActive ? "City time trial" : "Time trial"));
 
     protected override void OnUpdate()
     {
         var key = Input.GetButtonOrigin( "TuneshopTune" );
         CancelHintKeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
 
-        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive;
+        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive;
 
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen );
 
@@ -140,6 +140,19 @@
         return $"{time.Minutes}m {time.Seconds}s";
     }
 
-    protected override int BuildHash() => System.HashCode.Combine( SessionTime.CeilToInt(), TotalTime.CeilToInt(), TargetTracker?.SessionTime.CeilToInt() ?? 0, animLevel, ShowTimeTrialCancelHint, CancelHintKeyLabel, TimeTrialCancelAuthor, TimeTrial2Session.IsActive );
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( SessionTime.CeilToInt() );
+        hash.Add( TotalTime.CeilToInt() );
+        hash.Add( TargetTracker?.SessionTime.CeilToInt() ?? 0 );
+        hash.Add( animLevel );
+        hash.Add( ShowTimeTrialCancelHint );
+        hash.Add( CancelHintKeyLabel );
+        hash.Add( TimeTrialCancelAuthor );
+        hash.Add( TimeTrial2Session.IsActive );
+        hash.Add( TimeTrial3Session.IsActive );
+        return hash.ToHashCode();
+    }
 }
 

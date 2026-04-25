@@ -69,6 +69,14 @@ public static class VeloxNeoTuneHudSuspensionRanges
 	public const float ChassisMassMin = 400f;
 	public const float ChassisMassMax = 3500f;
 	public const float ChassisMassStep = 5f;
+
+	public const float DownforceMin = 0f;
+	public const float DownforceMax = 100f;
+	public const float DownforceStep = 1f;
+
+	public const float BodyAngleLimitMin = 0f;
+	public const float BodyAngleLimitMax = 90f;
+	public const float BodyAngleLimitStep = 1f;
 }
 
 public static class VeloxNeoTuneHudPowertrainRanges
@@ -197,6 +205,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	/// <summary> Масса кузова (кг), <see cref="VeloxNeoBase.Mass"/>. </summary>
 	public float SliderChassisMass { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg;
+	public float SliderDownforce { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength;
+	public bool SwitchAntiRollBarEnabled { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.AntiRollBarEnabled;
+	public bool SwitchCurbAssistEnabled { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.CurbAssistEnabled;
+	public float SliderMaxRollDegrees { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees;
+	public float SliderMaxPitchDegrees { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees;
 
 	// ─── Exterior ───────────────────────────────────────────────────────────
 	public Color SliderBodyColor      { get; set; } = Color.Red;
@@ -262,6 +275,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
 	private float _prevRollingResistanceTorque;
 	private float _prevChassisMass;
+	private float _prevDownforce;
+	private bool _prevSwitchAntiRollBarEnabled, _prevSwitchCurbAssistEnabled;
+	private float _prevMaxRollDegrees, _prevMaxPitchDegrees;
 
 	private string _prevDrivetrain;
 
@@ -645,6 +661,21 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderChassisMass = c is { IsValid: true }
 			? c.Mass
 			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg : VeloxNeoTune.Chassis.MassKg);
+		SliderDownforce = c is { IsValid: true }
+			? c.Downforce
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength : VeloxNeoTune.Downforce.Strength);
+		SwitchAntiRollBarEnabled = c is { IsValid: true }
+			? c.AntiRollBarEnabled
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.AntiRollBarEnabled : VeloxNeoTune.Downforce.AntiRollBarEnabled);
+		SwitchCurbAssistEnabled = c is { IsValid: true }
+			? c.CurbAssistEnabled
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.CurbAssistEnabled : VeloxNeoTune.Downforce.CurbAssistEnabled);
+		SliderMaxRollDegrees = c is { IsValid: true }
+			? c.MaxRollDegrees
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees : VeloxNeoTune.Downforce.MaxRollDegrees);
+		SliderMaxPitchDegrees = c is { IsValid: true }
+			? c.MaxPitchDegrees
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees : VeloxNeoTune.Downforce.MaxPitchDegrees);
 
 		var hasPowertrain = c is { IsValid: true } && c.PowertrainTune is not null;
 		var pt = hasPowertrain ? c.PowertrainTune : null;
@@ -734,6 +765,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_prevWidth       = SliderWidth;
 		_prevRollingResistanceTorque = SliderRollingResistanceTorque;
 		_prevChassisMass = SliderChassisMass;
+		_prevDownforce = SliderDownforce;
+		_prevSwitchAntiRollBarEnabled = SwitchAntiRollBarEnabled;
+		_prevSwitchCurbAssistEnabled = SwitchCurbAssistEnabled;
+		_prevMaxRollDegrees = SliderMaxRollDegrees;
+		_prevMaxPitchDegrees = SliderMaxPitchDegrees;
 
 		_prevDrivetrain = SliderDrivetrain;
 		_prevSwitchIsManualGearbox = SwitchIsManualGearbox;
@@ -794,6 +830,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		MathF.Abs( SliderWidth       - _prevWidth )       > 0.0001f ||
 		MathF.Abs( SliderRollingResistanceTorque - _prevRollingResistanceTorque ) > 0.1f ||
 		MathF.Abs( SliderChassisMass - _prevChassisMass ) > 0.1f ||
+		MathF.Abs( SliderDownforce - _prevDownforce ) > 0.1f ||
+		SwitchAntiRollBarEnabled != _prevSwitchAntiRollBarEnabled ||
+		SwitchCurbAssistEnabled != _prevSwitchCurbAssistEnabled ||
+		MathF.Abs( SliderMaxRollDegrees - _prevMaxRollDegrees ) > 0.1f ||
+		MathF.Abs( SliderMaxPitchDegrees - _prevMaxPitchDegrees ) > 0.1f ||
 		SliderDrivetrain != _prevDrivetrain ||
 		SwitchIsManualGearbox != _prevSwitchIsManualGearbox ||
 		SwitchIsSequential != _prevSwitchIsSequential ||
@@ -844,6 +885,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			return;
 
 		c.Mass = Math.Clamp( SliderChassisMass, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
+		c.Downforce = Math.Clamp( SliderDownforce, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax );
+		c.AntiRollBarEnabled = SwitchAntiRollBarEnabled;
+		c.CurbAssistEnabled = SwitchAntiRollBarEnabled && SwitchCurbAssistEnabled;
+		c.MaxRollDegrees = Math.Clamp( SliderMaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		c.MaxPitchDegrees = Math.Clamp( SliderMaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
 
 		c.WheelTuneAll ??= new VeloxNeoWheelTuneData();
 		var w = c.WheelTuneAll;
@@ -949,6 +995,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderRollingResistanceTorque = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque;
 
 		SliderChassisMass = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg;
+		SliderDownforce = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength;
+		SwitchAntiRollBarEnabled = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.AntiRollBarEnabled;
+		SwitchCurbAssistEnabled = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.CurbAssistEnabled;
+		SliderMaxRollDegrees = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees;
+		SliderMaxPitchDegrees = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees;
 
 		SliderDrivetrain = "RWD";
 		SwitchIsManualGearbox = false;
@@ -1205,7 +1256,14 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 									(int)(SliderStiffnessOffset * 1000f),
 									(int)(SliderRadius * 1000f)
 								),
-								(int)(SliderWidth * 1000f)
+								HashCode.Combine(
+									(int)(SliderWidth * 1000f),
+									(int)SliderDownforce,
+									SwitchAntiRollBarEnabled ? 1 : 0,
+									SwitchCurbAssistEnabled ? 1 : 0,
+									(int)SliderMaxRollDegrees,
+									(int)SliderMaxPitchDegrees
+								)
 							),
 							HashCode.Combine(
 								(int)SliderRollingResistanceTorque

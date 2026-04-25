@@ -43,6 +43,15 @@ public static class Lada2107Tune
         public const float LongitudinalDragScale = 1.88f;
     }
 
+    public static class Downforce
+    {
+        public const float Strength = 30f;
+        public const bool AntiRollBarEnabled = false;
+        public const bool CurbAssistEnabled = false;
+        public const float MaxRollDegrees = 35f;
+        public const float MaxPitchDegrees = 45f;
+    }
+
     public static class Steering
     {
         public const float MaxSteerAngleDeg = 40f;
@@ -223,6 +232,11 @@ public static class Lada2107Tune
             return;
 
         chassis.Mass = Chassis.MassKg;
+        chassis.Downforce = Downforce.Strength;
+        chassis.AntiRollBarEnabled = Downforce.AntiRollBarEnabled;
+        chassis.CurbAssistEnabled = Downforce.CurbAssistEnabled;
+        chassis.MaxRollDegrees = Downforce.MaxRollDegrees;
+        chassis.MaxPitchDegrees = Downforce.MaxPitchDegrees;
 
         chassis.WheelTuneAll ??= new VeloxNeoWheelTuneData();
         CopyWheelTuneTo( chassis.WheelTuneAll );

@@ -70,6 +70,16 @@ public static class VeloxNeoTune
 		public const float LongitudinalDragScale = 1.88f;
 	}
 
+	// ========== ПРИЖИМ: аркадная сила, которая давит машину к дороге ==========
+	public static class Downforce
+	{
+		public const float Strength = 0f;
+		public const bool AntiRollBarEnabled = false;
+		public const bool CurbAssistEnabled = false;
+		public const float MaxRollDegrees = 35f;
+		public const float MaxPitchDegrees = 45f;
+	}
+
 	// ========== РУЛЬ: углы поворота колёс ==========
 	public static class Steering
 	{

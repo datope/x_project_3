@@ -21,6 +21,13 @@ public sealed class VehicleWheelTuneCloudDto
 	/// <summary> Chassis body mass in kg (maps to VeloxNeoBase.Mass). </summary>
 	public float? ChassisMassKg { get; set; }
 
+	// Chassis downforce
+	public float? Downforce { get; set; }
+	public bool? AntiRollBarEnabled { get; set; }
+	public bool? CurbAssistEnabled { get; set; }
+	public float? MaxRollDegrees { get; set; }
+	public float? MaxPitchDegrees { get; set; }
+
 	// Powertrain - Engine
 	public float? MaxPowerKw { get; set; }
 	public float? RevLimiterRpm { get; set; }

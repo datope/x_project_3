@@ -45,7 +45,7 @@ public static class TimeTrial1Session
 		if ( _active || scene is null || !scene.IsValid() || !Game.IsPlaying )
 			return false;
 
-		if ( TimeTrial2Session.IsActive )
+		if ( TimeTrial2Session.IsActive || TimeTrial3Session.IsActive )
 			return false;
 
 		if ( !TryGetLocalVehicle( out _ ) )

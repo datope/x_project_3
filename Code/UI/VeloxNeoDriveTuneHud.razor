@@ -203,13 +203,61 @@
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF NumberFormat="0" />
 						</div>
 
-						<div class="th-slider-row th-slider-row--last">
+						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Side Friction</span>
 								<span class="th-param-val">@SliderPeakS.ToString( "0" ) N</span>
 							</div>
 							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Stability</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Downforce</span>
+								<span class="th-param-val">@SliderDownforce.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">Pushes the car into the road while grounded. Higher values make it feel more glued down at speed.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DownforceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DownforceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DownforceStep)" Value:bind=@SliderDownforce NumberFormat="0" />
+						</div>
+
+						<div class="th-switch-row" @onclick=@(() => { SwitchAntiRollBarEnabled = !SwitchAntiRollBarEnabled; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Anti-roll bar</div>
+								<div class="th-param-desc">Limits body roll and pitch angles. Max Roll/Pitch are editable only when enabled.</div>
+							</div>
+							<div class="th-switch-track @(SwitchAntiRollBarEnabled ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row @(SwitchAntiRollBarEnabled ? "" : "th-switch-row--disabled")" @onclick=@(() => { if ( SwitchAntiRollBarEnabled ) { SwitchCurbAssistEnabled = !SwitchCurbAssistEnabled; ApplyToVehicle(); StateHasChanged(); } })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Curb Assist</div>
+								<div class="th-param-desc">Softens curb launches by limiting sudden upward velocity after wheel contact.</div>
+							</div>
+							<div class="th-switch-track @(SwitchAntiRollBarEnabled && SwitchCurbAssistEnabled ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-slider-row @(SwitchAntiRollBarEnabled ? "" : "th-slider-row--disabled")">
+							<div class="th-slider-head">
+								<span class="th-param-name">Max Roll</span>
+								<span class="th-param-val">@SliderMaxRollDegrees.ToString( "0" )°</span>
+							</div>
+							<div class="th-param-desc">Maximum side tilt before code starts pushing the body back.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin)" max="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitStep)" Value:bind=@SliderMaxRollDegrees NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last @(SwitchAntiRollBarEnabled ? "" : "th-slider-row--disabled")">
+							<div class="th-slider-head">
+								<span class="th-param-name">Max Pitch</span>
+								<span class="th-param-val">@SliderMaxPitchDegrees.ToString( "0" )°</span>
+							</div>
+							<div class="th-param-desc">Maximum nose-up or nose-down tilt before code starts pushing the body back.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin)" max="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitStep)" Value:bind=@SliderMaxPitchDegrees NumberFormat="0" />
 						</div>
 						}
 						
