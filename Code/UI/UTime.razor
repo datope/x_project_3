@@ -24,13 +24,13 @@
 
         @if ( ShowTimeTrialCancelHint )
         {
-            <div class="tt-cancel-hint chat-hint">
+            <div class="tt-cancel-hint chat-hint @(DragSession.IsActive ? "is-drag" : "")">
                 <div class="chat_entry row-top">
                     <div class="key">@CancelHintKeyLabel</div>
-                    <div class="author">@TimeTrialCancelAuthor</div>
+                    <div class="author">@CancelHintAuthor</div>
                 </div>
                 <div class="chat_entry row-sub">
-                    <div class="message">Press to cancel time trial</div>
+                    <div class="message">@CancelHintMessage</div>
                 </div>
             </div>
         }
@@ -56,10 +56,10 @@
     private PlayerData MyData => PlayerData.All.FirstOrDefault( x => x.IsMe );
     private UTimeTracker MyTracker => MyData?.Components.Get<UTimeTracker>();
 
-    private float SessionTime => MyTracker?.SessionTime ?? 0;
-    private float TotalTime => MyTracker?.TotalTime ?? 0;
+    private double SessionTime => MyTracker?.SessionTime ?? 0;
+    private double TotalTime => MyTracker?.TotalTime ?? 0;
 
-    private float Progress => Math.Clamp( (SessionTime / Math.Max( 1, TotalTime )) * 100f, 0, 100 );
+    private double Progress => Math.Clamp( (SessionTime / Math.Max( 1d, TotalTime )) * 100d, 0d, 100d );
 
     private Player TargetPlayer;
     private UTimeTracker TargetTracker;
@@ -78,17 +78,20 @@
 
     private bool ShowTimeTrialCancelHint { get; set; }
     private string CancelHintKeyLabel { get; set; } = "T";
-    private string TimeTrialCancelAuthor =>
-        TimeTrial1Session.IsActive
+    private string CancelHintAuthor =>
+        DragSession.IsActive
+            ? "Dragstrip"
+            : (TimeTrial1Session.IsActive
             ? "Parking uphill time trial"
-            : (TimeTrial2Session.IsActive ? "Circuit time trial" : (TimeTrial3Session.IsActive ? "City time trial" : "Time trial"));
+            : (TimeTrial2Session.IsActive ? "Circuit time trial" : (TimeTrial3Session.IsActive ? "City time trial" : "Time trial")));
+    private string CancelHintMessage => DragSession.IsActive ? "Press to cancel drag" : "Press to cancel time trial";
 
     protected override void OnUpdate()
     {
         var key = Input.GetButtonOrigin( "TuneshopTune" );
         CancelHintKeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
 
-        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive;
+        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || DragSession.IsActive;
 
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen || DragLeaderboardHud.IsLeaderboardOpen );
 
@@ -127,7 +130,7 @@
         animLevel = animLevel.Approach( targetLevel, Time.Delta * 8.0f );
     }
 
-    private string FormatTime( float seconds )
+    private string FormatTime( double seconds )
     {
         var time = TimeSpan.FromSeconds( seconds );
         int weeks = (int)(time.TotalDays / 7);
@@ -143,15 +146,17 @@
     protected override int BuildHash()
     {
         var hash = new HashCode();
-        hash.Add( SessionTime.CeilToInt() );
-        hash.Add( TotalTime.CeilToInt() );
-        hash.Add( TargetTracker?.SessionTime.CeilToInt() ?? 0 );
+        hash.Add( (int)Math.Ceiling( SessionTime ) );
+        hash.Add( (int)Math.Ceiling( TotalTime ) );
+        hash.Add( (int)Math.Ceiling( TargetTracker?.SessionTime ?? 0 ) );
         hash.Add( animLevel );
         hash.Add( ShowTimeTrialCancelHint );
         hash.Add( CancelHintKeyLabel );
-        hash.Add( TimeTrialCancelAuthor );
+        hash.Add( CancelHintAuthor );
+        hash.Add( CancelHintMessage );
         hash.Add( TimeTrial2Session.IsActive );
         hash.Add( TimeTrial3Session.IsActive );
+        hash.Add( DragSession.IsActive );
         return hash.ToHashCode();
     }
 }

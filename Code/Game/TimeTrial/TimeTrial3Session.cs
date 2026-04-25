@@ -18,7 +18,9 @@ public static class TimeTrial3Session
 	private const float MinSecondsBetweenPasses = 0.35f;
 	private const float MinSecondsAfterStartBeforePass = 0.4f;
 
-	public static bool IsActive => _active;
+	public static bool IsActive =>
+		_active
+		|| (RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.TimeTrial3);
 	public static int ProgressCompleted => _progressCompleted;
 	public static IReadOnlyList<float> SectorTimes => _sectorTimes;
 	public static float ElapsedSeconds => _active ? (float)Time.Now - _startTime : 0f;
@@ -41,26 +43,37 @@ public static class TimeTrial3Session
 
 	public static bool TryStart( Scene scene )
 	{
-		if ( _active || scene is null || !scene.IsValid() || !Game.IsPlaying )
+		if ( IsActive || scene is null || !scene.IsValid() || !Game.IsPlaying )
 			return false;
 
-		if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive )
+		if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || DragSession.IsActive )
 			return false;
 
-		if ( !TimeTrial1Session.TryGetLocalVehicle( out _ ) )
+		if ( !TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) )
 			return false;
 
-		_active = true;
-		_startTime = (float)Time.Now;
+		_active = false;
 		_progressCompleted = 0;
 		_sectorTimes.Clear();
 		_lastPassTime = -1e9f;
 		ClearSpawned();
-		EnsureSpawnParent( scene );
-		RefreshCheckpointVisuals( scene );
+
+		if ( !RaceStartCountdown.TryBegin( vehicle, RaceStartCountdown.CountdownMode.TimeTrial3, () => StartRunAfterCountdown( scene ) ) )
+			return false;
+
 		DragyHud.SuppressForTimeTrial();
 		TimeTrialHud.NotifyStateChanged();
 		return true;
+	}
+
+	private static void StartRunAfterCountdown( Scene scene )
+	{
+		_active = true;
+		_startTime = (float)Time.Now;
+		_lastPassTime = -1e9f;
+		EnsureSpawnParent( scene );
+		RefreshCheckpointVisuals( scene );
+		TimeTrialHud.NotifyStateChanged();
 	}
 
 	public static void OnFinishLineMeshTrigger( Scene scene, float t )
@@ -82,6 +95,9 @@ public static class TimeTrial3Session
 		_lastPassTime = t;
 		_progressCompleted++;
 
+		if ( !Application.IsDedicatedServer )
+			Sound.Play( "sounds/map/speedtrap.sound" );
+
 		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart, TimeTrial3Data.TrialId );
 
 		if ( _progressCompleted >= TimeTrial3Data.CheckpointWorldPositions.Count )
@@ -100,8 +116,8 @@ public static class TimeTrial3Session
 
 	public static void Cancel( Scene scene )
 	{
-		if ( !_active )
-			return;
+		if ( RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.TimeTrial3 )
+			RaceStartCountdown.Cancel();
 		_active = false;
 		ClearSpawned();
 		TimeTrialHud.NotifyStateChanged();
@@ -142,6 +158,9 @@ public static class TimeTrial3Session
 		_sectorTimes.Add( elapsedFromStart );
 		_lastPassTime = t;
 		_progressCompleted++;
+
+		if ( !Application.IsDedicatedServer )
+			Sound.Play( "sounds/map/speedtrap.sound" );
 
 		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart, TimeTrial3Data.TrialId );
 

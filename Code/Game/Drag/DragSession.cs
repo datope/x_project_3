@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Sandbox;
 using Sandbox.UI;
+using VeloxNeo.Driving;
 
 /// <summary> Local state for the drag run: timer, selected distance, ordered gates and PB upload. </summary>
 public static class DragSession
@@ -19,12 +20,29 @@ public static class DragSession
 	private const float MinSecondsBetweenPasses = 0.35f;
 	private const float MinSecondsAfterStartBeforePass = 0.25f;
 
-	public static bool IsActive => _active;
+	public static bool IsActive =>
+		_active
+		|| (RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.Drag);
+
+	public static bool IsRunning => _active;
+
+	public static bool IsCountdownActive =>
+		RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.Drag;
+
 	public static DragDistance ActiveDistance => _distance;
 	public static int ProgressCompleted => _progressCompleted;
 	public static IReadOnlyList<float> SplitTimes => _splitTimes;
 	public static float ElapsedSeconds => _active ? (float)Time.Now - _startTime : 0f;
 	public static int ActiveGateCount => DragData.GetGateCount( _distance );
+
+	public static float CountdownElapsed => IsCountdownActive ? RaceStartCountdown.Elapsed : 0f;
+
+	public static float CountdownNormalized => IsCountdownActive
+		? Math.Clamp( CountdownElapsed / Math.Max( 0.001f, StartCountdownData.ReleaseAt ), 0f, 1f )
+		: 0f;
+
+	public static string CountdownText => IsCountdownActive ? RaceStartCountdown.CountdownText : "";
+	public static float CountdownStepProgress => IsCountdownActive ? RaceStartCountdown.CountdownStepProgress : 0f;
 
 	public static bool IsLocalPlayerInAnyStartZone( Scene scene )
 	{
@@ -45,56 +63,66 @@ public static class DragSession
 
 	public static bool TryStart( Scene scene, DragDistance distance )
 	{
-		if ( _active || scene is null || !scene.IsValid() || !Game.IsPlaying )
+		if ( IsActive || scene is null || !scene.IsValid() || !Game.IsPlaying )
 			return false;
 
 		if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive )
 			return false;
 
-		if ( !TimeTrial1Session.TryGetLocalVehicle( out _ ) )
+		if ( !TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) )
 			return false;
 
-		_active = true;
+		_active = false;
 		_distance = distance;
-		_startTime = (float)Time.Now;
 		_progressCompleted = 0;
 		_splitTimes.Clear();
 		_lastPassTime = -1e9f;
 		ClearSpawned();
-		EnsureSpawnParent( scene );
-		RefreshGateVisuals( scene );
+
+		if ( !RaceStartCountdown.TryBegin( vehicle, RaceStartCountdown.CountdownMode.Drag, () => StartRunAfterCountdown( scene ) ) )
+			return false;
+
 		DragyHud.SuppressForTimeTrial();
 		DragHud.NotifyStateChanged();
 		return true;
 	}
 
+	private static void StartRunAfterCountdown( Scene scene )
+	{
+		_active = true;
+		_startTime = (float)Time.Now;
+		_lastPassTime = -1e9f;
+		RefreshGateVisuals( scene );
+		DragHud.NotifyStateChanged();
+	}
+
 	public static void Cancel( Scene scene )
 	{
-		if ( !_active )
-			return;
+		if ( RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.Drag )
+			RaceStartCountdown.Cancel();
 
 		_active = false;
 		ClearSpawned();
 		DragHud.NotifyStateChanged();
 	}
 
-	public static void OnGateTrigger( Scene scene, int gateIndex )
+	public static bool OnGateTrigger( Scene scene, int gateIndex )
 	{
 		if ( scene is not { IsValid: true } || !Game.IsPlaying || !_active )
-			return;
+			return false;
 
 		if ( gateIndex != _progressCompleted )
-			return;
+			return false;
 
 		if ( !TimeTrial1Session.TryGetLocalVehicle( out _ ) )
-			return;
+			return false;
 
 		var t = (float)Time.Now;
 		if ( t - _startTime < MinSecondsAfterStartBeforePass )
-			return;
+			return false;
 
 		if ( t - _lastPassTime < MinSecondsBetweenPasses )
-			return;
+			return false;
 
 		if ( !Application.IsDedicatedServer )
 			Sound.Play( "sounds/map/speedtrap.sound" );
@@ -112,10 +140,12 @@ public static class DragSession
 			ClearSpawned();
 			TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance );
 			DragHud.NotifyFinished( elapsedFromStart, _splitTimes, _distance );
-			return;
+			return true;
 		}
 
+		RefreshGateVisuals( scene );
 		DragHud.NotifyStateChanged();
+		return true;
 	}
 
 	private static void TryPushDragPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits, DragDistance distance )
@@ -190,8 +220,10 @@ public static class DragSession
 			return;
 
 		var positions = DragData.GetGatePositions( _distance );
-		for ( var i = 0; i < positions.Count; i++ )
-			SpawnGate( positions[i], i, i == positions.Count - 1 );
+		if ( _progressCompleted >= positions.Count )
+			return;
+
+		SpawnGate( positions[_progressCompleted], _progressCompleted, _progressCompleted == positions.Count - 1 );
 	}
 
 	private static void SpawnGate( Vector3 position, int index, bool isFinish )

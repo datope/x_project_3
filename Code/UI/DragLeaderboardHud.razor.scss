@@ -101,6 +101,13 @@ DragLeaderboardHud
 		box-shadow: 0 0 5px rgba( 82, 224, 82, 0.6 );
 	}
 
+	.dglb-row.is-top1.is-local .dglb-dot,
+	.dglb-self-row.is-top1.is-local .dglb-dot
+	{
+		background-color: #f0c844;
+		box-shadow: 0 0 5px rgba( 240, 200, 68, 0.55 );
+	}
+
 	.dglb-place
 	{
 		font-family: Helvetica, Arial, sans-serif;
@@ -121,6 +128,12 @@ DragLeaderboardHud
 	.dglb-self-row.is-local .dglb-place
 	{
 		color: rgba( 82, 224, 82, 0.9 );
+	}
+
+	.dglb-row.is-top1.is-local .dglb-place,
+	.dglb-self-row.is-top1.is-local .dglb-place
+	{
+		color: rgba( 240, 200, 68, 0.9 );
 	}
 
 	.dglb-name

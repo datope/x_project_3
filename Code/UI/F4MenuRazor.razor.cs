@@ -311,7 +311,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		return playerData.Rank.ToLowerInvariant();
 	}
 
-	private string FormatPlaytime( float totalTime ) =>
+	private string FormatPlaytime( double totalTime ) =>
 		PlaytimeFormat.Format( totalTime, Language switch
 		{
 			F4Language.En => PlaytimeFormat.Locale.En,
@@ -425,7 +425,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			.Select( pd => new
 			{
 				PlayerData = pd,
-				TotalTime = pd.Components.Get<UTimeTracker>()?.TotalTime ?? 0f
+				TotalTime = pd.Components.Get<UTimeTracker>()?.TotalTime ?? 0d
 			} )
 			.OrderByDescending( x => x.TotalTime )
 			.Take( 10 )
@@ -606,7 +606,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( selfGlobalPlace <= 10 )
 			return list;
 
-		var stat = FormatPlaytime( pd.Components.Get<UTimeTracker>()?.TotalTime ?? 0f );
+		var stat = FormatPlaytime( pd.Components.Get<UTimeTracker>()?.TotalTime ?? 0d );
 		var rank = GetPlayerRank( (ulong)localSteam, pd );
 		var name = string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Player" : pd.DisplayName;
 		list.Add( new LbViewRow( selfGlobalPlace, name, localSteam, rank, stat, true ) );
@@ -690,7 +690,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		var ordered = PlayerData.All
 			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
-			.Select( p => new { p, t = p.Components.Get<UTimeTracker>()?.TotalTime ?? 0f } )
+			.Select( p => new { p, t = p.Components.Get<UTimeTracker>()?.TotalTime ?? 0d } )
 			.OrderByDescending( x => x.t )
 			.Select( x => x.p )
 			.ToList();

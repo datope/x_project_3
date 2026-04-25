@@ -107,7 +107,7 @@ public sealed class PlayerStatsCloudSync : Component
 				continue;
 
 			var mx = pd.Components.Get<UMaxSpeedTracker>();
-			var t = ut.IsValid() ? ut.TotalTime : 0f;
+			var t = ut.IsValid() ? ut.TotalTime : 0d;
 			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
 			k = Math.Max( k, pd.MaxSpeedKmhRecord );
 

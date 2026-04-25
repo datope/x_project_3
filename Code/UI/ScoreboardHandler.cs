@@ -231,7 +231,7 @@ namespace Sandbox.UI
 					SteamId = steamId.ToString(),
 					Rank = GetPlayerRank( steamId, p ),
 					AvatarUrl = await GetSteamAvatarUrlAsync( steamId ),
-					Playtime = FormatPlaytime( p.Components.Get<UTimeTracker>()?.TotalTime ?? 0f ),
+					Playtime = FormatPlaytime( p.Components.Get<UTimeTracker>()?.TotalTime ?? 0d ),
 					Kills = p.Kills,
 					Deaths = p.Deaths,
 					Ping = (int)p.Ping,
@@ -324,7 +324,7 @@ namespace Sandbox.UI
 			return playerData.Rank.ToLowerInvariant();
 		}
 
-		private static string FormatPlaytime( float totalTime ) =>
+		private static string FormatPlaytime( double totalTime ) =>
 			PlaytimeFormat.Format( totalTime, PlaytimeFormat.Locale.En );
 
 		private async Task<string> GetSteamAvatarUrlAsync( ulong steamId )

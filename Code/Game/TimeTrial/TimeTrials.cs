@@ -9,6 +9,7 @@ public static class TimeTrials
 	{
 		if ( scene is not { IsValid: true } )
 			return;
+		RaceStartCountdown.Cancel();
 		if ( TimeTrial1Session.IsActive )
 			TimeTrial1Session.Cancel( scene );
 		if ( TimeTrial2Session.IsActive )

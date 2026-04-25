@@ -18,10 +18,15 @@ public sealed class DragRunner : Component
 		if ( scene is null || !scene.IsValid() )
 			return;
 
+		RaceStartCountdown.Tick();
+
 		if ( DragSession.IsActive )
 		{
 			if ( TryCancelDragInput() )
+			{
 				DragSession.Cancel( scene );
+				return;
+			}
 
 			return;
 		}
@@ -36,6 +41,14 @@ public sealed class DragRunner : Component
 			return;
 
 		DragStartSelectHud.Open();
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if ( Scene.IsEditor || !Game.IsPlaying || !RaceStartCountdown.IsActive )
+			return;
+
+		RaceStartCountdown.ApplyVehicleLock();
 	}
 
 	private static bool TryCancelDragInput()

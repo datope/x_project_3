@@ -171,7 +171,7 @@ namespace Sandbox.UI
 				.Select( playerData => new
 				{
 					PlayerData = playerData,
-					TotalTime = playerData.Components.Get<UTimeTracker>()?.TotalTime ?? 0f
+					TotalTime = playerData.Components.Get<UTimeTracker>()?.TotalTime ?? 0d
 				} )
 				.OrderByDescending( entry => entry.TotalTime )
 				.Take( 10 )
@@ -207,7 +207,7 @@ namespace Sandbox.UI
 			return playerData.Rank.ToLowerInvariant();
 		}
 
-		private static string FormatPlaytime( float totalTime ) =>
+		private static string FormatPlaytime( double totalTime ) =>
 			PlaytimeFormat.Format( totalTime, PlaytimeFormat.Locale.En );
 
 		private async Task<string> GetSteamAvatarUrlAsync( ulong steamId )
@@ -261,7 +261,7 @@ namespace Sandbox.UI
 			public string Rank { get; init; } = "player";
 			public string Hours { get; init; } = "0h";
 			public string AvatarUrl { get; init; } = string.Empty;
-			public float TotalTime { get; init; }
+			public double TotalTime { get; init; }
 		}
 	}
 }

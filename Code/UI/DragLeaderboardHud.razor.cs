@@ -38,7 +38,7 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 		&& !DragStartSelectHud.IsOpen
 		&& !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
 
-	public string BoardTitle => $"Drag {DragData.GetDistanceLabel( _boardDistance )}";
+	public string BoardTitle => $"Dragstrip {DragData.GetDistanceLabel( _boardDistance )}";
 
 	protected override void OnStart()
 	{

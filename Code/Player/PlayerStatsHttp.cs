@@ -20,7 +20,7 @@ public static class PlayerStatsHttp
 	public sealed class PlayerLocalStatsData
 	{
 		public long SteamId { get; set; }
-		public float TotalTime { get; set; }
+		public double TotalTime { get; set; }
 		public float MaxSpeedKmh { get; set; }
 		public long Money { get; set; }
 		/// <summary> SoundCloud playlist URL from F4; persisted in Supabase <c>player_stats.soundcloud_playlist_url</c>. </summary>

@@ -147,6 +147,19 @@ public sealed partial class TimeTrialHud : PanelComponent
 
 	public IReadOnlyList<LbRow> FinishLeaderboard => _finishLbRows;
 
+	public bool ShowStartCountdown =>
+		RaceStartCountdown.IsActive
+		&& RaceStartCountdown.Mode is RaceStartCountdown.CountdownMode.TimeTrial1
+			or RaceStartCountdown.CountdownMode.TimeTrial2
+			or RaceStartCountdown.CountdownMode.TimeTrial3;
+
+	public string StartCountdownTitle => RaceStartCountdown.Mode switch
+	{
+		RaceStartCountdown.CountdownMode.TimeTrial3 => "City time trial",
+		RaceStartCountdown.CountdownMode.TimeTrial2 => "Circuit time trial",
+		_ => "Parking uphill time trial"
+	};
+
 	protected override void OnStart()
 	{
 		_instance = this;
@@ -356,6 +369,10 @@ public sealed partial class TimeTrialHud : PanelComponent
 		h.Add( _finishedTotal );
 		h.Add( _splitFlashTrialId );
 		h.Add( _finishedTrialId );
+		h.Add( RaceStartCountdown.IsActive );
+		h.Add( (int)RaceStartCountdown.Mode );
+		h.Add( RaceStartCountdown.CountdownText );
+		h.Add( RaceStartCountdown.CountdownStepProgress );
 		return h.ToHashCode();
 	}
 }

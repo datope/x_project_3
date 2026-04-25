@@ -18,6 +18,8 @@ public sealed class TimeTrial1Runner : Component
 		if ( sc is null || !sc.IsValid() )
 			return;
 
+		RaceStartCountdown.Tick();
+
 		if ( TimeTrial1Session.IsActive )
 		{
 			if ( TryCancelTimeTrialInput() )
@@ -46,6 +48,14 @@ public sealed class TimeTrial1Runner : Component
 			return;
 
 		TimeTrial1Session.TryStart( sc );
+	}
+
+	protected override void OnFixedUpdate()
+	{
+		if ( Scene.IsEditor || !Game.IsPlaying || !RaceStartCountdown.IsActive )
+			return;
+
+		RaceStartCountdown.ApplyVehicleLock();
 	}
 
 	private static bool TryCancelTimeTrialInput()

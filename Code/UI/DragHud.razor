@@ -4,9 +4,9 @@
 @inherits PanelComponent
 
 <root>
-	@if ( DragSession.IsActive || ShowFinished )
+	@if ( DragSession.IsRunning || ShowFinished )
 	{
-		var isActive = DragSession.IsActive;
+		var isActive = DragSession.IsRunning;
 		var splits = isActive ? DragSession.SplitTimes : FinishedSplits;
 		var currentGate = isActive ? DragSession.ProgressCompleted : FinishedSplits.Count;
 
@@ -80,8 +80,25 @@
 		</div>
 	}
 
-	@if ( ShowFinished )
+	@if ( DragSession.IsCountdownActive )
 	{
+		var countdownScale = 1.45f - DragSession.CountdownStepProgress * 0.45f;
+		var countdownOpacity = 1f - DragSession.CountdownStepProgress * 0.58f;
+
+		<div class="dg-countdown-container">
+			<div class="dg-countdown-shell">
+				<div class="dg-countdown-title">Dragstrip</div>
+				<div class="dg-countdown-number" style="transform: scale(@countdownScale); opacity: @countdownOpacity;">
+					@DragSession.CountdownText
+				</div>
+				<div class="dg-countdown-subtitle">Hold revs</div>
+			</div>
+		</div>
+	}
+	else if ( ShowFinished )
+	{
+		var dPb = FinishDeltaPb;
+		var dWr = FinishDeltaWr;
 		var totalClass = "dg-time";
 		if ( FinishIsNewWr ) totalClass += " is-gold";
 		else if ( FinishIsNewPb ) totalClass += " is-green";
@@ -89,7 +106,7 @@
 		<div class="dg-center-container">
 			<div class="dg-flash-panel">
 				<div class="dg-top">
-					<div class="dg-title">Drag — Finish</div>
+					<div class="dg-title">Dragstrip — Finish</div>
 				</div>
 				<div class="dg-mid is-sector">
 					@if ( FinishIsNewWr )
@@ -101,6 +118,17 @@
 						<div class="dg-record-badge is-green">NEW PERSONAL BEST!</div>
 					}
 					<div class="@totalClass">@FormatSeconds( FinishedTotal )</div>
+
+					<div class="dg-flash-deltas">
+						<div class="dg-flash-delta-row">
+							<div class="dg-fd-label">vs PB</div>
+							<div class="dg-fd-val @DeltaClass(dPb, false)">@FormatDelta(dPb)</div>
+						</div>
+						<div class="dg-flash-delta-row">
+							<div class="dg-fd-label">vs WR</div>
+							<div class="dg-fd-val @DeltaClass(dWr, true)">@FormatDelta(dWr)</div>
+						</div>
+					</div>
 				</div>
 
 				@if ( FinishLeaderboard.Count > 0 )

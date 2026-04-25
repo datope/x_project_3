@@ -8,7 +8,7 @@ using VeloxNeo;
 [Icon( "sports_score" )]
 public sealed class DragGateZone : Component, Component.ITriggerListener
 {
-	private const string DefaultModelPath = "models/map/speedtrap.vmdl";
+	private const string DefaultModelPath = "models/map/drag_gate.vmdl";
 	private const string DefaultFinishSpritePath = "models/sprites/finish.png";
 
 	[Property, Group( "Data" )] public int GateIndex { get; set; }
@@ -19,8 +19,8 @@ public sealed class DragGateZone : Component, Component.ITriggerListener
 	[Property, Group( "Culling" )] public float MaxRenderDistance { get; set; } = 11800f;
 
 	[Property, Group( "Finish Sprite" )] public string FinishSpritePath { get; set; } = DefaultFinishSpritePath;
-	[Property, Group( "Finish Sprite" )] public float FinishSpriteLocalZ { get; set; } = 240f;
-	[Property, Group( "Finish Sprite" )] public float FinishSpriteWorldSize { get; set; } = 360f;
+	[Property, Group( "Finish Sprite" )] public float FinishSpriteLocalZ { get; set; } = 100f;
+	[Property, Group( "Finish Sprite" )] public Vector2 FinishSpriteWorldSize { get; set; } = new( 40f, 100f );
 
 	private GameObject _visual;
 	private GameObject _finishSpriteObject;
@@ -101,7 +101,8 @@ public sealed class DragGateZone : Component, Component.ITriggerListener
 		if ( scene is not { IsValid: true } )
 			return;
 
-		DragSession.OnGateTrigger( scene, GateIndex );
+		if ( DragSession.OnGateTrigger( scene, GateIndex ) && GameObject.IsValid() )
+			GameObject.Destroy();
 	}
 
 	private void CreateFinishSprite()

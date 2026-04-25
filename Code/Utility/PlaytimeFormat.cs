@@ -11,7 +11,7 @@ public static class PlaytimeFormat
 		Fr
 	}
 
-	public static string Format( float totalTimeSeconds, Locale locale )
+	public static string Format( double totalTimeSeconds, Locale locale )
 	{
 		var s = Math.Max( 0, (int)Math.Floor( totalTimeSeconds ) );
 		var days = s / 86400;
@@ -79,7 +79,7 @@ public static class PlaytimeFormat
 	/// <summary>
 	/// Scoreboard single-line timer: <c>3d:22:33:44</c> if ≥24h; otherwise <c>05:30:19</c> (no <c>0d:</c>).
 	/// </summary>
-	public static string FormatScoreboardTimeline( float totalTimeSeconds )
+	public static string FormatScoreboardTimeline( double totalTimeSeconds )
 	{
 		var s = Math.Max( 0, (int)Math.Floor( totalTimeSeconds ) );
 		var days = s / 86400;

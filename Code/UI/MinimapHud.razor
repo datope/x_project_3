@@ -76,7 +76,13 @@
         <div class="icons-layer">
             @foreach ( var icon in Scene.GetAllComponents<MinimapIcon>() )
             {
-                @if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive )
+                @if ( DragSession.IsActive )
+                {
+                    var dragIcon = icon.Components.Get<MinimapTimeTrialIcon>();
+                    if ( dragIcon == null || dragIcon.TimeTrialId != DragData.DragId )
+                        continue;
+                }
+                else if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive )
                 {
                     // Во время таймтриала показываем только иконки чекпоинтов (MinimapTimeTrialIcon)
                     var ttIcon = icon.Components.Get<MinimapTimeTrialIcon>();

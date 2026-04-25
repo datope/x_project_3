@@ -174,7 +174,7 @@ public sealed class LeaderboardWireRow
 {
 	public long SteamId { get; set; }
 	public string DisplayName { get; set; }
-	public float TotalTime { get; set; }
+	public double TotalTime { get; set; }
 	public float MaxSpeedKmh { get; set; }
 	public long Money { get; set; }
 }

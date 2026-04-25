@@ -563,7 +563,7 @@
               "__version": 2,
               "Flags": 0,
               "Name": "Drag start",
-              "Position": "-38303.4297,118470.211,-0.217992455",
+              "Position": "-38303.4297,118470.211,-20.217992455",
               "Rotation": "0,0,0,1",
               "Scale": "0.06,0.06,0.06",
               "Tags": "drag",
@@ -579,7 +579,7 @@
                   "__guid": "da7a0001-1111-4444-8888-000000000004",
                   "__enabled": true,
                   "Flags": 0,
-                  "CylinderMaterialPath": "models/map/timetrial.vmat",
+                  "CylinderMaterialPath": "models/map/drag.vmat",
                   "HueCyclesPerSec": 0.08,
                   "IconBobAmplitude": 30,
                   "IconBobSpeed": 1.2,
@@ -595,13 +595,13 @@
                   "SpinSpeedDegPerSec": 20,
                   "SpriteLocalZ": 170,
                   "SpriteWorldSize": 180,
-                  "TimerIconPath": "models/sprites/timer.png",
+                  "TimerIconPath": "models/sprites/drag.png",
                   "TimeTrialId": "drag_main",
                   "TintAlpha": 0.82,
                   "TintSaturation": 0.55,
                   "TintValue": 1,
                   "TriggerHalfHeight": 900,
-                  "TriggerRadius": 420
+                  "TriggerRadius": 175
                 }
               ],
               "Children": []

@@ -7,10 +7,10 @@ using System.Threading.Tasks;
 public sealed class UTimeTracker : Component
 {
 	[Property, Sync]
-	public float TotalTime { get; set; }
+	public double TotalTime { get; set; }
 
 	[Property, Sync]
-	public float SessionTime { get; set; }
+	public double SessionTime { get; set; }
 
 	public PlayerData PlayerData => Components.Get<PlayerData>();
 

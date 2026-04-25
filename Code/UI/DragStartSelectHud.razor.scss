@@ -39,7 +39,7 @@ DragStartSelectHud
 		font-size: 15px;
 		font-weight: 800;
 		letter-spacing: 0.2em;
-		color: #4ec3f7;
+		color: #ff0000;
 	}
 
 	.drag-select-subtitle
@@ -72,8 +72,8 @@ DragStartSelectHud
 
 		&:hover, &.is-hover
 		{
-			border-color: rgba( 78, 195, 247, 0.9 );
-			background-color: rgba( 78, 195, 247, 0.16 );
+			border-color: rgba( 255, 0, 0, 0.9 );
+			background-color: rgba( 255, 0, 0, 0.16 );
 		}
 	}
 

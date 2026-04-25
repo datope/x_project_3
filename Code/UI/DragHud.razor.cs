@@ -104,6 +104,8 @@ public sealed partial class DragHud : PanelComponent
 	public bool ShowNewPbFlash => (float)Time.Now < _newPbFlashUntil;
 	public bool ShowNewWrFlash => (float)Time.Now < _newWrFlashUntil;
 	public float FinishedTotal => _finishedTotal;
+	public float? FinishDeltaPb => _pb is { TotalSeconds: > 0f } ? _finishedTotal - _pb.TotalSeconds : null;
+	public float? FinishDeltaWr => _wr is { TotalSeconds: > 0f } ? _finishedTotal - _wr.TotalSeconds : null;
 	public IReadOnlyList<float> FinishedSplits => _finishedSplits;
 	public int LastSplitGate => _lastSplitGate;
 	public float LastSplitCumulative => _lastSplitCumulative;
@@ -123,7 +125,7 @@ public sealed partial class DragHud : PanelComponent
 	}
 
 	public int TotalGates => DragData.GetGateCount( DisplayDistance );
-	public string PanelTitle => $"Drag {DragData.GetDistanceLabel( DisplayDistance )}";
+	public string PanelTitle => $"Dragstrip {DragData.GetDistanceLabel( DisplayDistance )}";
 
 	protected override void OnStart()
 	{
@@ -300,12 +302,18 @@ public sealed partial class DragHud : PanelComponent
 		var hash = new HashCode();
 		hash.Add( _uiRev );
 		hash.Add( DragSession.IsActive );
+		hash.Add( DragSession.IsRunning );
+		hash.Add( DragSession.IsCountdownActive );
+		hash.Add( DragSession.CountdownText );
+		hash.Add( DragSession.CountdownStepProgress );
 		hash.Add( DragSession.ElapsedSeconds );
 		hash.Add( DragSession.ProgressCompleted );
 		hash.Add( DragSession.SplitTimes.Count );
 		hash.Add( ShowSplitFlash );
 		hash.Add( ShowFinished );
 		hash.Add( _finishedTotal );
+		hash.Add( FinishDeltaPb );
+		hash.Add( FinishDeltaWr );
 		hash.Add( DisplayDistance );
 		return hash.ToHashCode();
 	}

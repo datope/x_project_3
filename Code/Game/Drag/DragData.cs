@@ -8,9 +8,12 @@ public static class DragData
 {
 	public const string DragId = "drag_main";
 
-	public static readonly Vector3 StartWorldPosition = new( -38303.4297f, 118470.211f, -0.217992455f );
+	public static readonly Vector3 StartWorldPosition = new( -38303.4297f, 118470.211f, -20.217992455f );
 	public static readonly Vector3 EndWorldPosition = new( -5674.22803f, 118470.211f, -0.231689081f );
 	public static readonly Rotation GateWorldRotation = Rotation.FromYaw( 90f );
+	public static readonly Vector3 OneEighthGateWorldPosition = new( -30383.4297f, 118496.211f, -20f );
+	public static readonly Vector3 OneQuarterGateWorldPosition = new( -22463.4297f, 118495.211f, -20f );
+	public static readonly Vector3 OneHalfGateWorldPosition = new( -6623.42969f, 118494.211f, -20f );
 
 	public const float MileUnits = 63360f;
 	public const float OneEighthMileUnits = MileUnits / 8f;
@@ -18,7 +21,16 @@ public static class DragData
 	public const float OneHalfMileUnits = MileUnits / 2f;
 
 	public const float StartRootScale = 0.06f;
-	public static readonly Vector3 GateRootScale = new( 2.74f, 2.74f, 1f );
+	public static readonly Vector3 GateRootScale = new( 2.70000005f, 2.74000001f, 1f );
+
+	// Re-export for backwards compatibility — tune in <see cref="StartCountdownData" />.
+	public const string CountdownSoundPath = StartCountdownData.SoundPath;
+	public const float CountdownThreeAt = StartCountdownData.ThreeAt;
+	public const float CountdownTwoAt = StartCountdownData.TwoAt;
+	public const float CountdownOneAt = StartCountdownData.OneAt;
+	public const float CountdownGoAt = StartCountdownData.GoAt;
+	public const float CountdownReleaseAt = StartCountdownData.ReleaseAt;
+	public const float CountdownFadeSeconds = StartCountdownData.FadeSeconds;
 
 	private static readonly IReadOnlyList<DragDistance> Distances = new ReadOnlyCollection<DragDistance>( new[]
 	{
@@ -58,15 +70,14 @@ public static class DragData
 
 	public static IReadOnlyList<Vector3> GetGatePositions( DragDistance distance )
 	{
-		var dir = (EndWorldPosition - StartWorldPosition).Normal;
 		var result = new List<Vector3>();
-		result.Add( StartWorldPosition + dir * OneEighthMileUnits );
+		result.Add( OneEighthGateWorldPosition );
 
 		if ( distance is DragDistance.OneQuarter or DragDistance.OneHalf )
-			result.Add( StartWorldPosition + dir * OneQuarterMileUnits );
+			result.Add( OneQuarterGateWorldPosition );
 
 		if ( distance == DragDistance.OneHalf )
-			result.Add( StartWorldPosition + dir * OneHalfMileUnits );
+			result.Add( OneHalfGateWorldPosition );
 
 		return result;
 	}

@@ -126,6 +126,10 @@ UTime {
         font-weight: 600;
     }
 
+    .tt-cancel-hint.is-drag .author {
+        color: #ff0000;
+    }
+
     .tt-cancel-hint .message {
         color: rgba(255, 255, 255, 0.7);
         font-size: 15px;

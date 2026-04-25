@@ -275,7 +275,7 @@ public sealed partial class ScoreboardRazor : PanelComponent
 
 	private static string FormatPlaytimeRow( PlayerData p )
 	{
-		var t = p?.Components.Get<UTimeTracker>()?.TotalTime ?? 0f;
+		var t = p?.Components.Get<UTimeTracker>()?.TotalTime ?? 0d;
 		return PlaytimeFormat.FormatScoreboardTimeline( t );
 	}
 

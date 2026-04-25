@@ -455,6 +455,52 @@
                 }
               ],
               "Children": []
+            },
+            {
+              "__guid": "da7a0003-1111-4444-8888-000000000001",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Drag",
+              "Position": "-38303.4297,118470.211,900",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "da7a0003-1111-4444-8888-000000000002",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/drag.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                },
+                {
+                  "__type": "Sandbox.UI.MinimapTimeTrialIcon",
+                  "__guid": "da7a0003-1111-4444-8888-000000000003",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "TimeTrialId": "drag_main",
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
             }
           ]
         },

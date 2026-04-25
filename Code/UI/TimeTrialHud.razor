@@ -18,16 +18,20 @@
 			? (t1a ? TimeTrial1Session.ProgressCompleted : (t2a ? TimeTrial2Session.ProgressCompleted : TimeTrial3Session.ProgressCompleted))
 			: FinishedSectors.Count;
 
-		// Расчёт скролла для таблицы
-		// Высота строки ~24px (включая gap). Показываем окно ~400px (около 16-17 строк).
-		// Держим текущий чекпоинт примерно посередине (сдвиг на ~8 строк).
-		var rowHeight = 24;
-		var visibleRows = 16;
-		var targetRow = Math.Max( 0, currentCp - (visibleRows / 2) );
-		// Не скроллим дальше конца
-		var maxScroll = Math.Max( 0, TotalSectors + 1 - visibleRows );
-		targetRow = Math.Min( targetRow, maxScroll );
-		var topOffset = -(targetRow * rowHeight);
+		// Скролл: высоты в пикселях совпадают с .tt-table padding-top (6) и .tt-tr min-height (28) в scss.
+		var tablePaddingTopPx = 6;
+		var rowHeight = 28;
+		var totalTableRows = TotalSectors + 1;
+		var fullTableContentHeight = tablePaddingTopPx + totalTableRows * rowHeight;
+		var tableContainerHeight = System.Math.Min( 400, fullTableContentHeight );
+		var innerViewportPx = System.Math.Max( 0, tableContainerHeight - tablePaddingTopPx );
+		var viewRows = rowHeight > 0 ? (int)System.Math.Floor( (double)innerViewportPx / rowHeight ) : 1;
+		if ( viewRows < 1 ) viewRows = 1;
+		if ( viewRows > totalTableRows ) viewRows = totalTableRows;
+		var maxScroll = System.Math.Max( 0, totalTableRows - viewRows );
+		var targetRow = System.Math.Max( 0, currentCp - (viewRows / 2) );
+		targetRow = System.Math.Min( targetRow, maxScroll );
+		var topOffset = -( targetRow * rowHeight );
 
 		var timerClass = "tt-time";
 		if ( isActive && currentCp > 0 )
@@ -60,7 +64,7 @@
 						</div>
 					}
 
-					<div class="tt-table-container">
+					<div class="tt-table-container" style="height: @(tableContainerHeight)px;">
 						<div class="tt-table" style="top: @(topOffset)px;">
 							<div class="tt-tr tt-th">
 								<div class="tt-td tt-col-sec">Sector</div>
@@ -128,6 +132,22 @@
 						</div>
 					</div>
 				</div>
+			</div>
+		</div>
+	}
+
+	@if ( ShowStartCountdown )
+	{
+		var cScale = 1.45f - RaceStartCountdown.CountdownStepProgress * 0.45f;
+		var cOpacity = 1f - RaceStartCountdown.CountdownStepProgress * 0.58f;
+
+		<div class="tt-countdown-container">
+			<div class="tt-countdown-shell">
+				<div class="tt-countdown-title">@StartCountdownTitle</div>
+				<div class="tt-countdown-number" style="transform: scale(@cScale); opacity: @cOpacity;">
+					@RaceStartCountdown.CountdownText
+				</div>
+				<div class="tt-countdown-subtitle">Hold revs</div>
 			</div>
 		</div>
 	}
