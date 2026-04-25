@@ -59,6 +59,8 @@ public sealed partial class TimeTrialHud : PanelComponent
 		_instance._lastSplitCp = checkpoint1Based;
 		_instance._lastSplitCumulative = elapsedFromStart;
 
+		_instance.RefreshRecords();
+
 		var pbTime = _instance._pb?.Splits?.Count >= checkpoint1Based ? _instance._pb.Splits[checkpoint1Based - 1] : (float?)null;
 		var wrTime = _instance._wr?.Splits?.Count >= checkpoint1Based ? _instance._wr.Splits[checkpoint1Based - 1] : (float?)null;
 
@@ -71,7 +73,6 @@ public sealed partial class TimeTrialHud : PanelComponent
 			_instance._newWrFlashUntil = (float)Time.Now + 2.4f;
 
 		_instance._splitFlashUntil = (float)Time.Now + 2.4f;
-		_instance.RefreshRecords();
 		_instance._uiRev++;
 	}
 

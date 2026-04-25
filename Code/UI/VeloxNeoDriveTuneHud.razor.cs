@@ -60,11 +60,6 @@ public static class VeloxNeoTuneHudSuspensionRanges
 	public const float WidthMax = 0.4f;
 	public const float WidthStep = 0.005f;
 
-	/// <summary>Доп. сопротивление качению от покрытия (<see cref="VeloxNeoWheelTuneData.SurfaceResistance"/>).</summary>
-	public const float SurfaceResistanceMin = 0f;
-	public const float SurfaceResistanceMax = 0.3f;
-	public const float SurfaceResistanceStep = 0.002f;
-
 	/// <summary>Сопротивление качению как постоянный тормозный момент на колесе (Н·м).</summary>
 	public const float RollingResistanceTorqueMin = 0f;
 	public const float RollingResistanceTorqueMax = 500f;
@@ -198,7 +193,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public float SliderStiffnessOffset { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset;
 	public float SliderRadius      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RadiusMeters;
 	public float SliderWidth       { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.WidthMeters;
-	public float SliderSurfaceResistance { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.SurfaceResistance;
 	public float SliderRollingResistanceTorque { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque;
 
 	/// <summary> Масса кузова (кг), <see cref="VeloxNeoBase.Mass"/>. </summary>
@@ -266,7 +260,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private float _prevSpring, _prevRebound, _prevCompression;
 	private float _prevRideHeight, _prevGrip, _prevPeakF, _prevPeakS;
 	private float _prevHubDrop, _prevStiffnessOffset, _prevRadius, _prevWidth;
-	private float _prevSurfaceResistance, _prevRollingResistanceTorque;
+	private float _prevRollingResistanceTorque;
 	private float _prevChassisMass;
 
 	private string _prevDrivetrain;
@@ -646,7 +640,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderStiffnessOffset = hasTune ? w.StiffnessOffset  : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset : VeloxNeoTune.Wheel.StiffnessOffset);
 		SliderRadius      = hasTune ? w.Radius               : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RadiusMeters : VeloxNeoTune.Wheel.RadiusMeters);
 		SliderWidth       = hasTune ? w.Width                : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.WidthMeters : VeloxNeoTune.Wheel.WidthMeters);
-		SliderSurfaceResistance = hasTune ? w.SurfaceResistance : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.SurfaceResistance : VeloxNeoTune.Wheel.SurfaceResistance);
 		SliderRollingResistanceTorque = hasTune ? w.RollingResistanceTorque : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque : VeloxNeoTune.Wheel.RollingResistanceTorque);
 
 		SliderChassisMass = c is { IsValid: true }
@@ -739,7 +732,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_prevStiffnessOffset = SliderStiffnessOffset;
 		_prevRadius      = SliderRadius;
 		_prevWidth       = SliderWidth;
-		_prevSurfaceResistance = SliderSurfaceResistance;
 		_prevRollingResistanceTorque = SliderRollingResistanceTorque;
 		_prevChassisMass = SliderChassisMass;
 
@@ -800,7 +792,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		MathF.Abs( SliderStiffnessOffset - _prevStiffnessOffset ) > 0.0001f ||
 		MathF.Abs( SliderRadius      - _prevRadius )      > 0.0001f ||
 		MathF.Abs( SliderWidth       - _prevWidth )       > 0.0001f ||
-		MathF.Abs( SliderSurfaceResistance - _prevSurfaceResistance ) > 0.0001f ||
 		MathF.Abs( SliderRollingResistanceTorque - _prevRollingResistanceTorque ) > 0.1f ||
 		MathF.Abs( SliderChassisMass - _prevChassisMass ) > 0.1f ||
 		SliderDrivetrain != _prevDrivetrain ||
@@ -868,7 +859,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		w.StiffnessOffset      = SliderStiffnessOffset;
 		w.Radius               = SliderRadius;
 		w.Width                = SliderWidth;
-		w.SurfaceResistance    = Math.Clamp( SliderSurfaceResistance, VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceMin, VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceMax );
 		w.RollingResistanceTorque = Math.Clamp( SliderRollingResistanceTorque, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax );
 
 		c.PowertrainTune ??= new VeloxNeoPowertrainTuneData();
@@ -956,7 +946,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderStiffnessOffset = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset;
 		SliderRadius          = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RadiusMeters;
 		SliderWidth           = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.WidthMeters;
-		SliderSurfaceResistance = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.SurfaceResistance;
 		SliderRollingResistanceTorque = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque;
 
 		SliderChassisMass = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg;
@@ -1219,7 +1208,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 								(int)(SliderWidth * 1000f)
 							),
 							HashCode.Combine(
-								(int)(SliderSurfaceResistance * 10000f),
 								(int)SliderRollingResistanceTorque
 							)
 						),

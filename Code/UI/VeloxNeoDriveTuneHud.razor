@@ -187,15 +187,6 @@
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Surface resistance</span>
-								<span class="th-param-val">@SliderSurfaceResistance.ToString( "0.000" )</span>
-							</div>
-							<div class="th-param-desc">Dimensionless rolling-resistance coefficient (Crr-like) — higher adds more drag from the tire/surface model</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.SurfaceResistanceStep)" Value:bind=@SliderSurfaceResistance NumberFormat="0.000" />
-						</div>
-
-						<div class="th-slider-row">
-							<div class="th-slider-head">
 								<span class="th-param-name">Rolling resistance torque</span>
 								<span class="th-param-val">@SliderRollingResistanceTorque.ToString( "0" ) Nm</span>
 							</div>

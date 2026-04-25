@@ -100,7 +100,7 @@ public static class TimeTrial2Data
 		// 42 (финиш) возьмёт дефолтный 0,0,0.707106769,-0.707106769, так как массив кончается
 	} );
 
-	public const float InterCheckpointRadiusMeters = 10f;
+	public const float InterCheckpointRadiusMeters = 15f;
 
 	/// <summary> Масштаб корня визуала для промежуточных и финиша (0.1 по запросу). </summary>
 	public const float IntermediateCheckpointRootScale = 0.1f;

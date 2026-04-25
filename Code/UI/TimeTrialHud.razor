@@ -90,22 +90,8 @@
 											if ( ShowFinished && FinishIsNewWr ) tc += " is-gold";
 											else if ( ShowFinished && FinishIsNewPb ) tc += " is-green";
 											<div class="@tc">@FormatSeconds(t)</div>
-											@if ( ShowFinished && FinishIsNewPb )
-											{
-												<div class="tt-td tt-col-pb"><div class="tt-cell-new">NEW PB!</div></div>
-											}
-											else
-											{
-												<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
-											}
-											@if ( ShowFinished && FinishIsNewWr )
-											{
-												<div class="tt-td tt-col-wr"><div class="tt-cell-new is-gold">NEW WR!!!</div></div>
-											}
-											else
-											{
-												<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
-											}
+											<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
+											<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
 										}
 										else
 										{
@@ -117,24 +103,10 @@
 
 											<div class="tt-td tt-col-time">@FormatSeconds(t)</div>
 											<div class="tt-td tt-col-pb @DeltaClass(dPb, false)">
-												@if ( isNewPb && isLastCrossed )
-												{
-													<div class="tt-cell-new">NEW PB!</div>
-												}
-												else
-												{
-													@FormatDelta(dPb)
-												}
+												@FormatDelta(dPb)
 											</div>
 											<div class="tt-td tt-col-wr @DeltaClass(dWr, true)">
-												@if ( isNewWr && isLastCrossed )
-												{
-													<div class="tt-cell-new is-gold">NEW WR!!!</div>
-												}
-												else
-												{
-													@FormatDelta(dWr)
-												}
+												@FormatDelta(dWr)
 											</div>
 										}
 									}
