@@ -1,0 +1,312 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Sandbox;
+
+namespace Sandbox.UI;
+
+[Title( "Drag HUD" )]
+[Category( "UI" )]
+public sealed partial class DragHud : PanelComponent
+{
+	private static DragHud _instance;
+
+	public sealed class LbRow
+	{
+		public int Place { get; init; }
+		public string Name { get; init; } = "";
+		public float Time { get; init; }
+		public bool IsLocal { get; init; }
+		public bool IsTop1 { get; init; }
+		public bool GapAbove { get; init; }
+	}
+
+	private int _uiRev;
+	private int _statsRevision = -1;
+	private int _nameRevision = -1;
+	private DragRecordCloudDto _pb;
+	private DragRecordCloudDto _wr;
+
+	private bool _finished;
+	private float _finishDisplayUntil;
+	private float _splitFlashUntil;
+	private int _lastSplitGate;
+	private float _lastSplitCumulative;
+	private float? _lastSplitDeltaPb;
+	private float? _lastSplitDeltaWr;
+	private List<float> _finishedSplits = new();
+	private float _finishedTotal;
+	private DragDistance _finishedDistance = DragDistance.OneQuarter;
+	private DragDistance _splitFlashDistance = DragDistance.OneQuarter;
+	private bool _finishIsNewPb;
+	private bool _finishIsNewWr;
+	private float _newPbFlashUntil;
+	private float _newWrFlashUntil;
+	private List<LbRow> _finishLbRows = new();
+
+	public static void NotifyStateChanged()
+	{
+		if ( _instance is { IsValid: true } )
+			_instance._uiRev++;
+	}
+
+	public static void NotifySplit( int gate1Based, float elapsedFromStart, DragDistance distance )
+	{
+		if ( _instance is not { IsValid: true } )
+			return;
+
+		_instance._splitFlashDistance = distance;
+		_instance._lastSplitGate = gate1Based;
+		_instance._lastSplitCumulative = elapsedFromStart;
+		_instance.RefreshRecords();
+
+		var pbTime = _instance._pb?.Splits?.Count >= gate1Based ? _instance._pb.Splits[gate1Based - 1] : (float?)null;
+		var wrTime = _instance._wr?.Splits?.Count >= gate1Based ? _instance._wr.Splits[gate1Based - 1] : (float?)null;
+
+		_instance._lastSplitDeltaPb = pbTime.HasValue ? elapsedFromStart - pbTime.Value : null;
+		_instance._lastSplitDeltaWr = wrTime.HasValue ? elapsedFromStart - wrTime.Value : null;
+
+		if ( _instance._lastSplitDeltaPb.HasValue && _instance._lastSplitDeltaPb.Value < -0.001f )
+			_instance._newPbFlashUntil = (float)Time.Now + 2.4f;
+
+		if ( _instance._lastSplitDeltaWr.HasValue && _instance._lastSplitDeltaWr.Value < -0.001f )
+			_instance._newWrFlashUntil = (float)Time.Now + 2.4f;
+
+		_instance._splitFlashUntil = (float)Time.Now + 2.4f;
+		_instance._uiRev++;
+	}
+
+	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> splits, DragDistance distance )
+	{
+		if ( _instance is not { IsValid: true } )
+			return;
+
+		_instance._finishedDistance = distance;
+		_instance._finished = true;
+		_instance._finishDisplayUntil = (float)Time.Now + 12f;
+		_instance._finishedSplits = new List<float>( splits );
+		_instance._finishedTotal = totalSeconds;
+		_instance.RefreshRecords();
+
+		var pbTotal = _instance._pb?.TotalSeconds ?? float.MaxValue;
+		var wrTotal = _instance._wr?.TotalSeconds ?? float.MaxValue;
+		_instance._finishIsNewPb = totalSeconds < pbTotal;
+		_instance._finishIsNewWr = totalSeconds < wrTotal;
+
+		_instance.RebuildFinishLeaderboard( totalSeconds );
+		_instance._uiRev++;
+	}
+
+	public bool ShowSplitFlash => (float)Time.Now < _splitFlashUntil;
+	public bool ShowFinished => _finished && (float)Time.Now < _finishDisplayUntil;
+	public bool FinishIsNewPb => _finishIsNewPb;
+	public bool FinishIsNewWr => _finishIsNewWr;
+	public bool ShowNewPbFlash => (float)Time.Now < _newPbFlashUntil;
+	public bool ShowNewWrFlash => (float)Time.Now < _newWrFlashUntil;
+	public float FinishedTotal => _finishedTotal;
+	public IReadOnlyList<float> FinishedSplits => _finishedSplits;
+	public int LastSplitGate => _lastSplitGate;
+	public float LastSplitCumulative => _lastSplitCumulative;
+	public float? LastSplitDeltaPb => _lastSplitDeltaPb;
+	public float? LastSplitDeltaWr => _lastSplitDeltaWr;
+	public IReadOnlyList<LbRow> FinishLeaderboard => _finishLbRows;
+
+	public DragDistance DisplayDistance
+	{
+		get
+		{
+			if ( DragSession.IsActive ) return DragSession.ActiveDistance;
+			if ( ShowFinished ) return _finishedDistance;
+			if ( ShowSplitFlash ) return _splitFlashDistance;
+			return DragDistance.OneQuarter;
+		}
+	}
+
+	public int TotalGates => DragData.GetGateCount( DisplayDistance );
+	public string PanelTitle => $"Drag {DragData.GetDistanceLabel( DisplayDistance )}";
+
+	protected override void OnStart()
+	{
+		_instance = this;
+		Panel.AcceptsFocus = false;
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( _instance == this )
+			_instance = null;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		if ( PlayerStatsHttp.Revision != _statsRevision )
+		{
+			_statsRevision = PlayerStatsHttp.Revision;
+			RefreshRecords();
+		}
+
+		if ( ShowFinished && SteamPersonaCache.Revision != _nameRevision )
+			RebuildFinishLeaderboard( _finishedTotal );
+
+		if ( _finished && (float)Time.Now >= _finishDisplayUntil )
+			_finished = false;
+
+		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
+		var show = (DragSession.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
+
+		if ( show )
+		{
+			Panel.Style.Position = PositionMode.Absolute;
+			Panel.Style.Left = 0;
+			Panel.Style.Right = 0;
+			Panel.Style.Top = 0;
+			Panel.Style.Bottom = 0;
+			Panel.Style.Width = Length.Percent( 100 );
+			Panel.Style.Height = Length.Percent( 100 );
+			Panel.Style.ZIndex = 114;
+		}
+
+		SetClass( "hide", !show );
+	}
+
+	private void RefreshRecords()
+	{
+		_pb = null;
+		_wr = null;
+		var recordId = DragData.GetRecordId( DisplayDistance );
+		var localSteamId = GetLocalSteamId();
+
+		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
+		{
+			if ( kv.Value?.DragRecords?.TryGetValue( recordId, out var record ) != true || record is not { TotalSeconds: > 0f } )
+				continue;
+
+			if ( kv.Key == localSteamId )
+				_pb = record;
+
+			if ( _wr == null || record.TotalSeconds < _wr.TotalSeconds )
+				_wr = record;
+		}
+	}
+
+	private void RebuildFinishLeaderboard( float myTotal )
+	{
+		_nameRevision = SteamPersonaCache.Revision;
+		var localSteamId = GetLocalSteamId();
+		var recordId = DragData.GetRecordId( DisplayDistance );
+		var entries = new List<(long steamId, float time)>();
+
+		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
+		{
+			if ( kv.Value?.DragRecords?.TryGetValue( recordId, out var record ) != true || record is not { TotalSeconds: > 0f } )
+				continue;
+
+			entries.Add( (kv.Key, record.TotalSeconds) );
+			SteamPersonaCache.EnsureFetched( kv.Key );
+		}
+
+		if ( localSteamId != 0L )
+		{
+			var idx = entries.FindIndex( entry => entry.steamId == localSteamId );
+			if ( idx >= 0 )
+			{
+				if ( myTotal < entries[idx].time )
+					entries[idx] = (localSteamId, myTotal);
+			}
+			else if ( myTotal > 0f )
+			{
+				entries.Add( (localSteamId, myTotal) );
+				SteamPersonaCache.EnsureFetched( localSteamId );
+			}
+		}
+
+		if ( entries.Count == 0 )
+		{
+			_finishLbRows = new List<LbRow>();
+			return;
+		}
+
+		entries.Sort( (a, b) => a.time.CompareTo( b.time ) );
+
+		var nameOverrides = new Dictionary<long, string>();
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is null || !pd.IsValid() || string.IsNullOrWhiteSpace( pd.DisplayName ) )
+				continue;
+
+			nameOverrides[pd.SteamId] = pd.DisplayName;
+		}
+
+		string ResolveName( long id ) =>
+			nameOverrides.TryGetValue( id, out var name ) && !string.IsNullOrWhiteSpace( name )
+				? name
+				: SteamPersonaCache.Resolve( id );
+
+		var all = entries.Select( (entry, i) => new LbRow
+		{
+			Place = i + 1,
+			Name = ResolveName( entry.steamId ),
+			Time = entry.time,
+			IsLocal = entry.steamId == localSteamId,
+			IsTop1 = i == 0,
+		} ).ToList();
+
+		var localPlace = all.FirstOrDefault( row => row.IsLocal )?.Place ?? 0;
+		_finishLbRows = localPlace == 0 ? all.Take( 3 ).ToList() : SelectVisibleRows( all, localPlace );
+	}
+
+	private static List<LbRow> SelectVisibleRows( List<LbRow> all, int localPlace )
+	{
+		if ( localPlace <= 2 )
+			return all.Take( 3 ).ToList();
+
+		var result = new List<LbRow>();
+		var top1 = all[0];
+		var above = all[localPlace - 2];
+		var me = all[localPlace - 1];
+		var below = localPlace < all.Count ? all[localPlace] : null;
+
+		result.Add( top1 );
+		result.Add( new LbRow
+		{
+			Place = above.Place,
+			Name = above.Name,
+			Time = above.Time,
+			IsLocal = above.IsLocal,
+			IsTop1 = above.IsTop1,
+			GapAbove = above.Place > top1.Place + 1,
+		} );
+		result.Add( me );
+
+		if ( below is not null )
+			result.Add( below );
+
+		return result;
+	}
+
+	private static long GetLocalSteamId()
+	{
+		var player = Player.FindLocalPlayer();
+		var data = player?.PlayerData;
+		return data is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( data.SteamId )
+			? data.SteamId
+			: 0L;
+	}
+
+	protected override int BuildHash()
+	{
+		var hash = new HashCode();
+		hash.Add( _uiRev );
+		hash.Add( DragSession.IsActive );
+		hash.Add( DragSession.ElapsedSeconds );
+		hash.Add( DragSession.ProgressCompleted );
+		hash.Add( DragSession.SplitTimes.Count );
+		hash.Add( ShowSplitFlash );
+		hash.Add( ShowFinished );
+		hash.Add( _finishedTotal );
+		hash.Add( DisplayDistance );
+		return hash.ToHashCode();
+	}
+}

@@ -90,7 +90,7 @@
 
         ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive;
 
-        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen );
+        SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen || DragLeaderboardHud.IsLeaderboardOpen );
 
         var localPlayer = Player.FindLocalPlayer();
         

@@ -1,0 +1,271 @@
+DragHud
+{
+	position: absolute;
+	left: 0;
+	right: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	transition: opacity 0.15s ease-in-out;
+
+	&.hide
+	{
+		opacity: 0;
+	}
+
+	.dg-panel-container
+	{
+		position: absolute;
+		right: 24px;
+		top: 24px;
+		flex-direction: column;
+		align-items: flex-end;
+	}
+
+	.dg-center-container
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 36px;
+		width: 100%;
+		justify-content: center;
+		align-items: flex-start;
+	}
+
+	.dg-panel, .dg-flash-panel
+	{
+		flex-direction: column;
+		align-items: stretch;
+		min-width: 360px;
+		max-width: 360px;
+		overflow: hidden;
+		box-shadow: 0 0 24px rgba( 0, 0, 0, 0.35 );
+	}
+
+	.dg-top
+	{
+		background-color: rgba( 4, 4, 4, 0.88 );
+		padding: 7px 18px 5px;
+		align-items: center;
+		justify-content: center;
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.06 );
+	}
+
+	.dg-title
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.7 );
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+	}
+
+	.dg-mid
+	{
+		background-color: rgba( 4, 4, 4, 0.78 );
+		padding: 6px 18px 12px;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+	}
+
+	.dg-mid.is-sector
+	{
+		padding: 10px 18px 14px;
+	}
+
+	.dg-row-label
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		font-weight: 600;
+		color: rgba( 255, 255, 255, 0.45 );
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	.dg-time
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 48px;
+		font-weight: 700;
+		color: #ffffff;
+		letter-spacing: -1px;
+		line-height: 1.05em;
+		text-shadow: 0 0 24px rgba( 255, 255, 255, 0.15 );
+		justify-content: center;
+		align-items: center;
+	}
+
+	.dg-time.is-gold { color: #f0c844; text-shadow: 0 0 28px rgba( 240, 200, 68, 0.45 ); }
+	.dg-time.is-green { color: #52e052; text-shadow: 0 0 28px rgba( 82, 224, 82, 0.45 ); }
+
+	@keyframes dg-record-blink
+	{
+		0% { opacity: 1; transform: scale( 1.0 ); }
+		50% { opacity: 0.5; transform: scale( 1.04 ); }
+		100% { opacity: 1; transform: scale( 1.0 ); }
+	}
+
+	.dg-record-badge
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		margin-top: 2px;
+		margin-bottom: 2px;
+		animation: dg-record-blink 0.9s ease-in-out infinite;
+	}
+
+	.dg-record-badge.is-gold { color: #f0c844; text-shadow: 0 0 20px rgba( 240, 200, 68, 0.65 ); }
+	.dg-record-badge.is-green { color: #52e052; text-shadow: 0 0 20px rgba( 82, 224, 82, 0.6 ); }
+
+	.dg-table
+	{
+		flex-direction: column;
+		width: 100%;
+		margin-top: 10px;
+		padding-top: 6px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+	}
+
+	.dg-tr
+	{
+		flex-direction: row;
+		width: 100%;
+		padding: 4px 0;
+		align-items: center;
+	}
+
+	.dg-th .dg-td
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 10px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.4 );
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	.dg-tr.is-crossed { background-color: rgba( 255, 255, 255, 0.03 ); }
+	.dg-tr.is-finish-row { margin-top: 3px; border-top: 1px solid rgba( 255, 255, 255, 0.08 ); padding-top: 6px; }
+
+	.dg-td
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.55 );
+		align-items: center;
+	}
+
+	.dg-col-dist
+	{
+		flex: 1;
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 600;
+		justify-content: flex-start;
+		color: rgba( 255, 255, 255, 0.45 );
+	}
+
+	.dg-tr.is-crossed .dg-col-dist { color: rgba( 255, 255, 255, 0.9 ); }
+	.dg-col-time { width: 72px; flex-shrink: 0; justify-content: flex-end; text-align: right; color: rgba( 255, 255, 255, 0.92 ); }
+	.dg-col-pb, .dg-col-wr { width: 60px; flex-shrink: 0; justify-content: flex-end; text-align: right; }
+	.dg-col-time.is-green, .dg-col-pb.is-green, .dg-col-wr.is-green, .dg-fd-val.is-green { color: #52e052; }
+	.dg-col-time.is-red, .dg-col-pb.is-red, .dg-col-wr.is-red, .dg-fd-val.is-red { color: #f04444; }
+	.dg-col-time.is-gold, .dg-col-pb.is-gold, .dg-col-wr.is-gold, .dg-fd-val.is-gold { color: #f0c844; }
+
+	.dg-flash
+	{
+		opacity: 0.98;
+
+		&:intro
+		{
+			opacity: 0;
+			transform: translateY( -6px );
+		}
+	}
+
+	.dg-flash-deltas
+	{
+		flex-direction: row;
+		gap: 18px;
+		margin-top: 8px;
+		padding-top: 8px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+		width: 100%;
+		justify-content: center;
+	}
+
+	.dg-flash-delta-row
+	{
+		flex-direction: row;
+		align-items: baseline;
+		gap: 6px;
+	}
+
+	.dg-fd-label
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.4 );
+		text-transform: uppercase;
+		letter-spacing: 0.12em;
+	}
+
+	.dg-fd-val
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 16px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.85 );
+	}
+
+	.dg-lb
+	{
+		background-color: rgba( 4, 4, 4, 0.88 );
+		padding: 8px 16px 10px;
+		flex-direction: column;
+		gap: 7px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.06 );
+	}
+
+	.dg-lb-sep
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 11px;
+		color: rgba( 255, 255, 255, 0.28 );
+		text-align: center;
+		letter-spacing: 0.1em;
+	}
+
+	.dg-lb-row
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 9px;
+	}
+
+	.dg-lb-dot
+	{
+		width: 8px;
+		height: 8px;
+		border-radius: 4px;
+		background-color: rgba( 255, 255, 255, 0.2 );
+		flex-shrink: 0;
+	}
+
+	.dg-lb-row.is-top1 .dg-lb-dot { background-color: #f0c844; box-shadow: 0 0 6px rgba( 240, 200, 68, 0.6 ); }
+	.dg-lb-row.is-local .dg-lb-dot { background-color: #52e052; box-shadow: 0 0 6px rgba( 82, 224, 82, 0.7 ); }
+	.dg-lb-place { font-family: Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; color: rgba( 255, 255, 255, 0.55 ); width: 22px; flex-shrink: 0; }
+	.dg-lb-name { font-family: Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; color: rgba( 255, 255, 255, 0.82 ); flex-grow: 1; }
+	.dg-lb-time { font-family: Consolas, 'Cascadia Mono', monospace, sans-serif; font-size: 13px; font-weight: 700; color: #ffffff; text-align: right; }
+	.dg-lb-row.is-local .dg-lb-name { color: #ffffff; font-weight: 700; }
+}

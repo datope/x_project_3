@@ -1,0 +1,49 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowBoard )
+	{
+		<div class="dglb-panel">
+			<div class="dglb-header">
+				<div class="dglb-header-text">@BoardTitle</div>
+			</div>
+
+			@if ( ShowSelfRow )
+			{
+				<div class="dglb-self-row @((_selfRow.IsTop1) ? "is-top1" : "is-local")">
+					<div class="dglb-dot"></div>
+					<div class="dglb-place">@SelfPlaceText</div>
+					<div class="dglb-name">@_selfRow.Name</div>
+					<div class="dglb-time">@FormatSeconds( _selfRow.TotalSeconds )</div>
+				</div>
+				<div class="dglb-divider"></div>
+			}
+
+			@if ( HasRows )
+			{
+				@foreach ( var row in PageRows )
+				{
+					<div class="@RowClasses( row )">
+						<div class="dglb-dot"></div>
+						<div class="dglb-place">@(row.Place).</div>
+						<div class="dglb-name">@row.Name</div>
+						<div class="dglb-time">@FormatSeconds( row.TotalSeconds )</div>
+					</div>
+				}
+			}
+			else
+			{
+				<div class="dglb-empty">No records yet</div>
+			}
+
+			<div class="dglb-hint">
+				<span class="dglb-key">[</span>
+				<span class="dglb-hint-text">change distance</span>
+				<span class="dglb-key">]</span>
+			</div>
+		</div>
+	}
+</root>

@@ -154,7 +154,8 @@ public sealed class TimeTrialStartMarker : Component
 			&& !Scene.IsEditor
 			&& ( (TimeTrial1Session.IsActive && TimeTrialId == TimeTrial1Data.TrialId)
 			     || (TimeTrial2Session.IsActive && TimeTrialId == TimeTrial2Data.TrialId)
-			     || (TimeTrial3Session.IsActive && TimeTrialId == TimeTrial3Data.TrialId) );
+			     || (TimeTrial3Session.IsActive && TimeTrialId == TimeTrial3Data.TrialId)
+			     || (DragSession.IsActive && TimeTrialId == DragData.DragId) );
 
 		var cam = Scene.Camera;
 		var inEditorPreview = Scene.IsEditor && !Game.IsPlaying;

@@ -1,0 +1,42 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( IsOpen )
+	{
+		<div class="drag-select-backdrop">
+			<div class="drag-select-panel">
+				<div class="drag-select-title">DRAG STRIP</div>
+				<div class="drag-select-subtitle">Choose distance</div>
+
+				<div class="drag-distance-row">
+					@foreach ( var distance in DragData.AllDistances )
+					{
+						var pb = GetPb( distance );
+						var wr = GetWr( distance );
+
+						<button class="@ButtonClass(distance)"
+							@onclick="@(() => SelectDistance(distance))"
+							@onmouseover="@(() => SetHover(distance))">
+							<div class="drag-distance-name">@DragData.GetDistanceLabel( distance )</div>
+							<div class="drag-distance-meta">
+								<div class="drag-distance-line">
+									<span>PB</span>
+									<b>@(pb.HasValue ? FormatSeconds( pb.Value ) : "—")</b>
+								</div>
+								<div class="drag-distance-line">
+									<span>WR</span>
+									<b>@(wr.HasValue ? FormatSeconds( wr.Value ) : "—")</b>
+								</div>
+							</div>
+						</button>
+					}
+				</div>
+
+				<button class="drag-cancel" @onclick="@Close">Cancel</button>
+			</div>
+		</div>
+	}
+</root>

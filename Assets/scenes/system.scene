@@ -1140,6 +1140,61 @@
           "Children": []
         },
         {
+          "__guid": "da7a0002-1111-4444-8888-000000000001",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "DragHud",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.DragHud",
+              "__guid": "da7a0002-1111-4444-8888-000000000002",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            },
+            {
+              "__type": "Sandbox.UI.DragStartSelectHud",
+              "__guid": "da7a0002-1111-4444-8888-000000000003",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            },
+            {
+              "__type": "Sandbox.UI.DragLeaderboardHud",
+              "__guid": "da7a0002-1111-4444-8888-000000000005",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "d2e3f4a5-b6c7-4890-d1e2-f3a4b5c6d7e8",
           "__version": 2,
           "Flags": 0,
@@ -1170,6 +1225,18 @@
             {
               "__type": "Sandbox.UI.TimeTrialLeaderboardHud",
               "__guid": "d2e3f4a5-b6c7-4890-d1e2-f3a4b5c6d7ea",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            },
+            {
+              "__type": "Sandbox.UI.DragZoneHint",
+              "__guid": "da7a0002-1111-4444-8888-000000000004",
               "__enabled": true,
               "Flags": 0,
               "OnComponentDestroy": null,

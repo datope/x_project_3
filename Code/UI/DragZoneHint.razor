@@ -1,0 +1,60 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="layout-zone">
+	@if ( Show )
+	{
+		<div class="chat-hint">
+			<div class="chat_entry row-top">
+				<div class="key">@KeyLabel</div>
+				<div class="author">Drag strip</div>
+			</div>
+			<div class="chat_entry row-sub">
+				<div class="message">Press to choose distance</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private string KeyLabel { get; set; } = "T";
+	private bool Show { get; set; }
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		var key = Input.GetButtonOrigin( "TuneshopTune" );
+		KeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
+
+		var scene = Game.ActiveScene;
+		var inZone = scene is { IsValid: true } && DragSession.IsLocalPlayerInAnyStartZone( scene );
+		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
+
+		Show = inZone
+			&& !hideHud
+			&& !TuneshopTuneSession.IsActive
+			&& !TimeTrials.IsAnyActive
+			&& !DragStartSelectHud.IsOpen;
+
+		Panel.Style.ZIndex = 115;
+		Panel.Style.Left = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Bottom = 124f * Hud.Scale;
+		Panel.Style.Top = null;
+
+		SetClass( "hide", !Show );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, TuneshopTuneSession.IsActive, TimeTrials.IsAnyActive, DragStartSelectHud.IsOpen );
+}

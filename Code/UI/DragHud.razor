@@ -1,0 +1,193 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( DragSession.IsActive || ShowFinished )
+	{
+		var isActive = DragSession.IsActive;
+		var splits = isActive ? DragSession.SplitTimes : FinishedSplits;
+		var currentGate = isActive ? DragSession.ProgressCompleted : FinishedSplits.Count;
+
+		var timerClass = "dg-time";
+		if ( ShowFinished )
+		{
+			if ( FinishIsNewWr ) timerClass += " is-gold";
+			else if ( FinishIsNewPb ) timerClass += " is-green";
+		}
+
+		<div class="dg-panel-container">
+			<div class="dg-panel">
+				<div class="dg-top">
+					<div class="dg-title">@PanelTitle</div>
+				</div>
+				<div class="dg-mid">
+					<div class="dg-row-label">@(ShowFinished ? "Total time" : "Elapsed")</div>
+					<div class="@timerClass">@FormatSeconds( isActive ? DragSession.ElapsedSeconds : FinishedTotal )</div>
+
+					@if ( ShowNewWrFlash || ShowNewPbFlash )
+					{
+						<div class="dg-record-badge @(ShowNewWrFlash ? "is-gold" : "is-green")">
+							@(ShowNewWrFlash ? "NEW WR!!!" : "NEW PB!")
+						</div>
+					}
+
+					<div class="dg-table">
+						<div class="dg-tr dg-th">
+							<div class="dg-td dg-col-dist">Distance</div>
+							<div class="dg-td dg-col-time">Time</div>
+							<div class="dg-td dg-col-pb">PB</div>
+							<div class="dg-td dg-col-wr">WR</div>
+						</div>
+
+						@for ( var i = 0; i < TotalGates; i++ )
+						{
+							var isFinish = i == TotalGates - 1;
+							var hasTime = i < currentGate;
+							var t = hasTime ? splits[i] : 0f;
+							var pbt = _pb?.Splits?.Count > i ? _pb.Splits[i] : (float?)null;
+							var wrt = _wr?.Splits?.Count > i ? _wr.Splits[i] : (float?)null;
+							var rowClass = "dg-tr";
+							if ( hasTime ) rowClass += " is-crossed";
+							if ( isFinish ) rowClass += " is-finish-row";
+
+							<div class="@rowClass">
+								<div class="dg-td dg-col-dist">@DragData.GetGateLabel( DisplayDistance, i )</div>
+								@if ( hasTime )
+								{
+									var dPb = pbt.HasValue ? t - pbt.Value : (float?)null;
+									var dWr = wrt.HasValue ? t - wrt.Value : (float?)null;
+									var timeClass = "dg-td dg-col-time";
+									if ( isFinish && ShowFinished && FinishIsNewWr ) timeClass += " is-gold";
+									else if ( isFinish && ShowFinished && FinishIsNewPb ) timeClass += " is-green";
+
+									<div class="@timeClass">@FormatSeconds(t)</div>
+									<div class="dg-td dg-col-pb @DeltaClass(dPb, false)">@FormatDelta(dPb)</div>
+									<div class="dg-td dg-col-wr @DeltaClass(dWr, true)">@FormatDelta(dWr)</div>
+								}
+								else
+								{
+									<div class="dg-td dg-col-time">—</div>
+									<div class="dg-td dg-col-pb">—</div>
+									<div class="dg-td dg-col-wr">—</div>
+								}
+							</div>
+						}
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+
+	@if ( ShowFinished )
+	{
+		var totalClass = "dg-time";
+		if ( FinishIsNewWr ) totalClass += " is-gold";
+		else if ( FinishIsNewPb ) totalClass += " is-green";
+
+		<div class="dg-center-container">
+			<div class="dg-flash-panel">
+				<div class="dg-top">
+					<div class="dg-title">Drag — Finish</div>
+				</div>
+				<div class="dg-mid is-sector">
+					@if ( FinishIsNewWr )
+					{
+						<div class="dg-record-badge is-gold">NEW WORLD RECORD!!!</div>
+					}
+					else if ( FinishIsNewPb )
+					{
+						<div class="dg-record-badge is-green">NEW PERSONAL BEST!</div>
+					}
+					<div class="@totalClass">@FormatSeconds( FinishedTotal )</div>
+				</div>
+
+				@if ( FinishLeaderboard.Count > 0 )
+				{
+					<div class="dg-lb">
+						@foreach ( var row in FinishLeaderboard )
+						{
+							@if ( row.GapAbove )
+							{
+								<div class="dg-lb-sep">···</div>
+							}
+							<div class="dg-lb-row @(row.IsLocal ? "is-local" : "") @(row.IsTop1 ? "is-top1" : "")">
+								<div class="dg-lb-dot"></div>
+								<div class="dg-lb-place">@(row.Place).</div>
+								<div class="dg-lb-name">@row.Name</div>
+								<div class="dg-lb-time">@FormatSeconds( row.Time )</div>
+							</div>
+						}
+					</div>
+				}
+			</div>
+		</div>
+	}
+	else if ( ShowSplitFlash )
+	{
+		var dPb = LastSplitDeltaPb;
+		var dWr = LastSplitDeltaWr;
+		var isNewPb = dPb.HasValue && dPb.Value < -0.001f;
+		var isNewWr = dWr.HasValue && dWr.Value < -0.001f;
+		var splitClass = "dg-time";
+		if ( isNewWr ) splitClass += " is-gold";
+		else if ( isNewPb ) splitClass += " is-green";
+
+		<div class="dg-center-container">
+			<div class="dg-flash-panel dg-flash">
+				<div class="dg-top">
+					<div class="dg-title">@DragData.GetGateLabel( DisplayDistance, LastSplitGate - 1 )</div>
+				</div>
+				<div class="dg-mid is-sector">
+					<div class="dg-row-label">Split time</div>
+					<div class="@splitClass">@FormatSeconds( LastSplitCumulative )</div>
+
+					<div class="dg-flash-deltas">
+						<div class="dg-flash-delta-row">
+							<div class="dg-fd-label">vs PB</div>
+							<div class="dg-fd-val @DeltaClass(dPb, false)">@FormatDelta(dPb)</div>
+						</div>
+						<div class="dg-flash-delta-row">
+							<div class="dg-fd-label">vs WR</div>
+							<div class="dg-fd-val @DeltaClass(dWr, true)">@FormatDelta(dWr)</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private string FormatSeconds( float sec )
+	{
+		if ( sec < 0f || float.IsNaN( sec ) )
+			sec = 0f;
+		var m = (int)(sec / 60f);
+		var s = sec - m * 60f;
+		return $"{m:00}:{s:00.000}";
+	}
+
+	private string FormatDelta( float? delta )
+	{
+		if ( !delta.HasValue ) return "—";
+		var d = delta.Value;
+		var sign = d > 0 ? "+" : (d < 0 ? "-" : "");
+		var ad = Math.Abs( d );
+		var m = (int)(ad / 60f);
+		var s = ad - m * 60f;
+		if ( m > 0 ) return $"{sign}{m}:{s:00.00}";
+		return $"{sign}{s:0.00}";
+	}
+
+	private string DeltaClass( float? d, bool isWrCol )
+	{
+		if ( !d.HasValue ) return "";
+		if ( d.Value < -0.001f )
+			return isWrCol ? "is-gold" : "is-green";
+		if ( d.Value > 0.001f ) return "is-red";
+		return "";
+	}
+}

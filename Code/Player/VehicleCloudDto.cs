@@ -125,3 +125,16 @@ public sealed class TimeTrialPbCloudDto
 	/// <summary> Car that set this PB (<see cref="VehicleCloudId.Resolve"/>). </summary>
 	public string VehicleId { get; set; } = "";
 }
+
+/// <summary> Serialized JSON under drag_records[recordId] — best drag total + cumulative distance splits. </summary>
+public sealed class DragRecordCloudDto
+{
+	public float TotalSeconds { get; set; }
+
+	public List<float> Splits { get; set; } = new();
+
+	public string DistanceKey { get; set; } = "";
+
+	/// <summary> Car that set this PB (<see cref="VehicleCloudId.Resolve"/>). </summary>
+	public string VehicleId { get; set; } = "";
+}

@@ -46,6 +46,10 @@ public static class PlayerStatsHttp
 		/// <summary> Per time-trial id: best total time + cumulative splits (POST on PB). </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, TimeTrialPbCloudDto> TimeTrialRecords { get; set; }
+
+		/// <summary> Per drag record id: best total time + cumulative distance splits (POST on PB). </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public Dictionary<string, DragRecordCloudDto> DragRecords { get; set; }
 	}
 
 	private sealed class VaultDto

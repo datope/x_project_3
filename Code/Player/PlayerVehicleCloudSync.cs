@@ -75,6 +75,22 @@ public static class PlayerVehicleCloudSync
 		PlayerStatsHttp.ReplaceSnapshot( merged );
 	}
 
+	/// <summary> Merge drag PB (server keeps minimum <see cref="DragRecordCloudDto.TotalSeconds"/>). Call only when total time improved. </summary>
+	public static async Task PushDragRecordAsync( long steamId, string recordId, DragRecordCloudDto pb )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( recordId ) || pb is null )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.DragRecords = new Dictionary<string, DragRecordCloudDto>( StringComparer.Ordinal )
+		{
+			[recordId] = pb
+		};
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
 	public static async Task PushVehicleTunePresetAsync( long steamId, VehicleTunePresetCloudDto preset )
 	{
