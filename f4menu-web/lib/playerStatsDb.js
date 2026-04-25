@@ -198,6 +198,16 @@ function normalizeDragMap(raw) {
 }
 
 /**
+ * Collected cake IDs: union (never remove once collected).
+ */
+function mergeCollectedCakes(prevJ, incomingJ) {
+  const set = new Set();
+  if (Array.isArray(prevJ)) prevJ.forEach((id) => { if (Number.isInteger(id)) set.add(id); });
+  if (Array.isArray(incomingJ)) incomingJ.forEach((id) => { if (Number.isInteger(id)) set.add(id); });
+  return Array.from(set).sort((a, b) => a - b);
+}
+
+/**
  * Per drag record id: keep best (minimum) TotalSeconds; replace distance splits when improved.
  */
 function mergeDragRecords(prevJ, incomingJ) {
@@ -305,7 +315,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data, error } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records'
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
       )
       .order('steam_id', { ascending: true });
     if (error) throw error;
@@ -326,6 +336,7 @@ export async function createPlayerStatsStore(options = {}) {
         SpeedtrapRecords: normalizeSpeedtrapMap(r.speedtrap_records),
         TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
         DragRecords: normalizeDragMap(r.drag_records),
+        CollectedCakes: Array.isArray(r.collected_cakes) ? r.collected_cakes.filter(Number.isInteger) : [],
       };
     }
     return { Players };
@@ -340,7 +351,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records'
+        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
       )
       .in('steam_id', keys);
     if (selErr) throw selErr;
@@ -368,6 +379,7 @@ export async function createPlayerStatsStore(options = {}) {
         speedtrap_records: {},
         time_trial_records: {},
         drag_records: {},
+        collected_cakes: [],
       };
 
       let spd = Math.max(
@@ -407,12 +419,14 @@ export async function createPlayerStatsStore(options = {}) {
       const prevSpeedtraps = prev.speedtrap_records || {};
       const prevTimeTrials = prev.time_trial_records || {};
       const prevDragRecords = prev.drag_records || {};
+      const prevCollectedCakes = prev.collected_cakes || [];
       const incTunes = row.VehicleTunes;
       const incPresetSlots = row.VehicleTunePresets;
       const incDragy = row.VehicleDragy;
       const incSpeedtraps = row.SpeedtrapRecords;
       const incTimeTrials = row.TimeTrialRecords;
       const incDragRecords = row.DragRecords;
+      const incCollectedCakes = row.CollectedCakes;
       const mergedTunes =
         incTunes != null && typeof incTunes === 'object'
           ? mergeVehicleTunes(prevTunes, incTunes)
@@ -437,6 +451,10 @@ export async function createPlayerStatsStore(options = {}) {
         incDragRecords != null && typeof incDragRecords === 'object'
           ? mergeDragRecords(prevDragRecords, incDragRecords)
           : prevDragRecords;
+      const mergedCollectedCakes =
+        Array.isArray(incCollectedCakes)
+          ? mergeCollectedCakes(prevCollectedCakes, incCollectedCakes)
+          : prevCollectedCakes;
 
       rows.push({
         steam_id: sidStr,
@@ -450,6 +468,7 @@ export async function createPlayerStatsStore(options = {}) {
         speedtrap_records: mergedSpeedtraps,
         time_trial_records: mergedTimeTrials,
         drag_records: mergedDragRecords,
+        collected_cakes: mergedCollectedCakes,
         updated_at: now,
       });
     }

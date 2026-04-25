@@ -2,6 +2,7 @@ using Sandbox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -111,6 +112,13 @@ public sealed class PlayerStatsCloudSync : Component
 			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
 			k = Math.Max( k, pd.MaxSpeedKmhRecord );
 
+			List<int> collectedCakes = null;
+			if ( !string.IsNullOrEmpty( pd.CollectedCakesJson ) )
+			{
+				try { collectedCakes = JsonSerializer.Deserialize<List<int>>( pd.CollectedCakesJson ); }
+				catch { }
+			}
+
 			batch[pd.SteamId] = new PlayerStatsHttp.PlayerLocalStatsData
 			{
 				SteamId = pd.SteamId,
@@ -119,7 +127,8 @@ public sealed class PlayerStatsCloudSync : Component
 				Money = pd.Money,
 				SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
 					? SoundCloudPlaylistHelper.DefaultPlaylistUrl
-					: pd.SoundCloudPlaylistUrl.Trim()
+					: pd.SoundCloudPlaylistUrl.Trim(),
+				CollectedCakes = collectedCakes?.Count > 0 ? collectedCakes : null
 			};
 		}
 

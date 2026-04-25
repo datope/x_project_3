@@ -74,6 +74,11 @@ public sealed class UTimeTracker : Component
 							pd.SoundCloudPlaylistUrl = norm;
 					}
 				}
+
+				// Load cake collection only for the local player's own UTimeTracker.
+				var localPd = Player.FindLocalPlayer()?.PlayerData;
+				if ( localPd is { IsValid: true } && localPd == pd )
+					CakeCollectionTracker.LoadFromCloud( row.CollectedCakes );
 			}
 		}
 		catch ( Exception e )

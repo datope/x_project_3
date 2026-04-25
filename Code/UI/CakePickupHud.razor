@@ -1,0 +1,19 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( IsVisible )
+	{
+		<div class="cake-wrapper">
+			<div class="cake-popup @(IsFading ? "fading" : "")">
+				<div class="cake-icon">🎂</div>
+				<div class="cake-text">
+					<span class="cake-count">@_count / @_total</span>
+					<span class="cake-label">cakes collected!</span>
+				</div>
+			</div>
+		</div>
+	}
+</root>

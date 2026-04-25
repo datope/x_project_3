@@ -792,6 +792,353 @@
             }
           ],
           "Children": []
+        },
+        {
+          "__guid": "ca4e1000-cafe-4b1e-8c7d-ca4e00000001",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Cakes",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [],
+          "Children": [
+            {
+              "__guid": "ca4e1001-cafe-4b1e-8c7d-ca4e00000002",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Cake #1",
+              "Position": "-14375.2588,105508.039,488.386932",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "CakeCollectible",
+                  "__guid": "ca4e1001-cafe-4b1e-8c7d-ca4e00000003",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "BobAmplitude": 5,
+                  "BobSpeed": 1.5,
+                  "CakeId": 1,
+                  "MaxRenderDistance": 11800,
+                  "ModelPath": "models/map/cake.vmdl",
+                  "ModelScale": 0.02,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null,
+                  "SoundPath": "sounds/map/cake_pickup.sound",
+                  "SpinSpeedDegPerSec": 60,
+                  "TriggerRadius": 80
+                }
+              ],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb02-0000-4b1e-8c7d-cafe00000002",
+              "__version": 2, "Flags": 0, "Name": "Cake #2",
+              "Position": "-7763.95898,107084.453,584.369995",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc02-0000-4b1e-8c7d-cafe00000002", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 2, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb03-0000-4b1e-8c7d-cafe00000003",
+              "__version": 2, "Flags": 0, "Name": "Cake #3",
+              "Position": "-8410.5918,125345.883,73.0988655",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc03-0000-4b1e-8c7d-cafe00000003", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 3, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb04-0000-4b1e-8c7d-cafe00000004",
+              "__version": 2, "Flags": 0, "Name": "Cake #4",
+              "Position": "-35369.2617,119236.031,-377.752197",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc04-0000-4b1e-8c7d-cafe00000004", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 4, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb05-0000-4b1e-8c7d-cafe00000005",
+              "__version": 2, "Flags": 0, "Name": "Cake #5",
+              "Position": "-66392.4375,135081.078,-204.575928",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc05-0000-4b1e-8c7d-cafe00000005", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 5, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb06-0000-4b1e-8c7d-cafe00000006",
+              "__version": 2, "Flags": 0, "Name": "Cake #6",
+              "Position": "-91535.1094,98823.9688,-354.799835",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc06-0000-4b1e-8c7d-cafe00000006", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 6, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb07-0000-4b1e-8c7d-cafe00000007",
+              "__version": 2, "Flags": 0, "Name": "Cake #7",
+              "Position": "-86951.6094,33298.9297,16.32981443",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc07-0000-4b1e-8c7d-cafe00000007", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 7, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb08-0000-4b1e-8c7d-cafe00000008",
+              "__version": 2, "Flags": 0, "Name": "Cake #8",
+              "Position": "-73057.3672,76616.2266,272.326172",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc08-0000-4b1e-8c7d-cafe00000008", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 8, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb09-0000-4b1e-8c7d-cafe00000009",
+              "__version": 2, "Flags": 0, "Name": "Cake #9",
+              "Position": "-75394.8438,96295.1797,14.15436554",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc09-0000-4b1e-8c7d-cafe00000009", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 9, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb10-0000-4b1e-8c7d-cafe0000000a",
+              "__version": 2, "Flags": 0, "Name": "Cake #10",
+              "Position": "-83014.8594,102203.977,824.420593",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc10-0000-4b1e-8c7d-cafe0000000a", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 10, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb11-0000-4b1e-8c7d-cafe0000000b",
+              "__version": 2, "Flags": 0, "Name": "Cake #11",
+              "Position": "-80028.8672,101423.398,338.143585",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc11-0000-4b1e-8c7d-cafe0000000b", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 11, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb12-0000-4b1e-8c7d-cafe0000000c",
+              "__version": 2, "Flags": 0, "Name": "Cake #12",
+              "Position": "-42649.1172,57057.8242,1058.39136",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc12-0000-4b1e-8c7d-cafe0000000c", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 12, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb13-0000-4b1e-8c7d-cafe0000000d",
+              "__version": 2, "Flags": 0, "Name": "Cake #13",
+              "Position": "-9438.82812,23847.8613,2140.54834",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc13-0000-4b1e-8c7d-cafe0000000d", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 13, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb14-0000-4b1e-8c7d-cafe0000000e",
+              "__version": 2, "Flags": 0, "Name": "Cake #14",
+              "Position": "7512.76904,9652.24121,2579.82544",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc14-0000-4b1e-8c7d-cafe0000000e", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 14, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb15-0000-4b1e-8c7d-cafe0000000f",
+              "__version": 2, "Flags": 0, "Name": "Cake #15",
+              "Position": "3010.77173,-5178.76562,3035.21802",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc15-0000-4b1e-8c7d-cafe0000000f", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 15, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb16-0000-4b1e-8c7d-cafe00000010",
+              "__version": 2, "Flags": 0, "Name": "Cake #16",
+              "Position": "22504.6152,-6684.06836,1731.08179",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc16-0000-4b1e-8c7d-cafe00000010", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 16, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb17-0000-4b1e-8c7d-cafe00000011",
+              "__version": 2, "Flags": 0, "Name": "Cake #17",
+              "Position": "-69604.7188,80668.4062,341.551575",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc17-0000-4b1e-8c7d-cafe00000011", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 17, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb18-0000-4b1e-8c7d-cafe00000012",
+              "__version": 2, "Flags": 0, "Name": "Cake #18",
+              "Position": "-48928.1836,34274.1289,1396.00269",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc18-0000-4b1e-8c7d-cafe00000012", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 18, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb19-0000-4b1e-8c7d-cafe00000013",
+              "__version": 2, "Flags": 0, "Name": "Cake #19",
+              "Position": "-66269.7734,2516.06494,3503.38452",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc19-0000-4b1e-8c7d-cafe00000013", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 19, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb20-0000-4b1e-8c7d-cafe00000014",
+              "__version": 2, "Flags": 0, "Name": "Cake #20",
+              "Position": "-69532.5781,-28676.5938,5319.74072",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc20-0000-4b1e-8c7d-cafe00000014", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 20, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb21-0000-4b1e-8c7d-cafe00000015",
+              "__version": 2, "Flags": 0, "Name": "Cake #21",
+              "Position": "-90072.0156,-62680.1016,3187.0769",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc21-0000-4b1e-8c7d-cafe00000015", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 21, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb22-0000-4b1e-8c7d-cafe00000016",
+              "__version": 2, "Flags": 0, "Name": "Cake #22",
+              "Position": "-78305.6797,-104732.57,3327.14795",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc22-0000-4b1e-8c7d-cafe00000016", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 22, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb23-0000-4b1e-8c7d-cafe00000017",
+              "__version": 2, "Flags": 0, "Name": "Cake #23",
+              "Position": "-64787.5352,-112268.594,3318.81372",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc23-0000-4b1e-8c7d-cafe00000017", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 23, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb24-0000-4b1e-8c7d-cafe00000018",
+              "__version": 2, "Flags": 0, "Name": "Cake #24",
+              "Position": "-17102.3105,-96401.7734,3657.72803",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc24-0000-4b1e-8c7d-cafe00000018", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 24, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb25-0000-4b1e-8c7d-cafe00000019",
+              "__version": 2, "Flags": 0, "Name": "Cake #25",
+              "Position": "-3932.323,-85496.3672,3654.4248",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc25-0000-4b1e-8c7d-cafe00000019", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 25, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb26-0000-4b1e-8c7d-cafe0000001a",
+              "__version": 2, "Flags": 0, "Name": "Cake #26",
+              "Position": "15236.2881,-73159.5703,2679.64795",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc26-0000-4b1e-8c7d-cafe0000001a", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 26, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb27-0000-4b1e-8c7d-cafe0000001b",
+              "__version": 2, "Flags": 0, "Name": "Cake #27",
+              "Position": "22717.1777,-57199.5508,3775.20386",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc27-0000-4b1e-8c7d-cafe0000001b", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 27, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb28-0000-4b1e-8c7d-cafe0000001c",
+              "__version": 2, "Flags": 0, "Name": "Cake #28",
+              "Position": "-8961.49219,-11231.1855,3506.38843",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc28-0000-4b1e-8c7d-cafe0000001c", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 28, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb29-0000-4b1e-8c7d-cafe0000001d",
+              "__version": 2, "Flags": 0, "Name": "Cake #29",
+              "Position": "-33862.8477,-1088.11523,3863.40088",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc29-0000-4b1e-8c7d-cafe0000001d", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 29, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb30-0000-4b1e-8c7d-cafe0000001e",
+              "__version": 2, "Flags": 0, "Name": "Cake #30",
+              "Position": "38180.1562,5426.4082,655.59552",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc30-0000-4b1e-8c7d-cafe0000001e", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 30, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb31-0000-4b1e-8c7d-cafe0000001f",
+              "__version": 2, "Flags": 0, "Name": "Cake #31",
+              "Position": "9165.19629,82006.3828,915.945984",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc31-0000-4b1e-8c7d-cafe0000001f", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 31, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb32-0000-4b1e-8c7d-cafe00000020",
+              "__version": 2, "Flags": 0, "Name": "Cake #32",
+              "Position": "-2518.71655,-23497.5352,3152.25732",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc32-0000-4b1e-8c7d-cafe00000020", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 32, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            },
+            {
+              "__guid": "cafecb33-0000-4b1e-8c7d-cafe00000021",
+              "__version": 2, "Flags": 0, "Name": "Cake #33",
+              "Position": "-81765.5625,35467.1758,590.258972",
+              "Rotation": "0,0,0,1", "Scale": "1,1,1", "Tags": "", "Enabled": true,
+              "NetworkMode": 2, "NetworkFlags": 0, "NetworkOrphaned": 0, "NetworkTransmit": true, "OwnerTransfer": 1,
+              "Components": [{ "__type": "CakeCollectible", "__guid": "cafecc33-0000-4b1e-8c7d-cafe00000021", "__enabled": true, "Flags": 0, "BobAmplitude": 5, "BobSpeed": 1.5, "CakeId": 33, "MaxRenderDistance": 11800, "ModelPath": "models/map/cake.vmdl", "ModelScale": 0.02, "OnComponentDestroy": null, "OnComponentDisabled": null, "OnComponentEnabled": null, "OnComponentFixedUpdate": null, "OnComponentStart": null, "OnComponentUpdate": null, "SoundPath": "sounds/map/cake_pickup.sound", "SpinSpeedDegPerSec": 60, "TriggerRadius": 80 }],
+              "Children": []
+            }
+          ]
         }
       ]
     },

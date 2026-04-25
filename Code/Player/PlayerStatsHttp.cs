@@ -50,6 +50,10 @@ public static class PlayerStatsHttp
 		/// <summary> Per drag record id: best total time + cumulative distance splits (POST on PB). </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, DragRecordCloudDto> DragRecords { get; set; }
+
+		/// <summary> Sorted list of collected cake IDs (1–33). POST on each pickup. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public List<int> CollectedCakes { get; set; }
 	}
 
 	private sealed class VaultDto
