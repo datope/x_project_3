@@ -492,14 +492,22 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		var speed = MathF.Abs( collision.Contact.NormalSpeed );
 		var otherGo = collision.Other.GameObject;
 		var otherPhysicsBody = collision.Other.Body;
+		var vehicle = GameObject.Root.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
+
+		Player hitPlayer = null;
+		if ( otherGo.IsValid() )
+			hitPlayer = otherGo.Root.Components.Get<Player>( FindMode.EverythingInSelfAndDescendants );
+
+		var skipCrushFromRecentExit = vehicle.IsValid()
+			&& hitPlayer.IsValid()
+			&& hitPlayer.RecentlyExitedVehicle( vehicle.GameObject );
 
 		// Только клиент (симулирующий машину) считает и отправляет урон на сервер.
-		if ( !IsProxy )
+		if ( !IsProxy && !skipCrushFromRecentExit )
 		{
 			var crushDmg = GetPlayerVehicleCrushDamage( speed );
 			if ( crushDmg > 0f )
 			{
-				var vehicle = GameObject.Root.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
 				var src = vehicle.IsValid() ? vehicle.GameObject : GameObject;
 				var contact = collision.Contact.Point;
 				var origin = WorldPosition;
@@ -507,6 +515,8 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 				void ApplyCrush( Player target )
 				{
 					if ( !target.IsValid() )
+						return;
+					if ( vehicle.IsValid() && target.RecentlyExitedVehicle( vehicle.GameObject ) )
 						return;
 					target.TakeCollisionDamage( crushDmg, contact, origin );
 				}
@@ -519,17 +529,13 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 				}
 
 				// Пешеход / другой игрок снаружи (не пассажир этой машины)
-				if ( otherGo.IsValid() )
+				if ( otherGo.IsValid() && hitPlayer.IsValid() )
 				{
-					var hitPlayer = otherGo.Root.Components.Get<Player>( FindMode.EverythingInSelfAndDescendants );
-					if ( hitPlayer.IsValid() )
-					{
-						var isOurOccupant = vehicle.IsValid()
-							&& ( vehicle.Driver == hitPlayer.Controller
-								|| ( vehicle.Passengers is { } p && p.Contains( hitPlayer.Controller ) ) );
-						if ( !isOurOccupant )
-							ApplyCrush( hitPlayer );
-					}
+					var isOurOccupant = vehicle.IsValid()
+						&& ( vehicle.Driver == hitPlayer.Controller
+							|| ( vehicle.Passengers is { } p && p.Contains( hitPlayer.Controller ) ) );
+					if ( !isOurOccupant )
+						ApplyCrush( hitPlayer );
 				}
 
 				// Водитель и пассажиры (в т.ч. удар в стену: other без Player, но |NormalSpeed| большой)
@@ -565,7 +571,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 			Log.Info( $"===================================" );
 		}
 
-		if ( !IsProxy && otherGo.IsValid() && otherGo.Network.IsProxy && otherPhysicsBody.IsValid() )
+		if ( !skipCrushFromRecentExit && !IsProxy && otherGo.IsValid() && otherGo.Network.IsProxy && otherPhysicsBody.IsValid() )
 		{
 			if ( Body.IsValid() && Body.PhysicsBody.IsValid() )
 			{

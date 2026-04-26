@@ -422,7 +422,271 @@
                 "__version": 2,
                 "Flags": 0,
                 "Name": "exit",
-                "Position": "-44,8,0",
+                "Position": "14,70,8",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+            },
+            {
+                "__guid": "e2207051-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax1_sit",
+                "Position": "14,-22,-30",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                    {
+                        "__type": "VeloxNeo.Driving.VeloxNeoVehicle+Seat",
+                        "__guid": "e2207050-0000-4000-8000-000000000001",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "ExitPoints": [
+                            {
+                                "_type": "gameobject",
+                                "go": "e2207053-0000-4000-8000-000000000001"
+                            }
+                        ],
+                        "EyePosition": {
+                            "_type": "gameobject",
+                            "go": "e2207052-0000-4000-8000-000000000001"
+                        },
+                        "IsDriver": false,
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "PitchRange": "-90,70",
+                        "SeatPosition": {
+                            "_type": "gameobject",
+                            "go": "e2207051-0000-4000-8000-000000000001"
+                        },
+                        "SitHeight": 0,
+                        "SitPose": "Chair",
+                        "TooltipDescription": "Passenger seat. Use to enter.",
+                        "TooltipTitle": "Lada 2107",
+                        "YawRange": "-120,120"
+                    }
+                ],
+                "Children": []
+            },
+            {
+                "__guid": "e2207052-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax1_eye",
+                "Position": "14,-22,20",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+            },
+            {
+                "__guid": "e2207053-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax1_exit",
+                "Position": "14,-70,8",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+            },
+            {
+                "__guid": "e2207061-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax2_sit",
+                "Position": "-30,22,-30",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                    {
+                        "__type": "VeloxNeo.Driving.VeloxNeoVehicle+Seat",
+                        "__guid": "e2207060-0000-4000-8000-000000000001",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "ExitPoints": [
+                            {
+                                "_type": "gameobject",
+                                "go": "e2207063-0000-4000-8000-000000000001"
+                            }
+                        ],
+                        "EyePosition": {
+                            "_type": "gameobject",
+                            "go": "e2207062-0000-4000-8000-000000000001"
+                        },
+                        "IsDriver": false,
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "PitchRange": "-90,70",
+                        "SeatPosition": {
+                            "_type": "gameobject",
+                            "go": "e2207061-0000-4000-8000-000000000001"
+                        },
+                        "SitHeight": 0,
+                        "SitPose": "Chair",
+                        "TooltipDescription": "Passenger seat. Use to enter.",
+                        "TooltipTitle": "Lada 2107",
+                        "YawRange": "-120,120"
+                    }
+                ],
+                "Children": []
+            },
+            {
+                "__guid": "e2207062-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax2_eye",
+                "Position": "-30,22,20",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+            },
+            {
+                "__guid": "e2207063-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax2_exit",
+                "Position": "-40,70,8",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+            },
+            {
+                "__guid": "e2207071-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax3_sit",
+                "Position": "-30,-22,-30",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                    {
+                        "__type": "VeloxNeo.Driving.VeloxNeoVehicle+Seat",
+                        "__guid": "e2207070-0000-4000-8000-000000000001",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "ExitPoints": [
+                            {
+                                "_type": "gameobject",
+                                "go": "e2207073-0000-4000-8000-000000000001"
+                            }
+                        ],
+                        "EyePosition": {
+                            "_type": "gameobject",
+                            "go": "e2207072-0000-4000-8000-000000000001"
+                        },
+                        "IsDriver": false,
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "PitchRange": "-90,70",
+                        "SeatPosition": {
+                            "_type": "gameobject",
+                            "go": "e2207071-0000-4000-8000-000000000001"
+                        },
+                        "SitHeight": 0,
+                        "SitPose": "Chair",
+                        "TooltipDescription": "Passenger seat. Use to enter.",
+                        "TooltipTitle": "Lada 2107",
+                        "YawRange": "-120,120"
+                    }
+                ],
+                "Children": []
+            },
+            {
+                "__guid": "e2207072-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax3_eye",
+                "Position": "-30,-22,20",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [],
+                "Children": []
+            },
+            {
+                "__guid": "e2207073-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "pax3_exit",
+                "Position": "-40,-70,8",
                 "Rotation": "0,0,0,1",
                 "Scale": "1,1,1",
                 "Tags": "",

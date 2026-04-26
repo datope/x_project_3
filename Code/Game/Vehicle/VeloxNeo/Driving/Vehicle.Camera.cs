@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Sandbox.Driving;
 using Sandbox.Rendering;
 
@@ -194,8 +194,8 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 		);
 
 		Rotation totalRotation = Rotation.From( finalAngles );
-		var driverSeat = Seats?.Find( s => s.IsValid() && s.IsDriver );
-		var eyeGo = driverSeat?.EyePosition;
+		var currentSeat = Seats?.Find( s => s.IsValid() && s.GetOccupant() == controller );
+		var eyeGo = currentSeat?.EyePosition;
 		Vector3 basePos;
 		if ( VehicleFix3rdView.Enabled && !controller.ThirdPerson )
 			basePos = eyeGo.IsValid() ? eyeGo.WorldPosition : controller.EyePosition;

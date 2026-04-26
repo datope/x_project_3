@@ -39,6 +39,21 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 			base.OnAwake();
 		}
 
+		protected override void OnUpdate()
+		{
+			base.OnUpdate();
+
+			var occupant = Occupant;
+			if ( _trackedOccupant.IsValid() && _trackedOccupant != occupant )
+			{
+				var player = _trackedOccupant.GameObject.Components.Get<Player>( FindMode.EverythingInSelfAndAncestors );
+				if ( player.IsValid() && Vehicle.IsValid() )
+					player.MarkRecentVehicleExit( Vehicle.GameObject );
+			}
+
+			_trackedOccupant = occupant;
+		}
+
 		[Property] public bool IsDriver { get; set; } = true;
 		public PlayerController Occupant => GetOccupant();
 		public Transform Offset => LocalTransform;
@@ -91,6 +106,7 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		}
 
 		private PlayerController _lastOccupant;
+		private PlayerController _trackedOccupant;
 		public override Transform CalculateEyeTransform( PlayerController controller )
 		{
 			if ( !controller.IsProxy )
@@ -151,7 +167,21 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		{
 			foreach ( var seat in Components.GetAll<Seat>( FindMode.EverythingInSelfAndDescendants ) )
 				Seats.Add( seat );
+
+			SortSeatsForEntryOrder();
 		}
+	}
+
+	private void SortSeatsForEntryOrder()
+	{
+		Seats.Sort( ( a, b ) =>
+		{
+			var driverCompare = (a.IsValid() && a.IsDriver ? 0 : 1).CompareTo( b.IsValid() && b.IsDriver ? 0 : 1 );
+			if ( driverCompare != 0 )
+				return driverCompare;
+
+			return string.Compare( a.IsValid() ? a.GameObject.Name : "", b.IsValid() ? b.GameObject.Name : "", StringComparison.Ordinal );
+		} );
 	}
 
 	[Property] public List<Seat> Seats { get; set; } = [];
