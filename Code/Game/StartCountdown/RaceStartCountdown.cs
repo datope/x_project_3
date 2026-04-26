@@ -62,12 +62,19 @@ public static class RaceStartCountdown
 		}
 	}
 
-	public static bool TryBegin( VeloxNeoVehicle vehicle, CountdownMode mode, Action onGo )
+	public static bool TryBegin( Scene scene, VeloxNeoVehicle vehicle, CountdownMode mode, Action onGo )
 	{
 		if ( _active || mode == CountdownMode.None || onGo is null )
 			return false;
 		if ( vehicle is not { IsValid: true } )
 			return false;
+
+		if ( scene is { IsValid: true } )
+		{
+			var startId = GetStartMarkerId( mode );
+			if ( !string.IsNullOrEmpty( startId ) )
+				TimeTrialStartMarker.TrySnapVehicleToStartCenter( scene, startId, vehicle );
+		}
 
 		_active = true;
 		_mode = mode;
@@ -77,6 +84,16 @@ public static class RaceStartCountdown
 		PlayCountdownSound();
 		return true;
 	}
+
+	private static string? GetStartMarkerId( CountdownMode mode ) =>
+		mode switch
+		{
+			CountdownMode.Drag => DragData.DragId,
+			CountdownMode.TimeTrial1 => TimeTrial1Data.TrialId,
+			CountdownMode.TimeTrial2 => TimeTrial2Data.TrialId,
+			CountdownMode.TimeTrial3 => TimeTrial3Data.TrialId,
+			_ => null
+		};
 
 	public static void Cancel()
 	{

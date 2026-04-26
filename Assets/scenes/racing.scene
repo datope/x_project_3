@@ -291,6 +291,44 @@
           "Children": []
         },
         {
+          "__guid": "c3a4f5e6-7890-4abc-8def-123456789abc",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "ladaspawner",
+          "Position": "-19135.082,95859.5312,175.072098",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "LadaSpawnerButton",
+              "__guid": "d4e5f6a7-8901-5bcd-9ef0-234567890abc",
+              "__enabled": true,
+              "Flags": 0,
+              "DurationFallbackSeconds": 0.5,
+              "LadaSpawnWorldPosition": "-19357.6133,95856.9922,220",
+              "LadaSpawnWorldRotation": "0,0,0,1",
+              "ModelPath": "models/map/button.vmdl",
+              "ModelScale": 0.3,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null,
+              "PlaybackSpeed": 1,
+              "SequenceName": "button"
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "7e1a2b3c-4d5e-4f0a-9b8c-1d2e3f4a5b6c",
           "__version": 2,
           "Flags": 0,

@@ -1,0 +1,14 @@
+
+Layer0
+{
+	shader "shaders/complex.shader_c"
+
+	TextureColor "models/map/switch_uv_switch_metallic.png"
+	TextureAmbientOcclusion "materials/default/default_ao.tga"
+	TextureNormal "models/map/switch_uv_switch_normal.png"
+	TextureRoughness "models/map/switch_uv_switch_roughness.png"
+	F_METALNESS_TEXTURE 1
+	F_SPECULAR 1
+	TextureMetalness "models/map/switch_uv_switch_metallic.png"
+
+}

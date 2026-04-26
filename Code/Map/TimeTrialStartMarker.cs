@@ -1,6 +1,8 @@
 using System;
 using System.Linq;
 using Sandbox.Rendering;
+using VeloxNeo;
+using VeloxNeo.Driving;
 /// <summary>
 /// Визуал старта таймтриала: <c>cylinder_wide</c> + PNG-таймер по центре. Без тюн-шопа и инпута.
 /// </summary>
@@ -100,6 +102,36 @@ public sealed class TimeTrialStartMarker : Component
 		var ex = cylCenter.x - qx;
 		var ey = cylCenter.y - qy;
 		return ex * ex + ey * ey <= radius * radius;
+	}
+
+	/// <summary> Выравнивает X/Y корня по центру зоны (якорь маркера), Z оставляет как у игрока; поворот — по якорю; обнуляет скорости. Вызывать до countdown lock. </summary>
+	public static bool TrySnapVehicleToStartCenter( Scene scene, string timeTrialId, VeloxNeoVehicle vehicle )
+	{
+		if ( scene is not { IsValid: true } || !Game.IsPlaying || !vehicle.IsValid() || string.IsNullOrEmpty( timeTrialId ) )
+			return false;
+
+		var marker = scene.GetAllComponents<TimeTrialStartMarker>()
+			.FirstOrDefault( m => m is { IsValid: true } && m.TimeTrialId == timeTrialId );
+		if ( marker is not { IsValid: true } )
+			return false;
+
+		var root = vehicle.GameObject.Root;
+		if ( !root.IsValid() )
+			return false;
+
+		var anchor = marker.GameObject;
+		var keepZ = root.WorldPosition.z;
+		root.WorldPosition = anchor.WorldPosition.WithZ( keepZ );
+		root.WorldRotation = anchor.WorldRotation;
+
+		var chassis = root.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
+		if ( chassis is { IsValid: true } && chassis.Body.IsValid() )
+		{
+			chassis.Body.Velocity = Vector3.Zero;
+			chassis.Body.AngularVelocity = Vector3.Zero;
+		}
+
+		return true;
 	}
 
 	protected override void OnStart()

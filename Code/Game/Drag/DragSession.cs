@@ -79,7 +79,7 @@ public static class DragSession
 		_lastPassTime = -1e9f;
 		ClearSpawned();
 
-		if ( !RaceStartCountdown.TryBegin( vehicle, RaceStartCountdown.CountdownMode.Drag, () => StartRunAfterCountdown( scene ) ) )
+		if ( !RaceStartCountdown.TryBegin( scene, vehicle, RaceStartCountdown.CountdownMode.Drag, () => StartRunAfterCountdown( scene ) ) )
 			return false;
 
 		DragyHud.SuppressForTimeTrial();

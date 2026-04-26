@@ -58,7 +58,7 @@ public static class TimeTrial3Session
 		_lastPassTime = -1e9f;
 		ClearSpawned();
 
-		if ( !RaceStartCountdown.TryBegin( vehicle, RaceStartCountdown.CountdownMode.TimeTrial3, () => StartRunAfterCountdown( scene ) ) )
+		if ( !RaceStartCountdown.TryBegin( scene, vehicle, RaceStartCountdown.CountdownMode.TimeTrial3, () => StartRunAfterCountdown( scene ) ) )
 			return false;
 
 		DragyHud.SuppressForTimeTrial();
