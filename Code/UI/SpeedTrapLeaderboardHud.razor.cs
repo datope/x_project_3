@@ -202,7 +202,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 			Panel.Style.Position = PositionMode.Absolute;
 			Panel.Style.Left     = 0f;
 			Panel.Style.Top      = null;
-			Panel.Style.Bottom   = 78f * Hud.Scale;
+			Panel.Style.Bottom   = 96f * Hud.Scale;
 			Panel.Style.Right    = null;
 			Panel.Style.Width    = Length.Percent( 100 );
 			Panel.Style.ZIndex   = 115;

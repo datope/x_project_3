@@ -91,6 +91,28 @@ public static class PlayerVehicleCloudSync
 		PlayerStatsHttp.ReplaceSnapshot( merged );
 	}
 
+	/// <summary> Merge collected cake ids (server unions with existing ids). Call after local pickup. </summary>
+	public static async Task PushCollectedCakesAsync( long steamId, IEnumerable<int> collectedCakeIds )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || collectedCakeIds is null )
+			return;
+
+		var normalized = collectedCakeIds
+			.Where( id => id > 0 && id <= CakeCollectionTracker.TotalCakes )
+			.Distinct()
+			.OrderBy( id => id )
+			.ToList();
+
+		if ( normalized.Count == 0 )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.CollectedCakes = normalized;
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
 	public static async Task PushVehicleTunePresetAsync( long steamId, VehicleTunePresetCloudDto preset )
 	{
@@ -130,6 +152,7 @@ public static class PlayerVehicleCloudSync
 			row.TotalTime             = prev.TotalTime;
 			row.MaxSpeedKmh           = prev.MaxSpeedKmh;
 			row.Money                 = prev.Money;
+			row.OnboardingStep        = prev.OnboardingStep;
 			row.SoundCloudPlaylistUrl = prev.SoundCloudPlaylistUrl ?? "";
 		}
 		else

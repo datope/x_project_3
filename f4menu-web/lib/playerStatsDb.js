@@ -12,6 +12,7 @@ const SUPERADMIN_MONEY = 5001;
 const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 /** Default playlist shipped with the game; never overwrite a custom saved URL with this. */
 const DEFAULT_PLAYLIST_URL = 'https://soundcloud.com/slicemane/sets/night-drive-phonk-2';
+const ONBOARDING_COMPLETED = 3;
 
 const DRAGY_KEYS = ['0_60', '0_100', '0_200', '0_300', '0_400', '0_500'];
 
@@ -27,6 +28,12 @@ function mergeVehicleTunes(prevJ, incomingJ) {
     }
   }
   return a;
+}
+
+function normalizeOnboardingStep(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(ONBOARDING_COMPLETED, Math.floor(n)));
 }
 
 /**
@@ -315,7 +322,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data, error } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
+        'steam_id, total_time, max_speed_kmh, money, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
       )
       .order('steam_id', { ascending: true });
     if (error) throw error;
@@ -327,6 +334,7 @@ export async function createPlayerStatsStore(options = {}) {
         TotalTime: Number(r.total_time) || 0,
         MaxSpeedKmh: Number(r.max_speed_kmh) || 0,
         Money: Number(r.money) || DEFAULT_MONEY,
+        OnboardingStep: normalizeOnboardingStep(r.onb),
         SoundCloudPlaylistUrl: r.soundcloud_playlist_url
           ? String(r.soundcloud_playlist_url)
           : '',
@@ -351,7 +359,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
+        'steam_id, total_time, max_speed_kmh, money, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
       )
       .in('steam_id', keys);
     if (selErr) throw selErr;
@@ -372,6 +380,7 @@ export async function createPlayerStatsStore(options = {}) {
         total_time: 0,
         max_speed_kmh: 0,
         money: DEFAULT_MONEY,
+        onb: 0,
         soundcloud_playlist_url: null,
         vehicle_tunes: {},
         vehicle_tune_presets: [],
@@ -401,6 +410,10 @@ export async function createPlayerStatsStore(options = {}) {
         incM
       );
       if (sidStr === SUPERADMIN_STEAM_ID) mergedM = SUPERADMIN_MONEY;
+      const mergedOnb = Math.max(
+        normalizeOnboardingStep(prev.onb),
+        normalizeOnboardingStep(row.OnboardingStep ?? row.onboardingStep ?? row.onb)
+      );
 
       const incUrl =
         row.SoundCloudPlaylistUrl != null && row.SoundCloudPlaylistUrl !== undefined
@@ -461,6 +474,7 @@ export async function createPlayerStatsStore(options = {}) {
         total_time: t,
         max_speed_kmh: spd,
         money: mergedM,
+        onb: mergedOnb,
         soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
         vehicle_tunes: mergedTunes,
         vehicle_tune_presets: mergedPresetSlots,

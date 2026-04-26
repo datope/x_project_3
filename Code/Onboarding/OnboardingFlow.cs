@@ -3,6 +3,7 @@ using Sandbox.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 public enum OnboardingTaskState
 {
@@ -12,12 +13,14 @@ public enum OnboardingTaskState
 }
 
 public readonly record struct OnboardingTaskView( string Title, OnboardingTaskState State );
+public readonly record struct OnboardingTargetView( string Title, Vector3 WorldPosition );
 
 public static class OnboardingFlow
 {
 	private const string CompletedCookieKey = "xproj_onboarding_v1_completed";
 	private const float HintDurationSeconds = 8f;
 	private const float FinalHintDurationSeconds = 6f;
+	public const int CompletedStep = 3;
 
 	private static readonly string[] TaskTitles =
 	{
@@ -33,11 +36,23 @@ public static class OnboardingFlow
 		"Time to send it"
 	};
 
-	private static readonly string[] HintMessages =
+	private static readonly string[][] HintMessages =
 	{
-		"Welcome to our LADA racing game. To race in a LADA, you need one. Find the big button and press it to spawn your VEЯY OWN LADA.",
-		"Nice, you got wheels. Roll into the tuning shop, open the tune menu, then close it when your LADA feels personal.",
-		"Build is ready. Hit the dragstrip and post any clean time to prove your LADA is alive."
+		new[]
+		{
+			"Welcome to our LADA racing game.",
+			"Find the big LADA button and press it to spawn your first car."
+		},
+		new[]
+		{
+			"Nice, you got wheels.",
+			"Drive into a tuning shop, open the tune menu, then close it when your LADA feels personal."
+		},
+		new[]
+		{
+			"Build is ready.",
+			"Hit the dragstrip and post any clean time to prove your LADA is alive."
+		}
 	};
 
 	private static GameObject _hudObject;
@@ -46,16 +61,21 @@ public static class OnboardingFlow
 	private static bool _debugActive;
 	private static int _currentTask;
 	private static string _hintTitle = "";
-	private static string _hintMessage = "";
+	private static IReadOnlyList<string> _hintLines = Array.Empty<string>();
 	private static float _hintUntil;
 	private static bool _tuneshopOpenedForTask;
+	private static bool _cloudPushRunning;
+	private static int? _pendingCloudStep;
+	private static int _cloudProgressStep;
 
 	public static int Revision { get; private set; }
 	public static bool IsActive => _active;
+	public static int CurrentTask => _currentTask;
+	public static int CloudProgressStep => _cloudProgressStep;
 	public static bool IsHintVisible => (float)Time.Now < _hintUntil;
 	public static bool IsFinishedWaitingForHint => !_active && IsHintVisible;
 	public static string HintTitle => _hintTitle;
-	public static string HintMessage => _hintMessage;
+	public static IReadOnlyList<string> HintLines => _hintLines;
 	public static bool ShouldDestroyHud => !_active && !IsHintVisible && _hudObject.IsValid();
 
 	public static IReadOnlyList<OnboardingTaskView> Tasks
@@ -77,15 +97,22 @@ public static class OnboardingFlow
 		}
 	}
 
-	public static void TryStartForCloudRowState( bool hasPlayerStatsRow )
+	public static void TryStartForCloudRow( PlayerStatsHttp.PlayerLocalStatsData row )
 	{
-		if ( hasPlayerStatsRow )
+		if ( row is not null && row.OnboardingStep >= CompletedStep )
+		{
+			_cloudProgressStep = CompletedStep;
+			Game.Cookies.Set( CompletedCookieKey, "1" );
 			return;
+		}
 
-		if ( Game.Cookies.Get( CompletedCookieKey, "0" ) == "1" )
+		if ( row is null && Game.Cookies.Get( CompletedCookieKey, "0" ) == "1" )
+		{
+			_cloudProgressStep = CompletedStep;
 			return;
+		}
 
-		Start( debug: false );
+		Start( debug: false, startTask: row is null ? 0 : Math.Clamp( row.OnboardingStep, 0, CompletedStep - 1 ) );
 	}
 
 	public static void NotifyLadaSpawnerPressed()
@@ -111,6 +138,29 @@ public static class OnboardingFlow
 	public static void NotifyDragstripFinished()
 	{
 		CompleteCurrentTask( 2 );
+	}
+
+	public static bool TryGetCurrentTarget( Scene scene, Vector3 fromWorldPosition, out OnboardingTargetView target )
+	{
+		target = default;
+		if ( !_active || scene is not { IsValid: true } )
+			return false;
+
+		var icon = GetCurrentTargetIcon( scene, fromWorldPosition );
+		if ( icon is not { IsValid: true } )
+			return false;
+
+		target = new OnboardingTargetView( GetCurrentTargetTitle(), icon.GameObject.WorldPosition );
+		return true;
+	}
+
+	public static bool IsCurrentTargetIcon( MinimapIcon icon, Vector3 fromWorldPosition )
+	{
+		if ( !_active || icon is not { IsValid: true } || icon.GameObject?.Scene is not { IsValid: true } scene )
+			return false;
+
+		var targetIcon = GetCurrentTargetIcon( scene, fromWorldPosition );
+		return targetIcon.IsValid() && targetIcon == icon;
 	}
 
 	public static void DestroyHud()
@@ -140,14 +190,16 @@ public static class OnboardingFlow
 		Log.Info( "onbdebug: onboarding stopped" );
 	}
 
-	private static void Start( bool debug )
+	private static void Start( bool debug, int startTask = 0 )
 	{
 		_debugActive = debug;
 		_active = true;
-		_currentTask = 0;
+		_currentTask = Math.Clamp( startTask, 0, CompletedStep - 1 );
+		_cloudProgressStep = _currentTask;
 		_tuneshopOpenedForTask = false;
-		ShowStepHint( 0 );
+		ShowStepHint( _currentTask );
 		EnsureHud();
+		PushCloudProgress();
 		Revision++;
 	}
 
@@ -157,18 +209,25 @@ public static class OnboardingFlow
 			return;
 
 		_currentTask++;
+		_cloudProgressStep = Math.Clamp( _currentTask, 0, CompletedStep );
 		if ( _currentTask >= TaskTitles.Length )
 		{
 			_active = false;
 			if ( !_debugActive )
 				Game.Cookies.Set( CompletedCookieKey, "1" );
 
-			ShowHint( "You are ready", "Onboarding complete. Your LADA has spawned, been tuned, and survived the dragstrip. Welcome to the grid.", FinalHintDurationSeconds );
+			ShowHint( "You are ready", new[]
+			{
+				"Onboarding complete.",
+				"Your LADA has spawned, been tuned, and survived the dragstrip. Welcome to the grid."
+			}, FinalHintDurationSeconds );
+			PushCloudProgress();
 			Revision++;
 			return;
 		}
 
 		ShowStepHint( _currentTask );
+		PushCloudProgress();
 		Revision++;
 	}
 
@@ -177,11 +236,101 @@ public static class OnboardingFlow
 		ShowHint( HintTitles[taskIndex], HintMessages[taskIndex], HintDurationSeconds );
 	}
 
-	private static void ShowHint( string title, string message, float durationSeconds )
+	private static void ShowHint( string title, IReadOnlyList<string> lines, float durationSeconds )
 	{
 		_hintTitle = title;
-		_hintMessage = message;
+		_hintLines = lines ?? Array.Empty<string>();
 		_hintUntil = (float)Time.Now + durationSeconds;
+	}
+
+	private static string GetCurrentTargetTitle()
+	{
+		return _currentTask switch
+		{
+			0 => "LADA BUTTON",
+			1 => "TUNING SHOP",
+			2 => "DRAGSTRIP",
+			_ => ""
+		};
+	}
+
+	private static MinimapIcon GetCurrentTargetIcon( Scene scene, Vector3 fromWorldPosition )
+	{
+		var icons = scene.GetAllComponents<MinimapIcon>()
+			.Where( x => x is { IsValid: true } )
+			.ToArray();
+
+		return _currentTask switch
+		{
+			0 => icons.FirstOrDefault( x => IconPathContains( x, "lada" ) ),
+			1 => icons
+				.Where( x => IconPathContains( x, "wrench" ) )
+				.OrderBy( x => (x.GameObject.WorldPosition - fromWorldPosition).LengthSquared )
+				.FirstOrDefault(),
+			2 => icons.FirstOrDefault( x => x.Components.Get<MinimapTimeTrialIcon>()?.TimeTrialId == DragData.DragId )
+				?? icons.FirstOrDefault( x => IconPathContains( x, "drag" ) ),
+			_ => null
+		};
+	}
+
+	private static bool IconPathContains( MinimapIcon icon, string value )
+	{
+		return (icon.IconPath ?? "").Contains( value, StringComparison.OrdinalIgnoreCase );
+	}
+
+	private static void PushCloudProgress()
+	{
+		if ( _debugActive )
+			return;
+
+		_pendingCloudStep = CloudProgressStep;
+		if ( !_cloudPushRunning )
+			_ = PushCloudProgressAsync();
+	}
+
+	private static async Task PushCloudProgressAsync()
+	{
+		_cloudPushRunning = true;
+		try
+		{
+			while ( _pendingCloudStep.HasValue )
+			{
+				var step = _pendingCloudStep.Value;
+				_pendingCloudStep = null;
+
+				var pd = Player.FindLocalPlayer()?.PlayerData;
+				if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+					return;
+
+				var row = new PlayerStatsHttp.PlayerLocalStatsData
+				{
+					SteamId = pd.SteamId,
+					Money = PlayerStatsHttp.DefaultStartingMoney,
+					OnboardingStep = step
+				};
+
+				if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var prev ) && prev is not null )
+				{
+					row.TotalTime = prev.TotalTime;
+					row.MaxSpeedKmh = prev.MaxSpeedKmh;
+					row.Money = prev.Money;
+					row.SoundCloudPlaylistUrl = prev.SoundCloudPlaylistUrl ?? "";
+				}
+
+				var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [pd.SteamId] = row } );
+				PlayerStatsHttp.ReplaceSnapshot( merged );
+			}
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( $"OnboardingFlow: cloud progress push failed: {e.Message}" );
+		}
+		finally
+		{
+			_cloudPushRunning = false;
+			if ( _pendingCloudStep.HasValue )
+				_ = PushCloudProgressAsync();
+		}
 	}
 
 	private static void EnsureHud()

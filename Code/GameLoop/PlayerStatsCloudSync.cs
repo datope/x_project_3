@@ -111,6 +111,11 @@ public sealed class PlayerStatsCloudSync : Component
 			var t = ut.IsValid() ? ut.TotalTime : 0d;
 			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
 			k = Math.Max( k, pd.MaxSpeedKmhRecord );
+			var onb = PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var prevRow ) && prevRow is not null
+				? prevRow.OnboardingStep
+				: 0;
+			if ( Player.FindLocalPlayer()?.PlayerData == pd )
+				onb = OnboardingFlow.CloudProgressStep;
 
 			List<int> collectedCakes = null;
 			if ( !string.IsNullOrEmpty( pd.CollectedCakesJson ) )
@@ -125,6 +130,7 @@ public sealed class PlayerStatsCloudSync : Component
 				TotalTime = t,
 				MaxSpeedKmh = k,
 				Money = pd.Money,
+				OnboardingStep = onb,
 				SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
 					? SoundCloudPlaylistHelper.DefaultPlaylistUrl
 					: pd.SoundCloudPlaylistUrl.Trim(),

@@ -66,7 +66,10 @@ public sealed class UTimeTracker : Component
 
 			var localPd = Player.FindLocalPlayer()?.PlayerData;
 			if ( localPd is { IsValid: true } && localPd == pd )
-				OnboardingFlow.TryStartForCloudRowState( snap.ContainsKey( pd.SteamId ) );
+			{
+				snap.TryGetValue( pd.SteamId, out var localRow );
+				OnboardingFlow.TryStartForCloudRow( localRow );
+			}
 
 			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
 			{

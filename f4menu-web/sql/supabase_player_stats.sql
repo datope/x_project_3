@@ -3,6 +3,7 @@ create table if not exists public.player_stats (
   total_time double precision not null default 0,
   max_speed_kmh double precision not null default 0,
   money bigint not null default 5000,
+  onb integer not null default 0 check (onb between 0 and 3),
   soundcloud_playlist_url text null,
   updated_at bigint not null default (extract(epoch from now())::bigint)
 );

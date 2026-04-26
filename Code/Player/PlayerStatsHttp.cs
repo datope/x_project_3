@@ -23,6 +23,8 @@ public static class PlayerStatsHttp
 		public double TotalTime { get; set; }
 		public float MaxSpeedKmh { get; set; }
 		public long Money { get; set; }
+		/// <summary> Onboarding progress: 0..2 are active steps, 3 means completed. </summary>
+		public int OnboardingStep { get; set; }
 		/// <summary> SoundCloud playlist URL from F4; persisted in Supabase <c>player_stats.soundcloud_playlist_url</c>. </summary>
 		public string SoundCloudPlaylistUrl { get; set; } = "";
 

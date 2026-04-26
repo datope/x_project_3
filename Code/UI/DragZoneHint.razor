@@ -21,6 +21,9 @@
 
 @code
 {
+	/// <summary>True when the bottom zone panel is not hidden (for onboarding nav coordination).</summary>
+	public static bool IsPanelVisible { get; private set; }
+
 	private string KeyLabel { get; set; } = "T";
 	private bool Show { get; set; }
 
@@ -50,10 +53,11 @@
 		Panel.Style.ZIndex = 115;
 		Panel.Style.Left = 0;
 		Panel.Style.Width = Length.Percent( 100 );
-		Panel.Style.Bottom = 124f * Hud.Scale;
+		Panel.Style.Bottom = 96f * Hud.Scale;
 		Panel.Style.Top = null;
 
 		SetClass( "hide", !Show );
+		IsPanelVisible = Show;
 	}
 
 	protected override int BuildHash() => HashCode.Combine( Show, KeyLabel, TuneshopTuneSession.IsActive, TimeTrials.IsAnyActive, DragStartSelectHud.IsOpen );

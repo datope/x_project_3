@@ -1,5 +1,6 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using System;
 @using System.Linq;
 @using VeloxNeo.Driving;
 @inherits PanelComponent
@@ -76,6 +77,11 @@
         <div class="icons-layer">
             @foreach ( var icon in Scene.GetAllComponents<MinimapIcon>() )
             {
+                @if ( OnboardingFlow.IsActive && !ShouldShowOnboardingIcon( icon ) )
+                {
+                    continue;
+                }
+
                 @if ( DragSession.IsActive )
                 {
                     var dragIcon = icon.Components.Get<MinimapTimeTrialIcon>();
@@ -454,6 +460,18 @@
         return $"left: {leftPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; top: {topPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)}%; transform: translate(-50%, -50%) scale({scale.ToString(System.Globalization.CultureInfo.InvariantCulture)});";
     }
 
+    private static bool ShouldShowOnboardingIcon( MinimapIcon icon )
+    {
+        if ( icon is not { IsValid: true } )
+            return false;
+
+        var player = Player.FindLocalPlayer();
+        if ( player is not { IsValid: true } )
+            return false;
+
+        return OnboardingFlow.IsCurrentTargetIcon( icon, player.GameObject.WorldPosition );
+    }
+
     private System.Collections.Generic.IEnumerable<Player> GetOtherPlayersForMinimap()
     {
         foreach ( var p in Scene.GetAllComponents<Player>() )
@@ -535,7 +553,8 @@
             tw = (int)tex.Size.x;
             th = (int)tex.Size.y;
         }
-        return HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
+        var mapHash = HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
+        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive );
     }
 }
 

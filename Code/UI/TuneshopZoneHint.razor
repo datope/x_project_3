@@ -18,6 +18,9 @@
 
 @code
 {
+	/// <summary>True when the bottom/overlay zone panel is not hidden (for onboarding nav coordination).</summary>
+	public static bool IsPanelVisible { get; private set; }
+
 	private const string MessageEnter = "Press to enter tuning shop";
 	private const string MessageExit = "Press again to close";
 
@@ -71,11 +74,12 @@
 			Panel.Style.ZIndex = 115;
 			Panel.Style.Left = 0;
 			Panel.Style.Width = Length.Percent( 100 );
-			Panel.Style.Bottom = 78f * Hud.Scale;
+			Panel.Style.Bottom = 96f * Hud.Scale;
 			Panel.Style.Top = null;
 		}
 
 		SetClass( "hide", !Show || hideHud );
+		IsPanelVisible = Show && !hideHud;
 	}
 
 	protected override int BuildHash() => HashCode.Combine( InZone, Show, TuneKeyLabel, MessageText, LayoutClass, VeloxNeoDriveTuneHud.TuneHud, TuneshopTuneSession.IsActive, Player.FindLocalPlayer()?.WantsHideHud );
