@@ -61,6 +61,7 @@ public static class TuneshopTuneSession
 
 		VeloxNeoDriveTuneHud.TuneHud = 1;
 		VeloxNeoDriveTuneHud.TuneHudTab = 0;
+		OnboardingFlow.NotifyTuneshopOpened();
 	}
 
 	public static void End()
@@ -76,6 +77,7 @@ public static class TuneshopTuneSession
 
 		IsActive = false;
 		ActiveVehicle = null;
+		OnboardingFlow.NotifyTuneshopClosedAfterOpen();
 	}
 
 	public static bool ShouldBlockChassisInput( VeloxNeoBase chassis )

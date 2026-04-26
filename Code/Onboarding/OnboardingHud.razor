@@ -1,0 +1,40 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowTaskPanel )
+	{
+		<div class="onb-task-panel">
+			<div class="onb-header">
+				<div class="onb-kicker">New Driver</div>
+				<div class="onb-title">Onboarding</div>
+			</div>
+
+			<div class="onb-tasks">
+				@foreach ( var task in OnboardingFlow.Tasks )
+				{
+					var rowClass = GetTaskClass( task.State );
+					<div class="onb-task @rowClass">
+						<div class="onb-check">@GetCheckIcon( task.State )</div>
+						<div class="onb-task-text">@task.Title</div>
+					</div>
+				}
+			</div>
+		</div>
+	}
+
+	@if ( ShowHint )
+	{
+		<div class="onb-hint-wrap">
+			<div class="onb-hint">
+				<div class="onb-hint-top">
+					<div class="onb-hint-badge">LADA SCHOOL</div>
+					<div class="onb-hint-title">@OnboardingFlow.HintTitle</div>
+				</div>
+				<div class="onb-hint-message">@OnboardingFlow.HintMessage</div>
+			</div>
+		</div>
+	}
+</root>

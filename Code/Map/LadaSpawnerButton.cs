@@ -218,10 +218,12 @@ public sealed class LadaSpawnerButton : Component, Component.IPressable
 			if ( conn is not null )
 				SpawnLadaForMapButtonPresser( conn );
 
+			OnboardingFlow.NotifyLadaSpawnerPressed();
 			StartPingPongBroadcast();
 			return true;
 		}
 
+		OnboardingFlow.NotifyLadaSpawnerPressed();
 		HostCommitPress();
 		return true;
 	}

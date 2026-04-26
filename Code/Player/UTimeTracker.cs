@@ -55,13 +55,19 @@ public sealed class UTimeTracker : Component
 			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				return;
 
-			var snap = await PlayerStatsHttp.GetSnapshotAsync();
-			if ( snap is null )
+			var result = await PlayerStatsHttp.TryGetSnapshotAsync();
+			if ( !result.Success )
 				return;
+			var snap = result.Snapshot;
 			// Full leaderboard + vehicle_tunes / vehicle_dragy for cloud apply & PB checks.
 			PlayerStatsHttp.ReplaceSnapshot( snap );
 			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				return;
+
+			var localPd = Player.FindLocalPlayer()?.PlayerData;
+			if ( localPd is { IsValid: true } && localPd == pd )
+				OnboardingFlow.TryStartForCloudRowState( snap.ContainsKey( pd.SteamId ) );
+
 			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
 			{
 				if ( IsOfflineOrHost )
@@ -76,7 +82,6 @@ public sealed class UTimeTracker : Component
 				}
 
 				// Load cake collection only for the local player's own UTimeTracker.
-				var localPd = Player.FindLocalPlayer()?.PlayerData;
 				if ( localPd is { IsValid: true } && localPd == pd )
 					CakeCollectionTracker.LoadFromCloud( row.CollectedCakes );
 			}

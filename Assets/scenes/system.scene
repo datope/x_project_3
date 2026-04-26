@@ -501,6 +501,39 @@
                 }
               ],
               "Children": []
+            },
+            {
+              "__guid": "b2c3d4e5-f607-4890-a1b2-c3d4e5f67890",
+              "__version": 2,
+              "Flags": 0,
+              "Name": "Minimap Icon - Lada spawner",
+              "Position": "-19135.082,95859.5312,900",
+              "Rotation": "0,0,0,1",
+              "Scale": "1,1,1",
+              "Tags": "",
+              "Enabled": true,
+              "NetworkMode": 2,
+              "NetworkFlags": 0,
+              "NetworkOrphaned": 0,
+              "NetworkTransmit": true,
+              "OwnerTransfer": 1,
+              "Components": [
+                {
+                  "__type": "Sandbox.UI.MinimapIcon",
+                  "__guid": "c3d4e5f6-a708-4910-b2c3-d4e5f6a78901",
+                  "__enabled": true,
+                  "Flags": 0,
+                  "IconPath": "/ui/minimap/lada.png",
+                  "IconScale": 1,
+                  "OnComponentDestroy": null,
+                  "OnComponentDisabled": null,
+                  "OnComponentEnabled": null,
+                  "OnComponentFixedUpdate": null,
+                  "OnComponentStart": null,
+                  "OnComponentUpdate": null
+                }
+              ],
+              "Children": []
             }
           ]
         },

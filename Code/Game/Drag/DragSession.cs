@@ -140,6 +140,7 @@ public static class DragSession
 			ClearSpawned();
 			TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance );
 			DragHud.NotifyFinished( elapsedFromStart, _splitTimes, _distance );
+			OnboardingFlow.NotifyDragstripFinished();
 			return true;
 		}
 

@@ -84,7 +84,7 @@ public static class PlayerStatsHttp
 		Revision++;
 	}
 
-	public static async Task<Dictionary<long, PlayerLocalStatsData>> GetSnapshotAsync()
+	public static async Task<(bool Success, Dictionary<long, PlayerLocalStatsData> Snapshot)> TryGetSnapshotAsync()
 	{
 		var dict = new Dictionary<long, PlayerLocalStatsData>();
 		try
@@ -92,11 +92,11 @@ public static class PlayerStatsHttp
 			var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats";
 			var json = await Http.RequestStringAsync( url );
 			if ( string.IsNullOrWhiteSpace( json ) )
-				return dict;
+				return (true, dict);
 
 			var doc = JsonSerializer.Deserialize<VaultDto>( json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
 			if ( doc?.Players is null )
-				return dict;
+				return (true, dict);
 
 			foreach ( var kv in doc.Players )
 			{
@@ -111,9 +111,16 @@ public static class PlayerStatsHttp
 		catch ( Exception e )
 		{
 			Log.Warning( $"PlayerStatsHttp: GET snapshot failed: {e.Message}" );
+			return (false, dict);
 		}
 
-		return dict;
+		return (true, dict);
+	}
+
+	public static async Task<Dictionary<long, PlayerLocalStatsData>> GetSnapshotAsync()
+	{
+		var result = await TryGetSnapshotAsync();
+		return result.Snapshot;
 	}
 
 	/// <summary> POST merge, then GET merged snapshot (server may require <c>X-Player-Stats-Secret</c> when set on Railway). </summary>
