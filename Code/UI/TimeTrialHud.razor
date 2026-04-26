@@ -91,12 +91,14 @@
 									{
 										if ( isFinish )
 										{
+											var dPbFinish = pbt.HasValue ? t - pbt.Value : (float?)null;
+											var dWrFinish = wrt.HasValue ? t - wrt.Value : (float?)null;
 											var tc = "tt-td tt-col-time";
 											if ( ShowFinished && FinishIsNewWr ) tc += " is-gold";
 											else if ( ShowFinished && FinishIsNewPb ) tc += " is-green";
 											<div class="@tc">@FormatSeconds(t)</div>
-											<div class="tt-td tt-col-pb is-green-abs">@(pbt.HasValue ? FormatSeconds(pbt.Value) : "—")</div>
-											<div class="tt-td tt-col-wr is-gold-abs">@(wrt.HasValue ? FormatSeconds(wrt.Value) : "—")</div>
+											<div class="tt-td tt-col-pb @DeltaClass(dPbFinish, false)">@FormatDelta(dPbFinish)</div>
+											<div class="tt-td tt-col-wr @DeltaClass(dWrFinish, true)">@FormatDelta(dWrFinish)</div>
 										}
 										else
 										{
