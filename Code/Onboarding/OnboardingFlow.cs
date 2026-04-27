@@ -137,9 +137,9 @@ public static class OnboardingFlow
 			_tuneshopOpenedForTask = true;
 	}
 
-	public static void NotifyDragstripFinished()
+	public static void NotifyDragstripFinished( bool cloudProgressAlreadyPushed = false )
 	{
-		CompleteCurrentTask( 2 );
+		CompleteCurrentTask( 2, cloudProgressAlreadyPushed );
 	}
 
 	public static bool TryGetCurrentTarget( Scene scene, Vector3 fromWorldPosition, out OnboardingTargetView target )
@@ -205,7 +205,7 @@ public static class OnboardingFlow
 		Revision++;
 	}
 
-	private static void CompleteCurrentTask( int taskIndex )
+	private static void CompleteCurrentTask( int taskIndex, bool cloudProgressAlreadyPushed = false )
 	{
 		if ( !_active || _currentTask != taskIndex )
 			return;
@@ -226,13 +226,15 @@ public static class OnboardingFlow
 				"Onboarding complete.",
 				"Your LADA has spawned, been tuned, and survived the dragstrip. Welcome to the grid."
 			}, FinalHintDurationSeconds );
-			PushCloudProgress();
+			if ( !cloudProgressAlreadyPushed )
+				PushCloudProgress();
 			Revision++;
 			return;
 		}
 
 		ShowStepHint( _currentTask );
-		PushCloudProgress();
+		if ( !cloudProgressAlreadyPushed )
+			PushCloudProgress();
 		Revision++;
 	}
 

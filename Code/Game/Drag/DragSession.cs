@@ -138,9 +138,10 @@ public static class DragSession
 		{
 			_active = false;
 			ClearSpawned();
-			TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance );
+			var shouldCompleteOnboarding = OnboardingFlow.IsActive && OnboardingFlow.CurrentTask == 2;
+			var pushedOnboardingWithDrag = TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance, shouldCompleteOnboarding );
 			DragHud.NotifyFinished( elapsedFromStart, _splitTimes, _distance );
-			OnboardingFlow.NotifyDragstripFinished();
+			OnboardingFlow.NotifyDragstripFinished( pushedOnboardingWithDrag );
 			return true;
 		}
 
@@ -149,15 +150,15 @@ public static class DragSession
 		return true;
 	}
 
-	private static void TryPushDragPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits, DragDistance distance )
+	private static bool TryPushDragPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits, DragDistance distance, bool includeOnboardingCompletion )
 	{
 		var pl = Player.FindLocalPlayer();
 		if ( pl?.PlayerData is not { IsValid: true } pd )
-			return;
+			return false;
 
 		var sid = pd.SteamId;
 		if ( !SteamIdRules.IsUsableSteam64Id( sid ) )
-			return;
+			return false;
 
 		var recordId = DragData.GetRecordId( distance );
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( sid, out var row )
@@ -165,10 +166,10 @@ public static class DragSession
 		     && map.TryGetValue( recordId, out var oldPb )
 		     && oldPb is not null
 		     && totalSeconds >= oldPb.TotalSeconds - 0.0001f )
-			return;
+			return false;
 
 		if ( !TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) || !vehicle.IsValid() )
-			return;
+			return false;
 
 		var dto = new DragRecordCloudDto
 		{
@@ -178,7 +179,14 @@ public static class DragSession
 			DistanceKey = DragData.GetDistanceKey( distance )
 		};
 
+		if ( includeOnboardingCompletion )
+		{
+			_ = PlayerVehicleCloudSync.PushDragRecordWithOnboardingStepAsync( sid, recordId, dto, OnboardingFlow.CompletedStep );
+			return true;
+		}
+
 		_ = PlayerVehicleCloudSync.PushDragRecordAsync( sid, recordId, dto );
+		return false;
 	}
 
 	private static void EnsureSpawnParent( Scene scene )

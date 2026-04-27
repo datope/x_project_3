@@ -104,6 +104,23 @@ public static class PlayerVehicleCloudSync
 		PlayerStatsHttp.ReplaceSnapshot( merged );
 	}
 
+	/// <summary> Merge drag PB and onboarding progress in one POST to avoid racing two partial cloud writes. </summary>
+	public static async Task PushDragRecordWithOnboardingStepAsync( long steamId, string recordId, DragRecordCloudDto pb, int onboardingStep )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( recordId ) || pb is null )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.OnboardingStep = Math.Clamp( onboardingStep, 0, OnboardingFlow.CompletedStep );
+		row.DragRecords = new Dictionary<string, DragRecordCloudDto>( StringComparer.Ordinal )
+		{
+			[recordId] = pb
+		};
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
 	/// <summary> Merge collected cake ids (server unions with existing ids). Call after local pickup. </summary>
 	public static async Task PushCollectedCakesAsync( long steamId, IEnumerable<int> collectedCakeIds )
 	{
