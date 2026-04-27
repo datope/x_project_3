@@ -59,6 +59,19 @@ public static class PlayerVehicleCloudSync
 		PlayerStatsHttp.ReplaceSnapshot( merged );
 	}
 
+	/// <summary> Merge onboarding progress from the owner client, same direct cloud path as speedtraps. </summary>
+	public static async Task PushOnboardingStepAsync( long steamId, int step )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.OnboardingStep = Math.Clamp( step, 0, OnboardingFlow.CompletedStep );
+
+		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+		PlayerStatsHttp.ReplaceSnapshot( merged );
+	}
+
 	/// <summary> Merge time-trial PB (server keeps minimum <see cref="TimeTrialPbCloudDto.TotalSeconds"/>). Call only when total time improved. </summary>
 	public static async Task PushTimeTrialRecordAsync( long steamId, string trialId, TimeTrialPbCloudDto pb )
 	{

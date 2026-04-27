@@ -60,7 +60,6 @@ public abstract partial class VeloxNeoBase : Component, IGameObjectNetworkEvents
 			Engine?.StopEngine();
 	}
 
-
 	[Rpc.Broadcast]
 	public static void ApplyCollisionImpulse( Rigidbody rb, Vector3 point, Vector3 impulse )
 	{

@@ -498,25 +498,18 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		if ( otherGo.IsValid() )
 			hitPlayer = otherGo.Root.Components.Get<Player>( FindMode.EverythingInSelfAndDescendants );
 
-		var skipCrushFromRecentExit = vehicle.IsValid()
-			&& hitPlayer.IsValid()
-			&& hitPlayer.RecentlyExitedVehicle( vehicle.GameObject );
-
 		// Только клиент (симулирующий машину) считает и отправляет урон на сервер.
-		if ( !IsProxy && !skipCrushFromRecentExit )
+		if ( !IsProxy )
 		{
 			var crushDmg = GetPlayerVehicleCrushDamage( speed );
 			if ( crushDmg > 0f )
 			{
-				var src = vehicle.IsValid() ? vehicle.GameObject : GameObject;
 				var contact = collision.Contact.Point;
 				var origin = WorldPosition;
 
 				void ApplyCrush( Player target )
 				{
 					if ( !target.IsValid() )
-						return;
-					if ( vehicle.IsValid() && target.RecentlyExitedVehicle( vehicle.GameObject ) )
 						return;
 					target.TakeCollisionDamage( crushDmg, contact, origin );
 				}
@@ -571,7 +564,7 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 			Log.Info( $"===================================" );
 		}
 
-		if ( !skipCrushFromRecentExit && !IsProxy && otherGo.IsValid() && otherGo.Network.IsProxy && otherPhysicsBody.IsValid() )
+		if ( !IsProxy && otherGo.IsValid() && otherGo.Network.IsProxy && otherPhysicsBody.IsValid() )
 		{
 			if ( Body.IsValid() && Body.PhysicsBody.IsValid() )
 			{
@@ -579,12 +572,12 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 				{
 					// Normal всегда указывает от Other к нам. Инвертируем, чтобы получить вектор удара от нас к Other.
 					var impulseNormal = -collision.Contact.Normal;
-					
+
 					// Считаем силу удара, беря скорость машин и проецируя её на вектор нормали удара
 					var myVelDot = Body.Velocity.Dot( impulseNormal );
 					var otherVelDot = otherPhysicsBody.Velocity.Dot( impulseNormal );
 
-					// Если другая машина почти стоит (ее общая скорость меньше ~5 км/ч), 
+					// Если другая машина почти стоит (ее общая скорость меньше ~5 км/ч),
 					// или мы в сторону удара двигались быстрее, чем она
 					if ( otherPhysicsBody.Velocity.LengthSquared < 1000f || myVelDot > otherVelDot )
 					{

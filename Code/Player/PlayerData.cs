@@ -71,9 +71,6 @@ public sealed partial class PlayerData : Component
 	/// <summary> Written on host with <see cref="UMaxSpeedTracker"/>; same owner/client overwrite issue as that property. </summary>
 	[Sync( SyncFlags.FromHost )] public float MaxSpeedKmhRecord { get; set; }
 
-	/// <summary> Owner syncs collected cake IDs (JSON array) to host for cloud persistence. </summary>
-	[Sync] public string CollectedCakesJson { get; set; } = "";
-
 	public Connection Connection => Connection.Find( PlayerId );
 
 	/// <summary>

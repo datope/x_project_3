@@ -343,7 +343,6 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			}
 			else
 			{
-				RememberRecentVehicleExit( _lastOccupiedSeat );
 				inventory?.SwitchWeapon( inventory.GetBestWeapon() );
 				_lastOccupiedSeat = null;
 			}
@@ -616,38 +615,6 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	private float _visualBrake;
 	private bool _wasInSeat;
 	private BaseChair _lastOccupiedSeat;
-	private GameObject _recentlyExitedVehicle;
-	private TimeSince _timeSinceVehicleExit;
-	private bool _hasRecentVehicleExit;
-
-	private void RememberRecentVehicleExit( BaseChair seat )
-	{
-		if ( seat is not VeloxNeoVehicle.Seat vehicleSeat || !vehicleSeat.Vehicle.IsValid() )
-			return;
-
-		MarkRecentVehicleExit( vehicleSeat.Vehicle.GameObject );
-	}
-
-	public void MarkRecentVehicleExit( GameObject vehicleGameObject )
-	{
-		if ( !vehicleGameObject.IsValid() )
-			return;
-
-		_recentlyExitedVehicle = vehicleGameObject;
-		_timeSinceVehicleExit = 0;
-		_hasRecentVehicleExit = true;
-	}
-
-	public bool RecentlyExitedVehicle( GameObject vehicleGameObject, float graceSeconds = 1.0f )
-	{
-		if ( !_hasRecentVehicleExit || !vehicleGameObject.IsValid() || !_recentlyExitedVehicle.IsValid() )
-			return false;
-
-		if ( _timeSinceVehicleExit > graceSeconds )
-			return false;
-
-		return _recentlyExitedVehicle == vehicleGameObject || _recentlyExitedVehicle.Root == vehicleGameObject.Root;
-	}
 
 	public void DrawSpeed( HudPainter hud, float jobRowBottomY )
 	{

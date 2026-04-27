@@ -2,7 +2,6 @@ using Sandbox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 
 /// <summary>
@@ -42,6 +41,13 @@ public sealed class PlayerStatsCloudSync : Component
 		{
 			var snap = await PlayerStatsHttp.GetSnapshotAsync();
 			PlayerStatsHttp.ReplaceSnapshot( snap );
+			var pd = Player.FindLocalPlayer()?.PlayerData;
+			if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			{
+				snap.TryGetValue( pd.SteamId, out var localRow );
+				OnboardingFlow.TryStartForCloudRow( localRow );
+				CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
+			}
 		}
 		catch ( Exception e )
 		{
@@ -117,13 +123,6 @@ public sealed class PlayerStatsCloudSync : Component
 			if ( Player.FindLocalPlayer()?.PlayerData == pd )
 				onb = OnboardingFlow.CloudProgressStep;
 
-			List<int> collectedCakes = null;
-			if ( !string.IsNullOrEmpty( pd.CollectedCakesJson ) )
-			{
-				try { collectedCakes = JsonSerializer.Deserialize<List<int>>( pd.CollectedCakesJson ); }
-				catch { }
-			}
-
 			batch[pd.SteamId] = new PlayerStatsHttp.PlayerLocalStatsData
 			{
 				SteamId = pd.SteamId,
@@ -133,8 +132,7 @@ public sealed class PlayerStatsCloudSync : Component
 				OnboardingStep = onb,
 				SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
 					? SoundCloudPlaylistHelper.DefaultPlaylistUrl
-					: pd.SoundCloudPlaylistUrl.Trim(),
-				CollectedCakes = collectedCakes?.Count > 0 ? collectedCakes : null
+					: pd.SoundCloudPlaylistUrl.Trim()
 			};
 		}
 

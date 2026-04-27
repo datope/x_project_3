@@ -2,10 +2,10 @@ using Sandbox;
 using Sandbox.UI;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 
 /// <summary>
-/// Static local-player cake collection state. Loaded from cloud on join, updated on pickup.
+/// Local-player cake state: same data source as speedtraps — <see cref="PlayerStatsHttp.LastSnapshot"/>,
+/// persistence via <see cref="PlayerVehicleCloudSync.PushCollectedCakesAsync"/> (not host batch sync).
 /// </summary>
 public static class CakeCollectionTracker
 {
@@ -17,13 +17,15 @@ public static class CakeCollectionTracker
 
 	public static bool IsCollected( int id ) => _collected.Contains( id );
 
-	/// <summary> Called by <see cref="UTimeTracker"/> after cloud load for the local player. </summary>
-	public static void LoadFromCloud( IEnumerable<int> ids )
+	/// <summary> After GET merge snapshot (same as reading speedtrap PB from <see cref="PlayerStatsHttp.LastSnapshot"/>). </summary>
+	public static void ApplyFromSnapshot( long steamId )
 	{
 		_collected.Clear();
-		if ( ids is not null )
+		if ( SteamIdRules.IsUsableSteam64Id( steamId )
+		     && PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var row )
+		     && row?.CollectedCakes is { Count: > 0 } list )
 		{
-			foreach ( var id in ids )
+			foreach ( var id in list )
 				_collected.Add( id );
 		}
 
@@ -40,22 +42,13 @@ public static class CakeCollectionTracker
 
 		Sound.Play( soundPath );
 		CakePickupHud.NotifyCollected( CollectedCount, TotalCakes );
-		WriteToPlayerData();
 
-		var scene = Game.ActiveScene;
-		if ( scene?.IsValid() == true )
-			PlayerStatsCloudSync.RequestImmediateSyncFromScene( scene );
+		var pd = Player.FindLocalPlayer()?.PlayerData;
+		if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			_ = PlayerVehicleCloudSync.PushCollectedCakesAsync( pd.SteamId, GetCollectedList() );
 	}
 
 	public static List<int> GetCollectedList() => _collected.OrderBy( x => x ).ToList();
-
-	private static void WriteToPlayerData()
-	{
-		var player = Player.FindLocalPlayer();
-		var pd = player?.PlayerData;
-		if ( pd is { IsValid: true } )
-			pd.CollectedCakesJson = JsonSerializer.Serialize( GetCollectedList() );
-	}
 
 	private static void RefreshCakeVisibility()
 	{

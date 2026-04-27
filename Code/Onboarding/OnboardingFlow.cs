@@ -280,9 +280,6 @@ public static class OnboardingFlow
 
 	private static void PushCloudProgress()
 	{
-		if ( _debugActive )
-			return;
-
 		_pendingCloudStep = CloudProgressStep;
 		if ( !_cloudPushRunning )
 			_ = PushCloudProgressAsync();
@@ -302,23 +299,7 @@ public static class OnboardingFlow
 				if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 					return;
 
-				var row = new PlayerStatsHttp.PlayerLocalStatsData
-				{
-					SteamId = pd.SteamId,
-					Money = PlayerStatsHttp.DefaultStartingMoney,
-					OnboardingStep = step
-				};
-
-				if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var prev ) && prev is not null )
-				{
-					row.TotalTime = prev.TotalTime;
-					row.MaxSpeedKmh = prev.MaxSpeedKmh;
-					row.Money = prev.Money;
-					row.SoundCloudPlaylistUrl = prev.SoundCloudPlaylistUrl ?? "";
-				}
-
-				var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [pd.SteamId] = row } );
-				PlayerStatsHttp.ReplaceSnapshot( merged );
+				await PlayerVehicleCloudSync.PushOnboardingStepAsync( pd.SteamId, step );
 			}
 		}
 		catch ( Exception e )

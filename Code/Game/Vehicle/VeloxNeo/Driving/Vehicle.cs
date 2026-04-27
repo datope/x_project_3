@@ -39,21 +39,6 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 			base.OnAwake();
 		}
 
-		protected override void OnUpdate()
-		{
-			base.OnUpdate();
-
-			var occupant = Occupant;
-			if ( _trackedOccupant.IsValid() && _trackedOccupant != occupant )
-			{
-				var player = _trackedOccupant.GameObject.Components.Get<Player>( FindMode.EverythingInSelfAndAncestors );
-				if ( player.IsValid() && Vehicle.IsValid() )
-					player.MarkRecentVehicleExit( Vehicle.GameObject );
-			}
-
-			_trackedOccupant = occupant;
-		}
-
 		[Property] public bool IsDriver { get; set; } = true;
 		public PlayerController Occupant => GetOccupant();
 		public Transform Offset => LocalTransform;
@@ -106,7 +91,6 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		}
 
 		private PlayerController _lastOccupant;
-		private PlayerController _trackedOccupant;
 		public override Transform CalculateEyeTransform( PlayerController controller )
 		{
 			if ( !controller.IsProxy )

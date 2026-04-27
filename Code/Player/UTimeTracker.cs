@@ -83,11 +83,11 @@ public sealed class UTimeTracker : Component
 							pd.SoundCloudPlaylistUrl = norm;
 					}
 				}
-
-				// Load cake collection only for the local player's own UTimeTracker.
-				if ( localPd is { IsValid: true } && localPd == pd )
-					CakeCollectionTracker.LoadFromCloud( row.CollectedCakes );
 			}
+
+			// Cakes: same as speedtraps — read collected ids from LastSnapshot (after ReplaceSnapshot above).
+			if ( localPd is { IsValid: true } && localPd == pd )
+				CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
 		}
 		catch ( Exception e )
 		{
