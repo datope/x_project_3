@@ -13,6 +13,7 @@ const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 /** Default playlist shipped with the game; never overwrite a custom saved URL with this. */
 const DEFAULT_PLAYLIST_URL = 'https://soundcloud.com/slicemane/sets/night-drive-phonk-2';
 const ONBOARDING_COMPLETED = 3;
+const DEFAULT_MAX_SPEED_VEHICLE_ID = 'lada2107';
 
 const DRAGY_KEYS = ['0_60', '0_100', '0_200', '0_300', '0_400', '0_500'];
 
@@ -34,6 +35,42 @@ function normalizeOnboardingStep(value) {
   const n = Number(value);
   if (!Number.isFinite(n)) return 0;
   return Math.max(0, Math.min(ONBOARDING_COMPLETED, Math.floor(n)));
+}
+
+/** Accept legacy total_time number or { TotalTime, FirstJoin }. */
+function normalizeTotalTimeValue(raw, defaultFirstJoin) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return { TotalTime: raw, FirstJoin: defaultFirstJoin };
+  }
+
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const total = Number(raw.TotalTime ?? raw.totalTime ?? raw.Time ?? raw.time);
+    const firstJoin = Number(raw.FirstJoin ?? raw.firstJoin);
+    return {
+      TotalTime: Number.isFinite(total) ? total : 0,
+      FirstJoin: Number.isFinite(firstJoin) && firstJoin > 0 ? Math.floor(firstJoin) : defaultFirstJoin,
+    };
+  }
+
+  return { TotalTime: 0, FirstJoin: defaultFirstJoin };
+}
+
+/** Accept legacy max_speed_kmh number or { SpeedKmh, VehicleId }. */
+function normalizeMaxSpeedValue(raw) {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return { SpeedKmh: raw, VehicleId: DEFAULT_MAX_SPEED_VEHICLE_ID };
+  }
+
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    const speed = Number(raw.SpeedKmh ?? raw.speedKmh ?? raw.MaxSpeedKmh ?? raw.maxSpeedKmh);
+    const vehicleId = String(raw.VehicleId ?? raw.vehicleId ?? '').trim();
+    return {
+      SpeedKmh: Number.isFinite(speed) ? speed : 0,
+      VehicleId: vehicleId || DEFAULT_MAX_SPEED_VEHICLE_ID,
+    };
+  }
+
+  return { SpeedKmh: 0, VehicleId: DEFAULT_MAX_SPEED_VEHICLE_ID };
 }
 
 /**
@@ -276,8 +313,14 @@ export async function createPlayerStatsStore(options = {}) {
             : DEFAULT_MONEY;
       rows.push({
         steam_id: sid,
-        total_time: Number(row.TotalTime) || 0,
-        max_speed_kmh: Number(row.MaxSpeedKmh) || 0,
+        total_time: {
+          TotalTime: Number(row.TotalTime) || 0,
+          FirstJoin: now,
+        },
+        max_speed_kmh: {
+          SpeedKmh: Number(row.MaxSpeedKmh) || 0,
+          VehicleId: DEFAULT_MAX_SPEED_VEHICLE_ID,
+        },
         money,
         soundcloud_playlist_url: row.SoundCloudPlaylistUrl
           ? String(row.SoundCloudPlaylistUrl)
@@ -327,12 +370,17 @@ export async function createPlayerStatsStore(options = {}) {
       .order('steam_id', { ascending: true });
     if (error) throw error;
     const Players = {};
+    const now = Math.floor(Date.now() / 1000);
     for (const r of data || []) {
       if (r.steam_id === BOT_STEAM_ID_SENTINEL) continue;
+      const totalTime = normalizeTotalTimeValue(r.total_time, now);
+      const maxSpeed = normalizeMaxSpeedValue(r.max_speed_kmh);
       Players[r.steam_id] = {
         SteamId: 0,
-        TotalTime: Number(r.total_time) || 0,
-        MaxSpeedKmh: Number(r.max_speed_kmh) || 0,
+        TotalTime: totalTime.TotalTime,
+        FirstJoin: totalTime.FirstJoin,
+        MaxSpeedKmh: maxSpeed.SpeedKmh,
+        MaxSpeedVehicleId: maxSpeed.VehicleId,
         Money: Number(r.money) || DEFAULT_MONEY,
         OnboardingStep: normalizeOnboardingStep(r.onb),
         SoundCloudPlaylistUrl: r.soundcloud_playlist_url
@@ -391,15 +439,32 @@ export async function createPlayerStatsStore(options = {}) {
         collected_cakes: [],
       };
 
-      let spd = Math.max(
-        Number(prev.max_speed_kmh) || 0,
-        Number(row.MaxSpeedKmh) || 0
-      );
-      if (spd > maxSpeedKmhCap) spd = 0;
+      const prevTotalTime = normalizeTotalTimeValue(prev.total_time, now);
+      const prevMaxSpeed = normalizeMaxSpeedValue(prev.max_speed_kmh);
+      const prevSpeed = prevMaxSpeed.SpeedKmh;
+      const incRaw = Number(row.MaxSpeedKmh);
+      const incSpeed = Number.isFinite(incRaw) ? incRaw : 0;
+      const cap = maxSpeedKmhCap;
+      // Never persist above cap; never zero the PB — ignore illegal incoming; clamp corrupt DB rows to cap.
+      const prevBounded = Number.isFinite(prevSpeed)
+        ? Math.min(Math.max(0, prevSpeed), cap)
+        : 0;
+      const incUsable =
+        Number.isFinite(incSpeed) && incSpeed >= 0 && incSpeed <= cap;
+      const spd = incUsable ? Math.max(prevBounded, incSpeed) : prevBounded;
+      const incSpeedVehicleId = String(row.MaxSpeedVehicleId ?? row.maxSpeedVehicleId ?? '').trim();
+      const mergedMaxSpeedVehicleId =
+        incUsable && incSpeed > prevSpeed
+          ? (incSpeedVehicleId || DEFAULT_MAX_SPEED_VEHICLE_ID)
+          : (prevMaxSpeed.VehicleId || DEFAULT_MAX_SPEED_VEHICLE_ID);
       const t = Math.max(
-        Number(prev.total_time) || 0,
+        prevTotalTime.TotalTime,
         Number(row.TotalTime) || 0
       );
+      const prevFirstJoin = prevTotalTime.FirstJoin;
+      const incFirstJoin = Number(row.FirstJoin ?? row.firstJoin) || 0;
+      const firstJoinCandidates = [prevFirstJoin, incFirstJoin].filter((x) => x > 0);
+      const firstJoin = firstJoinCandidates.length > 0 ? Math.min(...firstJoinCandidates) : now;
       let incM = Number(row.Money);
       if (!Number.isFinite(incM)) incM = DEFAULT_MONEY;
       incM = Math.floor(incM);
@@ -471,8 +536,14 @@ export async function createPlayerStatsStore(options = {}) {
 
       rows.push({
         steam_id: sidStr,
-        total_time: t,
-        max_speed_kmh: spd,
+        total_time: {
+          TotalTime: t,
+          FirstJoin: firstJoin,
+        },
+        max_speed_kmh: {
+          SpeedKmh: spd,
+          VehicleId: mergedMaxSpeedVehicleId,
+        },
         money: mergedM,
         onb: mergedOnb,
         soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
