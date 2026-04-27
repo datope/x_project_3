@@ -70,6 +70,7 @@ public sealed partial class PlayerData : Component
 	[Sync] public int LeaderboardMoneyPlace { get; set; }
 	/// <summary> Written on host with <see cref="UMaxSpeedTracker"/>; same owner/client overwrite issue as that property. </summary>
 	[Sync( SyncFlags.FromHost )] public float MaxSpeedKmhRecord { get; set; }
+	[Sync( SyncFlags.FromHost )] public string MaxSpeedVehicleIdRecord { get; set; } = "";
 
 	public Connection Connection => Connection.Find( PlayerId );
 
@@ -124,7 +125,7 @@ public sealed partial class PlayerData : Component
 
 	/// <summary> Owner client → host: server pawn velocity is often wrong; host merges into <see cref="UMaxSpeedTracker"/>. </summary>
 	[Rpc.Broadcast( NetFlags.HostOnly )]
-	public void RpcSubmitSpeedSample( float speedKmh )
+	public void RpcSubmitSpeedSample( float speedKmh, string vehicleId )
 	{
 		if ( !Networking.IsHost )
 			return;
@@ -135,7 +136,7 @@ public sealed partial class PlayerData : Component
 		if ( !mx.IsValid() )
 			return;
 
-		mx.ApplySpeedFromTrustedOwner( speedKmh );
+		mx.ApplySpeedFromTrustedOwner( speedKmh, vehicleId );
 	}
 
 	public async Task LoadRatingsAsync()

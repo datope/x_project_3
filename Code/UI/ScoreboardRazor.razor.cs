@@ -7,6 +7,8 @@ namespace Sandbox.UI;
 
 public sealed partial class ScoreboardRazor : PanelComponent
 {
+	[Property] public string ServerDisplayName { get; set; } = "XRacing";
+
 	private static readonly (string Id, string Emoji)[] RatingDefs =
 	{
 		("love", "❤️"),

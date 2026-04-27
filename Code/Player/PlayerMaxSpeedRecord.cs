@@ -1,5 +1,6 @@
 using Sandbox;
 using System.Linq;
+using VeloxNeo.Driving;
 
 /// <summary>
 /// Samples pawn speed (on foot + vehicle seat). Host applies locally; owner client RPCs to host (server sim velocity is often wrong).
@@ -18,6 +19,7 @@ public sealed class PlayerMaxSpeedRecord : Component
 
 	private float _rpcWindowMaxKmh;
 	private float _rpcWindowElapsed;
+	private string _rpcWindowVehicleId = "";
 
 	/// <summary> Sample every frame so peaks between physics ticks are not missed. </summary>
 	protected override void OnUpdate()
@@ -38,10 +40,12 @@ public sealed class PlayerMaxSpeedRecord : Component
 			return;
 
 		float speedKmh = 0f;
+		var vehicleId = "";
 		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == controller );
 
 		if ( chair.IsValid() )
 		{
+			vehicleId = ResolveVehicleId( chair );
 			var currentPos = chair.SeatPosition.IsValid() ? chair.SeatPosition.WorldPosition : chair.GameObject.WorldPosition;
 			if ( _hadSeat )
 			{
@@ -64,14 +68,18 @@ public sealed class PlayerMaxSpeedRecord : Component
 		var offlineOrHost = !Networking.IsActive || Networking.IsHost;
 		if ( offlineOrHost )
 		{
-			tracker.RecordSpeed( speedKmh );
+			tracker.RecordSpeed( speedKmh, vehicleId );
 			return;
 		}
 
 		if ( Connection.Local is null || Player.Network.Owner != Connection.Local )
 			return;
 
-		_rpcWindowMaxKmh = Math.Max( _rpcWindowMaxKmh, speedKmh );
+		if ( speedKmh > _rpcWindowMaxKmh )
+		{
+			_rpcWindowMaxKmh = speedKmh;
+			_rpcWindowVehicleId = vehicleId;
+		}
 		_rpcWindowElapsed += Time.Delta;
 		if ( _rpcWindowElapsed < 0.1f )
 			return;
@@ -80,10 +88,23 @@ public sealed class PlayerMaxSpeedRecord : Component
 		if ( _rpcWindowMaxKmh < 0.25f )
 		{
 			_rpcWindowMaxKmh = 0f;
+			_rpcWindowVehicleId = "";
 			return;
 		}
 
-		pd.RpcSubmitSpeedSample( _rpcWindowMaxKmh );
+		pd.RpcSubmitSpeedSample( _rpcWindowMaxKmh, _rpcWindowVehicleId );
 		_rpcWindowMaxKmh = 0f;
+		_rpcWindowVehicleId = "";
+	}
+
+	private static string ResolveVehicleId( BaseChair chair )
+	{
+		if ( chair is null || !chair.IsValid() )
+			return "";
+
+		var root = chair.GameObject.Root;
+		return root.Components.TryGet<VeloxNeoVehicle>( out var vehicle ) && vehicle.IsValid()
+			? VehicleCloudId.Resolve( vehicle.GameObject )
+			: "";
 	}
 }

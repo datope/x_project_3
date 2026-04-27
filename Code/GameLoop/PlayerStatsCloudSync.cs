@@ -116,7 +116,12 @@ public sealed class PlayerStatsCloudSync : Component
 			var mx = pd.Components.Get<UMaxSpeedTracker>();
 			var t = ut.IsValid() ? ut.TotalTime : 0d;
 			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
-			k = Math.Max( k, pd.MaxSpeedKmhRecord );
+			var maxSpeedVehicleId = mx.IsValid() ? mx.MaxSpeedVehicleId : "";
+			if ( pd.MaxSpeedKmhRecord > k )
+			{
+				k = pd.MaxSpeedKmhRecord;
+				maxSpeedVehicleId = pd.MaxSpeedVehicleIdRecord ?? "";
+			}
 			var onb = PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var prevRow ) && prevRow is not null
 				? prevRow.OnboardingStep
 				: 0;
@@ -128,6 +133,7 @@ public sealed class PlayerStatsCloudSync : Component
 				SteamId = pd.SteamId,
 				TotalTime = t,
 				MaxSpeedKmh = k,
+				MaxSpeedVehicleId = maxSpeedVehicleId ?? "",
 				Money = pd.Money,
 				OnboardingStep = onb,
 				SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )

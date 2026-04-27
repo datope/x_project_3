@@ -52,7 +52,10 @@ public sealed class LadaSpawnerButton : Component, Component.IPressable
 
 		var handle = Sound.PlayFile( file );
 		if ( handle.IsValid() )
+		{
 			handle.Position = WorldPosition;
+			handle.Volume = 0.2f;
+		}
 	}
 
 	void SpawnLadaForMapButtonPresser( Connection conn )

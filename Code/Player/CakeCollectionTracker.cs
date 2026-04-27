@@ -12,6 +12,7 @@ public static class CakeCollectionTracker
 	public const int TotalCakes = 33;
 
 	private static readonly HashSet<int> _collected = new();
+	private static bool _cakeCollectorAchievementSent;
 
 	public static int CollectedCount => _collected.Count;
 
@@ -29,6 +30,7 @@ public static class CakeCollectionTracker
 				_collected.Add( id );
 		}
 
+		TryUnlockCakeCollectorAchievement();
 		RefreshCakeVisibility();
 	}
 
@@ -42,6 +44,7 @@ public static class CakeCollectionTracker
 
 		Sound.Play( soundPath );
 		CakePickupHud.NotifyCollected( CollectedCount, TotalCakes );
+		TryUnlockCakeCollectorAchievement();
 
 		var pd = Player.FindLocalPlayer()?.PlayerData;
 		if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
@@ -49,6 +52,15 @@ public static class CakeCollectionTracker
 	}
 
 	public static List<int> GetCollectedList() => _collected.OrderBy( x => x ).ToList();
+
+	private static void TryUnlockCakeCollectorAchievement()
+	{
+		if ( _cakeCollectorAchievementSent || _collected.Count < TotalCakes )
+			return;
+
+		_cakeCollectorAchievementSent = true;
+		Sandbox.Services.Achievements.Unlock( "cake_collector" );
+	}
 
 	private static void RefreshCakeVisibility()
 	{

@@ -21,7 +21,9 @@ public static class PlayerStatsHttp
 	{
 		public long SteamId { get; set; }
 		public double TotalTime { get; set; }
+		public long FirstJoin { get; set; }
 		public float MaxSpeedKmh { get; set; }
+		public string MaxSpeedVehicleId { get; set; } = "";
 		public long Money { get; set; }
 		/// <summary> Onboarding progress: 0..2 are active steps, 3 means completed. </summary>
 		public int OnboardingStep { get; set; }

@@ -31,18 +31,12 @@ public sealed class CakeCollectible : Component, Component.ITriggerListener
 
 	private GameObject _visual;
 	private ModelRenderer _mr;
+	private SphereCollider _trigger;
 	private float _yawDeg;
 	private bool _collected;
 
 	protected override void OnStart()
 	{
-		if ( CakeCollectionTracker.IsCollected( CakeId ) )
-		{
-			_collected = true;
-			GameObject.Enabled = false;
-			return;
-		}
-
 		_visual = new GameObject( true, "cake_visual" );
 		_visual.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 		_visual.Parent = GameObject;
@@ -53,9 +47,12 @@ public sealed class CakeCollectible : Component, Component.ITriggerListener
 		_mr = _visual.Components.Create<ModelRenderer>();
 		_mr.Model = Model.Load( ModelPath );
 
-		var trigger = Components.Create<SphereCollider>();
-		trigger.Radius = TriggerRadius;
-		trigger.IsTrigger = true;
+		_trigger = Components.Create<SphereCollider>();
+		_trigger.Radius = TriggerRadius;
+		_trigger.IsTrigger = true;
+
+		if ( CakeCollectionTracker.IsCollected( CakeId ) )
+			HideLocally();
 	}
 
 	protected override void OnUpdate()
@@ -101,7 +98,18 @@ public sealed class CakeCollectible : Component, Component.ITriggerListener
 
 		_collected = true;
 		CakeCollectionTracker.Collect( CakeId, SoundPath );
-		GameObject.Enabled = false;
+		HideLocally();
+	}
+
+	public void HideLocally()
+	{
+		_collected = true;
+
+		if ( _visual.IsValid() )
+			_visual.Enabled = false;
+
+		if ( _trigger.IsValid() )
+			_trigger.Enabled = false;
 	}
 
 	protected override void DrawGizmos()

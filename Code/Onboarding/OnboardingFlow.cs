@@ -103,12 +103,14 @@ public static class OnboardingFlow
 		{
 			_cloudProgressStep = CompletedStep;
 			Game.Cookies.Set( CompletedCookieKey, "1" );
+			Sandbox.Services.Achievements.Unlock( "racer" );
 			return;
 		}
 
 		if ( row is null && Game.Cookies.Get( CompletedCookieKey, "0" ) == "1" )
 		{
 			_cloudProgressStep = CompletedStep;
+			Sandbox.Services.Achievements.Unlock( "racer" );
 			return;
 		}
 
@@ -214,7 +216,10 @@ public static class OnboardingFlow
 		{
 			_active = false;
 			if ( !_debugActive )
+			{
 				Game.Cookies.Set( CompletedCookieKey, "1" );
+				Sandbox.Services.Achievements.Unlock( "racer" );
+			}
 
 			ShowHint( "You are ready", new[]
 			{

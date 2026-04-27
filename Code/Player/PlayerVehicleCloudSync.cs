@@ -163,7 +163,9 @@ public static class PlayerVehicleCloudSync
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var prev ) && prev is not null )
 		{
 			row.TotalTime             = prev.TotalTime;
+			row.FirstJoin             = prev.FirstJoin;
 			row.MaxSpeedKmh           = prev.MaxSpeedKmh;
+			row.MaxSpeedVehicleId     = prev.MaxSpeedVehicleId ?? "";
 			row.Money                 = prev.Money;
 			row.OnboardingStep        = prev.OnboardingStep;
 			row.SoundCloudPlaylistUrl = prev.SoundCloudPlaylistUrl ?? "";

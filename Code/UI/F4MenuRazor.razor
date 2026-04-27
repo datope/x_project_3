@@ -58,51 +58,92 @@
                     <div class="f4-main">
                     @if ( ActiveTab == "jobs" )
                     {
-                        <div class="f4-scroll">
-                            <div class="f4-page">
-                                <div class="f4-section-title">@T.JobsTitle</div>
-                                <div class="f4-job-grid">
-                                    @foreach ( var job in JobDefs )
-                                    {
-                                        <div class="f4-job-card @job.ThemeClass">
-                                            <div class="f4-job-row">
-                                                <div class="f4-job-main">
-                                                    <div class="f4-job-name">
-                                                        <Image class="f4-job-ico-img" Texture=@JobCardTexture( job.Id ) />
-                                                        <span class="f4-job-name-txt">@JobName( Language, job.Id )</span>
-                                                    </div>
-                                                    <div class="f4-job-desc">@JobDesc( Language, job.Id )</div>
-                                                </div>
-                                                <button class="f4-job-select">@T.SelectJob</button>
-                                            </div>
-                                        </div>
-                                    }
+                        <div class="f4-scroll f4-under-dev">
+                            <div class="f4-page f4-page--under-dev">
+                                <div class="f4-section-title center">@T.JobsTitle</div>
+                                <div class="f4-under-dev-card">
+                                    <div class="f4-under-dev-glow"></div>
+                                    <div class="f4-under-dev-badge">@T.FeatureUnavailableBadge</div>
+                                    <div class="f4-under-dev-icon">💼</div>
+                                    <div class="f4-under-dev-title">@T.FeatureUnavailableTitle</div>
+                                    <div class="f4-under-dev-desc">@T.FeatureUnavailableDescription</div>
                                 </div>
                             </div>
                         </div>
                     }
                     else if ( ActiveTab == "leaderboards" )
                     {
+                            var ptAll   = GetPlaytimeLeaderboardView();
+                            var ptPaged = ptAll.Skip( _playtimePage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var ptPin   = PinnedSelf( ptAll, _playtimePage, LbPageSize );
+                            var ptPages = Math.Max( 1, (int)Math.Ceiling( ptAll.Count / (double)LbPageSize ) );
+
+                            var spAll   = GetSpeedLeaderboardView();
+                            var spPaged = spAll.Skip( _speedPage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var spPin   = PinnedSelf( spAll, _speedPage, LbPageSize );
+                            var spPages = Math.Max( 1, (int)Math.Ceiling( spAll.Count / (double)LbPageSize ) );
+
+                            var trapAll   = GetSpeedTrapLeaderboardView();
+                            var trapPaged = trapAll.Skip( _speedTrapPage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var trapPin   = PinnedSelf( trapAll, _speedTrapPage, LbPageSize );
+                            var trapPages = Math.Max( 1, (int)Math.Ceiling( trapAll.Count / (double)LbPageSize ) );
+
+                            var ttAll   = GetTimeTrialLeaderboardView();
+                            var ttPaged = ttAll.Skip( _timeTrialPage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var ttPin   = PinnedSelf( ttAll, _timeTrialPage, LbPageSize );
+                            var ttPages = Math.Max( 1, (int)Math.Ceiling( ttAll.Count / (double)LbPageSize ) );
+
+                            var dragAll   = GetDragstripLeaderboardView();
+                            var dragPaged = dragAll.Skip( _dragstripPage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var dragPin   = PinnedSelf( dragAll, _dragstripPage, LbPageSize );
+                            var dragPages = Math.Max( 1, (int)Math.Ceiling( dragAll.Count / (double)LbPageSize ) );
+
+                            var dragyAll   = GetDragyLeaderboardView();
+                            var dragyPaged = dragyAll.Skip( _dragyPage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var dragyPin   = PinnedSelf( dragyAll, _dragyPage, LbPageSize );
+                            var dragyPages = Math.Max( 1, (int)Math.Ceiling( dragyAll.Count / (double)LbPageSize ) );
+
+                            var cakesAll   = GetCakesLeaderboardView();
+                            var cakesPaged = cakesAll.Skip( _cakesPage * LbPageSize ).Take( LbPageSize ).ToList();
+                            var cakesPin   = PinnedSelf( cakesAll, _cakesPage, LbPageSize );
+                            var cakesPages = Math.Max( 1, (int)Math.Ceiling( cakesAll.Count / (double)LbPageSize ) );
                         <div class="f4-scroll">
                             <div class="f4-page">
-                                <div class="f4-section-title">@T.LeaderboardsTitle</div>
-                                <div class="f4-lb-stack">
+                                <div class="f4-section-title center">@T.LeaderboardsTitle</div>
+                                <div class="f4-lb-grid">
+
+                                    @* ── Playtime ── *@
                                     <div class="f4-lb-panel">
-                                        <div class="f4-lb-section-head">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
                                             <span class="f4-lb-ico">🕐</span>
                                             <span class="f4-lb-ttl">@T.TopPlaytime</span>
                                         </div>
                                         <div class="f4-lb-table">
                                             <div class="f4-lb-row f4-lb-row--head">
-                                                <div class="f4-lb-th f4-lb-col-place">@T.ColPlace</div>
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
                                                 <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
                                                 <div class="f4-lb-th f4-lb-col-time">@T.ColTime</div>
-                                                <div class="f4-lb-th f4-lb-col-rank">@T.ColRank</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColFirstJoin</div>
                                             </div>
-                                            <div class="f4-lb-table-scroll">
-                                            @foreach ( var row in GetPlaytimeLeaderboardView() )
+                                            @if ( ptPin.HasPin && ptPin.Above )
                                             {
-                                                <div class="f4-lb-row @(row.IsSelf ? "f4-lb-row--self" : "")">
+                                                <div class="f4-lb-row @PlaceClass(ptPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@ptPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(ptPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(ptPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@ptPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@ptPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@ptPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep">
+                                                    <div class="f4-lb-td f4-lb-col-place"></div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div>
+                                                    <div class="f4-lb-td f4-lb-col-time"></div>
+                                                    <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                </div>
+                                            }
+                                            @foreach ( var row in ptPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
                                                     <div class="f4-lb-td f4-lb-col-player">
                                                         <div class="f4-td-player">
@@ -118,30 +159,69 @@
                                                         </div>
                                                     </div>
                                                     <div class="f4-lb-td f4-lb-col-time">@row.Stat</div>
-                                                    <div class="f4-lb-td f4-lb-col-rank">
-                                                        <span class="f4-badge f4-badge--@row.Rank">@RankLabel(row.Rank)</span>
-                                                    </div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
                                                 </div>
                                             }
-                                            </div>
+                                            @if ( ptPin.HasPin && !ptPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep">
+                                                    <div class="f4-lb-td f4-lb-col-place"></div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div>
+                                                    <div class="f4-lb-td f4-lb-col-time"></div>
+                                                    <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                </div>
+                                                <div class="f4-lb-row @PlaceClass(ptPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@ptPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(ptPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(ptPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@ptPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@ptPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@ptPin.Row.Detail</div>
+                                                </div>
+                                            }
                                         </div>
+                                        @if ( ptPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < ptPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _playtimePage ? "active" : "")" @onclick=@(() => GoToPlaytimePage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
                                     </div>
-                                    <div class="f4-lb-panel f4-lb-panel--gap">
-                                        <div class="f4-lb-section-head">
+
+                                    @* ── Max Speed ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
                                             <span class="f4-lb-ico">🏎</span>
                                             <span class="f4-lb-ttl">@T.TopMaxSpeed</span>
                                         </div>
                                         <div class="f4-lb-table">
                                             <div class="f4-lb-row f4-lb-row--head">
-                                                <div class="f4-lb-th f4-lb-col-place">@T.ColPlace</div>
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
                                                 <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
                                                 <div class="f4-lb-th f4-lb-col-speed">@T.ColMaxSpeed</div>
-                                                <div class="f4-lb-th f4-lb-col-rank">@T.ColRank</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColVehicle</div>
                                             </div>
-                                            <div class="f4-lb-table-scroll">
-                                            @foreach ( var row in GetSpeedLeaderboardView() )
+                                            @if ( spPin.HasPin && spPin.Above )
                                             {
-                                                <div class="f4-lb-row @(row.IsSelf ? "f4-lb-row--self" : "")">
+                                                <div class="f4-lb-row @PlaceClass(spPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@spPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(spPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(spPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@spPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@spPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@spPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep">
+                                                    <div class="f4-lb-td f4-lb-col-place"></div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed"></div>
+                                                    <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                </div>
+                                            }
+                                            @foreach ( var row in spPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
                                                     <div class="f4-lb-td f4-lb-col-player">
                                                         <div class="f4-td-player">
@@ -157,53 +237,337 @@
                                                         </div>
                                                     </div>
                                                     <div class="f4-lb-td f4-lb-col-speed">@row.Stat</div>
-                                                    <div class="f4-lb-td f4-lb-col-rank">
-                                                        <span class="f4-badge f4-badge--@row.Rank">@RankLabel(row.Rank)</span>
-                                                    </div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
                                                 </div>
                                             }
-                                            </div>
+                                            @if ( spPin.HasPin && !spPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep">
+                                                    <div class="f4-lb-td f4-lb-col-place"></div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed"></div>
+                                                    <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                </div>
+                                                <div class="f4-lb-row @PlaceClass(spPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@spPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(spPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(spPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@spPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@spPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@spPin.Row.Detail</div>
+                                                </div>
+                                            }
                                         </div>
+                                        @if ( spPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < spPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _speedPage ? "active" : "")" @onclick=@(() => GoToSpeedPage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
                                     </div>
-                                    <div class="f4-lb-panel f4-lb-panel--gap">
-                                        <div class="f4-lb-section-head">
-                                            <span class="f4-lb-ico">💰</span>
-                                            <span class="f4-lb-ttl">@T.TopMoney</span>
+
+                                    @* ── Speedtraps ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
+                                            <span class="f4-lb-ico">⚡</span>
+                                            <span class="f4-lb-ttl">@T.TopSpeedtraps</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in SpeedTrapTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _speedTrapTab ? "active" : "")" @onclick=@(() => SetSpeedTrapTab(tab.Id))>@tab.Label</div>
+                                            }
                                         </div>
                                         <div class="f4-lb-table">
                                             <div class="f4-lb-row f4-lb-row--head">
-                                                <div class="f4-lb-th f4-lb-col-place">@T.ColPlace</div>
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
                                                 <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
-                                                <div class="f4-lb-th f4-lb-col-money">@T.ColMoney</div>
-                                                <div class="f4-lb-th f4-lb-col-rank">@T.ColRank</div>
+                                                <div class="f4-lb-th f4-lb-col-speed">@T.ColMaxSpeed</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColVehicle</div>
                                             </div>
-                                            <div class="f4-lb-table-scroll">
-                                            @foreach ( var row in GetMoneyLeaderboardView() )
+                                            @if ( trapPin.HasPin && trapPin.Above )
                                             {
-                                                <div class="f4-lb-row @(row.IsSelf ? "f4-lb-row--self" : "")">
+                                                <div class="f4-lb-row @PlaceClass(trapPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@trapPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(trapPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(trapPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@trapPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@trapPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@trapPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-speed"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                            }
+                                            @foreach ( var row in trapPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
-                                                    <div class="f4-lb-td f4-lb-col-player">
-                                                        <div class="f4-td-player">
-                                                            @if ( row.SteamId > 0 )
-                                                            {
-                                                                <img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt="" />
-                                                            }
-                                                            else
-                                                            {
-                                                                <div class="f4-td-av f4-td-av--empty"></div>
-                                                            }
-                                                            <span class="f4-td-name">@row.Name</span>
-                                                        </div>
-                                                    </div>
-                                                    <div class="f4-lb-td f4-lb-col-money">@row.Stat</div>
-                                                    <div class="f4-lb-td f4-lb-col-rank">
-                                                        <span class="f4-badge f4-badge--@row.Rank">@RankLabel(row.Rank)</span>
-                                                    </div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
                                                 </div>
                                             }
-                                            </div>
+                                            @if ( trapPin.HasPin && !trapPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-speed"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                                <div class="f4-lb-row @PlaceClass(trapPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@trapPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(trapPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(trapPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@trapPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@trapPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@trapPin.Row.Detail</div>
+                                                </div>
+                                            }
                                         </div>
+                                        @if ( trapPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < trapPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _speedTrapPage ? "active" : "")" @onclick=@(() => GoToSpeedTrapPage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
                                     </div>
+
+                                    @* ── Time Trials ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
+                                            <span class="f4-lb-ico">⏱</span>
+                                            <span class="f4-lb-ttl">@T.TopTimeTrials</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in TimeTrialTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _timeTrialTab ? "active" : "")" @onclick=@(() => SetTimeTrialTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-lb-table">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-time">@T.ColResult</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColVehicle</div>
+                                            </div>
+                                            @if ( ttPin.HasPin && ttPin.Above )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(ttPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@ttPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(ttPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(ttPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@ttPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@ttPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@ttPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                            }
+                                            @foreach ( var row in ttPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
+                                                </div>
+                                            }
+                                            @if ( ttPin.HasPin && !ttPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                                <div class="f4-lb-row @PlaceClass(ttPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@ttPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(ttPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(ttPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@ttPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@ttPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@ttPin.Row.Detail</div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if ( ttPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < ttPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _timeTrialPage ? "active" : "")" @onclick=@(() => GoToTimeTrialPage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @* ── Dragstrip ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
+                                            <span class="f4-lb-ico">🏁</span>
+                                            <span class="f4-lb-ttl">@T.TopDragstrip</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in DragstripTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _dragstripTab ? "active" : "")" @onclick=@(() => SetDragstripTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-lb-table">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-time">@T.ColResult</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColVehicle</div>
+                                            </div>
+                                            @if ( dragPin.HasPin && dragPin.Above )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(dragPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@dragPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(dragPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(dragPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@dragPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@dragPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@dragPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                            }
+                                            @foreach ( var row in dragPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
+                                                </div>
+                                            }
+                                            @if ( dragPin.HasPin && !dragPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                                <div class="f4-lb-row @PlaceClass(dragPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@dragPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(dragPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(dragPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@dragPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@dragPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@dragPin.Row.Detail</div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if ( dragPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < dragPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _dragstripPage ? "active" : "")" @onclick=@(() => GoToDragstripPage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @* ── Dragy ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
+                                            <span class="f4-lb-ico">📈</span>
+                                            <span class="f4-lb-ttl">@T.TopDragy</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in DragyTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _dragyTab ? "active" : "")" @onclick=@(() => SetDragyTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-lb-table">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-time">@T.ColResult</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColVehicle</div>
+                                            </div>
+                                            @if ( dragyPin.HasPin && dragyPin.Above )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(dragyPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@dragyPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(dragyPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(dragyPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@dragyPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@dragyPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@dragyPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                            }
+                                            @foreach ( var row in dragyPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
+                                                </div>
+                                            }
+                                            @if ( dragyPin.HasPin && !dragyPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
+                                                <div class="f4-lb-row @PlaceClass(dragyPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@dragyPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(dragyPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(dragyPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@dragyPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-time">@dragyPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@dragyPin.Row.Detail</div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if ( dragyPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < dragyPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _dragyPage ? "active" : "")" @onclick=@(() => GoToDragyPage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @* ── Cakes ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
+                                            <span class="f4-lb-ico">🍰</span>
+                                            <span class="f4-lb-ttl">@T.TopCakes</span>
+                                        </div>
+                                        <div class="f4-lb-table f4-lb-table--cakes">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-cakes">@T.ColCakes</div>
+                                            </div>
+                                            @if ( cakesPin.HasPin && cakesPin.Above )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(cakesPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@cakesPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(cakesPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(cakesPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@cakesPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-cakes">@cakesPin.Row.Stat</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-cakes"></div></div>
+                                            }
+                                            @foreach ( var row in cakesPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-cakes">@row.Stat</div>
+                                                </div>
+                                            }
+                                            @if ( cakesPin.HasPin && !cakesPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-cakes"></div></div>
+                                                <div class="f4-lb-row @PlaceClass(cakesPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@cakesPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(cakesPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(cakesPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@cakesPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-cakes">@cakesPin.Row.Stat</div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if ( cakesPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @for ( var p = 0; p < cakesPages; p++ )
+                                                {
+                                                    var pi = p;
+                                                    <div class="f4-lb-page @(p == _cakesPage ? "active" : "")" @onclick=@(() => GoToCakesPage(pi))>@(p + 1)</div>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
                                 </div>
                             </div>
                         </div>
@@ -215,44 +579,64 @@
                                 <div class="f4-section-title center">@T.SettingsTitle</div>
                                 <div class="f4-settings-inner">
                                     <div class="f4-settings-stack">
-                                    <div class="f4-settings-card">
-                                        <div class="f4-settings-h">@T.LanguageTitle</div>
-                                        <div class="f4-settings-hint dim">@T.LanguageDescription</div>
-                                        <div class="f4-lang-row">
-                                        <button class="f4-lang @(Language == F4Language.Ru ? "active" : "")" @onclick=@(() => SetLanguage(F4Language.Ru))>
-                                            <Image class="f4-lang-flag" Texture=@TexFlagRu />
-                                            <span>RU</span>
-                                        </button>
-                                        <button class="f4-lang @(Language == F4Language.En ? "active" : "")" @onclick=@(() => SetLanguage(F4Language.En))>
-                                            <Image class="f4-lang-flag" Texture=@TexFlagGb />
-                                            <span>EN</span>
-                                        </button>
-                                        <button class="f4-lang @(Language == F4Language.Fr ? "active" : "")" @onclick=@(() => SetLanguage(F4Language.Fr))>
-                                            <Image class="f4-lang-flag" Texture=@TexFlagFr />
-                                            <span>FR</span>
-                                        </button>
-                                    </div>
-                                    </div>
-                                    <div class="f4-settings-card">
-                                        <div class="f4-settings-heading-row">
-                                            <div class="f4-settings-h f4-settings-h--inline">@T.PostProcessingTitle</div>
-                                            <div class="f4-switch-row f4-switch-row--trailing" @onclick=@TogglePostProcessing>
-                                                <div class="f4-switch-track @(PostProcessingEnabled ? "active" : "")">
-                                                    <div class="f4-switch-thumb"></div>
+
+                                        <div class="f4-lb-panel">
+                                            <div class="f4-lb-head">
+                                                <div class="f4-lb-head-bar"></div>
+                                                <span class="f4-lb-ico">🌐</span>
+                                                <span class="f4-lb-ttl">@T.LanguageTitle</span>
+                                            </div>
+                                            <div class="f4-settings-body">
+                                                <div class="f4-settings-hint dim">@T.LanguageDescription</div>
+                                                <div class="f4-lang-row">
+                                                    <button class="f4-lang @(Language == F4Language.Ru ? "active" : "")" @onclick=@(() => SetLanguage(F4Language.Ru))>
+                                                        <Image class="f4-lang-flag" Texture=@TexFlagRu />
+                                                        <span>RU</span>
+                                                    </button>
+                                                    <button class="f4-lang @(Language == F4Language.En ? "active" : "")" @onclick=@(() => SetLanguage(F4Language.En))>
+                                                        <Image class="f4-lang-flag" Texture=@TexFlagGb />
+                                                        <span>EN</span>
+                                                    </button>
+                                                    <button class="f4-lang @(Language == F4Language.Fr ? "active" : "")" @onclick=@(() => SetLanguage(F4Language.Fr))>
+                                                        <Image class="f4-lang-flag" Texture=@TexFlagFr />
+                                                        <span>FR</span>
+                                                    </button>
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="f4-settings-hint dim f4-settings-hint--after-heading">@T.PostProcessingHint</div>
-                                    </div>
-                                    <div class="f4-settings-card">
-                                        <div class="f4-settings-h">@T.MusicPlaylistTitle</div>
-                                        <div class="f4-settings-hint dim">@T.MusicPlaylistDescription</div>
-                                        <TextEntry class="f4-settings-input" Value:bind=@MusicPlaylistInput placeholder="@T.MusicPlaylistPlaceholder"></TextEntry>
-                                        <div class="f4-settings-actions">
-                                            <button class="f4-settings-btn f4-settings-btn--primary" @onclick=@SaveMusicPlaylist>@T.MusicPlaylistSave</button>
-                                            <button class="f4-settings-btn" @onclick=@ResetMusicPlaylist>@T.MusicPlaylistReset</button>
+
+                                        <div class="f4-lb-panel">
+                                            <div class="f4-lb-head">
+                                                <div class="f4-lb-head-bar"></div>
+                                                <span class="f4-lb-ico">✨</span>
+                                                <span class="f4-lb-ttl">@T.PostProcessingTitle</span>
+                                                <div class="f4-settings-switch-push">
+                                                    <div class="f4-switch-row f4-switch-row--trailing" @onclick=@TogglePostProcessing>
+                                                        <div class="f4-switch-track @(PostProcessingEnabled ? "active" : "")">
+                                                            <div class="f4-switch-thumb"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="f4-settings-subtitle dim">@T.PostProcessingHint</div>
                                         </div>
-                                    </div>
+
+                                        <div class="f4-lb-panel">
+                                            <div class="f4-lb-head">
+                                                <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
+                                                <span class="f4-lb-ico">🎵</span>
+                                                <span class="f4-lb-ttl">@T.MusicPlaylistTitle</span>
+                                            </div>
+                                            <div class="f4-settings-body">
+                                                <div class="f4-settings-hint dim">@T.MusicPlaylistDescription</div>
+                                                <TextEntry class="f4-settings-input" Value:bind=@MusicPlaylistInput placeholder="@T.MusicPlaylistPlaceholder"></TextEntry>
+                                                <div class="f4-settings-actions">
+                                                    <button class="f4-settings-btn f4-settings-btn--primary" @onclick=@SaveMusicPlaylist>@T.MusicPlaylistSave</button>
+                                                    <button class="f4-settings-btn" @onclick=@ResetMusicPlaylist>@T.MusicPlaylistReset</button>
+                                                </div>
+                                            </div>
+                                        </div>
+
                                     </div>
                                 </div>
                             </div>
@@ -260,22 +644,15 @@
                     }
                     else if ( ActiveTab == "donate" )
                     {
-                        <div class="f4-scroll f4-donate">
-                            <div class="f4-page f4-page--donate">
+                        <div class="f4-scroll f4-donate f4-under-dev">
+                            <div class="f4-page f4-page--donate f4-page--under-dev">
                                 <div class="f4-section-title center">@T.PremiumTitle</div>
-                                <div class="f4-promo-wrap">
-                                <div class="f4-promo-card f4-promo-card--premium">
-                                    <div class="f4-promo-hero">
-                                        <Image class="f4-promo-crown" Texture=@TexCrown />
-                                    </div>
-                                    <div class="f4-promo-plan">@T.PremiumPlan</div>
-                                    <div class="dim f4-promo-desc">@T.PremiumDescription</div>
-                                    <div class="f4-price-row">
-                                        <span class="f4-price-num">$10.00</span>
-                                        <span class="f4-price-period dim">@T.PremiumPerMonth</span>
-                                    </div>
-                                    <button class="f4-promo-btn f4-promo-btn--disabled" disabled>@T.PremiumUnavailable</button>
-                                </div>
+                                <div class="f4-under-dev-card f4-under-dev-card--premium">
+                                    <div class="f4-under-dev-glow"></div>
+                                    <div class="f4-under-dev-badge">@T.FeatureUnavailableBadge</div>
+                                    <div class="f4-under-dev-icon">👑</div>
+                                    <div class="f4-under-dev-title">@T.FeatureUnavailableTitle</div>
+                                    <div class="f4-under-dev-desc">@T.FeatureUnavailableDescription</div>
                                 </div>
                             </div>
                         </div>

@@ -132,7 +132,9 @@ public sealed class PersistentLeaderboardState : Component
 				SteamId = sid,
 				DisplayName = $"#{sid}",
 				TotalTime = data.TotalTime,
+				FirstJoin = data.FirstJoin,
 				MaxSpeedKmh = data.MaxSpeedKmh,
+				MaxSpeedVehicleId = data.MaxSpeedVehicleId ?? "",
 				Money = data.Money
 			};
 		}
@@ -157,15 +159,24 @@ public sealed class PersistentLeaderboardState : Component
 			if ( ut.IsValid() )
 				row.TotalTime = Math.Max( row.TotalTime, ut.TotalTime );
 
-			row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, pd.MaxSpeedKmhRecord );
+			ApplySpeedCandidate( row, pd.MaxSpeedKmhRecord, pd.MaxSpeedVehicleIdRecord );
 			var mx = pd.Components.Get<UMaxSpeedTracker>();
 			if ( mx.IsValid() )
-				row.MaxSpeedKmh = Math.Max( row.MaxSpeedKmh, mx.MaxSpeedKmh );
+				ApplySpeedCandidate( row, mx.MaxSpeedKmh, mx.MaxSpeedVehicleId );
 
 			row.Money = Math.Max( row.Money, pd.Money );
 		}
 
 		return bySteam.Values.ToList();
+	}
+
+	private static void ApplySpeedCandidate( LeaderboardWireRow row, float speedKmh, string vehicleId )
+	{
+		if ( speedKmh <= row.MaxSpeedKmh )
+			return;
+
+		row.MaxSpeedKmh = speedKmh;
+		row.MaxSpeedVehicleId = vehicleId ?? "";
 	}
 }
 
@@ -175,6 +186,8 @@ public sealed class LeaderboardWireRow
 	public long SteamId { get; set; }
 	public string DisplayName { get; set; }
 	public double TotalTime { get; set; }
+	public long FirstJoin { get; set; }
 	public float MaxSpeedKmh { get; set; }
+	public string MaxSpeedVehicleId { get; set; }
 	public long Money { get; set; }
 }

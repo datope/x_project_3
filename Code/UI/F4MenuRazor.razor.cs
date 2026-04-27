@@ -98,6 +98,52 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private bool _clientLbFetchInFlight;
 	private TimeSince _clientLbSinceFetch = 999f;
 
+	private const int LbPageSize = 5;
+	private int _playtimePage;
+	private int _speedPage;
+	private int _speedTrapPage;
+	private int _timeTrialPage;
+	private int _dragstripPage;
+	private int _dragyPage;
+	private int _cakesPage;
+	private string _speedTrapTab = "trap_1";
+	private string _timeTrialTab = TimeTrial1Data.TrialId;
+	private string _dragstripTab = DragData.GetRecordId( DragDistance.OneEighth );
+	private string _dragyTab = "0_60";
+
+	private static readonly LbTab[] SpeedTrapTabs =
+	{
+		new( "trap_1", "1" ),
+		new( "trap_2", "2" ),
+		new( "trap_3", "3" ),
+		new( "trap_4", "4" ),
+		new( "trap_5", "5" )
+	};
+
+	private static readonly LbTab[] TimeTrialTabs =
+	{
+		new( TimeTrial1Data.TrialId, "Parking Uphill" ),
+		new( TimeTrial2Data.TrialId, "Circuit" ),
+		new( TimeTrial3Data.TrialId, "City Trial" )
+	};
+
+	private static readonly LbTab[] DragstripTabs =
+	{
+		new( DragData.GetRecordId( DragDistance.OneEighth ), "1/8 mile" ),
+		new( DragData.GetRecordId( DragDistance.OneQuarter ), "1/4 mile" ),
+		new( DragData.GetRecordId( DragDistance.OneHalf ), "1/2 mile" )
+	};
+
+	private static readonly LbTab[] DragyTabs =
+	{
+		new( "0_60", "0-60" ),
+		new( "0_100", "0-100" ),
+		new( "0_200", "0-200" ),
+		new( "0_300", "0-300" ),
+		new( "0_400", "0-400" ),
+		new( "0_500", "0-500" )
+	};
+
 	private static bool IsClientNotHost => Networking.IsActive && !Networking.IsHost;
 	// Scene-instanced components may not run field initializers like a normal ctor; lock must never be null.
 	private object _steamXmlLock;
@@ -219,7 +265,13 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private IEnumerable<long> CollectLeaderboardSteamIdsNeedingName()
 	{
 		var seen = new HashSet<long>();
-		foreach ( var r in GetPlaytimeLeaderboard().Concat( GetSpeedLeaderboard() ).Concat( GetMoneyLeaderboard() ) )
+		foreach ( var r in GetPlaytimeLeaderboard()
+			.Concat( GetSpeedLeaderboard() )
+			.Concat( GetSpeedTrapLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
+			.Concat( GetTimeTrialLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
+			.Concat( GetDragstripLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
+			.Concat( GetDragyLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
+			.Concat( GetCakesLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) ) )
 		{
 			if ( r.SteamId <= 0 || !SteamIdRules.IsUsableSteam64Id( r.SteamId ) || !seen.Add( r.SteamId ) )
 				continue;
@@ -373,6 +425,139 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 	}
 
+	private IEnumerable<KeyValuePair<long, PlayerStatsHttp.PlayerLocalStatsData>> GetStatsSnapshotRows()
+	{
+		var source = _clientLbSnapshot ?? PlayerStatsHttp.LastSnapshot;
+		foreach ( var kv in source )
+		{
+			if ( !IsLeaderboardSteamId( kv.Key ) || kv.Value is null )
+				continue;
+
+			yield return kv;
+		}
+	}
+
+	private IReadOnlyList<LbViewRow> ToViewRows( IEnumerable<LbRow> rows ) =>
+		rows.Select( ( row, i ) => new LbViewRow( i + 1, row.Name, row.SteamId, row.Stat, row.Detail, IsLocalSteamId( row.SteamId ) ) )
+			.ToList();
+
+	private bool IsLocalSteamId( long steamId ) => Connection.Local?.SteamId.Value == steamId;
+
+	private IReadOnlyList<LbViewRow> GetSpeedTrapLeaderboardView()
+	{
+		var rows = new List<(long SteamId, SpeedtrapRecordCloudDto Record)>();
+		foreach ( var kv in GetStatsSnapshotRows() )
+		{
+			if ( kv.Value.SpeedtrapRecords?.TryGetValue( _speedTrapTab, out var record ) == true && record is { SpeedKmh: > 0f } )
+				rows.Add( (kv.Key, record) );
+		}
+
+		return ToViewRows( rows
+			.OrderByDescending( x => x.Record.SpeedKmh )
+			.Select( x => new LbRow(
+				ResolveLeaderboardDisplayName( x.SteamId, "" ),
+				x.SteamId,
+				FormatMaxSpeed( x.Record.SpeedKmh ),
+				VehicleDisplayName( x.Record.VehicleId )
+			) ) );
+	}
+
+	private IReadOnlyList<LbViewRow> GetTimeTrialLeaderboardView()
+	{
+		var rows = new List<(long SteamId, TimeTrialPbCloudDto Record)>();
+		foreach ( var kv in GetStatsSnapshotRows() )
+		{
+			if ( kv.Value.TimeTrialRecords?.TryGetValue( _timeTrialTab, out var record ) == true && record is { TotalSeconds: > 0f } )
+				rows.Add( (kv.Key, record) );
+		}
+
+		return ToViewRows( rows
+			.OrderBy( x => x.Record.TotalSeconds )
+			.Select( x => new LbRow(
+				ResolveLeaderboardDisplayName( x.SteamId, "" ),
+				x.SteamId,
+				FormatRaceTime( x.Record.TotalSeconds ),
+				VehicleDisplayName( x.Record.VehicleId )
+			) ) );
+	}
+
+	private IReadOnlyList<LbViewRow> GetDragstripLeaderboardView()
+	{
+		var rows = new List<(long SteamId, DragRecordCloudDto Record)>();
+		foreach ( var kv in GetStatsSnapshotRows() )
+		{
+			if ( kv.Value.DragRecords?.TryGetValue( _dragstripTab, out var record ) == true && record is { TotalSeconds: > 0f } )
+				rows.Add( (kv.Key, record) );
+		}
+
+		return ToViewRows( rows
+			.OrderBy( x => x.Record.TotalSeconds )
+			.Select( x => new LbRow(
+				ResolveLeaderboardDisplayName( x.SteamId, "" ),
+				x.SteamId,
+				FormatRaceTime( x.Record.TotalSeconds ),
+				VehicleDisplayName( x.Record.VehicleId )
+			) ) );
+	}
+
+	private IReadOnlyList<LbViewRow> GetDragyLeaderboardView()
+	{
+		var rows = new List<(long SteamId, float Seconds, string VehicleId)>();
+		foreach ( var kv in GetStatsSnapshotRows() )
+		{
+			if ( kv.Value.VehicleDragy is null )
+				continue;
+
+			float best = 0f;
+			var bestVehicleId = "";
+			foreach ( var vehicle in kv.Value.VehicleDragy )
+			{
+				var seconds = GetDragyMetric( vehicle.Value, _dragyTab );
+				if ( seconds is not > 0f )
+					continue;
+
+				if ( best <= 0f || seconds.Value < best )
+				{
+					best = seconds.Value;
+					bestVehicleId = vehicle.Key;
+				}
+			}
+
+			if ( best > 0f )
+				rows.Add( (kv.Key, best, bestVehicleId) );
+		}
+
+		return ToViewRows( rows
+			.OrderBy( x => x.Seconds )
+			.Select( x => new LbRow(
+				ResolveLeaderboardDisplayName( x.SteamId, "" ),
+				x.SteamId,
+				FormatRaceTime( x.Seconds ),
+				VehicleDisplayName( x.VehicleId )
+			) ) );
+	}
+
+	private IReadOnlyList<LbViewRow> GetCakesLeaderboardView()
+	{
+		return ToViewRows( GetStatsSnapshotRows()
+			.Select( kv => new
+			{
+				SteamId = kv.Key,
+				Count = kv.Value.CollectedCakes?
+					.Where( id => id >= 1 && id <= CakeCollectionTracker.TotalCakes )
+					.Distinct()
+					.Count() ?? 0
+			} )
+			.Where( x => x.Count > 0 )
+			.OrderByDescending( x => x.Count )
+			.Select( x => new LbRow(
+				ResolveLeaderboardDisplayName( x.SteamId, "" ),
+				x.SteamId,
+				$"{x.Count}/{CakeCollectionTracker.TotalCakes}",
+				""
+			) ) );
+	}
+
 	private IReadOnlyList<LbRow> GetPlaytimeLeaderboard()
 	{
 		var state = GetLeaderboardState();
@@ -383,17 +568,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 				var rows = JsonSerializer.Deserialize<List<LeaderboardWireRow>>( state.PlaytimeJson, PersistentLeaderboardState.WireJsonOptions );
 				if ( rows is { Count: > 0 } )
 				{
-					return rows.Select( x =>
-					{
-						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
-						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
-						return new LbRow(
+					return rows
+						.Where( x => IsLeaderboardSteamId( x.SteamId ) )
+						.Select( x => new LbRow(
 							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 							x.SteamId,
-							GetPlayerRank( steamId, pd ),
-							FormatPlaytime( x.TotalTime )
-						);
-					} ).ToList();
+							FormatPlaytime( x.TotalTime ),
+							FormatFirstJoin( x.FirstJoin )
+						) ).ToList();
 				}
 			}
 			catch
@@ -405,23 +587,20 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( TryGetMergedFromClientSnapshot( out var mergedPt ) )
 		{
 			return mergedPt
+				.Where( x => IsLeaderboardSteamId( x.SteamId ) )
 				.OrderByDescending( x => x.TotalTime )
 				.Take( 10 )
-				.Select( x =>
-				{
-					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
-					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
-					return new LbRow(
-						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
-						x.SteamId,
-						GetPlayerRank( steamId, pd ),
-						FormatPlaytime( x.TotalTime )
-					);
-				} )
+				.Select( x => new LbRow(
+					ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
+					x.SteamId,
+					FormatPlaytime( x.TotalTime ),
+					FormatFirstJoin( x.FirstJoin )
+				) )
 				.ToList();
 		}
 
 		return PlayerData.All
+			.Where( pd => IsLeaderboardSteamId( pd.SteamId ) )
 			.Select( pd => new
 			{
 				PlayerData = pd,
@@ -429,16 +608,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 			} )
 			.OrderByDescending( x => x.TotalTime )
 			.Take( 10 )
-			.Select( x =>
-			{
-				var steamId = x.PlayerData.SteamId > 0 ? (ulong)x.PlayerData.SteamId : 0UL;
-				return new LbRow(
-					string.IsNullOrWhiteSpace( x.PlayerData.DisplayName ) ? "Unknown Player" : x.PlayerData.DisplayName,
-					x.PlayerData.SteamId,
-					GetPlayerRank( steamId, x.PlayerData ),
-					FormatPlaytime( x.TotalTime )
-				);
-			} )
+			.Select( x => new LbRow(
+				string.IsNullOrWhiteSpace( x.PlayerData.DisplayName ) ? "Unknown Player" : x.PlayerData.DisplayName,
+				x.PlayerData.SteamId,
+				FormatPlaytime( x.TotalTime ),
+				FormatFirstJoin( 0 )
+			) )
 			.ToList();
 	}
 
@@ -452,17 +627,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 				var rows = JsonSerializer.Deserialize<List<LeaderboardWireRow>>( state.SpeedJson, PersistentLeaderboardState.WireJsonOptions );
 				if ( rows is { Count: > 0 } )
 				{
-					return rows.Select( x =>
-					{
-						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
-						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
-						return new LbRow(
+					return rows
+						.Where( x => IsLeaderboardSteamId( x.SteamId ) )
+						.Select( x => new LbRow(
 							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 							x.SteamId,
-							GetPlayerRank( steamId, pd ),
-							FormatMaxSpeed( x.MaxSpeedKmh )
-						);
-					} ).ToList();
+							FormatMaxSpeed( x.MaxSpeedKmh ),
+							VehicleDisplayName( x.MaxSpeedVehicleId )
+						) ).ToList();
 				}
 			}
 			catch
@@ -474,23 +646,20 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( TryGetMergedFromClientSnapshot( out var mergedSp ) )
 		{
 			return mergedSp
+				.Where( x => IsLeaderboardSteamId( x.SteamId ) )
 				.OrderByDescending( x => x.MaxSpeedKmh )
 				.Take( 10 )
-				.Select( x =>
-				{
-					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
-					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
-					return new LbRow(
-						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
-						x.SteamId,
-						GetPlayerRank( steamId, pd ),
-						FormatMaxSpeed( x.MaxSpeedKmh )
-					);
-				} )
+				.Select( x => new LbRow(
+					ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
+					x.SteamId,
+					FormatMaxSpeed( x.MaxSpeedKmh ),
+					VehicleDisplayName( x.MaxSpeedVehicleId )
+				) )
 				.ToList();
 		}
 
 		return PlayerData.All
+			.Where( pd => IsLeaderboardSteamId( pd.SteamId ) )
 			.Select( pd => new
 			{
 				PlayerData = pd,
@@ -498,99 +667,30 @@ public sealed partial class F4MenuRazor : PanelComponent
 			} )
 			.OrderByDescending( x => x.MaxKmh )
 			.Take( 10 )
-			.Select( x =>
-			{
-				var steamId = x.PlayerData.SteamId > 0 ? (ulong)x.PlayerData.SteamId : 0UL;
-				return new LbRow(
-					string.IsNullOrWhiteSpace( x.PlayerData.DisplayName ) ? "Unknown Player" : x.PlayerData.DisplayName,
-					x.PlayerData.SteamId,
-					GetPlayerRank( steamId, x.PlayerData ),
-					FormatMaxSpeed( x.MaxKmh )
-				);
-			} )
+			.Select( x => new LbRow(
+				string.IsNullOrWhiteSpace( x.PlayerData.DisplayName ) ? "Unknown Player" : x.PlayerData.DisplayName,
+				x.PlayerData.SteamId,
+				FormatMaxSpeed( x.MaxKmh ),
+				VehicleDisplayName( x.PlayerData.MaxSpeedVehicleIdRecord )
+			) )
 			.ToList();
 	}
 
-	private IReadOnlyList<LbRow> GetMoneyLeaderboard()
-	{
-		var state = GetLeaderboardState();
-		if ( state != null && !string.IsNullOrWhiteSpace( state.MoneyJson ) )
-		{
-			try
-			{
-				var rows = JsonSerializer.Deserialize<List<LeaderboardWireRow>>( state.MoneyJson, PersistentLeaderboardState.WireJsonOptions );
-				if ( rows is { Count: > 0 } )
-				{
-					return rows.Select( x =>
-					{
-						var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
-						var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
-						return new LbRow(
-							ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
-							x.SteamId,
-							GetPlayerRank( steamId, pd ),
-							FormatMoney( x.Money )
-						);
-					} ).ToList();
-				}
-			}
-			catch
-			{
-				// fall back to online-only
-			}
-		}
-
-		if ( TryGetMergedFromClientSnapshot( out var mergedMn ) )
-		{
-			return mergedMn
-				.OrderByDescending( x => x.Money )
-				.Take( 10 )
-				.Select( x =>
-				{
-					var steamId = x.SteamId > 0 ? (ulong)x.SteamId : 0UL;
-					var pd = PlayerData.All.FirstOrDefault( p => p.SteamId == x.SteamId );
-					return new LbRow(
-						ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
-						x.SteamId,
-						GetPlayerRank( steamId, pd ),
-						FormatMoney( x.Money )
-					);
-				} )
-				.ToList();
-		}
-
-		return PlayerData.All
-			.Where( pd => pd.IsValid() && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
-			.OrderByDescending( pd => pd.Money )
-			.Take( 10 )
-			.Select( pd =>
-			{
-				var steamId = pd.SteamId > 0 ? (ulong)pd.SteamId : 0UL;
-				return new LbRow(
-					string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Unknown Player" : pd.DisplayName,
-					pd.SteamId,
-					GetPlayerRank( steamId, pd ),
-					FormatMoney( pd.Money )
-				);
-			} )
-			.ToList();
-	}
-
-	/// <summary> Up to 10 leaderboard rows + optional 11th row for local player when outside top 10. </summary>
+	/// <summary>
+	/// Up to 10 leaderboard rows + optional extra row for local player when outside top 10.
+	/// Places are always 1-based positions in the filtered list — no server-side place override,
+	/// so 9xx-filtered players do not shift anyone's visible rank.
+	/// </summary>
 	private IReadOnlyList<LbViewRow> GetPlaytimeLeaderboardView()
 	{
 		var rows = GetPlaytimeLeaderboard();
 		var localSteam = Connection.Local?.SteamId.Value ?? 0L;
-		var localPd = localSteam > 0 ? PlayerData.For( Connection.Local ) : null;
 		var list = new List<LbViewRow>();
 		for ( var i = 0; i < rows.Count; i++ )
 		{
 			var r = rows[i];
 			var isSelf = localSteam > 0 && r.SteamId == localSteam;
-			var rowPlace = i + 1;
-			if ( isSelf && localPd is { IsValid: true } && localPd.LeaderboardPlaytimePlace > 0 )
-				rowPlace = localPd.LeaderboardPlaytimePlace;
-			list.Add( new LbViewRow( rowPlace, r.Name, r.SteamId, r.Rank, r.Stat, isSelf ) );
+			list.Add( new LbViewRow( i + 1, r.Name, r.SteamId, r.Stat, r.Detail, isSelf ) );
 		}
 
 		if ( localSteam <= 0 || rows.Any( x => x.SteamId == localSteam ) )
@@ -600,16 +700,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( pd is null || !pd.IsValid() )
 			return list;
 
-		var selfGlobalPlace = pd.LeaderboardPlaytimePlace > 0
-			? pd.LeaderboardPlaytimePlace
-			: GetFallbackPlaytimeRank( localSteam );
-		if ( selfGlobalPlace <= 10 )
+		var selfPlace = GetFallbackPlaytimeRank( localSteam );
+		if ( selfPlace <= 0 )
 			return list;
 
 		var stat = FormatPlaytime( pd.Components.Get<UTimeTracker>()?.TotalTime ?? 0d );
-		var rank = GetPlayerRank( (ulong)localSteam, pd );
+		var detail = FormatFirstJoin( GetSnapshotFirstJoin( localSteam ) );
 		var name = string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Player" : pd.DisplayName;
-		list.Add( new LbViewRow( selfGlobalPlace, name, localSteam, rank, stat, true ) );
+		list.Add( new LbViewRow( selfPlace, name, localSteam, stat, detail, true ) );
 		return list;
 	}
 
@@ -617,16 +715,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		var rows = GetSpeedLeaderboard();
 		var localSteam = Connection.Local?.SteamId.Value ?? 0L;
-		var localPd = localSteam > 0 ? PlayerData.For( Connection.Local ) : null;
 		var list = new List<LbViewRow>();
 		for ( var i = 0; i < rows.Count; i++ )
 		{
 			var r = rows[i];
 			var isSelf = localSteam > 0 && r.SteamId == localSteam;
-			var rowPlace = i + 1;
-			if ( isSelf && localPd is { IsValid: true } && localPd.LeaderboardSpeedPlace > 0 )
-				rowPlace = localPd.LeaderboardSpeedPlace;
-			list.Add( new LbViewRow( rowPlace, r.Name, r.SteamId, r.Rank, r.Stat, isSelf ) );
+			list.Add( new LbViewRow( i + 1, r.Name, r.SteamId, r.Stat, r.Detail, isSelf ) );
 		}
 
 		if ( localSteam <= 0 || rows.Any( x => x.SteamId == localSteam ) )
@@ -636,60 +730,22 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( pd is null || !pd.IsValid() )
 			return list;
 
-		var selfGlobalPlace = pd.LeaderboardSpeedPlace > 0
-			? pd.LeaderboardSpeedPlace
-			: GetFallbackSpeedRank( localSteam );
-		if ( selfGlobalPlace <= 10 )
+		var selfPlace = GetFallbackSpeedRank( localSteam );
+		if ( selfPlace <= 0 )
 			return list;
 
 		var kmh = Math.Max( pd.MaxSpeedKmhRecord, pd.Components.Get<UMaxSpeedTracker>()?.MaxSpeedKmh ?? 0f );
 		var stat = FormatMaxSpeed( kmh );
-		var rank = GetPlayerRank( (ulong)localSteam, pd );
+		var detail = VehicleDisplayName( pd.MaxSpeedVehicleIdRecord );
 		var name = string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Player" : pd.DisplayName;
-		list.Add( new LbViewRow( selfGlobalPlace, name, localSteam, rank, stat, true ) );
-		return list;
-	}
-
-	private IReadOnlyList<LbViewRow> GetMoneyLeaderboardView()
-	{
-		var rows = GetMoneyLeaderboard();
-		var localSteam = Connection.Local?.SteamId.Value ?? 0L;
-		var localPd = localSteam > 0 ? PlayerData.For( Connection.Local ) : null;
-		var list = new List<LbViewRow>();
-		for ( var i = 0; i < rows.Count; i++ )
-		{
-			var r = rows[i];
-			var isSelf = localSteam > 0 && r.SteamId == localSteam;
-			var rowPlace = i + 1;
-			if ( isSelf && localPd is { IsValid: true } && localPd.LeaderboardMoneyPlace > 0 )
-				rowPlace = localPd.LeaderboardMoneyPlace;
-			list.Add( new LbViewRow( rowPlace, r.Name, r.SteamId, r.Rank, r.Stat, isSelf ) );
-		}
-
-		if ( localSteam <= 0 || rows.Any( x => x.SteamId == localSteam ) )
-			return list;
-
-		var pd = PlayerData.For( Connection.Local );
-		if ( pd is null || !pd.IsValid() )
-			return list;
-
-		var selfGlobalPlace = pd.LeaderboardMoneyPlace > 0
-			? pd.LeaderboardMoneyPlace
-			: GetFallbackMoneyRank( localSteam );
-		if ( selfGlobalPlace <= 10 )
-			return list;
-
-		var stat = FormatMoney( pd.Money );
-		var rank = GetPlayerRank( (ulong)localSteam, pd );
-		var name = string.IsNullOrWhiteSpace( pd.DisplayName ) ? "Player" : pd.DisplayName;
-		list.Add( new LbViewRow( selfGlobalPlace, name, localSteam, rank, stat, true ) );
+		list.Add( new LbViewRow( selfPlace, name, localSteam, stat, detail, true ) );
 		return list;
 	}
 
 	private static int GetFallbackPlaytimeRank( long steamId )
 	{
 		var ordered = PlayerData.All
-			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
+			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) && IsLeaderboardSteamId( p.SteamId ) )
 			.Select( p => new { p, t = p.Components.Get<UTimeTracker>()?.TotalTime ?? 0d } )
 			.OrderByDescending( x => x.t )
 			.Select( x => x.p )
@@ -701,7 +757,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private static int GetFallbackSpeedRank( long steamId )
 	{
 		var ordered = PlayerData.All
-			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
+			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) && IsLeaderboardSteamId( p.SteamId ) )
 			.Select( p => new { p, k = Math.Max( p.MaxSpeedKmhRecord, p.Components.Get<UMaxSpeedTracker>()?.MaxSpeedKmh ?? 0f ) } )
 			.OrderByDescending( x => x.k )
 			.Select( x => x.p )
@@ -710,17 +766,57 @@ public sealed partial class F4MenuRazor : PanelComponent
 		return idx >= 0 ? idx + 1 : 0;
 	}
 
-	private static int GetFallbackMoneyRank( long steamId )
+	private long GetSnapshotFirstJoin( long steamId )
 	{
-		var ordered = PlayerData.All
-			.Where( p => p.IsValid() && SteamIdRules.IsUsableSteam64Id( p.SteamId ) )
-			.OrderByDescending( p => p.Money )
-			.ToList();
-		var idx = ordered.FindIndex( p => p.SteamId == steamId );
-		return idx >= 0 ? idx + 1 : 0;
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var row ) && row is not null )
+			return row.FirstJoin;
+		if ( _clientLbSnapshot is not null && _clientLbSnapshot.TryGetValue( steamId, out row ) && row is not null )
+			return row.FirstJoin;
+		return 0;
 	}
 
-	private static string FormatMoney( long amount ) => $"${amount:N0}";
+	private static bool IsLeaderboardSteamId( long id ) =>
+		id > 0 && !id.ToString().StartsWith( "9" );
+
+	/// <summary>
+	/// Finds the self row in <paramref name="all"/> and checks whether it is visible on <paramref name="page"/>.
+	/// Returns (HasPin=false) when self is on the current page or not present at all.
+	/// AboveOrBelow true → above, false → below.
+	/// </summary>
+	private static (bool HasPin, bool Above, LbViewRow Row) PinnedSelf( IReadOnlyList<LbViewRow> all, int page, int pageSize )
+	{
+		for ( var i = 0; i < all.Count; i++ )
+		{
+			if ( !all[i].IsSelf ) continue;
+			var start = page * pageSize;
+			if ( i >= start && i < start + pageSize ) return default;
+			return (true, i < start, all[i]);
+		}
+		return default;
+	}
+
+	private string FormatFirstJoin( long unixSeconds )
+	{
+		if ( unixSeconds <= 0 )
+			return "-";
+
+		try
+		{
+			var date = DateTimeOffset.FromUnixTimeSeconds( unixSeconds ).UtcDateTime;
+			var currentYear = DateTime.UtcNow.Year;
+			string[] monthsRu = { "янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек" };
+			string[] monthsEn = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+			var months = Language == F4Language.Ru ? monthsRu : monthsEn;
+			var mon = months[date.Month - 1];
+			return date.Year == currentYear
+				? $"{date.Day} {mon}"
+				: $"{date.Day} {mon} {date.Year}";
+		}
+		catch
+		{
+			return "-";
+		}
+	}
 
 	private static string FormatMaxSpeed( float kmh )
 	{
@@ -728,6 +824,40 @@ public sealed partial class F4MenuRazor : PanelComponent
 			return "0 km/h";
 		return kmh >= 100f ? $"{kmh:0} km/h" : $"{kmh:0} km/h";
 	}
+
+	private static string FormatRaceTime( float seconds )
+	{
+		if ( seconds <= 0f || float.IsNaN( seconds ) )
+			return "-";
+
+		var minutes = (int)(seconds / 60f);
+		var rest = seconds - minutes * 60f;
+		return minutes > 0 ? $"{minutes:00}:{rest:00.000}" : $"{rest:0.000}s";
+	}
+
+	private static float? GetDragyMetric( VehicleDragyCloudDto dto, string key )
+	{
+		if ( dto is null )
+			return null;
+
+		return key switch
+		{
+			"0_60" => dto.Zero60,
+			"0_100" => dto.Zero100,
+			"0_200" => dto.Zero200,
+			"0_300" => dto.Zero300,
+			"0_400" => dto.Zero400,
+			"0_500" => dto.Zero500,
+			_ => null
+		};
+	}
+
+	private static string VehicleDisplayName( string vehicleId ) => (vehicleId ?? "").Trim().ToLowerInvariant() switch
+	{
+		"lada2107" => "Lada 2107",
+		"veloxneo" => "Velox Neo",
+		_ => "-"
+	};
 
 	private (string Name, string Rank, long SteamId) GetLocalUser()
 	{
@@ -744,11 +874,100 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private F4Strings T => F4Strings.For( Language );
 
+	private IReadOnlyList<LbViewRow> GetPlaytimePaged()
+	{
+		var rows = GetPlaytimeLeaderboardView();
+		return rows.Skip( _playtimePage * LbPageSize ).Take( LbPageSize ).ToList();
+	}
+
+	private IReadOnlyList<LbViewRow> GetSpeedPaged()
+	{
+		var rows = GetSpeedLeaderboardView();
+		return rows.Skip( _speedPage * LbPageSize ).Take( LbPageSize ).ToList();
+	}
+
+	private int GetPlaytimeTotalPages() =>
+		Math.Max( 1, (int)Math.Ceiling( GetPlaytimeLeaderboardView().Count / (double)LbPageSize ) );
+
+	private int GetSpeedTotalPages() =>
+		Math.Max( 1, (int)Math.Ceiling( GetSpeedLeaderboardView().Count / (double)LbPageSize ) );
+
+	private void GoToPlaytimePage( int page )
+	{
+		_playtimePage = Math.Clamp( page, 0, GetPlaytimeTotalPages() - 1 );
+		StateHasChanged();
+	}
+
+	private void GoToSpeedPage( int page )
+	{
+		_speedPage = Math.Clamp( page, 0, GetSpeedTotalPages() - 1 );
+		StateHasChanged();
+	}
+
+	private void GoToSpeedTrapPage( int page ) => GoToPage( ref _speedTrapPage, page, GetSpeedTrapLeaderboardView().Count );
+	private void GoToTimeTrialPage( int page ) => GoToPage( ref _timeTrialPage, page, GetTimeTrialLeaderboardView().Count );
+	private void GoToDragstripPage( int page ) => GoToPage( ref _dragstripPage, page, GetDragstripLeaderboardView().Count );
+	private void GoToDragyPage( int page ) => GoToPage( ref _dragyPage, page, GetDragyLeaderboardView().Count );
+	private void GoToCakesPage( int page ) => GoToPage( ref _cakesPage, page, GetCakesLeaderboardView().Count );
+
+	private void GoToPage( ref int currentPage, int page, int rowCount )
+	{
+		var pages = Math.Max( 1, (int)Math.Ceiling( rowCount / (double)LbPageSize ) );
+		currentPage = Math.Clamp( page, 0, pages - 1 );
+		StateHasChanged();
+	}
+
+	private void SetSpeedTrapTab( string id )
+	{
+		_speedTrapTab = id;
+		_speedTrapPage = 0;
+		StateHasChanged();
+	}
+
+	private void SetTimeTrialTab( string id )
+	{
+		_timeTrialTab = id;
+		_timeTrialPage = 0;
+		StateHasChanged();
+	}
+
+	private void SetDragstripTab( string id )
+	{
+		_dragstripTab = id;
+		_dragstripPage = 0;
+		StateHasChanged();
+	}
+
+	private void SetDragyTab( string id )
+	{
+		_dragyTab = id;
+		_dragyPage = 0;
+		StateHasChanged();
+	}
+
+	private static string PlaceClass( int place ) => place switch
+	{
+		1 => "f4-lb-row--top1",
+		2 => "f4-lb-row--top2",
+		3 => "f4-lb-row--top3",
+		_ => ""
+	};
+
 	public void SetTab( string tab )
 	{
 		ActiveTab = tab;
-		if ( tab == "leaderboards" && IsClientNotHost )
-			_clientLbSinceFetch = 999f;
+		if ( tab == "leaderboards" )
+		{
+			_playtimePage = 0;
+			_speedPage = 0;
+			_speedTrapPage = 0;
+			_timeTrialPage = 0;
+			_dragstripPage = 0;
+			_dragyPage = 0;
+			_cakesPage = 0;
+			if ( IsClientNotHost )
+				_clientLbSinceFetch = 999f;
+		}
 		if ( tab == "settings" )
 			SyncMusicPlaylistDraftFromPlayer();
 		StateHasChanged();
@@ -908,22 +1127,35 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var musicPlaylist = GetLocalPlayerMusicPlaylistUrl();
 		var ptHash = 0;
 		var spHash = 0;
+		var extraLbHash = 0;
 
 		// Only hash leaderboard rows when that tab is active. Otherwise we still call PlayerData / JSON work every frame
 		// and can throw if Game.ActiveScene is briefly null on clients — which breaks the entire Razor tree for all tabs.
-		var mhHash = 0;
 		if ( IsOpen && ActiveTab == "leaderboards" )
 		{
 			try
 			{
-				foreach ( var r in GetPlaytimeLeaderboardView() )
-					ptHash = HashCode.Combine( ptHash, r.Place, r.Name, r.SteamId, r.Stat, r.Rank, r.IsSelf );
+				ptHash = HashCode.Combine( ptHash, _playtimePage );
+				foreach ( var r in GetPlaytimePaged() )
+					ptHash = HashCode.Combine( ptHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
 
-				foreach ( var r in GetSpeedLeaderboardView() )
-					spHash = HashCode.Combine( spHash, r.Place, r.Name, r.SteamId, r.Stat, r.Rank, r.IsSelf );
+				spHash = HashCode.Combine( spHash, _speedPage );
+				foreach ( var r in GetSpeedPaged() )
+					spHash = HashCode.Combine( spHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
 
-				foreach ( var r in GetMoneyLeaderboardView() )
-					mhHash = HashCode.Combine( mhHash, r.Place, r.Name, r.SteamId, r.Stat, r.Rank, r.IsSelf );
+				extraLbHash = HashCode.Combine(
+					HashCode.Combine( extraLbHash, _speedTrapTab, _speedTrapPage, _timeTrialTab, _timeTrialPage ),
+					HashCode.Combine( _dragstripTab, _dragstripPage, _dragyTab, _dragyPage, _cakesPage ) );
+				foreach ( var r in GetSpeedTrapLeaderboardView().Skip( _speedTrapPage * LbPageSize ).Take( LbPageSize ) )
+					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
+				foreach ( var r in GetTimeTrialLeaderboardView().Skip( _timeTrialPage * LbPageSize ).Take( LbPageSize ) )
+					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
+				foreach ( var r in GetDragstripLeaderboardView().Skip( _dragstripPage * LbPageSize ).Take( LbPageSize ) )
+					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
+				foreach ( var r in GetDragyLeaderboardView().Skip( _dragyPage * LbPageSize ).Take( LbPageSize ) )
+					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
+				foreach ( var r in GetCakesLeaderboardView().Skip( _cakesPage * LbPageSize ).Take( LbPageSize ) )
+					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
 			}
 			catch ( Exception e )
 			{
@@ -933,14 +1165,17 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 		var lb = GetLeaderboardState();
 		var core = HashCode.Combine(
-			HashCode.Combine( HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ), mhHash ),
+			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
+			extraLbHash,
 			_steamNameRevision );
 		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", GamePreferences.PostProcessing ) );
 	}
 
-	public readonly record struct LbRow( string Name, long SteamId, string Rank, string Stat );
+	public readonly record struct LbRow( string Name, long SteamId, string Stat, string Detail );
 
-	public readonly record struct LbViewRow( int Place, string Name, long SteamId, string Rank, string Stat, bool IsSelf );
+	public readonly record struct LbViewRow( int Place, string Name, long SteamId, string Stat, string Detail, bool IsSelf );
+
+	public readonly record struct LbTab( string Id, string Label );
 
 	public enum F4Language
 	{
@@ -960,13 +1195,19 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string LeaderboardsTitle { get; init; }
 		public string TopPlaytime { get; init; }
 		public string TopMaxSpeed { get; init; }
-		public string TopMoney { get; init; }
+		public string TopSpeedtraps { get; init; }
+		public string TopTimeTrials { get; init; }
+		public string TopDragstrip { get; init; }
+		public string TopDragy { get; init; }
+		public string TopCakes { get; init; }
 		public string ColPlace { get; init; }
 		public string ColPlayer { get; init; }
 		public string ColTime { get; init; }
 		public string ColMaxSpeed { get; init; }
-		public string ColMoney { get; init; }
-		public string ColRank { get; init; }
+		public string ColResult { get; init; }
+		public string ColCakes { get; init; }
+		public string ColFirstJoin { get; init; }
+		public string ColVehicle { get; init; }
 		public string PremiumPerMonth { get; init; }
 		public string SettingsTitle { get; init; }
 		public string LanguageTitle { get; init; }
@@ -982,6 +1223,9 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string PremiumPlan { get; init; }
 		public string PremiumDescription { get; init; }
 		public string PremiumUnavailable { get; init; }
+		public string FeatureUnavailableBadge { get; init; }
+		public string FeatureUnavailableTitle { get; init; }
+		public string FeatureUnavailableDescription { get; init; }
 		public string SocialsTitle { get; init; }
 		public string DiscordTitle { get; init; }
 		public string DiscordDescription { get; init; }
@@ -1005,18 +1249,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 			NavLeaderboards = "Лидеры",
 			NavSettings = "Настройки",
 			NavDonate = "Премиум",
-			NavSocials = "Соцсети",
+			NavSocials = "Discord",
 			JobsTitle = "Доступные работы",
-			LeaderboardsTitle = "Лидеры сервера",
+			LeaderboardsTitle = "Лидерборды",
 			TopPlaytime = "Топ по времени",
 			TopMaxSpeed = "Максимальная скорость",
-			TopMoney = "Деньги",
+			TopSpeedtraps = "Спидтрапы",
+			TopTimeTrials = "Таймтриалы",
+			TopDragstrip = "Драгстрип",
+			TopDragy = "Accelerations",
+			TopCakes = "Тортики",
 			ColPlace = "#",
 			ColPlayer = "Игрок",
 			ColTime = "Время",
 			ColMaxSpeed = "Скорость",
-			ColMoney = "$",
-			ColRank = "Статус",
+			ColResult = "Результат",
+			ColCakes = "Тортики",
+			ColFirstJoin = "Первый вход",
+			ColVehicle = "Автомобиль",
 			PremiumPerMonth = "/ мес",
 			SettingsTitle = "Настройки",
 			LanguageTitle = "Язык интерфейса",
@@ -1032,12 +1282,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 			PremiumPlan = "ПРЕМИУМ АККАУНТ",
 			PremiumDescription = "Эксклюзивные VIP работы, двойные ежедневные награды и специальный значок в чате!",
 			PremiumUnavailable = "Сейчас недоступно",
+			FeatureUnavailableBadge = "Скоро",
+			FeatureUnavailableTitle = "Пока недоступно",
+			FeatureUnavailableDescription = "Раздел еще в разработке. Мы откроем его, когда он будет готов.",
 			SocialsTitle = "Discord",
 			DiscordTitle = "Наш Discord",
-			DiscordDescription = "Ежедневные новости, розыгрыши и активности сообщества.",
+			DiscordDescription = "All racing stuff here.",
 			DiscordButton = "Перейти в Discord",
 			SelectJob = "Выбрать",
-			MenuLabel = "F4 MENU",
+			MenuLabel = "GAME MENU",
 			RankPlayer = "Игрок",
 			RankAdmin = "Админ",
 			RankSuperadmin = "Суперадмин"
@@ -1049,18 +1302,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 			NavLeaderboards = "Leaderboards",
 			NavSettings = "Settings",
 			NavDonate = "Premium",
-			NavSocials = "Socials",
+			NavSocials = "Discord",
 			JobsTitle = "Available Jobs",
-			LeaderboardsTitle = "Server Leaderboards",
+			LeaderboardsTitle = "Leaderboards",
 			TopPlaytime = "Top Playtime",
 			TopMaxSpeed = "Max Speed",
-			TopMoney = "Money",
+			TopSpeedtraps = "Speedtraps",
+			TopTimeTrials = "Time Trials",
+			TopDragstrip = "Dragstrip",
+			TopDragy = "Accelerations",
+			TopCakes = "Cakes",
 			ColPlace = "#",
 			ColPlayer = "Player",
 			ColTime = "Time",
 			ColMaxSpeed = "Speed",
-			ColMoney = "$",
-			ColRank = "Rank",
+			ColResult = "Result",
+			ColCakes = "Cakes",
+			ColFirstJoin = "First join",
+			ColVehicle = "Car",
 			PremiumPerMonth = "/ mo",
 			SettingsTitle = "Settings",
 			LanguageTitle = "Interface Language",
@@ -1076,12 +1335,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 			PremiumPlan = "PREMIUM MEMBER",
 			PremiumDescription = "Exclusive VIP jobs, double daily rewards, and a special chat badge!",
 			PremiumUnavailable = "Currently Unavailable",
+			FeatureUnavailableBadge = "Coming soon",
+			FeatureUnavailableTitle = "Not available yet",
+			FeatureUnavailableDescription = "Still in development. This page will open when it is ready.",
 			SocialsTitle = "Discord",
 			DiscordTitle = "Join Discord",
-			DiscordDescription = "Daily updates, giveaways and community events.",
+			DiscordDescription = "All racing stuff here.",
 			DiscordButton = "Open Discord",
 			SelectJob = "Select",
-			MenuLabel = "F4 MENU",
+			MenuLabel = "GAME MENU",
 			RankPlayer = "Player",
 			RankAdmin = "Admin",
 			RankSuperadmin = "Superadmin"
@@ -1093,18 +1355,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 			NavLeaderboards = "Classements",
 			NavSettings = "Parametres",
 			NavDonate = "Premium",
-			NavSocials = "Reseaux",
+			NavSocials = "Discord",
 			JobsTitle = "Metiers disponibles",
-			LeaderboardsTitle = "Classements du serveur",
+			LeaderboardsTitle = "Classements",
 			TopPlaytime = "Top temps de jeu",
 			TopMaxSpeed = "Vitesse max",
-			TopMoney = "Argent",
+			TopSpeedtraps = "Speedtraps",
+			TopTimeTrials = "Time trials",
+			TopDragstrip = "Dragstrip",
+			TopDragy = "Accelerations",
+			TopCakes = "Gâteaux",
 			ColPlace = "#",
 			ColPlayer = "Joueur",
 			ColTime = "Temps",
 			ColMaxSpeed = "Vitesse",
-			ColMoney = "$",
-			ColRank = "Rang",
+			ColResult = "Resultat",
+			ColCakes = "Gateaux",
+			ColFirstJoin = "Premiere entree",
+			ColVehicle = "Voiture",
 			PremiumPerMonth = "/ mois",
 			SettingsTitle = "Parametres",
 			LanguageTitle = "Langue de l interface",
@@ -1120,12 +1388,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 			PremiumPlan = "MEMBRE PREMIUM",
 			PremiumDescription = "Metiers VIP exclusifs, recompenses quotidiennes doublees et badge special dans le chat !",
 			PremiumUnavailable = "Indisponible pour le moment",
+			FeatureUnavailableBadge = "Bientot",
+			FeatureUnavailableTitle = "Pas encore disponible",
+			FeatureUnavailableDescription = "Cette page est encore en developpement. Elle ouvrira quand elle sera prete.",
 			SocialsTitle = "Discord",
 			DiscordTitle = "Rejoindre Discord",
-			DiscordDescription = "Actus quotidiennes, cadeaux et evenements communautaires.",
+			DiscordDescription = "All racing stuff here.",
 			DiscordButton = "Ouvrir Discord",
 			SelectJob = "Choisir",
-			MenuLabel = "F4 MENU",
+			MenuLabel = "GAME MENU",
 			RankPlayer = "Joueur",
 			RankAdmin = "Admin",
 			RankSuperadmin = "Superadmin"

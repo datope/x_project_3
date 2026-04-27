@@ -13,6 +13,9 @@ public sealed class UMaxSpeedTracker : Component
 	[Property, Sync( SyncFlags.FromHost )]
 	public float MaxSpeedKmh { get; set; }
 
+	[Property, Sync( SyncFlags.FromHost )]
+	public string MaxSpeedVehicleId { get; set; } = "";
+
 	public PlayerData PlayerData => Components.Get<PlayerData>();
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
@@ -26,23 +29,27 @@ public sealed class UMaxSpeedTracker : Component
 	}
 
 	/// <summary> Called from movement recorder on host / offline. </summary>
-	public void RecordSpeed( float speedKmh )
+	public void RecordSpeed( float speedKmh, string vehicleId )
 	{
 		if ( !IsOfflineOrHost )
 			return;
 
-		ApplySpeedFromTrustedOwner( speedKmh );
+		ApplySpeedFromTrustedOwner( speedKmh, vehicleId );
 	}
 
 	/// <summary> Host-only: applied after Rpc validation from owner client (server sim often has wrong velocity). </summary>
-	internal void ApplySpeedFromTrustedOwner( float speedKmh )
+	internal void ApplySpeedFromTrustedOwner( float speedKmh, string vehicleId )
 	{
 		if ( speedKmh <= MaxSpeedKmh )
 			return;
 
 		MaxSpeedKmh = speedKmh;
+		MaxSpeedVehicleId = (vehicleId ?? "").Trim();
 		if ( PlayerData.IsValid() )
+		{
 			PlayerData.MaxSpeedKmhRecord = MaxSpeedKmh;
+			PlayerData.MaxSpeedVehicleIdRecord = MaxSpeedVehicleId;
+		}
 
 		PlayerStatsCloudSync.RequestImmediateSyncFromScene( GameObject.Scene );
 	}
@@ -63,8 +70,12 @@ public sealed class UMaxSpeedTracker : Component
 			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
 			{
 				MaxSpeedKmh = Math.Max( MaxSpeedKmh, row.MaxSpeedKmh );
+				MaxSpeedVehicleId = row.MaxSpeedVehicleId ?? "";
 				if ( pd.IsValid() )
+				{
 					pd.MaxSpeedKmhRecord = MaxSpeedKmh;
+					pd.MaxSpeedVehicleIdRecord = MaxSpeedVehicleId;
+				}
 			}
 		}
 		catch ( Exception e )
