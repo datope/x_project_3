@@ -174,7 +174,6 @@ namespace Sandbox.UI
 					TotalTime = playerData.Components.Get<UTimeTracker>()?.TotalTime ?? 0d
 				} )
 				.OrderByDescending( entry => entry.TotalTime )
-				.Take( 10 )
 				.ToList();
 
 			var leaderboardTasks = topPlayers.Select( async entry =>

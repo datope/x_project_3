@@ -108,6 +108,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private TimeSince _clientLbSinceFetch = 999f;
 
 	private const int LbPageSize = 5;
+
+	/// <summary> 0-based indices for pagination controls; <c>-1</c> = ellipsis. </summary>
+	private IReadOnlyList<int> GetLbPageButtons( int currentPage0, int totalPages ) =>
+		LeaderboardPagination.GetPageIndicesWithEllipsis( currentPage0, totalPages );
+
 	private int _playtimePage;
 	private int _speedPage;
 	private int _speedTrapPage;
@@ -382,12 +387,20 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private PersistentLeaderboardState GetLeaderboardState()
 	{
-		var fromHud = Scene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
-		if ( fromHud is not null && fromHud.IsValid() )
-			return fromHud;
+		try
+		{
+			var fromHud = Scene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
+			if ( fromHud is not null && fromHud.IsValid() )
+				return fromHud;
 
-		// Fallback: HUD may live in a different loaded scene than Game.ActiveScene.
-		return Game.ActiveScene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
+			// Fallback: HUD may live in a different loaded scene than Game.ActiveScene.
+			return Game.ActiveScene?.GetAllComponents<PersistentLeaderboardState>().FirstOrDefault();
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "F4MenuRazor: GetLeaderboardState" );
+			return null;
+		}
 	}
 
 	private bool TryGetMergedFromClientSnapshot( out List<LeaderboardWireRow> merged )
@@ -598,7 +611,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 			return mergedPt
 				.Where( x => IsLeaderboardSteamId( x.SteamId ) )
 				.OrderByDescending( x => x.TotalTime )
-				.Take( 10 )
 				.Select( x => new LbRow(
 					ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 					x.SteamId,
@@ -616,7 +628,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 				TotalTime = pd.Components.Get<UTimeTracker>()?.TotalTime ?? 0d
 			} )
 			.OrderByDescending( x => x.TotalTime )
-			.Take( 10 )
 			.Select( x => new LbRow(
 				string.IsNullOrWhiteSpace( x.PlayerData.DisplayName ) ? "Unknown Player" : x.PlayerData.DisplayName,
 				x.PlayerData.SteamId,
@@ -657,7 +668,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 			return mergedSp
 				.Where( x => IsLeaderboardSteamId( x.SteamId ) )
 				.OrderByDescending( x => x.MaxSpeedKmh )
-				.Take( 10 )
 				.Select( x => new LbRow(
 					ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
 					x.SteamId,
@@ -675,7 +685,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 				MaxKmh = Math.Max( pd.MaxSpeedKmhRecord, pd.Components.Get<UMaxSpeedTracker>()?.MaxSpeedKmh ?? 0f )
 			} )
 			.OrderByDescending( x => x.MaxKmh )
-			.Take( 10 )
 			.Select( x => new LbRow(
 				string.IsNullOrWhiteSpace( x.PlayerData.DisplayName ) ? "Unknown Player" : x.PlayerData.DisplayName,
 				x.PlayerData.SteamId,
@@ -686,7 +695,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	}
 
 	/// <summary>
-	/// Up to 10 leaderboard rows + optional extra row for local player when outside top 10.
+	/// Full merged leaderboard + optional extra row for local player when not in the main list.
 	/// Places are always 1-based positions in the filtered list — no server-side place override,
 	/// so 9xx-filtered players do not shift anyone's visible rank.
 	/// </summary>
@@ -870,15 +879,23 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private (string Name, string Rank, long SteamId) GetLocalUser()
 	{
-		var c = Connection.Local;
-		if ( c == null )
-			return ("Player", "player", 0);
+		try
+		{
+			var c = Connection.Local;
+			if ( c == null )
+				return ("Player", "player", 0);
 
-		var pd = PlayerData.For( c );
-		var sid = c.SteamId;
-		var rank = GetPlayerRank( sid.ValueUnsigned, pd );
-		var name = c.DisplayName ?? "Player";
-		return (name, rank, sid.Value);
+			var pd = PlayerData.For( c );
+			var sid = c.SteamId;
+			var rank = GetPlayerRank( sid.ValueUnsigned, pd );
+			var name = c.DisplayName ?? "Player";
+			return (name, rank, sid.Value);
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "F4MenuRazor: GetLocalUser" );
+			return ("Player", "player", 0);
+		}
 	}
 
 	private F4Strings T => F4Strings.For( Language );

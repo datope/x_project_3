@@ -161,6 +161,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		if ( IsLocalPlayer && Game.IsPlaying && TimeTrials.IsAnyActive )
 			CancelTimeTrialInScene();
 
+		if ( Game.IsClosing )
+			return;
+
 		// Нужно и на клиенте: иначе при смерти пешки (в т.ч. в тачке) вместе с ней гаснет PlayerData
 		// с UTimeTracker / HUD, Session сбрасывается в 0, «всё пропадает» до устойчивого sync.
 		if ( PlayerData.IsValid() && PlayerData.GameObject.IsValid() )

@@ -40,6 +40,27 @@
 				<div class="ttlb-empty">No records yet</div>
 			}
 
+			@if ( TotalPages > 1 )
+			{
+				<div class="ttlb-pages">
+					@foreach ( var p in GetPageNumbers() )
+					{
+						@if ( p == -1 )
+						{
+							<div class="ttlb-page-sep">···</div>
+						}
+						else
+						{
+							var pageIdx = p;
+							<div class="ttlb-page @(p == _currentPage ? "active" : "")"
+								 onclick=@(() => GoToPage( pageIdx ))>
+								@(p + 1)
+							</div>
+						}
+					}
+				</div>
+			}
+
 		</div>
 	}
 </root>

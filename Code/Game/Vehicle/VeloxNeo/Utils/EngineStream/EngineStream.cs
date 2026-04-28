@@ -9,27 +9,26 @@ public sealed class EngineStream : GameResource
 {
 	public sealed class Layer
 	{
-		[Property,
-		 Title( "Sound File" ),
-		 Description( "Sound asset for this layer" )]
+		/// <summary>Sound asset for this layer</summary>
+		[Property, Title( "Sound File" )]
 		public string AudioPath { get; set; }
 
-		[Property, Title( "Use Redline Effect" ),
-		 Description( "Enable RPM-based vibration effect" )]
+		/// <summary>Enable RPM-based vibration effect</summary>
+		[Property, Title( "Use Redline Effect" )]
 		public bool UseRedline { get; set; } = true;
 
-		[Property, Title( "Controllers" ),
-		 Description( "Audio parameter controllers" )]
+		/// <summary>Audio parameter controllers</summary>
+		[Property, Title( "Controllers" )]
 		public List<Controller> Controllers { get; set; }
 		[Property, Title( "Is Muted" )]
 		public bool IsMuted { get; set; }
 	}
 
-	[Property, Title( "Stream Parameters" ),
-	 Description( "Global engine sound parameters" )]
+	/// <summary>Global engine sound parameters</summary>
+	[Property, Title( "Stream Parameters" )]
 	public StreamParameters Parameters { get; set; } = new();
 
-	[Property, Title( "Sound Layers" ),
-	 Description( "Individual sound layers" )]
+	/// <summary>Individual sound layers</summary>
+	[Property, Title( "Sound Layers" )]
 	public Dictionary<string, Layer> Layers { get; set; } = [];
 }

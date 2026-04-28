@@ -27,10 +27,14 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 	private int _nameRevision = -1;
 	private int _statsRevision = -1;
 	private int _uiRev;
+	private int _currentPage;
 
 	public static bool IsLeaderboardOpen { get; private set; }
 
-	private List<LbRow> PageRows => _allRows.Take( PageSize ).ToList();
+	private int TotalPages => _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
+
+	private List<LbRow> PageRows =>
+		_allRows.Skip( _currentPage * PageSize ).Take( PageSize ).ToList();
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( row => row.IsLocal );
 
 	public bool ShowBoard => _inZone
@@ -102,6 +106,7 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 
 		index = (index + offset + distances.Count) % distances.Count;
 		_boardDistance = distances[index];
+		_currentPage = 0;
 		RebuildRows();
 		_uiRev++;
 	}
@@ -156,7 +161,17 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 			_selfRow = new LbRow { Place = 0, Name = ResolveName( localSteamId ), TotalSeconds = 0f, IsLocal = true };
 		else
 			_selfRow = null;
+
+		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
 	}
+
+	private void GoToPage( int page )
+	{
+		_currentPage = Math.Clamp( page, 0, Math.Max( 0, TotalPages - 1 ) );
+	}
+
+	private List<int> GetPageNumbers() =>
+		LeaderboardPagination.GetPageIndicesWithEllipsis( _currentPage, TotalPages );
 
 	private static long GetLocalSteamId()
 	{
@@ -201,6 +216,7 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 		hash.Add( TimeTrials.IsAnyActive );
 		hash.Add( DragStartSelectHud.IsOpen );
 		hash.Add( _allRows.Count );
+		hash.Add( _currentPage );
 		hash.Add( _nameRevision );
 		hash.Add( _statsRevision );
 		return hash.ToHashCode();

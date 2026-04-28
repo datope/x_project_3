@@ -49,13 +49,9 @@ public sealed class PersistentLeaderboardState : Component
 		ApplySpeedPlaces( speedFull );
 		ApplyMoneyPlaces( moneyFull );
 
-		var playtime = playtimeFull.Take( 10 ).ToList();
-		var speed = speedFull.Take( 10 ).ToList();
-		var money = moneyFull.Take( 10 ).ToList();
-
-		PlaytimeJson = JsonSerializer.Serialize( playtime, WireJsonOptions );
-		SpeedJson = JsonSerializer.Serialize( speed, WireJsonOptions );
-		MoneyJson = JsonSerializer.Serialize( money, WireJsonOptions );
+		PlaytimeJson = JsonSerializer.Serialize( playtimeFull, WireJsonOptions );
+		SpeedJson = JsonSerializer.Serialize( speedFull, WireJsonOptions );
+		MoneyJson = JsonSerializer.Serialize( moneyFull, WireJsonOptions );
 		Revision++;
 	}
 

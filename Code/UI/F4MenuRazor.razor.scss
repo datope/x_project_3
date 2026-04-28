@@ -1082,6 +1082,17 @@ F4MenuRazor
 		}
 	}
 
+	.f4-lb-page-sep
+	{
+		font-size: 12px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.28 );
+		align-self: center;
+		letter-spacing: 0.05em;
+		padding: 0 2px;
+		flex-shrink: 0;
+	}
+
 	.f4-badge
 	{
 		display: flex;

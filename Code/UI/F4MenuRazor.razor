@@ -181,10 +181,17 @@
                                         @if ( ptPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < ptPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _playtimePage, ptPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _playtimePage ? "active" : "")" @onclick=@(() => GoToPlaytimePage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _playtimePage ? "active" : "")" @onclick=@(() => GoToPlaytimePage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }
@@ -259,10 +266,17 @@
                                         @if ( spPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < spPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _speedPage, spPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _speedPage ? "active" : "")" @onclick=@(() => GoToSpeedPage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _speedPage ? "active" : "")" @onclick=@(() => GoToSpeedPage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }
@@ -321,10 +335,17 @@
                                         @if ( trapPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < trapPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _speedTrapPage, trapPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _speedTrapPage ? "active" : "")" @onclick=@(() => GoToSpeedTrapPage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _speedTrapPage ? "active" : "")" @onclick=@(() => GoToSpeedTrapPage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }
@@ -383,10 +404,17 @@
                                         @if ( ttPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < ttPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _timeTrialPage, ttPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _timeTrialPage ? "active" : "")" @onclick=@(() => GoToTimeTrialPage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _timeTrialPage ? "active" : "")" @onclick=@(() => GoToTimeTrialPage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }
@@ -445,10 +473,17 @@
                                         @if ( dragPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < dragPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _dragstripPage, dragPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _dragstripPage ? "active" : "")" @onclick=@(() => GoToDragstripPage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _dragstripPage ? "active" : "")" @onclick=@(() => GoToDragstripPage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }
@@ -507,10 +542,17 @@
                                         @if ( dragyPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < dragyPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _dragyPage, dragyPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _dragyPage ? "active" : "")" @onclick=@(() => GoToDragyPage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _dragyPage ? "active" : "")" @onclick=@(() => GoToDragyPage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }
@@ -559,10 +601,17 @@
                                         @if ( cakesPages > 1 )
                                         {
                                             <div class="f4-lb-pages">
-                                                @for ( var p = 0; p < cakesPages; p++ )
+                                                @foreach ( var p in GetLbPageButtons( _cakesPage, cakesPages ) )
                                                 {
-                                                    var pi = p;
-                                                    <div class="f4-lb-page @(p == _cakesPage ? "active" : "")" @onclick=@(() => GoToCakesPage(pi))>@(p + 1)</div>
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _cakesPage ? "active" : "")" @onclick=@(() => GoToCakesPage(pi))>@(p + 1)</div>
+                                                    }
                                                 }
                                             </div>
                                         }

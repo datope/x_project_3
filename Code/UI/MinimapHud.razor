@@ -74,6 +74,8 @@
             </div>
         }
         </div>
+        @if ( _iconsReady )
+        {
         <div class="icons-layer">
             @foreach ( var icon in Scene.GetAllComponents<MinimapIcon>() )
             {
@@ -149,6 +151,7 @@
                 </div>
             }
         </div>
+        }
 
         @if ( MinimapSource?.IsExpanded == true )
         {
@@ -180,6 +183,19 @@
     [ConVar("mmapdebugplayer", Help = "Show a fake other-player marker on the minimap for UI testing")]
     public static bool DebugFakePlayer { get; set; } = false;
 
+    private const int IconWarmupFrames = 2;
+    private static readonly string[] MinimapIconWarmupPaths =
+    {
+        "ui/minimap/wrench.png",
+        "ui/minimap/speedtrap.png",
+        "ui/minimap/time_trial.png",
+        "ui/minimap/drag.png",
+        "ui/minimap/lada.png",
+        "ui/minimap/navigation.png"
+    };
+    private static readonly System.Collections.Generic.List<Texture> PreloadedMinimapIconTextures = new();
+    private static bool _minimapIconTexturesPreloaded;
+
     private System.Collections.Generic.IEnumerable<float> GetGridLines(float center, float extent, float step)
     {
         float start = (float)System.Math.Floor((center - extent) / step) * step;
@@ -207,10 +223,15 @@
     private int _panX;
     private int _panY;
     private bool _wasExpanded;
+    private bool _iconsReady;
+    private int _iconWarmupFramesRemaining = IconWarmupFrames;
 
     protected override void OnStart()
     {
         Panel.AcceptsFocus = false;
+        PreloadMinimapIconTextures();
+        _iconsReady = false;
+        _iconWarmupFramesRemaining = IconWarmupFrames;
     }
 
     protected override void OnUpdate()
@@ -223,6 +244,7 @@
         if ( MinimapSource != null )
         {
             SyncMapTexturePanel();
+            UpdateIconWarmup();
 
             // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
@@ -294,6 +316,45 @@
         }
 
         StateHasChanged();
+    }
+
+    private static void PreloadMinimapIconTextures()
+    {
+        if ( _minimapIconTexturesPreloaded )
+            return;
+
+        _minimapIconTexturesPreloaded = true;
+        foreach ( var path in MinimapIconWarmupPaths )
+        {
+            try
+            {
+                var normalized = FileSystem.NormalizeFilename( path );
+                var texture = Texture.LoadFromFileSystem( normalized, FileSystem.Mounted );
+                if ( texture.IsValid() && !texture.IsError )
+                    PreloadedMinimapIconTextures.Add( texture );
+            }
+            catch ( Exception e )
+            {
+                Log.Warning( e, $"MinimapHud: failed to preload icon texture ({path})" );
+            }
+        }
+    }
+
+    private void UpdateIconWarmup()
+    {
+        if ( _iconsReady )
+            return;
+
+        if ( MinimapSource?.MapCamera == null || !MinimapSource.MapCamera.IsValid() || !MinimapSource.MapTexture.IsValid() )
+            return;
+
+        if ( _iconWarmupFramesRemaining > 0 )
+        {
+            _iconWarmupFramesRemaining--;
+            return;
+        }
+
+        _iconsReady = true;
     }
 
     private void SyncMapTexturePanel()
@@ -446,7 +507,7 @@
 
     private string CalculateIconStyle( MinimapIcon icon )
     {
-        if ( MinimapSource.MapCamera == null ) return "display: none;";
+        if ( MinimapSource?.MapCamera == null ) return "display: none;";
 
         var n = GetIconScreenNormal( icon, MinimapSource );
         float nx = n.x;
@@ -554,7 +615,7 @@
             th = (int)tex.Size.y;
         }
         var mapHash = HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
-        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive );
+        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady );
     }
 }
 

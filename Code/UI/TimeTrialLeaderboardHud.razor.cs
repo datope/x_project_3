@@ -27,10 +27,14 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 	private int         _nameRevision   = -1;
 	private int         _statsRevision  = -1;
 	private string      _boardTrialId   = TimeTrial1Data.TrialId;
+	private int         _currentPage;
 
 	public static bool IsLeaderboardOpen { get; private set; }
 
-	private List<LbRow> PageRows => _allRows.Take( PageSize ).ToList();
+	private int TotalPages => _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
+
+	private List<LbRow> PageRows =>
+		_allRows.Skip( _currentPage * PageSize ).Take( PageSize ).ToList();
 
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( r => r.IsLocal );
 	public bool ShowBoard => _inZone && !TimeTrial1Session.IsActive && !TimeTrial2Session.IsActive && !TimeTrial3Session.IsActive
@@ -156,7 +160,17 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		{
 			_selfRow = null;
 		}
+
+		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
 	}
+
+	private void GoToPage( int page )
+	{
+		_currentPage = Math.Clamp( page, 0, Math.Max( 0, TotalPages - 1 ) );
+	}
+
+	private List<int> GetPageNumbers() =>
+		LeaderboardPagination.GetPageIndicesWithEllipsis( _currentPage, TotalPages );
 
 	private static long GetLocalSteamId()
 	{
@@ -200,6 +214,7 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		hash.Add( TimeTrial2Session.IsActive );
 		hash.Add( TimeTrial3Session.IsActive );
 		hash.Add( _allRows.Count );
+		hash.Add( _currentPage );
 		hash.Add( _nameRevision );
 		hash.Add( _statsRevision );
 		return hash.ToHashCode();

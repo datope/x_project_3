@@ -39,6 +39,27 @@
 				<div class="dglb-empty">No records yet</div>
 			}
 
+			@if ( TotalPages > 1 )
+			{
+				<div class="dglb-pages">
+					@foreach ( var p in GetPageNumbers() )
+					{
+						@if ( p == -1 )
+						{
+							<div class="dglb-page-sep">···</div>
+						}
+						else
+						{
+							var pageIdx = p;
+							<div class="dglb-page @(p == _currentPage ? "active" : "")"
+								 onclick=@(() => GoToPage( pageIdx ))>
+								@(p + 1)
+							</div>
+						}
+					}
+				</div>
+			}
+
 			<div class="dglb-hint">
 				<span class="dglb-key">[</span>
 				<span class="dglb-hint-text">change distance</span>

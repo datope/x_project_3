@@ -296,30 +296,8 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 	}
 
 	/// <summary> Page indices to render, with -1 as a gap sentinel (renders as ···). </summary>
-	private List<int> GetPageNumbers()
-	{
-		var total = TotalPages;
-		if ( total <= 1 )
-			return new List<int>();
-
-		var visible = new SortedSet<int> { 0, total - 1 };
-		for ( var i = _currentPage - 1; i <= _currentPage + 1; i++ )
-		{
-			if ( i >= 0 && i < total )
-				visible.Add( i );
-		}
-
-		var result = new List<int>();
-		int? prev = null;
-		foreach ( var p in visible )
-		{
-			if ( prev.HasValue && p > prev.Value + 1 )
-				result.Add( -1 );
-			result.Add( p );
-			prev = p;
-		}
-		return result;
-	}
+	private List<int> GetPageNumbers() =>
+		LeaderboardPagination.GetPageIndicesWithEllipsis( _currentPage, TotalPages );
 
 	// ─── Helpers ──────────────────────────────────────────────────────────────
 
