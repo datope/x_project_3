@@ -60,11 +60,27 @@ public abstract partial class ToolMode
 		.IgnoreGameObjectHierarchy( player.GameObject )
 		.Run();
 
+		if ( !CanToolgunSelect( tr.GameObject, player.Network.Owner ) )
+			return default;
+
 		return new SelectionPoint
 		{
 			GameObject = tr.GameObject,
 			LocalTransform = tr.GameObject?.WorldTransform.ToLocal( new Transform( tr.EndPosition, Rotation.LookAt( tr.Normal ) ) ) ?? global::Transform.Zero
 		};
+	}
+
+	public bool CanToolgunSelect( GameObject target, Connection user )
+	{
+		if ( !target.IsValid() )
+			return false;
+
+		if ( !Ownable.HasAccessToObject( user, target ) )
+			return false;
+
+		var selectEvent = new IToolgunEvent.SelectEvent { User = user };
+		target.Root.RunEvent<IToolgunEvent>( x => x.OnToolgunSelect( selectEvent ) );
+		return !selectEvent.Cancelled;
 	}
 
 	/// <summary>

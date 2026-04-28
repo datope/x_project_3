@@ -52,6 +52,8 @@ public class Balloon : ToolMode
 	[Rpc.Host]
 	public void Spawn( SelectionPoint point, PrefabFile thrusterPrefab, Transform tx, bool withRope, float force, float length, bool rigid, Color tint )
 	{
+		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
+
 		var go = thrusterPrefab.GetScene().Clone( global::Transform.Zero, startEnabled: false );
 		go.Tags.Add( "removable" );
 		go.WorldTransform = rigid && withRope ? tx.WithPosition( tx.Position + Vector3.Up * length ) : tx;

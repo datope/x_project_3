@@ -46,6 +46,44 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 		return owner == caller;
 	}
 
+	public static bool HasAccessToObject( Connection caller, GameObject target )
+	{
+		if ( !OwnershipChecks ) return true;
+		if ( caller is null ) return false;
+		if ( Sandbox.XAdmin.IsDeveloper( caller ) ) return true;
+		if ( !target.IsValid() ) return false;
+
+		var ownable = FindInSelfOrAncestors( target );
+		if ( ownable.IsValid() )
+			return HasAccess( caller, ownable.Owner );
+
+		for ( var current = target; current.IsValid(); current = current.Parent )
+		{
+			var net = current.Network;
+			if ( !net.Active )
+				continue;
+
+			if ( net.Owner is { } owner )
+				return owner == caller;
+
+			if ( net.CreatorId != Guid.Empty )
+				return net.CreatorId == caller.Id;
+		}
+
+		return true;
+	}
+
+	public static Ownable FindInSelfOrAncestors( GameObject target )
+	{
+		for ( var current = target; current.IsValid(); current = current.Parent )
+		{
+			if ( current.Components.TryGet<Ownable>( out var ownable ) )
+				return ownable;
+		}
+
+		return null;
+	}
+
 	void IPhysgunEvent.OnPhysgunGrab( IPhysgunEvent.GrabEvent e )
 	{
 		if ( !CallerHasAccess( e.Grabber ) )

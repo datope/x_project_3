@@ -103,6 +103,8 @@ public partial class Duplicator : ToolMode
 	[Rpc.Host]
 	public void Copy( GameObject obj, Transform selectionAngle, bool additive )
 	{
+		if ( !CanToolgunSelect( obj, Rpc.Caller ) ) return;
+
 		if ( !additive )
 			builder.Clear();
 

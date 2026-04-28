@@ -13,6 +13,13 @@ namespace Sandbox.UI;
 public sealed partial class F4MenuRazor : PanelComponent
 {
 	private const string DiscordInviteUrl = "https://discord.gg/gg5C2yJR";
+	private int _discordRevision;
+
+	public string DiscordInviteDisplay
+	{
+		get => "discord.gg/gg5C2yJR";
+		set => _discordRevision++;
+	}
 
 	private WebPanel _discordWeb;
 	private bool _discordWebOpen;
@@ -60,6 +67,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 	public static Texture TexFlagGb => _texFlagGb ??= LoadF4TextureSafe( "ui/f4/flag-gb.png" );
 	public static Texture TexFlagFr => _texFlagFr ??= LoadF4TextureSafe( "ui/f4/flag-fr.png" );
 	public static Texture TexDiscord => _texDiscord ??= LoadF4TextureSafe( "ui/f4/discord.png" );
+	private static Texture _texDiscordBg;
+	public static Texture TexDiscordBg => _texDiscordBg ??= LoadF4TextureSafe( "ui/f4/discord_bg.png" );
 	public static Texture TexCrown => _texCrown ??= LoadF4TextureSafe( "ui/f4/icon-crown.png" );
 	public static Texture TexJobRacer => _texJobRacer ??= LoadF4TextureSafe( "ui/f4/job-racer.png" );
 	public static Texture TexJobPolice => _texJobPolice ??= LoadF4TextureSafe( "ui/f4/job-police.png" );
@@ -1168,7 +1177,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
 			extraLbHash,
 			_steamNameRevision );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra ) );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Stat, string Detail );
@@ -1251,7 +1260,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			NavLeaderboards = "Лидеры",
 			NavSettings = "Настройки",
 			NavDonate = "Премиум",
-			NavSocials = "Discord",
+			NavSocials = "Discord Server",
 			JobsTitle = "Доступные работы",
 			LeaderboardsTitle = "Лидерборды",
 			TopPlaytime = "Топ по времени",
@@ -1290,9 +1299,9 @@ public sealed partial class F4MenuRazor : PanelComponent
 			FeatureUnavailableTitle = "Пока недоступно",
 			FeatureUnavailableDescription = "Раздел еще в разработке. Мы откроем его, когда он будет готов.",
 			SocialsTitle = "Discord",
-			DiscordTitle = "Наш Discord",
+			DiscordTitle = "Наш Discord сервер",
 			DiscordDescription = "All racing stuff here.",
-			DiscordButton = "Перейти в Discord",
+			DiscordButton = "Enter x&s&box community",
 			SelectJob = "Выбрать",
 			MenuLabel = "GAME MENU",
 			RankPlayer = "Игрок",
@@ -1306,7 +1315,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			NavLeaderboards = "Leaderboards",
 			NavSettings = "Settings",
 			NavDonate = "Premium",
-			NavSocials = "Discord",
+			NavSocials = "Discord Server",
 			JobsTitle = "Available Jobs",
 			LeaderboardsTitle = "Leaderboards",
 			TopPlaytime = "Top Playtime",
@@ -1345,9 +1354,9 @@ public sealed partial class F4MenuRazor : PanelComponent
 			FeatureUnavailableTitle = "Not available yet",
 			FeatureUnavailableDescription = "Still in development. This page will open when it is ready.",
 			SocialsTitle = "Discord",
-			DiscordTitle = "Join Discord",
+			DiscordTitle = "Join our Discord Server",
 			DiscordDescription = "All racing stuff here.",
-			DiscordButton = "Open Discord",
+			DiscordButton = "Enter x&s&box community",
 			SelectJob = "Select",
 			MenuLabel = "GAME MENU",
 			RankPlayer = "Player",
@@ -1361,7 +1370,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			NavLeaderboards = "Classements",
 			NavSettings = "Parametres",
 			NavDonate = "Premium",
-			NavSocials = "Discord",
+			NavSocials = "Discord Server",
 			JobsTitle = "Metiers disponibles",
 			LeaderboardsTitle = "Classements",
 			TopPlaytime = "Top temps de jeu",
@@ -1400,9 +1409,9 @@ public sealed partial class F4MenuRazor : PanelComponent
 			FeatureUnavailableTitle = "Pas encore disponible",
 			FeatureUnavailableDescription = "Cette page est encore en developpement. Elle ouvrira quand elle sera prete.",
 			SocialsTitle = "Discord",
-			DiscordTitle = "Rejoindre Discord",
+			DiscordTitle = "Rejoindre notre serveur Discord",
 			DiscordDescription = "All racing stuff here.",
-			DiscordButton = "Ouvrir Discord",
+			DiscordButton = "Enter x&s&box community",
 			SelectJob = "Choisir",
 			MenuLabel = "GAME MENU",
 			RankPlayer = "Joueur",

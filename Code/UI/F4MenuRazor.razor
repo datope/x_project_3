@@ -28,7 +28,7 @@
                             <span class="f4-nav-ico">👑</span><span class="f4-nav-label">@T.NavDonate</span>
                         </div>
                         <div class="f4-nav-item @(ActiveTab == "socials" ? "active" : "")" @onclick=@(() => SetTab("socials"))>
-                            <span class="f4-nav-ico">💬</span><span class="f4-nav-label">@T.NavSocials</span>
+                            <Image class="f4-nav-discord-ico" Texture=@TexDiscord /><span class="f4-nav-label">@T.NavSocials</span>
                         </div>
                     </div>
 
@@ -675,15 +675,12 @@
                         <div class="f4-scroll f4-socials">
                             <div class="f4-page f4-page--social">
                                 <div class="f4-section-title center">@T.SocialsTitle</div>
-                                <div class="f4-promo-wrap">
-                                    <div class="f4-promo-card f4-promo-card--discord">
-                                        <div class="f4-promo-hero f4-promo-hero--discord-plain">
-                                            <Image class="f4-promo-discord-img" Texture=@TexDiscord />
-                                        </div>
-                                        <div class="f4-promo-title">@T.DiscordTitle</div>
-                                        <div class="dim f4-promo-desc f4-promo-desc--discord">@T.DiscordDescription</div>
-                                        <button class="f4-promo-btn f4-promo-btn--discord" @onclick=@OpenDiscordInvite>@T.DiscordButton</button>
-                                    </div>
+                                <div class="f4-social-discord-card">
+                                    <Image class="f4-social-discord-img" Texture=@TexDiscord />
+                                    <div class="dim f4-social-desc">@T.DiscordDescription</div>
+                                    <button type="button" class="f4-settings-btn f4-settings-btn--discord-invite" @onclick=@OpenDiscordInvite>@T.DiscordButton</button>
+                                    <div class="dim f4-social-copy-hint">or just copy the link below</div>
+                                    <TextEntry class="f4-settings-input" Value:bind=@DiscordInviteDisplay />
                                 </div>
                             </div>
                         </div>

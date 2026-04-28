@@ -45,6 +45,8 @@ public class ThrusterTool : ToolMode
 	[Rpc.Host]
 	public void SpawnWheel( SelectionPoint point, PrefabFile thrusterPrefab, Transform tx )
 	{
+		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
+
 		if ( thrusterPrefab == null )
 			return;
 

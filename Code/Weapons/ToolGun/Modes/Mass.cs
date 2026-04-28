@@ -26,12 +26,16 @@ public class Mass : ToolMode
 	[Rpc.Host]
 	private void SetMass( Rigidbody rb, float mass )
 	{
-		if ( rb.IsValid() && !rb.IsProxy ) rb.MassOverride = mass;
+		if ( !rb.IsValid() ) return;
+		if ( !CanToolgunSelect( rb.GameObject, Rpc.Caller ) ) return;
+		if ( !rb.IsProxy ) rb.MassOverride = mass;
 	}
 
 	[Rpc.Host]
 	private void CopyMass( Rigidbody rb )
 	{
-		if ( rb.IsValid() && !rb.IsProxy ) Value = rb.Mass;
+		if ( !rb.IsValid() ) return;
+		if ( !CanToolgunSelect( rb.GameObject, Rpc.Caller ) ) return;
+		if ( !rb.IsProxy ) Value = rb.Mass;
 	}
 }

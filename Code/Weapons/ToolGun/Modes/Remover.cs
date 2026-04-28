@@ -35,6 +35,7 @@ public class Remover : ToolMode
 		go = go?.Network?.RootGameObject;
 
 		if ( !CanDestroy( go ) ) return;
+		if ( !CanToolgunSelect( go, Rpc.Caller ) ) return;
 		if ( go.IsProxy ) return;
 
 		go.Destroy();

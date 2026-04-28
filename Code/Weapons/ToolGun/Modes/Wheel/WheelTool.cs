@@ -53,6 +53,7 @@ public class WheelTool : ToolMode
 	[Rpc.Host]
 	public void SpawnWheel( SelectionPoint point, WheelDefinition def, Transform tx )
 	{
+		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
 		if ( def == null || def.Prefab?.GetScene() is not Scene scene ) return;
 
 		var wheelGo = scene.Clone( new CloneConfig { StartEnabled = false } );

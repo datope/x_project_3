@@ -86,6 +86,9 @@ public abstract class BaseConstraintToolMode : ToolMode
 	[Rpc.Host]
 	private void Create( SelectionPoint point1, SelectionPoint point2 )
 	{
+		if ( !CanToolgunSelect( point1.GameObject, Rpc.Caller ) ) return;
+		if ( !CanToolgunSelect( point2.GameObject, Rpc.Caller ) ) return;
+
 		if ( !UpdateValidity( point1, point2 ) )
 		{
 			Log.Warning( "Tried to create invalid constraint" );

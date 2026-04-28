@@ -227,6 +227,31 @@ F4MenuRazor
 		justify-content: center;
 	}
 
+	.f4-nav-discord-ico
+	{
+		width: 22px;
+		height: 22px;
+		min-width: 22px;
+		flex-shrink: 0;
+		background-size: contain;
+		background-repeat: no-repeat;
+		background-position: center;
+		margin-left: 4px; /* ← двигай влево/вправо здесь */
+		margin-right: 6px;
+		opacity: 0.6;
+
+		.f4-nav-item.active &,
+		.f4-nav-item:hover &
+		{
+			opacity: 1;
+		}
+	}
+
+	.f4-nav-discord-ico + .f4-nav-label
+	{
+		margin-left: -4px; /* компенсирует сдвиг иконки */
+	}
+
 	.f4-nav-label
 	{
 		flex-grow: 1;
@@ -1390,194 +1415,85 @@ F4MenuRazor
 		}
 	}
 
-	.f4-promo-wrap
+	.f4-social-discord-card
 	{
-		width: 100%;
-		display: flex;
-		flex-direction: row;
-		justify-content: center;
-		align-items: stretch;
-	}
-
-	.f4-promo-card
-	{
-		width: 100%;
-		max-width: 480px;
-		min-height: 0;
-		margin: 0 auto;
-		background-color: #1c1c1c;
-		border: 1px solid #333;
-		border-radius: 10px;
-		padding: 32px 28px;
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		text-align: center;
-	}
-
-	.f4-promo-hero
-	{
 		width: 100%;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		margin-bottom: 14px;
-		min-height: 0;
-		overflow: visible;
-		flex-shrink: 0;
+		max-width: 400px;
+		align-self: center;
+		gap: 0;
+		border-radius: 14px;
+		border: 1px solid rgba( 88, 101, 242, 0.28 );
+		background-color: rgba( 10, 12, 28, 0.72 );
+		padding: 28px 24px 24px 24px;
 	}
 
-	.f4-promo-crown
+	.f4-social-discord-img
 	{
-		width: 64px;
-		height: 64px;
+		width: 108px;
+		height: 108px;
 		flex-shrink: 0;
-	}
-
-	.f4-promo-hero--discord-plain
-	{
-		padding: 8px 0;
-		margin-bottom: 14px;
-		min-height: 0;
-		overflow: visible;
-		background-color: transparent;
-	}
-
-	.f4-promo-discord-img
-	{
-		width: 88px;
-		height: 88px;
-		flex-shrink: 0;
-		overflow: visible;
 		background-size: contain;
 		background-repeat: no-repeat;
 		background-position: center;
 	}
 
-	.f4-promo-plan
+	.f4-social-discord-card .f4-social-desc
 	{
-		color: #fff;
-		font-weight: 700;
-		font-size: 20px;
-		line-height: 1.3em;
-		margin-bottom: 10px;
-		width: 100%;
-		text-align: center;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.f4-promo-title
-	{
-		color: #fff;
-		font-weight: 700;
-		font-size: 20px;
-		line-height: 1.3em;
-		margin-bottom: 10px;
-		width: 100%;
-		text-align: center;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-	}
-
-	.f4-promo-desc
-	{
-		font-size: 13px;
-		line-height: 1.55em;
-		margin-bottom: 20px;
-		width: 100%;
-		padding: 0 6px;
+		margin-top: 12px;
+		margin-bottom: 12px;
+		font-size: 12px;
+		line-height: 1.45em;
 		text-align: center;
 		white-space: normal;
 		word-break: normal;
-		color: #889;
 	}
 
-	.f4-promo-desc--discord
+	.f4-social-copy-hint
 	{
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-start;
+		margin-top: 12px;
+		margin-bottom: 12px;
+		font-size: 12px;
+		color: #666;
 		text-align: center;
-		align-self: stretch;
-		width: 100%;
-		padding: 0 12px;
 	}
 
-	.f4-price-row
+	.f4-settings-btn--discord-invite
 	{
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		gap: 8px;
-		margin-bottom: 20px;
-		flex-wrap: wrap;
-		width: 100%;
-	}
-
-	.f4-price-num
-	{
-		color: #07de20;
-		font-size: 32px;
-		font-weight: 800;
-		line-height: 1em;
-	}
-
-	.f4-price-period
-	{
-		font-size: 16px;
-		font-weight: 600;
-		line-height: 1em;
-	}
-
-	.f4-promo-btn
-	{
-		width: 100%;
-		padding: 14px 18px;
-		border-radius: 6px;
-		font-weight: 600;
-		font-size: 14px;
-		font-family: Ubuntu, sans-serif;
-		display: flex;
-		flex-direction: row;
-		align-items: center;
-		justify-content: center;
-		text-align: center;
-		margin-top: 4px;
-		flex-shrink: 0;
-	}
-
-	.f4-promo-btn--disabled
-	{
-		border: 1px solid #444;
-		background-color: #333;
-		color: #888;
-		cursor: not-allowed;
-		opacity: 0.92;
-	}
-
-	.f4-promo-btn--discord
-	{
+		width: 66%;
+		flex: 0 0 auto;
 		border: 1px solid #4752c4;
 		background-color: #5865f2;
 		color: #fff;
-		cursor: pointer;
 
 		&:hover
 		{
 			filter: brightness( 1.08 );
+			background-color: #5865f2;
+			border-color: #4752c4;
+			color: #fff;
 		}
 
 		&:active
 		{
 			filter: brightness( 0.95 );
+		}
+	}
+
+	.f4-social-discord-card TextEntry.f4-settings-input
+	{
+		width: 47%;
+		max-width: 66%;
+		align-self: center;
+		padding: 1px 12px;
+		pointer-events: all;
+		caret-color: #fff;
+
+		&:focus
+		{
+			border-color: rgba( 88, 101, 242, 0.55 );
 		}
 	}
 

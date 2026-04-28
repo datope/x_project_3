@@ -44,6 +44,7 @@ public class DecalTool : ToolMode
 	[Rpc.Host]
 	public void SpawnDecal( SelectionPoint point, DecalDefinition def )
 	{
+		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
 		if ( def == null ) return;
 
 		var pos = point.WorldTransform();
