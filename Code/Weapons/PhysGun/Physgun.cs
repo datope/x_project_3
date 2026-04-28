@@ -507,6 +507,9 @@ public partial class Physgun
 		if ( !Ownable.OwnershipChecks )
 			return false;
 
+		if ( FindOwnableInSelfOrAncestors( hitGo ).IsValid() )
+			return false;
+
 		var grabber = Network.Owner;
 		if ( grabber is null )
 			return true;
@@ -563,13 +566,10 @@ public partial class Physgun
 
 		if ( body.IsProxy ) return;
 
-		if ( Networking.IsHost )
-		{
-			body.MotionEnabled = false;
-		}
+		body.MotionEnabled = false;
 	}
 
-	[Rpc.Host]
+	[Rpc.Broadcast]
 	void Unfreeze( Rigidbody body )
 	{
 		if ( !body.IsValid() ) return;
@@ -578,7 +578,7 @@ public partial class Physgun
 		body.MotionEnabled = true;
 	}
 
-	[Rpc.Host]
+	[Rpc.Broadcast]
 	void UnfreezeAll( Rigidbody body )
 	{
 		if ( !body.IsValid() ) return;
