@@ -640,7 +640,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		string vehicleGear = null;
 		int vehicleRpm = 0;
 
-		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == Controller );
+		var chair = Scene.GetAll<VeloxNeoVehicle.Seat>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == Controller );
 
 		if ( chair.IsValid() )
 		{
@@ -659,19 +659,30 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 				speedKmh = MathX.InchToMeter( dist / Time.Delta ) * 3.6f;
 			}
 
-			// Считываем ввод только когда сидим (имена из Input.config + старые алиасы)
-			var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
-			var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
+			var showPedals = chair is VeloxNeoVehicle.Seat seat
+			                 && seat.Vehicle.IsValid()
+			                 && seat.Vehicle.IsDriverSeat( seat );
 
-			var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
-			var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
+			if ( showPedals )
+			{
+				// Считываем ввод только у водителя (имена из Input.config + старые алиасы).
+				var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
+				var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
 
-			// Плавное приближение (Approach) для визуального эффекта
-			_visualThrottle = _visualThrottle.Approach( rawThrottle, Time.Delta * 5f );
-			_visualBrake = _visualBrake.Approach( rawBrake, Time.Delta * 5f );
+				var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
+				var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
 
-			throttle = _visualThrottle;
-			brake = _visualBrake;
+				_visualThrottle = _visualThrottle.Approach( rawThrottle, Time.Delta * 5f );
+				_visualBrake = _visualBrake.Approach( rawBrake, Time.Delta * 5f );
+
+				throttle = _visualThrottle;
+				brake = _visualBrake;
+			}
+			else
+			{
+				_visualThrottle = 0;
+				_visualBrake = 0;
+			}
 
 			// Ищем VeloxNeoBase вверх по Parent (шасси) для передачи и RPM
 			for ( var go = chair.GameObject; go.IsValid(); go = go.Parent )

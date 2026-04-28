@@ -30,6 +30,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 	private float? _lastSplitDeltaWr;
 	private List<float> _finishedSectors = new();
 	private float _finishedTotal;
+	private long _finishedRecordSteamId;
 	private bool _finishIsNewPb;
 	private bool _finishIsNewWr;
 
@@ -48,6 +49,20 @@ public sealed partial class TimeTrialHud : PanelComponent
 	{
 		if ( _instance is { IsValid: true } )
 			_instance._uiRev++;
+	}
+
+	/// <summary> Сброс всплывашек при отмене забега на клиенте пассажира. </summary>
+	public static void NotifyMirroredRaceCancelled()
+	{
+		if ( _instance is not { IsValid: true } )
+			return;
+		_instance._finished = false;
+		_instance._splitFlashUntil = 0;
+		_instance._newPbFlashUntil = 0;
+		_instance._newWrFlashUntil = 0;
+		_instance._finishDisplayUntil = 0;
+		_instance._finishedRecordSteamId = 0L;
+		_instance._uiRev++;
 	}
 
 	public static void NotifySplit( int checkpoint1Based, float elapsedFromStart, string trialId )
@@ -85,6 +100,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 		_instance._finishDisplayUntil = (float)Time.Now + 12f;
 		_instance._finishedSectors = new List<float>( sectorTimes );
 		_instance._finishedTotal = totalSeconds;
+		_instance._finishedRecordSteamId = RaceUiMirror.GetRecordSteamIdForUi();
 
 		_instance.RefreshRecords();
 
@@ -113,13 +129,49 @@ public sealed partial class TimeTrialHud : PanelComponent
 	public bool ShowNewPbFlash => (float)Time.Now < _newPbFlashUntil;
 	public bool ShowNewWrFlash => (float)Time.Now < _newWrFlashUntil;
 
+	public bool UiTimeTrial1 =>
+		TimeTrial1Session.IsActive
+		|| (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial1
+			&& (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive));
+
+	public bool UiTimeTrial2 =>
+		TimeTrial2Session.IsActive
+		|| (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial2
+			&& (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive));
+
+	public bool UiTimeTrial3 =>
+		TimeTrial3Session.IsActive
+		|| (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial3
+			&& (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive));
+
+	public int UiProgressCompleted =>
+		TimeTrial1Session.IsActive ? TimeTrial1Session.ProgressCompleted
+			: TimeTrial2Session.IsActive ? TimeTrial2Session.ProgressCompleted
+			: TimeTrial3Session.IsActive ? TimeTrial3Session.ProgressCompleted
+			: RaceUiMirror.ProgressCompleted;
+
+	public IReadOnlyList<float> UiSectorTimes =>
+		TimeTrial1Session.IsActive ? TimeTrial1Session.SectorTimes
+			: TimeTrial2Session.IsActive ? TimeTrial2Session.SectorTimes
+			: TimeTrial3Session.IsActive ? TimeTrial3Session.SectorTimes
+			: RaceUiMirror.SectorOrSplitTimes;
+
+	public float UiElapsedSeconds =>
+		TimeTrial1Session.IsActive ? TimeTrial1Session.ElapsedSeconds
+			: TimeTrial2Session.IsActive ? TimeTrial2Session.ElapsedSeconds
+			: TimeTrial3Session.IsActive ? TimeTrial3Session.ElapsedSeconds
+			: RaceUiMirror.PassengerRunElapsed;
+
 	public int TotalSectors
 	{
 		get
 		{
-			if ( TimeTrial1Session.IsActive ) return TimeTrial1Data.CheckpointWorldPositions.Count;
-			if ( TimeTrial2Session.IsActive ) return TimeTrial2Data.CheckpointWorldPositions.Count;
-			if ( TimeTrial3Session.IsActive ) return TimeTrial3Data.CheckpointWorldPositions.Count;
+			if ( TimeTrial1Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial1 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive)) )
+				return TimeTrial1Data.CheckpointWorldPositions.Count;
+			if ( TimeTrial2Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial2 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive)) )
+				return TimeTrial2Data.CheckpointWorldPositions.Count;
+			if ( TimeTrial3Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial3 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive)) )
+				return TimeTrial3Data.CheckpointWorldPositions.Count;
 			if ( ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId )
 				return TimeTrial2Data.CheckpointWorldPositions.Count;
 			if ( ShowFinished && _finishedTrialId == TimeTrial3Data.TrialId )
@@ -137,9 +189,11 @@ public sealed partial class TimeTrialHud : PanelComponent
 	{
 		get
 		{
-			if ( TimeTrial3Session.IsActive || (ShowFinished && _finishedTrialId == TimeTrial3Data.TrialId) || (ShowSplitFlash && _splitFlashTrialId == TimeTrial3Data.TrialId) )
+			if ( TimeTrial3Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial3 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive))
+			     || (ShowFinished && _finishedTrialId == TimeTrial3Data.TrialId) || (ShowSplitFlash && _splitFlashTrialId == TimeTrial3Data.TrialId) )
 				return "City time trial";
-			if ( TimeTrial2Session.IsActive || (ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId) || (ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId) )
+			if ( TimeTrial2Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial2 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive))
+			     || (ShowFinished && _finishedTrialId == TimeTrial2Data.TrialId) || (ShowSplitFlash && _splitFlashTrialId == TimeTrial2Data.TrialId) )
 				return "Circuit time trial";
 			return "Parking uphill time trial";
 		}
@@ -148,17 +202,36 @@ public sealed partial class TimeTrialHud : PanelComponent
 	public IReadOnlyList<LbRow> FinishLeaderboard => _finishLbRows;
 
 	public bool ShowStartCountdown =>
-		RaceStartCountdown.IsActive
-		&& RaceStartCountdown.Mode is RaceStartCountdown.CountdownMode.TimeTrial1
-			or RaceStartCountdown.CountdownMode.TimeTrial2
-			or RaceStartCountdown.CountdownMode.TimeTrial3;
+		(RaceStartCountdown.IsActive
+		 && RaceStartCountdown.Mode is RaceStartCountdown.CountdownMode.TimeTrial1
+			 or RaceStartCountdown.CountdownMode.TimeTrial2
+			 or RaceStartCountdown.CountdownMode.TimeTrial3)
+		|| (RaceUiMirror.PassengerCountdownActive
+			&& RaceUiMirror.PassengerCountdownMode is RaceStartCountdown.CountdownMode.TimeTrial1
+				or RaceStartCountdown.CountdownMode.TimeTrial2
+				or RaceStartCountdown.CountdownMode.TimeTrial3);
 
-	public string StartCountdownTitle => RaceStartCountdown.Mode switch
+	public string StartCountdownTitle
 	{
-		RaceStartCountdown.CountdownMode.TimeTrial3 => "City time trial",
-		RaceStartCountdown.CountdownMode.TimeTrial2 => "Circuit time trial",
-		_ => "Parking uphill time trial"
-	};
+		get
+		{
+			var mode = RaceStartCountdown.IsActive
+				? RaceStartCountdown.Mode
+				: RaceUiMirror.PassengerCountdownMode;
+			return mode switch
+			{
+				RaceStartCountdown.CountdownMode.TimeTrial3 => "City time trial",
+				RaceStartCountdown.CountdownMode.TimeTrial2 => "Circuit time trial",
+				_ => "Parking uphill time trial"
+			};
+		}
+	}
+
+	public float CountdownStepProgressUi =>
+		RaceStartCountdown.IsActive ? RaceStartCountdown.CountdownStepProgress : RaceUiMirror.PassengerCountdownStepProgress;
+
+	public string CountdownTextUi =>
+		RaceStartCountdown.IsActive ? RaceStartCountdown.CountdownText : RaceUiMirror.PassengerCountdownText;
 
 	protected override void OnStart()
 	{
@@ -186,10 +259,13 @@ public sealed partial class TimeTrialHud : PanelComponent
 			RebuildFinishLeaderboard( _finishedTotal );
 
 		if ( _finished && (float)Time.Now >= _finishDisplayUntil )
+		{
 			_finished = false;
+			_finishedRecordSteamId = 0L;
+		}
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
-		var show = (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
+		var show = (UiTimeTrial1 || UiTimeTrial2 || UiTimeTrial3 || ShowSplitFlash || ShowFinished) && !hideHud;
 
 		if ( show )
 		{
@@ -211,13 +287,13 @@ public sealed partial class TimeTrialHud : PanelComponent
 		_pb = null;
 		_wr = null;
 		var trialId = SelectRecordsTrialId();
-		var localSteamId = GetLocalSteamId();
+		var recordSteamId = GetRecordSteamIdForCurrentView();
 		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
 		{
 			if ( kv.Value?.TimeTrialRecords?.TryGetValue( trialId, out var tt ) == true
 				&& tt is { TotalSeconds: > 0f } )
 			{
-				if ( kv.Key == localSteamId )
+				if ( kv.Key == recordSteamId )
 					_pb = tt;
 
 				if ( _wr == null || tt.TotalSeconds < _wr.TotalSeconds )
@@ -228,9 +304,12 @@ public sealed partial class TimeTrialHud : PanelComponent
 
 	private string SelectRecordsTrialId()
 	{
-		if ( TimeTrial1Session.IsActive ) return TimeTrial1Data.TrialId;
-		if ( TimeTrial2Session.IsActive ) return TimeTrial2Data.TrialId;
-		if ( TimeTrial3Session.IsActive ) return TimeTrial3Data.TrialId;
+		if ( TimeTrial1Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial1 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive)) )
+			return TimeTrial1Data.TrialId;
+		if ( TimeTrial2Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial2 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive)) )
+			return TimeTrial2Data.TrialId;
+		if ( TimeTrial3Session.IsActive || (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.TimeTrial3 && (RaceUiMirror.PassengerCountdownActive || RaceUiMirror.PassengerRunActive)) )
+			return TimeTrial3Data.TrialId;
 		if ( _finished && !string.IsNullOrEmpty( _finishedTrialId ) ) return _finishedTrialId;
 		if ( ShowSplitFlash && !string.IsNullOrEmpty( _splitFlashTrialId ) ) return _splitFlashTrialId;
 		return TimeTrial1Data.TrialId;
@@ -239,7 +318,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 	private void RebuildFinishLeaderboard( float myTotal )
 	{
 		_nameRevision = SteamPersonaCache.Revision;
-		var localSteamId = GetLocalSteamId();
+		var localSteamId = GetRecordSteamIdForCurrentView();
 		var trialId = SelectRecordsTrialId();
 
 		var entries = new List<(long steamId, float time)>();
@@ -308,6 +387,14 @@ public sealed partial class TimeTrialHud : PanelComponent
 		_finishLbRows = SelectVisibleRows( all, localPlace );
 	}
 
+	private long GetRecordSteamIdForCurrentView()
+	{
+		if ( ShowFinished && _finishedRecordSteamId != 0L )
+			return _finishedRecordSteamId;
+
+		return RaceUiMirror.GetRecordSteamIdForUi();
+	}
+
 	private static List<LbRow> SelectVisibleRows( List<LbRow> all, int localPlace )
 	{
 		if ( localPlace <= 2 )
@@ -339,31 +426,21 @@ public sealed partial class TimeTrialHud : PanelComponent
 		return result;
 	}
 
-	private static long GetLocalSteamId()
-	{
-		var pl = Player.FindLocalPlayer();
-		var pd = pl?.PlayerData;
-		return pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId )
-			? pd.SteamId
-			: 0L;
-	}
-
 	protected override int BuildHash()
 	{
 		var h = new HashCode();
 		h.Add( _uiRev );
-		h.Add( TimeTrial1Session.IsActive );
-		h.Add( TimeTrial1Session.ElapsedSeconds );
-		h.Add( TimeTrial1Session.ProgressCompleted );
-		h.Add( TimeTrial1Session.SectorTimes.Count );
-		h.Add( TimeTrial2Session.IsActive );
-		h.Add( TimeTrial2Session.ElapsedSeconds );
-		h.Add( TimeTrial2Session.ProgressCompleted );
-		h.Add( TimeTrial2Session.SectorTimes.Count );
-		h.Add( TimeTrial3Session.IsActive );
-		h.Add( TimeTrial3Session.ElapsedSeconds );
-		h.Add( TimeTrial3Session.ProgressCompleted );
-		h.Add( TimeTrial3Session.SectorTimes.Count );
+		h.Add( UiTimeTrial1 );
+		h.Add( UiElapsedSeconds );
+		h.Add( UiProgressCompleted );
+		h.Add( UiSectorTimes.Count );
+		h.Add( UiTimeTrial2 );
+		h.Add( UiTimeTrial3 );
+		h.Add( RaceUiMirror.IsMirroring );
+		h.Add( (int)RaceUiMirror.ActiveKind );
+		h.Add( RaceUiMirror.PassengerCountdownActive );
+		h.Add( RaceUiMirror.PassengerRunActive );
+		h.Add( RaceUiMirror.SectorOrSplitTimes.Count );
 		h.Add( ShowSplitFlash );
 		h.Add( ShowFinished );
 		h.Add( _finishedTotal );
@@ -371,8 +448,8 @@ public sealed partial class TimeTrialHud : PanelComponent
 		h.Add( _finishedTrialId );
 		h.Add( RaceStartCountdown.IsActive );
 		h.Add( (int)RaceStartCountdown.Mode );
-		h.Add( RaceStartCountdown.CountdownText );
-		h.Add( RaceStartCountdown.CountdownStepProgress );
+		h.Add( CountdownTextUi );
+		h.Add( CountdownStepProgressUi );
 		return h.ToHashCode();
 	}
 }

@@ -33,6 +33,7 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 
 			return base.CanEnter( player );
 		}
+
 		protected override void OnAwake()
 		{
 			Vehicle = Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndAncestors );
@@ -153,9 +154,13 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		{
 			foreach ( var seat in Components.GetAll<Seat>( FindMode.EverythingInSelfAndDescendants ) )
 				Seats.Add( seat );
-
-			SortSeatsForEntryOrder();
 		}
+
+		SortSeatsForEntryOrder();
+		NormalizeSeatRoles();
+
+		if ( !Components.TryGet<VehicleRaceUiMirror>( out _ ) )
+			Components.Create<VehicleRaceUiMirror>();
 	}
 
 	private void EnsureOwnableOnRoot()
@@ -182,6 +187,46 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		} );
 	}
 
+	private void NormalizeSeatRoles()
+	{
+		for ( var i = 0; i < Seats.Count; i++ )
+		{
+			if ( Seats[i].IsValid() )
+				Seats[i].IsDriver = i == 0;
+		}
+	}
+
+	public bool IsDriverSeat( Seat seat ) =>
+		seat.IsValid() && Seats.Count > 0 && Seats[0].IsValid() && seat == Seats[0];
+
+	private bool IsSeatActuallyOccupied( Seat seat )
+	{
+		if ( !seat.IsValid() )
+			return false;
+
+		var occupant = seat.Occupant;
+		if ( !occupant.IsValid() )
+			return false;
+
+		// BaseChair can keep a stale occupant for a short time after leave; standing players are parented back to the scene.
+		return occupant.GameObject.Parent != Scene;
+	}
+
+	private void CleanupStaleSeatOccupants()
+	{
+		foreach ( var seat in Seats )
+		{
+			if ( !seat.IsValid() || !seat.IsOccupied )
+				continue;
+
+			var occupant = seat.Occupant;
+			if ( !occupant.IsValid() || occupant.GameObject.Parent != Scene )
+				continue;
+
+			seat.Eject( occupant );
+		}
+	}
+
 	[Property] public List<Seat> Seats { get; set; } = [];
 	[ClientEditable, Property, Sync] public bool DoorsLocked { get; set; }
 	[Property] public Vector3 CameraOffset { get; set; } = new Vector3( -256f, 0f, 40f );
@@ -195,13 +240,13 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	{
 		get
 		{
-			if ( Seats.Count == 0 )
+			if ( Seats.Count == 0 || !Seats[0].IsValid() )
 				return null;
 
-			return Seats[0].Occupant;
+			return IsSeatActuallyOccupied( Seats[0] ) ? Seats[0].Occupant : null;
 		}
 	}
-	public List<PlayerController> Passengers => [.. Seats.Where( x => x.IsValid() && !x.IsDriver && x.Occupant.IsValid() ).Select( x => x.Occupant )];
+	public List<PlayerController> Passengers => [.. Seats.Skip( 1 ).Where( IsSeatActuallyOccupied ).Select( x => x.Occupant )];
 	public bool HasPassengers => Passengers.Count != 0;
 
 	[RequireComponent, Property] public VeloxNeoBase Controller { get; protected set; }
@@ -293,21 +338,32 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		if ( contr.GameObject.Parent != Scene )
 			return false;
 
-
-		return !Seats.Find( x => x.IsValid() && x.Occupant == contr ).IsValid();
+		CleanupStaleSeatOccupants();
+		return !Seats.Any( x => IsSeatActuallyOccupied( x ) && x.Occupant == contr );
 	}
 
 	public bool Press( IPressable.Event e )
 	{
+		CleanupStaleSeatOccupants();
 
-		foreach ( var seat in Seats )
-		{
-			if ( seat.IsOccupied )
-				continue;
-			seat.Press( e );
+		if ( Seats.Count > 0 && TryPressSeat( Seats[0], e ) )
 			return true;
+
+		foreach ( var seat in Seats.Skip( 1 ) )
+		{
+			if ( TryPressSeat( seat, e ) )
+				return true;
 		}
 
 		return false;
+	}
+
+	private bool TryPressSeat( Seat seat, IPressable.Event e )
+	{
+		if ( !seat.IsValid() || IsSeatActuallyOccupied( seat ) )
+			return false;
+
+		seat.Press( e );
+		return true;
 	}
 }

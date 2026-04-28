@@ -36,6 +36,7 @@ public sealed partial class DragHud : PanelComponent
 	private float? _lastSplitDeltaWr;
 	private List<float> _finishedSplits = new();
 	private float _finishedTotal;
+	private long _finishedRecordSteamId;
 	private DragDistance _finishedDistance = DragDistance.OneQuarter;
 	private DragDistance _splitFlashDistance = DragDistance.OneQuarter;
 	private bool _finishIsNewPb;
@@ -48,6 +49,19 @@ public sealed partial class DragHud : PanelComponent
 	{
 		if ( _instance is { IsValid: true } )
 			_instance._uiRev++;
+	}
+
+	public static void NotifyMirroredRaceCancelled()
+	{
+		if ( _instance is not { IsValid: true } )
+			return;
+		_instance._finished = false;
+		_instance._splitFlashUntil = 0;
+		_instance._newPbFlashUntil = 0;
+		_instance._newWrFlashUntil = 0;
+		_instance._finishDisplayUntil = 0;
+		_instance._finishedRecordSteamId = 0L;
+		_instance._uiRev++;
 	}
 
 	public static void NotifySplit( int gate1Based, float elapsedFromStart, DragDistance distance )
@@ -86,6 +100,7 @@ public sealed partial class DragHud : PanelComponent
 		_instance._finishDisplayUntil = (float)Time.Now + 12f;
 		_instance._finishedSplits = new List<float>( splits );
 		_instance._finishedTotal = totalSeconds;
+		_instance._finishedRecordSteamId = RaceUiMirror.GetRecordSteamIdForUi();
 		_instance.RefreshRecords();
 
 		var pbTotal = _instance._pb?.TotalSeconds ?? float.MaxValue;
@@ -113,11 +128,37 @@ public sealed partial class DragHud : PanelComponent
 	public float? LastSplitDeltaWr => _lastSplitDeltaWr;
 	public IReadOnlyList<LbRow> FinishLeaderboard => _finishLbRows;
 
+	public bool UiDragRunning =>
+		DragSession.IsRunning
+		|| (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.Drag && RaceUiMirror.PassengerRunActive);
+
+	public bool UiDragCountdownVisible =>
+		DragSession.IsCountdownActive
+		|| (RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.Drag && RaceUiMirror.PassengerCountdownActive);
+
+	public float UiDragElapsed =>
+		DragSession.IsRunning ? DragSession.ElapsedSeconds : RaceUiMirror.PassengerRunElapsed;
+
+	public IReadOnlyList<float> UiDragSplits =>
+		DragSession.IsRunning ? DragSession.SplitTimes : RaceUiMirror.SectorOrSplitTimes;
+
+	public int UiDragProgress =>
+		DragSession.IsRunning ? DragSession.ProgressCompleted : RaceUiMirror.ProgressCompleted;
+
+	public string DragCountdownTextUi =>
+		DragSession.IsCountdownActive ? DragSession.CountdownText : RaceUiMirror.PassengerCountdownText;
+
+	public float DragCountdownStepProgressUi =>
+		DragSession.IsCountdownActive ? DragSession.CountdownStepProgress : RaceUiMirror.PassengerCountdownStepProgress;
+
 	public DragDistance DisplayDistance
 	{
 		get
 		{
 			if ( DragSession.IsActive ) return DragSession.ActiveDistance;
+			if ( RaceUiMirror.IsMirroring && RaceUiMirror.ActiveKind == RaceUiMirror.Kind.Drag
+			     && (RaceUiMirror.PassengerRunActive || RaceUiMirror.PassengerCountdownActive) )
+				return RaceUiMirror.DragDistanceValue;
 			if ( ShowFinished ) return _finishedDistance;
 			if ( ShowSplitFlash ) return _splitFlashDistance;
 			return DragDistance.OneQuarter;
@@ -153,10 +194,13 @@ public sealed partial class DragHud : PanelComponent
 			RebuildFinishLeaderboard( _finishedTotal );
 
 		if ( _finished && (float)Time.Now >= _finishDisplayUntil )
+		{
 			_finished = false;
+			_finishedRecordSteamId = 0L;
+		}
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
-		var show = (DragSession.IsActive || ShowSplitFlash || ShowFinished) && !hideHud;
+		var show = (DragSession.IsActive || UiDragRunning || UiDragCountdownVisible || ShowSplitFlash || ShowFinished) && !hideHud;
 
 		if ( show )
 		{
@@ -178,14 +222,14 @@ public sealed partial class DragHud : PanelComponent
 		_pb = null;
 		_wr = null;
 		var recordId = DragData.GetRecordId( DisplayDistance );
-		var localSteamId = GetLocalSteamId();
+		var recordSteamId = GetRecordSteamIdForCurrentView();
 
 		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
 		{
 			if ( kv.Value?.DragRecords?.TryGetValue( recordId, out var record ) != true || record is not { TotalSeconds: > 0f } )
 				continue;
 
-			if ( kv.Key == localSteamId )
+			if ( kv.Key == recordSteamId )
 				_pb = record;
 
 			if ( _wr == null || record.TotalSeconds < _wr.TotalSeconds )
@@ -196,7 +240,7 @@ public sealed partial class DragHud : PanelComponent
 	private void RebuildFinishLeaderboard( float myTotal )
 	{
 		_nameRevision = SteamPersonaCache.Revision;
-		var localSteamId = GetLocalSteamId();
+		var localSteamId = GetRecordSteamIdForCurrentView();
 		var recordId = DragData.GetRecordId( DisplayDistance );
 		var entries = new List<(long steamId, float time)>();
 
@@ -259,6 +303,14 @@ public sealed partial class DragHud : PanelComponent
 		_finishLbRows = localPlace == 0 ? all.Take( 3 ).ToList() : SelectVisibleRows( all, localPlace );
 	}
 
+	private long GetRecordSteamIdForCurrentView()
+	{
+		if ( ShowFinished && _finishedRecordSteamId != 0L )
+			return _finishedRecordSteamId;
+
+		return RaceUiMirror.GetRecordSteamIdForUi();
+	}
+
 	private static List<LbRow> SelectVisibleRows( List<LbRow> all, int localPlace )
 	{
 		if ( localPlace <= 2 )
@@ -288,15 +340,6 @@ public sealed partial class DragHud : PanelComponent
 		return result;
 	}
 
-	private static long GetLocalSteamId()
-	{
-		var player = Player.FindLocalPlayer();
-		var data = player?.PlayerData;
-		return data is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( data.SteamId )
-			? data.SteamId
-			: 0L;
-	}
-
 	protected override int BuildHash()
 	{
 		var hash = new HashCode();
@@ -304,11 +347,15 @@ public sealed partial class DragHud : PanelComponent
 		hash.Add( DragSession.IsActive );
 		hash.Add( DragSession.IsRunning );
 		hash.Add( DragSession.IsCountdownActive );
-		hash.Add( DragSession.CountdownText );
-		hash.Add( DragSession.CountdownStepProgress );
-		hash.Add( DragSession.ElapsedSeconds );
-		hash.Add( DragSession.ProgressCompleted );
-		hash.Add( DragSession.SplitTimes.Count );
+		hash.Add( DragCountdownTextUi );
+		hash.Add( DragCountdownStepProgressUi );
+		hash.Add( UiDragElapsed );
+		hash.Add( UiDragProgress );
+		hash.Add( UiDragSplits.Count );
+		hash.Add( RaceUiMirror.IsMirroring );
+		hash.Add( (int)RaceUiMirror.ActiveKind );
+		hash.Add( RaceUiMirror.PassengerCountdownActive );
+		hash.Add( RaceUiMirror.PassengerRunActive );
 		hash.Add( ShowSplitFlash );
 		hash.Add( ShowFinished );
 		hash.Add( _finishedTotal );

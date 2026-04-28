@@ -5,18 +5,14 @@
 
 <root>
 	@* ── Right side: timer + sector table ── *@
-	@if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || ShowFinished )
+	@if ( UiTimeTrial1 || UiTimeTrial2 || UiTimeTrial3 || ShowFinished )
 	{
-		var t1a = TimeTrial1Session.IsActive;
-		var t2a = TimeTrial2Session.IsActive;
-		var t3a = TimeTrial3Session.IsActive;
+		var t1a = UiTimeTrial1;
+		var t2a = UiTimeTrial2;
+		var t3a = UiTimeTrial3;
 		var isActive = t1a || t2a || t3a;
-		var sectors = isActive
-			? (t1a ? TimeTrial1Session.SectorTimes : (t2a ? TimeTrial2Session.SectorTimes : TimeTrial3Session.SectorTimes))
-			: FinishedSectors;
-		var currentCp = isActive
-			? (t1a ? TimeTrial1Session.ProgressCompleted : (t2a ? TimeTrial2Session.ProgressCompleted : TimeTrial3Session.ProgressCompleted))
-			: FinishedSectors.Count;
+		var sectors = isActive ? UiSectorTimes : FinishedSectors;
+		var currentCp = isActive ? UiProgressCompleted : FinishedSectors.Count;
 
 		// Скролл: высоты в пикселях совпадают с .tt-table padding-top (6) и .tt-tr min-height (28) в scss.
 		var tablePaddingTopPx = 6;
@@ -55,7 +51,7 @@
 				</div>
 				<div class="tt-mid">
 					<div class="tt-row-label">@(ShowFinished ? "Total time" : "Elapsed")</div>
-					<div class="@timerClass">@FormatSeconds( isActive ? (t1a ? TimeTrial1Session.ElapsedSeconds : (t2a ? TimeTrial2Session.ElapsedSeconds : TimeTrial3Session.ElapsedSeconds)) : FinishedTotal )</div>
+					<div class="@timerClass">@FormatSeconds( isActive ? UiElapsedSeconds : FinishedTotal )</div>
 
 					@if ( ShowNewWrFlash || ShowNewPbFlash )
 					{
@@ -140,14 +136,14 @@
 
 	@if ( ShowStartCountdown )
 	{
-		var cScale = 1.45f - RaceStartCountdown.CountdownStepProgress * 0.45f;
-		var cOpacity = 1f - RaceStartCountdown.CountdownStepProgress * 0.58f;
+		var cScale = 1.45f - CountdownStepProgressUi * 0.45f;
+		var cOpacity = 1f - CountdownStepProgressUi * 0.58f;
 
 		<div class="tt-countdown-container">
 			<div class="tt-countdown-shell">
 				<div class="tt-countdown-title">@StartCountdownTitle</div>
 				<div class="tt-countdown-number" style="transform: scale(@cScale); opacity: @cOpacity;">
-					@RaceStartCountdown.CountdownText
+					@CountdownTextUi
 				</div>
 				<div class="tt-countdown-subtitle">Hold revs</div>
 			</div>

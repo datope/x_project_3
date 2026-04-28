@@ -28,8 +28,8 @@ public sealed class UTimeTracker : Component
 		}
 		else if ( !IsProxy )
 		{
-			// Client also fetches cloud data on join for their own player
-			_ = PullInitialFromCloudAsync();
+			// Clients use PlayerStatsCloudSync as the single snapshot fetcher.
+			CloudDataLoaded = true;
 		}
 	}
 
@@ -59,7 +59,7 @@ public sealed class UTimeTracker : Component
 			if ( !result.Success )
 				return;
 			var snap = result.Snapshot;
-			// Full leaderboard + vehicle_tunes / vehicle_dragy for cloud apply & PB checks.
+			// Host/offline owns playtime; keep its initial cloud load independent from client refreshes.
 			PlayerStatsHttp.ReplaceSnapshot( snap );
 			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 				return;

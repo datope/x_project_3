@@ -91,7 +91,8 @@
         var key = Input.GetButtonOrigin( "TuneshopTune" );
         CancelHintKeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
 
-        ShowTimeTrialCancelHint = TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || DragSession.IsActive;
+        ShowTimeTrialCancelHint = !RaceUiMirror.IsMirroring
+            && (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || DragSession.IsActive);
 
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen || DragLeaderboardHud.IsLeaderboardOpen );
 

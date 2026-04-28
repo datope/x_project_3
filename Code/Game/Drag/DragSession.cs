@@ -82,6 +82,7 @@ public static class DragSession
 		if ( !RaceStartCountdown.TryBegin( scene, vehicle, RaceStartCountdown.CountdownMode.Drag, () => StartRunAfterCountdown( scene ) ) )
 			return false;
 
+		VehicleRaceUiMirror.BroadcastCountdownBegin( vehicle, RaceStartCountdown.CountdownMode.Drag );
 		DragyHud.SuppressForTimeTrial();
 		DragHud.NotifyStateChanged();
 		return true;
@@ -89,6 +90,8 @@ public static class DragSession
 
 	private static void StartRunAfterCountdown( Scene scene )
 	{
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehMirror ) && vehMirror.IsValid() )
+			VehicleRaceUiMirror.BroadcastRunStarted( vehMirror, RaceUiMirror.Kind.Drag, _distance );
 		_active = true;
 		_startTime = (float)Time.Now;
 		_lastPassTime = -1e9f;
@@ -98,6 +101,8 @@ public static class DragSession
 
 	public static void Cancel( Scene scene )
 	{
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vCancel ) && vCancel.IsValid() )
+			VehicleRaceUiMirror.BroadcastRaceClear( vCancel );
 		if ( RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.Drag )
 			RaceStartCountdown.Cancel();
 
@@ -133,6 +138,8 @@ public static class DragSession
 		_progressCompleted++;
 
 		DragHud.NotifySplit( gateIndex + 1, elapsedFromStart, _distance );
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vSp ) && vSp.IsValid() )
+			VehicleRaceUiMirror.BroadcastDragSplit( vSp, gateIndex + 1, elapsedFromStart, _distance );
 
 		if ( _progressCompleted >= ActiveGateCount )
 		{
@@ -141,6 +148,8 @@ public static class DragSession
 			var shouldCompleteOnboarding = OnboardingFlow.IsActive && OnboardingFlow.CurrentTask == 2;
 			var pushedOnboardingWithDrag = TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance, shouldCompleteOnboarding );
 			DragHud.NotifyFinished( elapsedFromStart, _splitTimes, _distance );
+			if ( TimeTrial1Session.TryGetLocalVehicle( out var vFin ) && vFin.IsValid() )
+				VehicleRaceUiMirror.BroadcastDragFinished( vFin, elapsedFromStart, _distance );
 			OnboardingFlow.NotifyDragstripFinished( pushedOnboardingWithDrag );
 			return true;
 		}

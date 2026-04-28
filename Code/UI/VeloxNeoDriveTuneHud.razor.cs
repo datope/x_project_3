@@ -628,6 +628,14 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		return null;
 	}
 
+	/// <summary> То же иерархией, что и <see cref="ResolveChassisFromLocalDriver"/> — подходит и водителю, и пассажиру. </summary>
+	public static VeloxNeoChassis ResolveChassisFromLocalOccupant()
+	{
+		if ( !VeloxNeoRaceRecords.TryGetLocalOccupiedVeloxVehicle( out var v ) || !v.IsValid() )
+			return null;
+		return v.Controller as VeloxNeoChassis;
+	}
+
 	public static VeloxNeoChassis ResolveChassis()
 	{
 		var fromDriver = ResolveChassisFromLocalDriver();

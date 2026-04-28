@@ -61,6 +61,7 @@ public static class TimeTrial2Session
 		if ( !RaceStartCountdown.TryBegin( scene, vehicle, RaceStartCountdown.CountdownMode.TimeTrial2, () => StartRunAfterCountdown( scene ) ) )
 			return false;
 
+		VehicleRaceUiMirror.BroadcastCountdownBegin( vehicle, RaceStartCountdown.CountdownMode.TimeTrial2 );
 		DragyHud.SuppressForTimeTrial();
 		TimeTrialHud.NotifyStateChanged();
 		return true;
@@ -68,6 +69,8 @@ public static class TimeTrial2Session
 
 	private static void StartRunAfterCountdown( Scene scene )
 	{
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehMirror ) && vehMirror.IsValid() )
+			VehicleRaceUiMirror.BroadcastRunStarted( vehMirror, RaceUiMirror.Kind.TimeTrial2 );
 		_active = true;
 		_startTime = (float)Time.Now;
 		_lastPassTime = -1e9f;
@@ -99,6 +102,8 @@ public static class TimeTrial2Session
 			Sound.Play( "sounds/map/speedtrap.sound" );
 
 		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart, TimeTrial2Data.TrialId );
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vSplit0 ) && vSplit0.IsValid() )
+			VehicleRaceUiMirror.BroadcastTimeTrialSplit( vSplit0, nextIdx + 1, elapsedFromStart, TimeTrial2Data.TrialId );
 
 		if ( _progressCompleted >= TimeTrial2Data.CheckpointWorldPositions.Count )
 		{
@@ -107,6 +112,8 @@ public static class TimeTrial2Session
 			ClearSpawned();
 			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
 			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial2Data.TrialId );
+			if ( TimeTrial1Session.TryGetLocalVehicle( out var vFin0 ) && vFin0.IsValid() )
+				VehicleRaceUiMirror.BroadcastTimeTrialFinished( vFin0, total, TimeTrial2Data.TrialId );
 			return;
 		}
 
@@ -116,6 +123,8 @@ public static class TimeTrial2Session
 
 	public static void Cancel( Scene scene )
 	{
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vCancel ) && vCancel.IsValid() )
+			VehicleRaceUiMirror.BroadcastRaceClear( vCancel );
 		if ( RaceStartCountdown.IsActive && RaceStartCountdown.Mode == RaceStartCountdown.CountdownMode.TimeTrial2 )
 			RaceStartCountdown.Cancel();
 		_active = false;
@@ -163,6 +172,8 @@ public static class TimeTrial2Session
 			Sound.Play( "sounds/map/speedtrap.sound" );
 
 		TimeTrialHud.NotifySplit( nextIdx + 1, elapsedFromStart, TimeTrial2Data.TrialId );
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vSplit1 ) && vSplit1.IsValid() )
+			VehicleRaceUiMirror.BroadcastTimeTrialSplit( vSplit1, nextIdx + 1, elapsedFromStart, TimeTrial2Data.TrialId );
 
 		if ( _progressCompleted >= TimeTrial2Data.CheckpointWorldPositions.Count )
 		{
@@ -171,6 +182,8 @@ public static class TimeTrial2Session
 			ClearSpawned();
 			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
 			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial2Data.TrialId );
+			if ( TimeTrial1Session.TryGetLocalVehicle( out var vFin1 ) && vFin1.IsValid() )
+				VehicleRaceUiMirror.BroadcastTimeTrialFinished( vFin1, total, TimeTrial2Data.TrialId );
 			return;
 		}
 

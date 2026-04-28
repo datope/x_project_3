@@ -167,39 +167,6 @@
                 "OnComponentFixedUpdate": null,
                 "OnComponentStart": null,
                 "OnComponentUpdate": null
-            },
-            {
-                "__type": "VeloxNeo.Driving.VeloxNeoVehicle+Seat",
-                "__guid": "e2207000-0000-4000-8000-000000000040",
-                "__enabled": true,
-                "Flags": 0,
-                "ExitPoints": [
-                    {
-                        "_type": "gameobject",
-                        "go": "e2207004-0000-4000-8000-000000000013"
-                    }
-                ],
-                "EyePosition": {
-                    "_type": "gameobject",
-                    "go": "e2207003-0000-4000-8000-000000000012"
-                },
-                "IsDriver": true,
-                "OnComponentDestroy": null,
-                "OnComponentDisabled": null,
-                "OnComponentEnabled": null,
-                "OnComponentFixedUpdate": null,
-                "OnComponentStart": null,
-                "OnComponentUpdate": null,
-                "PitchRange": "-90,70",
-                "SeatPosition": {
-                    "_type": "gameobject",
-                    "go": "e2207002-0000-4000-8000-000000000011"
-                },
-                "SitHeight": 0,
-                "SitPose": "Chair",
-                "TooltipDescription": "WASD, space brake. Use to enter.",
-                "TooltipTitle": "Lada 2107",
-                "YawRange": "-120,120"
             }
         ],
         "Children": [
@@ -396,7 +363,41 @@
                 "NetworkOrphaned": 0,
                 "NetworkTransmit": true,
                 "OwnerTransfer": 1,
-                "Components": [],
+                "Components": [
+                    {
+                        "__type": "VeloxNeo.Driving.VeloxNeoVehicle+Seat",
+                        "__guid": "e2207000-0000-4000-8000-000000000040",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "ExitPoints": [
+                            {
+                                "_type": "gameobject",
+                                "go": "e2207004-0000-4000-8000-000000000013"
+                            }
+                        ],
+                        "EyePosition": {
+                            "_type": "gameobject",
+                            "go": "e2207003-0000-4000-8000-000000000012"
+                        },
+                        "IsDriver": true,
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "PitchRange": "-90,70",
+                        "SeatPosition": {
+                            "_type": "gameobject",
+                            "go": "e2207002-0000-4000-8000-000000000011"
+                        },
+                        "SitHeight": 0,
+                        "SitPose": "Chair",
+                        "TooltipDescription": "WASD, space brake. Use to enter.",
+                        "TooltipTitle": "Lada 2107",
+                        "YawRange": "-120,120"
+                    }
+                ],
                 "Children": []
             },
             {

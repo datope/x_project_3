@@ -76,6 +76,9 @@ public static class PlayerStatsHttp
 	/// <summary> Revision counter incremented when snapshot is updated. </summary>
 	public static int Revision { get; private set; }
 
+	private static int _snapshotApplySerial;
+	private static int _snapshotReadSerial;
+
 	public static void ReplaceSnapshot( Dictionary<long, PlayerLocalStatsData> next )
 	{
 		LastSnapshot.Clear();
@@ -86,6 +89,23 @@ public static class PlayerStatsHttp
 			LastSnapshot[kv.Key] = kv.Value;
 		}
 		Revision++;
+		_snapshotApplySerial++;
+	}
+
+	/// <summary> GET + guarded apply; old GET responses do not overwrite a newer local snapshot. </summary>
+	public static async Task<bool> RefreshSnapshotAsync()
+	{
+		var readSerial = ++_snapshotReadSerial;
+		var applySerialAtStart = _snapshotApplySerial;
+		var result = await TryGetSnapshotAsync();
+		if ( !result.Success )
+			return false;
+
+		if ( readSerial != _snapshotReadSerial || applySerialAtStart != _snapshotApplySerial )
+			return false;
+
+		ReplaceSnapshot( result.Snapshot );
+		return true;
 	}
 
 	public static async Task<(bool Success, Dictionary<long, PlayerLocalStatsData> Snapshot)> TryGetSnapshotAsync()

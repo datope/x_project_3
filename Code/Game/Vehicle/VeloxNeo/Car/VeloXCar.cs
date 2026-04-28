@@ -84,23 +84,31 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 	[Rpc.Broadcast]
 	public void TriggerSpeedtrap( string trapId, string trapLabel, float kmh )
 	{
-		// UI показываем только тому клиенту, который сейчас за рулем этой машины
-		if ( Sandbox.UI.VeloxNeoDriveTuneHud.ResolveChassisFromLocalDriver() != this ) return;
+		if ( Sandbox.UI.VeloxNeoDriveTuneHud.ResolveChassisFromLocalOccupant() != this )
+			return;
 
 		if ( !Application.IsDedicatedServer )
-		{
 			Sound.Play( "sounds/map/speedtrap.sound" );
+
+		var isDriver = Components.TryGet<VeloxNeoVehicle>( out var vehForRole ) && vehForRole.IsValid()
+			&& VeloxNeoRaceRecords.IsLocalPlayerDriverOf( vehForRole );
+
+		long recordSteamId = 0L;
+		if ( Components.TryGet<VeloxNeoVehicle>( out var vehForSteam ) && vehForSteam.IsValid()
+		     && VeloxNeoRaceRecords.TryGetDriverSteamId( vehForSteam, out var driverSid ) )
+			recordSteamId = driverSid;
+
+		if ( recordSteamId == 0L )
+		{
+			var pl = Player.FindLocalPlayer();
+			var pd = pl?.PlayerData;
+			if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+				recordSteamId = pd.SteamId;
 		}
 
-		var pl = Player.FindLocalPlayer();
-		var pd = pl?.PlayerData;
-		var localSteamId = (pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ))
-			? pd.SteamId
-			: 0L;
-
 		float? prevBest = null;
-		if ( localSteamId != 0L
-		     && PlayerStatsHttp.LastSnapshot.TryGetValue( localSteamId, out var snap )
+		if ( recordSteamId != 0L
+		     && PlayerStatsHttp.LastSnapshot.TryGetValue( recordSteamId, out var snap )
 		     && snap?.SpeedtrapRecords is { } rmap
 		     && rmap.TryGetValue( trapId, out var prevRec )
 		     && prevRec is not null )
@@ -117,15 +125,15 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 			PrevBestKmh  = prevBest,
 			TrapId       = trapId,
 			TrapLabel    = trapLabel,
-			LocalSteamId = localSteamId
+			LocalSteamId = recordSteamId
 		} );
 
-		if ( isNewPb && localSteamId != 0L && !string.IsNullOrWhiteSpace( trapId ) )
+		if ( isDriver && isNewPb && recordSteamId != 0L && !string.IsNullOrWhiteSpace( trapId ) )
 		{
 			var vid = "";
 			if ( Components.TryGet<VeloxNeoVehicle>( out var vv ) && vv is { IsValid: true } )
 				vid = VehicleCloudId.Resolve( vv.GameObject );
-			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( localSteamId, trapId, kmh, vid );
+			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( recordSteamId, trapId, kmh, vid );
 		}
 	}
 }

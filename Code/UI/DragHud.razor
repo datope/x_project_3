@@ -4,11 +4,11 @@
 @inherits PanelComponent
 
 <root>
-	@if ( DragSession.IsRunning || ShowFinished )
+	@if ( UiDragRunning || ShowFinished )
 	{
-		var isActive = DragSession.IsRunning;
-		var splits = isActive ? DragSession.SplitTimes : FinishedSplits;
-		var currentGate = isActive ? DragSession.ProgressCompleted : FinishedSplits.Count;
+		var isActive = UiDragRunning;
+		var splits = isActive ? UiDragSplits : FinishedSplits;
+		var currentGate = isActive ? UiDragProgress : FinishedSplits.Count;
 
 		var timerClass = "dg-time";
 		if ( ShowFinished )
@@ -24,7 +24,7 @@
 				</div>
 				<div class="dg-mid">
 					<div class="dg-row-label">@(ShowFinished ? "Total time" : "Elapsed")</div>
-					<div class="@timerClass">@FormatSeconds( isActive ? DragSession.ElapsedSeconds : FinishedTotal )</div>
+					<div class="@timerClass">@FormatSeconds( isActive ? UiDragElapsed : FinishedTotal )</div>
 
 					@if ( ShowNewWrFlash || ShowNewPbFlash )
 					{
@@ -80,16 +80,16 @@
 		</div>
 	}
 
-	@if ( DragSession.IsCountdownActive )
+	@if ( UiDragCountdownVisible )
 	{
-		var countdownScale = 1.45f - DragSession.CountdownStepProgress * 0.45f;
-		var countdownOpacity = 1f - DragSession.CountdownStepProgress * 0.58f;
+		var countdownScale = 1.45f - DragCountdownStepProgressUi * 0.45f;
+		var countdownOpacity = 1f - DragCountdownStepProgressUi * 0.58f;
 
 		<div class="dg-countdown-container">
 			<div class="dg-countdown-shell">
 				<div class="dg-countdown-title">Dragstrip</div>
 				<div class="dg-countdown-number" style="transform: scale(@countdownScale); opacity: @countdownOpacity;">
-					@DragSession.CountdownText
+					@DragCountdownTextUi
 				</div>
 				<div class="dg-countdown-subtitle">Hold revs</div>
 			</div>

@@ -3,7 +3,12 @@ using Sandbox;
 /// <summary> Общие флаги и отмена для нескольких таймтриалов. </summary>
 public static class TimeTrials
 {
-	public static bool IsAnyActive => TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || DragSession.IsActive;
+	public static bool IsAnyActive =>
+		TimeTrial1Session.IsActive
+		|| TimeTrial2Session.IsActive
+		|| TimeTrial3Session.IsActive
+		|| DragSession.IsActive
+		|| RaceUiMirror.IsMirroring;
 
 	public static void CancelAllIn( Scene scene )
 	{
@@ -18,5 +23,8 @@ public static class TimeTrials
 			TimeTrial3Session.Cancel( scene );
 		if ( DragSession.IsActive )
 			DragSession.Cancel( scene );
+		RaceUiMirror.Clear();
+		Sandbox.UI.TimeTrialHud.NotifyMirroredRaceCancelled();
+		Sandbox.UI.DragHud.NotifyMirroredRaceCancelled();
 	}
 }

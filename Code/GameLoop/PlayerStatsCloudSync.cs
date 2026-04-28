@@ -12,6 +12,8 @@ using System.Threading.Tasks;
 public sealed class PlayerStatsCloudSync : Component
 {
 	public const float SyncIntervalSeconds = 15f;
+	public const float ClientRefreshIntervalSeconds = 60f;
+	public const float ClientLeaderboardRefreshCooldownSeconds = 10f;
 
 	[Property] public string ApiBaseUrl { get; set; } = PlayerStatsHttp.DefaultApiBaseUrl;
 
@@ -19,7 +21,10 @@ public sealed class PlayerStatsCloudSync : Component
 	[Property] public string SharedSecret { get; set; } = "";
 
 	private TimeSince _sinceSync;
+	private TimeSince _sinceClientRefresh;
 	private bool _didInitialSync;
+	private bool _didInitialClientRefresh;
+	private bool _clientRefreshInFlight;
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
@@ -27,38 +32,45 @@ public sealed class PlayerStatsCloudSync : Component
 	{
 		PlayerStatsHttp.ApiBaseUrl = string.IsNullOrWhiteSpace( ApiBaseUrl ) ? PlayerStatsHttp.DefaultApiBaseUrl : ApiBaseUrl;
 		PlayerStatsHttp.SharedSecret = SharedSecret ?? "";
-
-		if ( !IsOfflineOrHost )
-		{
-			// Lazy load leaderboards for clients on connect
-			_ = FetchInitialSnapshotAsync();
-		}
 	}
 
-	private async Task FetchInitialSnapshotAsync()
+	private async Task RunClientRefreshAsync( string reason )
 	{
+		if ( _clientRefreshInFlight )
+			return;
+
+		_clientRefreshInFlight = true;
 		try
 		{
-			var snap = await PlayerStatsHttp.GetSnapshotAsync();
-			PlayerStatsHttp.ReplaceSnapshot( snap );
+			var applied = await PlayerStatsHttp.RefreshSnapshotAsync();
+			if ( !applied )
+				return;
+
 			var pd = Player.FindLocalPlayer()?.PlayerData;
 			if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			{
-				snap.TryGetValue( pd.SteamId, out var localRow );
+				PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var localRow );
 				OnboardingFlow.TryStartForCloudRow( localRow );
 				CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
 			}
 		}
 		catch ( Exception e )
 		{
-			Log.Warning( e, "PlayerStatsCloudSync: failed to fetch initial snapshot for client" );
+			Log.Warning( e, $"PlayerStatsCloudSync: client refresh failed ({reason})" );
+		}
+		finally
+		{
+			_clientRefreshInFlight = false;
 		}
 	}
 
 	protected override void OnUpdate()
 	{
 		if ( !IsOfflineOrHost )
+		{
+			UpdateClientRefresh();
 			return;
+		}
 
 		if ( !_didInitialSync )
 		{
@@ -74,6 +86,35 @@ public sealed class PlayerStatsCloudSync : Component
 			_ = RunSyncAsync();
 		}
 	}
+
+	private void UpdateClientRefresh()
+	{
+		if ( !_didInitialClientRefresh )
+		{
+			_didInitialClientRefresh = true;
+			_sinceClientRefresh = 0;
+			_ = RunClientRefreshAsync( "initial" );
+			return;
+		}
+
+		if ( _sinceClientRefresh > ClientRefreshIntervalSeconds )
+		{
+			_sinceClientRefresh = 0;
+			_ = RunClientRefreshAsync( "periodic" );
+			return;
+		}
+
+		if ( IsAnyLeaderboardOpen() && _sinceClientRefresh > ClientLeaderboardRefreshCooldownSeconds )
+		{
+			_sinceClientRefresh = 0;
+			_ = RunClientRefreshAsync( "leaderboard" );
+		}
+	}
+
+	private static bool IsAnyLeaderboardOpen() =>
+		Sandbox.UI.TimeTrialLeaderboardHud.IsLeaderboardOpen
+		|| Sandbox.UI.DragLeaderboardHud.IsLeaderboardOpen
+		|| Sandbox.UI.SpeedTrapLeaderboardHud.IsLeaderboardOpen;
 
 	/// <summary> After a new max speed (or similar), push to Railway without waiting for the interval. Host only. </summary>
 	public void RequestImmediateSync()
