@@ -1,5 +1,6 @@
 using Sandbox;
 using Sandbox.UI;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace Sandbox;
@@ -12,11 +13,20 @@ public sealed class XAdmin : GameObjectSystem<XAdmin>
 
 	public static long SuperAdminSteamId => 76561198089429852;
 
-	/// <summary> Trust-server mode: any connected player passes admin checks (same effective power as rank-based admin). </summary>
-	public static bool IsAdmin( Connection channel ) => channel is not null;
+	private static readonly HashSet<long> DeveloperSteamIds = new()
+	{
+		76561198089429852,
+		76561198146628824
+	};
 
-	/// <summary> Trust-server mode: any connected player passes superadmin checks. </summary>
-	public static bool IsSuperAdmin( Connection channel ) => channel is not null;
+	public static bool IsDeveloper( Connection channel )
+	{
+		return channel is not null && DeveloperSteamIds.Contains( (long)channel.SteamId );
+	}
+
+	public static bool IsAdmin( Connection channel ) => IsDeveloper( channel );
+
+	public static bool IsSuperAdmin( Connection channel ) => IsDeveloper( channel );
 
 	[ConCmd( "xadmin" )]
 	public static void XAdminCommand( string arg1 = "" )

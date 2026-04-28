@@ -44,6 +44,12 @@ public sealed partial class Player
 	[ConCmd( "giveall", ConVarFlags.Server )]
 	public static void GiveAll( Connection source )
 	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
+			return;
+		}
+
 		if ( !Application.CheatsEnabled )
 		{
 			source.SendLog( LogLevel.Warn, "Cheats aren't enabled!" );
@@ -64,6 +70,8 @@ public sealed partial class Player
 	[ConCmd( "god", ConVarFlags.Server, Help = "Toggle invulnerability" )]
 	public static void God( Connection source )
 	{
+		if ( !XAdmin.IsDeveloper( source ) ) return;
+
 		if ( !Application.CheatsEnabled ) return;
 
 		var player = PlayerData.For( source );

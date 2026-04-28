@@ -286,12 +286,12 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 			_fovReleaseBelowTimer = 0f;
 		}
 
-		float speedTargetDeg = SpeedFovExtraFromKmh( speedKmh );
+		float fovScale = GamePreferences.FovSpeedExtra / FovSpeedExtraTotalAt600KmhDeg;
+		float speedTargetDeg = SpeedFovExtraFromKmh( speedKmh ) * fovScale;
 		_fovSpeedExtraSmoothed = ExpDecay( _fovSpeedExtraSmoothed, speedTargetDeg, 4.2f, dtSafe );
 
 		float targetFov = baseFov + _fovSpeedExtraSmoothed;
-		// Только скорость: до ~+60° к базе по кривой км/ч — запас на клип
-		float maxExtra = 68f;
+		float maxExtra = GamePreferences.FovSpeedExtra;
 		targetFov = Math.Min( targetFov, baseFov + maxExtra );
 
 		if ( _fovReleaseHoldNeedInit )

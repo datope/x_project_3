@@ -623,6 +623,19 @@
 
                                         <div class="f4-lb-panel">
                                             <div class="f4-lb-head">
+                                                <div class="f4-lb-head-bar"></div>
+                                                <span class="f4-lb-ico">📐</span>
+                                                <span class="f4-lb-ttl">@T.MaxFovTitle</span>
+                                                <span class="f4-param-val">@FovSpeedExtraValue.ToString( "0" )°</span>
+                                            </div>
+                                            <div class="f4-settings-body">
+                                                <SliderControl min="0" max="@FovSpeedExtraSliderMax" step="1" Value:bind=@FovSpeedExtraValue NumberFormat="0" />
+                                                <div class="f4-settings-hint dim" style="margin-top: 10px; margin-bottom: 0;">@T.MaxFovHint</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="f4-lb-panel">
+                                            <div class="f4-lb-head">
                                                 <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
                                                 <span class="f4-lb-ico">🎵</span>
                                                 <span class="f4-lb-ttl">@T.MusicPlaylistTitle</span>

@@ -12,6 +12,44 @@ public class Notices : PanelComponent
 
 	public static Notices Current => Game.ActiveScene.Get<Notices>();
 
+	private void UpdateBottomPadding()
+	{
+		float s = Panel.ScaleFromScreen;
+
+		var music = Scene.GetAllComponents<VehicleMusicPanel>().FirstOrDefault();
+		float bottomPaddingCssPx;
+
+		if ( music.IsValid() && music.IsMusicPanelVisible )
+		{
+			float floorCssPx = music.MusicPanelTop - 40f * s;
+			bottomPaddingCssPx = Screen.Size.y * s - floorCssPx;
+		}
+		else
+		{
+			float speedTopY;
+			var player = Player.FindLocalPlayer();
+			if ( player is not null && player.LastSpeedHudLayoutValid )
+			{
+				speedTopY = HudPainterExtensions.GetSpeedMainPanelTopScreenY(
+					player.LastSpeedHudBottomRightAnchor,
+					player.LastSpeedHudThrottle,
+					player.LastSpeedHudBrake,
+					player.LastSpeedHudGearRpmGap );
+			}
+			else
+			{
+				float jobRowBottomY = HudPainterExtensions.GetDefaultJobRowBottomScreenY();
+				float anchorY = HudPainterExtensions.GetRightHudColumnAnchorYForJobBottomAligned( jobRowBottomY, null, null );
+				var bottomRight = new Vector2( Screen.Size.x - HudPainterExtensions.RightHudPanelRightInsetUnits * Hud.Scale, anchorY );
+				speedTopY = HudPainterExtensions.GetSpeedMainPanelTopScreenY( bottomRight, null, null );
+			}
+
+			bottomPaddingCssPx = ( Screen.Size.y - speedTopY + 40f ) * s;
+		}
+
+		Panel.Style.PaddingBottom = Length.Pixels( bottomPaddingCssPx );
+	}
+
 	public Hints HintsInstance { get; } = new Hints();
 
 	public static void AddNotice( string text, float seconds = 5 )
@@ -65,6 +103,8 @@ public class Notices : PanelComponent
 			HintsInstance.TickSchedule();
 
 		SetClass( "hide", TuneshopTuneSession.IsActive );
+
+		UpdateBottomPadding();
 
 		var innerBox = Panel.Box.RectInner;
 		float y = 0;

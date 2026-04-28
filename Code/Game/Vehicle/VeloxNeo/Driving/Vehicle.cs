@@ -111,6 +111,8 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	protected override void OnStart()
 	{
 		base.OnStart();
+		EnsureOwnableOnRoot();
+
 		if ( BodyRenderer is null || !BodyRenderer.IsValid() )
 		{
 			var searchRoot = GameObject;
@@ -154,6 +156,18 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 
 			SortSeatsForEntryOrder();
 		}
+	}
+
+	private void EnsureOwnableOnRoot()
+	{
+		if ( !Networking.IsHost )
+			return;
+
+		var owner = Network.Owner;
+		if ( owner is null )
+			return;
+
+		Ownable.Set( GameObject, owner );
 	}
 
 	private void SortSeatsForEntryOrder()

@@ -424,6 +424,15 @@ public partial class Physgun
 		var go = tr.Body.GameObject;
 		if ( !go.IsValid() || go.IsDestroyed ) return false;
 
+		if ( DenyPhysgunGrabOfOtherPlayerBody( go ) )
+			return false;
+
+		if ( DenyPhysgunGrabOfForeignNetworkOwner( go ) )
+			return false;
+
+		if ( DenyPhysgunGrabOfOwnedObject( go ) )
+			return false;
+
 		// Ask the object if it allows being grabbed (Ownable and others can reject via IPhysgunEvent)
 		var grabEvent = new IPhysgunEvent.GrabEvent { Grabber = Network.Owner };
 		go.Root.RunEvent<IPhysgunEvent>( x => x.OnPhysgunGrab( grabEvent ) );
@@ -455,6 +464,81 @@ public partial class Physgun
 		_snapRotation = _spinRotation;
 
 		return true;
+	}
+
+	/// <summary>
+	/// Block physgun grabs of living player pawn physics that belong to someone else (corpses use <see cref="DeathCameraTarget"/>).
+	/// </summary>
+	bool DenyPhysgunGrabOfOtherPlayerBody( GameObject hitGo )
+	{
+		var grabber = Network.Owner;
+		if ( grabber is null )
+			return true;
+
+		if ( Sandbox.XAdmin.IsDeveloper( grabber ) )
+			return false;
+
+		for ( var g = hitGo; g.IsValid(); g = g.Parent )
+		{
+			if ( !g.Components.TryGet<Player>( out var pl ) )
+				continue;
+
+			var victimOwner = pl.Network.Owner;
+			if ( victimOwner is null )
+				return false;
+
+			return victimOwner != grabber;
+		}
+
+		return false;
+	}
+
+	bool DenyPhysgunGrabOfOwnedObject( GameObject hitGo )
+	{
+		var ownable = FindOwnableInSelfOrAncestors( hitGo );
+		if ( !ownable.IsValid() )
+			return false;
+
+		return !Ownable.HasAccess( Network.Owner, ownable.Owner );
+	}
+
+	bool DenyPhysgunGrabOfForeignNetworkOwner( GameObject hitGo )
+	{
+		if ( !Ownable.OwnershipChecks )
+			return false;
+
+		var grabber = Network.Owner;
+		if ( grabber is null )
+			return true;
+
+		if ( Sandbox.XAdmin.IsDeveloper( grabber ) )
+			return false;
+
+		for ( var current = hitGo; current.IsValid(); current = current.Parent )
+		{
+			var net = current.Network;
+			if ( !net.Active )
+				continue;
+
+			if ( net.Owner is { } owner )
+				return owner != grabber;
+
+			if ( net.CreatorId != Guid.Empty )
+				return net.CreatorId != grabber.Id;
+		}
+
+		return false;
+	}
+
+	static Ownable FindOwnableInSelfOrAncestors( GameObject hitGo )
+	{
+		for ( var current = hitGo; current.IsValid(); current = current.Parent )
+		{
+			if ( current.Components.TryGet<Ownable>( out var ownable ) )
+				return ownable;
+		}
+
+		return null;
 	}
 
 	static float ClampGrabDistance( Rigidbody body, Vector3 point, Transform eye, float distance, float min = 50.0f )

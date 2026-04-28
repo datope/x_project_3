@@ -369,6 +369,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		// we're a model
 		if ( await FindEntityPath( spawnInfo ) is ScriptedEntity entity )
 		{
+			if ( !XAdmin.IsDeveloper( Rpc.Caller ) )
+			{
+				Rpc.Caller.SendLog( LogLevel.Warn, "Entity spawning is only available to developers." );
+				return;
+			}
+
 			SpawnEntity( entity, spawnTransform, player, Rpc.Caller );
 			return;
 		}
@@ -495,6 +501,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		}
 
 		go.NetworkSpawn( true, spawner );
+		Ownable.Set( go, spawner );
 
 		var undo = player.Undo.Create();
 		undo.Name = "Spawn Model";
@@ -527,6 +534,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		go.WorldTransform = spawnTransform;
 
 		go.NetworkSpawn( true, spawner );
+		Ownable.Set( go, spawner );
 
 		var undo = player.Undo.Create();
 		undo.Name = $"Spawn {entity.Title}";

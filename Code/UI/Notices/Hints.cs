@@ -9,7 +9,6 @@ public class Hints
 {
 	const float FirstDelaySeconds = 30f;
 	const float BetweenHintsSeconds = 180f;
-	const float CycleGapSeconds = 1800f;
 
 	/// <summary> How long each hint notice stays on screen (seconds). </summary>
 	const float HintNoticeSeconds = 5f;
@@ -17,7 +16,7 @@ public class Hints
 	[ConVar( "cl_showhints", ConVarFlags.Saved | ConVarFlags.GameSetting, Help = "Whether to display popup hints." )]
 	public static bool cl_showhints { get; set; } = true;
 
-	/// <summary> 0 = wait first delay, 1 = after discord, 2 = after game menu, 3 = after minimap (long gap). </summary>
+	/// <summary> 0 = wait first delay, 1 = after discord, 2 = after bugreport, 3 = after game menu, 4 = after minimap. </summary>
 	int _phase;
 
 	RealTimeSince _phaseStarted;
@@ -52,16 +51,21 @@ public class Hints
 				_waitSeconds = BetweenHintsSeconds;
 				break;
 			case 1:
-				ShowGameMenu();
+				ShowBugReport();
 				_phase = 2;
 				_waitSeconds = BetweenHintsSeconds;
 				break;
 			case 2:
-				ShowMinimap();
+				ShowGameMenu();
 				_phase = 3;
-				_waitSeconds = CycleGapSeconds;
+				_waitSeconds = BetweenHintsSeconds;
 				break;
 			case 3:
+				ShowMinimap();
+				_phase = 4;
+				_waitSeconds = BetweenHintsSeconds;
+				break;
+			case 4:
 				ShowDiscord();
 				_phase = 1;
 				_waitSeconds = BetweenHintsSeconds;
@@ -78,6 +82,14 @@ public class Hints
 	void ShowDiscord()
 	{
 		var phrase = Game.Language.GetPhrase( "hint.discord" );
+		phrase = ReplaceSpecialTokens( phrase );
+		Notices.AddNotice( F4MenuRazor.TexDiscord, phrase, HintNoticeSeconds );
+		PlayHintSound();
+	}
+
+	void ShowBugReport()
+	{
+		var phrase = Game.Language.GetPhrase( "hint.bugreport" );
 		phrase = ReplaceSpecialTokens( phrase );
 		Notices.AddNotice( F4MenuRazor.TexDiscord, phrase, HintNoticeSeconds );
 		PlayHintSound();
@@ -114,13 +126,17 @@ public class Hints
 				ShowDiscord();
 				return;
 			case 2:
-				ShowGameMenu();
+				ShowBugReport();
 				return;
 			case 3:
+				ShowGameMenu();
+				return;
+			case 4:
 				ShowMinimap();
 				return;
 			default:
 				ShowDiscord();
+				ShowBugReport();
 				ShowGameMenu();
 				ShowMinimap();
 				return;
@@ -170,7 +186,7 @@ public static class HintsDebugCommands
 			return;
 		}
 
-		if ( int.TryParse( index.Trim(), out var n ) && n is >= 1 and <= 3 )
+		if ( int.TryParse( index.Trim(), out var n ) && n is >= 1 and <= 4 )
 			notices.HintsInstance.DebugShow( n );
 		else
 			notices.HintsInstance.DebugShow( 0 );

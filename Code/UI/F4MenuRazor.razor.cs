@@ -1168,7 +1168,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
 			extraLbHash,
 			_steamNameRevision );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", GamePreferences.PostProcessing ) );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Stat, string Detail );
@@ -1219,6 +1219,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string MusicPlaylistPlaceholder { get; init; }
 		public string MusicPlaylistSave { get; init; }
 		public string MusicPlaylistReset { get; init; }
+		public string MaxFovTitle { get; init; }
+		public string MaxFovHint { get; init; }
 		public string PremiumTitle { get; init; }
 		public string PremiumPlan { get; init; }
 		public string PremiumDescription { get; init; }
@@ -1278,6 +1280,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
 			MusicPlaylistSave = "Сохранить",
 			MusicPlaylistReset = "Сбросить",
+			MaxFovTitle = "Расширение FOV в машине",
+			MaxFovHint = "На сколько градусов FOV расширяется при разгоне. 0 — без эффекта, 60 — по умолчанию.",
 			PremiumTitle = "Премиум статус",
 			PremiumPlan = "ПРЕМИУМ АККАУНТ",
 			PremiumDescription = "Эксклюзивные VIP работы, двойные ежедневные награды и специальный значок в чате!",
@@ -1331,6 +1335,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
 			MusicPlaylistSave = "Save",
 			MusicPlaylistReset = "Reset",
+			MaxFovTitle = "Car FOV Speed Effect",
+			MaxFovHint = "How many degrees the FOV expands during acceleration. 0 = no effect, 60 = default.",
 			PremiumTitle = "Premium Status",
 			PremiumPlan = "PREMIUM MEMBER",
 			PremiumDescription = "Exclusive VIP jobs, double daily rewards, and a special chat badge!",
@@ -1384,6 +1390,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
 			MusicPlaylistSave = "Enregistrer",
 			MusicPlaylistReset = "Reinitialiser",
+			MaxFovTitle = "Effet FOV en voiture",
+			MaxFovHint = "De combien le FOV s'elargit a l'acceleration. 0 = aucun effet, 60 = defaut.",
 			PremiumTitle = "Statut Premium",
 			PremiumPlan = "MEMBRE PREMIUM",
 			PremiumDescription = "Metiers VIP exclusifs, recompenses quotidiennes doublees et badge special dans le chat !",

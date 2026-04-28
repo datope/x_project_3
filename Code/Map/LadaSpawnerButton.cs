@@ -87,7 +87,7 @@ public sealed class LadaSpawnerButton : Component, Component.IPressable
 	protected override void OnStart()
 	{
 		// Один масштаб на корне — и меш, и ModelCollider совпадают (раньше меш был на дочернем scale, коллайдер — полноразмерный).
-		Transform.LocalScale = Vector3.One * ModelScale;
+		LocalScale = Vector3.One * ModelScale;
 
 		_visual = new GameObject( true, "button_visual" );
 		_visual.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;

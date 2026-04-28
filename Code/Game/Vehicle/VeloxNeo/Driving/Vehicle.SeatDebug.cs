@@ -8,6 +8,12 @@ public partial class VeloxNeoVehicle
 	[ConCmd( "seatdebug", ConVarFlags.Server | ConVarFlags.Cheat, Help = "Look at a vehicle, then seatdebug 1-4 to sit in that seat (1 = first seat, usually driver)." )]
 	private static void SeatDebugCmd( Connection source, int seatIndex )
 	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			Log.Warning( "seatdebug: developer access required" );
+			return;
+		}
+
 		if ( !Application.CheatsEnabled )
 		{
 			Log.Warning( "seatdebug: cheats not enabled" );

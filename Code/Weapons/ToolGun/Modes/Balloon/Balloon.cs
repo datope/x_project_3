@@ -106,9 +106,11 @@ public class Balloon : ToolMode
 			lineRenderer.Face = SceneLineObject.FaceMode.Cylinder;
 
 			anchor.NetworkSpawn( true, Rpc.Caller );
+			Ownable.Set( anchor, Rpc.Caller );
 		}
 
 		go.NetworkSpawn( true, Rpc.Caller );
+		Ownable.Set( go, Rpc.Caller );
 
 		foreach ( var c in go.GetComponentsInChildren<Rigidbody>( true ) )
 		{

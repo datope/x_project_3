@@ -59,6 +59,7 @@ public class DecalTool : ToolMode
 		decal.SortLayer = _layer++;
 
 		go.NetworkSpawn( true, Rpc.Caller );
+		Ownable.Set( go, Rpc.Caller );
 
 		var undo = Player.Undo.Create();
 		undo.Name = "Decal";

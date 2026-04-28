@@ -17,6 +17,9 @@
 
                 @foreach (var t in tabs)
                 {
+                    if ( !CanShowTab( t ) )
+                        continue;
+
                     var type = Game.TypeLibrary.GetType(t.GetType());
 
                     var c = activeTab == t ? "active" : "";
@@ -89,7 +92,7 @@
             tabs.Add(panel);
         }
 
-        SwitchTab(tabs.FirstOrDefault());
+        SwitchTab(tabs.FirstOrDefault( CanShowTab ));
     }
 
     protected override void OnAfterTreeRender(bool firstTime)
@@ -102,6 +105,8 @@
 
     void SwitchTab(Panel tab)
     {
+        if ( !CanShowTab( tab ) ) return;
+
         activeTab = tab;
         StateHasChanged();
 
@@ -111,6 +116,27 @@
             t.SetClass("hidden", t != tab);
         }
     }
+
+    public override void Tick()
+    {
+        base.Tick();
+
+        if ( tabs.Count == 0 )
+            return;
+
+        if ( !CanShowTab( activeTab ) )
+            SwitchTab( tabs.FirstOrDefault( CanShowTab ) );
+    }
+
+    bool CanShowTab( Panel tab )
+    {
+        if ( tab is null )
+            return false;
+
+        return !SpawnMenuHost.IsSpawnAllModeType( tab.GetType() ) || SpawnMenuHost.CanShowSpawnAllTabs;
+    }
+
+    protected override int BuildHash() => HashCode.Combine( activeTab, SpawnMenuHost.CanShowSpawnAllTabs, tabs.Count );
 
     // When clicking anywhere in the spawn menu, blur any focused text inputs
     // so we can close the menu by pressing the spawnmenu key.

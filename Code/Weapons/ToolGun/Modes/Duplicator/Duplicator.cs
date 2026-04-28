@@ -223,6 +223,7 @@ public partial class Duplicator : ToolMode
 					go.Deserialize( obj, new GameObject.DeserializeOptions { TransformOverride = world } );
 
 					go.NetworkSpawn( true, Rpc.Caller );
+					Ownable.Set( go, Rpc.Caller );
 
 					undo.Add( go );
 				}

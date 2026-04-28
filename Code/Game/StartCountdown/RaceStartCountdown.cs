@@ -85,7 +85,7 @@ public static class RaceStartCountdown
 		return true;
 	}
 
-	private static string? GetStartMarkerId( CountdownMode mode ) =>
+	private static string GetStartMarkerId( CountdownMode mode ) =>
 		mode switch
 		{
 			CountdownMode.Drag => DragData.DragId,

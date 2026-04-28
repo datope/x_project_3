@@ -7,7 +7,10 @@
 
 	<div class="options-inner">
 		<Button class="cleanup-btn" Text="🧹 Cleanup" @onclick=@(() => GameManager.CleanupMySpawned())></Button>
-		<Button class="cleanup-btn cleanup-all" Text="🌪️ Cleanup All (admin only)" @onclick=@OnCleanupAllClick></Button>
+		@if ( SpawnMenuHost.CanShowSpawnAllTabs )
+		{
+			<Button class="cleanup-btn cleanup-all" Text="🌪️ Cleanup All (admin only)" @onclick=@OnCleanupAllClick></Button>
+		}
 	</div>
 
 </root>
@@ -15,6 +18,8 @@
 @code
 {
 	const string CleanupAllDeniedSound = "sounds/ui/navigation.navigate.deny";
+
+	protected override int BuildHash() => HashCode.Combine( SpawnMenuHost.ShowSpawnAllTabs, XAdmin.IsDeveloper( Connection.Local ) );
 
 	void OnCleanupAllClick()
 	{

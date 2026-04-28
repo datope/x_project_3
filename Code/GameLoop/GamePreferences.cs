@@ -35,4 +35,12 @@ public static class GamePreferences
 	[ConVar( "sb.postprocessing", ConVarFlags.Saved )]
 	[Group( "Camera" )]
 	public static bool PostProcessing { get; set; } = true;
+
+	/// <summary>
+	/// Maximum extra vertical FOV degrees the car speed effect can add on top of the base driving FOV.
+	/// 0 = no FOV stretch from speed. Default matches the natural curve peak (~60°).
+	/// </summary>
+	[ConVar( "sb.fov_speed_extra", ConVarFlags.Saved )]
+	[Group( "Camera" )]
+	public static float FovSpeedExtra { get; set; } = 60f;
 }

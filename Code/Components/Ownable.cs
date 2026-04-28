@@ -29,11 +29,11 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 
 	/// <summary>
 	/// When enabled, players can only physgun/toolgun objects they own.
-	/// Host is always exempt. Off by default.
+	/// Developers are always exempt. On by default.
 	/// </summary>
 	[Title( "Prop Protection" )]
 	[ConVar( "sb.ownership_checks", ConVarFlags.Replicated | ConVarFlags.Server | ConVarFlags.GameSetting, Help = "Enforce ownership, players can only interact with their own props." )]
-	public static bool OwnershipChecks { get; set; } = false;
+	public static bool OwnershipChecks { get; set; } = true;
 
 	bool CallerHasAccess( Connection caller ) => HasAccess( caller, Owner );
 
@@ -41,7 +41,7 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 	{
 		if ( !OwnershipChecks ) return true;
 		if ( caller is null ) return false;
-		if ( caller.IsHost ) return true;
+		if ( Sandbox.XAdmin.IsDeveloper( caller ) ) return true;
 		if ( owner is null ) return true;
 		return owner == caller;
 	}

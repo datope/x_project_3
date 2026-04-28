@@ -68,6 +68,7 @@ public class ThrusterTool : ToolMode
 		}
 
 		go.NetworkSpawn( true, Rpc.Caller );
+		Ownable.Set( go, Rpc.Caller );
 
 		// undo
 		{

@@ -13,6 +13,9 @@
 
         foreach ( var mode in Game.TypeLibrary.GetTypesWithAttribute<SpawnMenuHost.SpawnMenuMode>().OrderBy( x => x.Type.Order ) )
         {
+            if ( !CanShowMode( mode.Type.TargetType ) )
+                continue;
+
             var activeClass = mode.Type.TargetType == activeMode?.GetType() ? "active" : "";
 
             <div class="modebutton @activeClass" @onclick="@( () => SpawnMenuHost.SwitchMode( mode.Type.Name ) )">
@@ -27,5 +30,13 @@
 
 @code
 {
-    protected override int BuildHash() => HashCode.Combine( SpawnMenuHost.GetActiveMode(), Game.TypeLibrary.GetTypesWithAttribute<SpawnMenuHost.SpawnMenuMode>() );
+    private static bool CanShowMode( System.Type modeType )
+    {
+        if ( modeType == typeof( ContextMenuHost ) )
+            return XAdmin.IsDeveloper( Connection.Local );
+
+        return true;
+    }
+
+    protected override int BuildHash() => HashCode.Combine( SpawnMenuHost.GetActiveMode(), XAdmin.IsDeveloper( Connection.Local ), Game.TypeLibrary.GetTypesWithAttribute<SpawnMenuHost.SpawnMenuMode>() );
 }

@@ -317,7 +317,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			return;
 		}
 
-		if ( Input.Pressed( "noclip" ) )
+		if ( Input.Pressed( "noclip" ) && XAdmin.IsDeveloper( Connection.Local ) )
 		{
 			if ( GetComponent<NoclipMoveMode>( true ) is { } noclip )
 			{
@@ -340,6 +340,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			{
 				inventory?.SwitchWeapon( null );
 				_lastOccupiedSeat = currentSeat;
+
+				if ( currentSeat is VeloxNeo.Driving.VeloxNeoVehicle.Seat vehicleSeat && vehicleSeat.Vehicle.IsValid() && vehicleSeat.Vehicle.IsProxy )
+					Sandbox.UI.Notices.AddNotice( "⚠️", Color.Orange, "Please be careful when sitting in other people's car — it can explode or cause damage. We are fixing this bug.", 5f );
 			}
 			else
 			{
@@ -375,6 +378,8 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	[ConCmd( "sbdm.dev.sethp", ConVarFlags.Cheat )]
 	private static void Dev_SetHp( int hp )
 	{
+		if ( !XAdmin.IsDeveloper( Connection.Local ) ) return;
+
 		FindLocalPlayer().Health = hp;
 	}
 
@@ -616,6 +621,17 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	private bool _wasInSeat;
 	private BaseChair _lastOccupiedSeat;
 
+	/// <summary> Последняя геометрия столбца SPEED из <see cref="DrawSpeed"/> — для отступа нотисов (те же GAS/BRAKE/GEAR).</summary>
+	internal Vector2 LastSpeedHudBottomRightAnchor { get; private set; }
+
+	internal float? LastSpeedHudThrottle { get; private set; }
+
+	internal float? LastSpeedHudBrake { get; private set; }
+
+	internal float LastSpeedHudGearRpmGap { get; private set; }
+
+	internal bool LastSpeedHudLayoutValid { get; private set; }
+
 	public void DrawSpeed( HudPainter hud, float jobRowBottomY )
 	{
 		float speedKmh = 0f;
@@ -700,6 +716,12 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			var speedBottom = HudPainterExtensions.GetSpeedMainPanelBottomRight( bottomright, throttle, brake, gearRpmRowH );
 			hud.DrawGearAndRpm( vehicleGear, vehicleRpm, new Vector2( bottomright.x, speedBottom.y + gapHud + panelHalfH ) );
 		}
+
+		LastSpeedHudBottomRightAnchor = bottomright;
+		LastSpeedHudThrottle = throttle;
+		LastSpeedHudBrake = brake;
+		LastSpeedHudGearRpmGap = gearRpmRowH;
+		LastSpeedHudLayoutValid = true;
 	}
 
 	public T GetWeapon<T>() where T : BaseCarryable

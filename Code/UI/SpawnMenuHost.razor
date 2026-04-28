@@ -19,6 +19,9 @@
 
     PanelSwitcher PanelSwitcher = default;
 
+    public static bool ShowSpawnAllTabs { get; private set; }
+    public static bool CanShowSpawnAllTabs => XAdmin.IsDeveloper( Connection.Local ) && ShowSpawnAllTabs;
+
     protected override void OnUpdate()
     {
         UpdateSpawnMenuState();
@@ -30,7 +33,7 @@
     void UpdateSpawnMenuState()
     {
         var openSpawnMenu = Input.Down("spawnmenu");
-        var openInspectMenu = Input.Down("inspectmenu");
+        var openInspectMenu = Input.Down("inspectmenu") && XAdmin.IsDeveloper( Connection.Local );
         var openAnyMenu = openSpawnMenu || openInspectMenu;
 
         stickOpen = stickOpen || (Sandbox.UI.InputFocus.Current?.Ancestors.Contains(Panel) ?? false);
@@ -54,7 +57,7 @@
             {
                 Sandbox.Services.Stats.Increment( "spawnmenus_opened", 1 );
 
-                if (Input.Pressed("inspectmenu"))
+                if (Input.Pressed("inspectmenu") && XAdmin.IsDeveloper( Connection.Local ))
                 {
                     SwitchMode("ContextMenuHost", false);
                     PanelSwitcher.SkipTransitions();
@@ -103,6 +106,8 @@
         var host = Game.ActiveScene.Get<SpawnMenuHost>();
         if (host?.PanelSwitcher == null) return;
 
+        if ( modeName == "ContextMenuHost" && !XAdmin.IsDeveloper( Connection.Local ) ) return;
+
         if (remember) host._lastMode = modeName;
 
         foreach ( var child in host.PanelSwitcher.Children )
@@ -120,6 +125,29 @@
         var host = Game.ActiveScene.Get<SpawnMenuHost>();
         if (host?.PanelSwitcher == null) return null;
         return host.PanelSwitcher.ActivePanel;
+    }
+
+    [ConCmd( "showspawnall" )]
+    public static void ShowSpawnAllCommand( int state = 1 )
+    {
+        if ( !XAdmin.IsDeveloper( Connection.Local ) )
+        {
+            ShowSpawnAllTabs = false;
+            Log.Warning( "showspawnall: developer access required" );
+            return;
+        }
+
+        ShowSpawnAllTabs = state > 0;
+
+        if ( !ShowSpawnAllTabs && IsSpawnAllModeType( GetActiveMode()?.GetType() ) )
+            SwitchMode( "SpawnMenu", false );
+    }
+
+    public static bool IsSpawnAllModeType( System.Type modeType )
+    {
+        return modeType == typeof( EntityPage )
+            || modeType == typeof( MountsPage )
+            || modeType == typeof( DupesPage );
     }
 
     public class SpawnMenuMode : System.Attribute
