@@ -19,8 +19,7 @@ public static class PlayerVehicleCloudSync
 			[vehicleId] = tune
 		};
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge Dragy PBs (server keeps minimum per split). Call only when a split improved. </summary>
@@ -35,8 +34,7 @@ public static class PlayerVehicleCloudSync
 			[vehicleId] = dragy
 		};
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge Speedtrap PB (server keeps maximum). Call only when record is improved. </summary>
@@ -55,8 +53,7 @@ public static class PlayerVehicleCloudSync
 			}
 		};
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge onboarding progress from the owner client, same direct cloud path as speedtraps. </summary>
@@ -68,8 +65,7 @@ public static class PlayerVehicleCloudSync
 		var row = BuildRowWithExistingEconomy( steamId );
 		row.OnboardingStep = Math.Clamp( step, 0, OnboardingFlow.CompletedStep );
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge time-trial PB (server keeps minimum <see cref="TimeTrialPbCloudDto.TotalSeconds"/>). Call only when total time improved. </summary>
@@ -84,8 +80,7 @@ public static class PlayerVehicleCloudSync
 			[trialId] = pb
 		};
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge drag PB (server keeps minimum <see cref="DragRecordCloudDto.TotalSeconds"/>). Call only when total time improved. </summary>
@@ -100,8 +95,7 @@ public static class PlayerVehicleCloudSync
 			[recordId] = pb
 		};
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge drag PB and onboarding progress in one POST to avoid racing two partial cloud writes. </summary>
@@ -117,8 +111,7 @@ public static class PlayerVehicleCloudSync
 			[recordId] = pb
 		};
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Merge collected cake ids (server unions with existing ids). Call after local pickup. </summary>
@@ -139,8 +132,7 @@ public static class PlayerVehicleCloudSync
 		var row = BuildRowWithExistingEconomy( steamId );
 		row.CollectedCakes = normalized;
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
@@ -169,8 +161,7 @@ public static class PlayerVehicleCloudSync
 		var row = BuildRowWithExistingEconomy( steamId );
 		row.VehicleTunePresets = normalizedPresets;
 
-		var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-		PlayerStatsHttp.ReplaceSnapshot( merged );
+		await MergeRowAsync( steamId, row );
 	}
 
 	private static PlayerStatsHttp.PlayerLocalStatsData BuildRowWithExistingEconomy( long steamId )
@@ -198,5 +189,23 @@ public static class PlayerVehicleCloudSync
 		}
 
 		return row;
+	}
+
+	private static async Task MergeRowAsync( long steamId, PlayerStatsHttp.PlayerLocalStatsData row )
+	{
+		try
+		{
+			var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+			if ( merged is not null )
+				PlayerStatsHttp.ReplaceSnapshot( merged );
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerVehicleCloudSync: cloud push canceled" );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerVehicleCloudSync: cloud push failed" );
+		}
 	}
 }

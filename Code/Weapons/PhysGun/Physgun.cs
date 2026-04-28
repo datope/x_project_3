@@ -507,15 +507,16 @@ public partial class Physgun
 		if ( !Ownable.OwnershipChecks )
 			return false;
 
-		if ( FindOwnableInSelfOrAncestors( hitGo ).IsValid() )
-			return false;
-
 		var grabber = Network.Owner;
 		if ( grabber is null )
 			return true;
 
 		if ( Sandbox.XAdmin.IsDeveloper( grabber ) )
 			return false;
+
+		var ownable = FindOwnableInSelfOrAncestors( hitGo );
+		if ( ownable.IsValid() && ownable.Owner is { } ownableOwner )
+			return ownableOwner != grabber;
 
 		for ( var current = hitGo; current.IsValid(); current = current.Parent )
 		{

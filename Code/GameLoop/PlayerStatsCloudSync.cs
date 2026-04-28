@@ -25,6 +25,7 @@ public sealed class PlayerStatsCloudSync : Component
 	private bool _didInitialSync;
 	private bool _didInitialClientRefresh;
 	private bool _clientRefreshInFlight;
+	private bool _syncInFlight;
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
@@ -141,66 +142,79 @@ public sealed class PlayerStatsCloudSync : Component
 
 	private async Task RunSyncAsync()
 	{
-		var batch = new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>();
+		if ( _syncInFlight )
+			return;
 
-		foreach ( var pd in PlayerData.All )
-		{
-			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
-				continue;
-
-			var ut = pd.Components.Get<UTimeTracker>();
-			// Skip players whose cloud data hasn't finished loading — avoids overwriting their
-			// saved playlist with the default that pd is initialised with.
-			if ( ut.IsValid() && !ut.CloudDataLoaded )
-				continue;
-
-			var mx = pd.Components.Get<UMaxSpeedTracker>();
-			var t = ut.IsValid() ? ut.TotalTime : 0d;
-			var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
-			var maxSpeedVehicleId = mx.IsValid() ? mx.MaxSpeedVehicleId : "";
-			if ( pd.MaxSpeedKmhRecord > k )
-			{
-				k = pd.MaxSpeedKmhRecord;
-				maxSpeedVehicleId = pd.MaxSpeedVehicleIdRecord ?? "";
-			}
-			var onb = PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var prevRow ) && prevRow is not null
-				? prevRow.OnboardingStep
-				: 0;
-			if ( Player.FindLocalPlayer()?.PlayerData == pd )
-				onb = OnboardingFlow.CloudProgressStep;
-
-			batch[pd.SteamId] = new PlayerStatsHttp.PlayerLocalStatsData
-			{
-				SteamId = pd.SteamId,
-				TotalTime = t,
-				MaxSpeedKmh = k,
-				MaxSpeedVehicleId = maxSpeedVehicleId ?? "",
-				Money = pd.Money,
-				OnboardingStep = onb,
-				SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
-					? SoundCloudPlaylistHelper.DefaultPlaylistUrl
-					: pd.SoundCloudPlaylistUrl.Trim()
-			};
-		}
-
+		_syncInFlight = true;
 		try
 		{
+			var batch = new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>();
+
+			foreach ( var pd in PlayerData.All )
+			{
+				if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+					continue;
+
+				var ut = pd.Components.Get<UTimeTracker>();
+				// Skip players whose cloud data hasn't finished loading — avoids overwriting their
+				// saved playlist with the default that pd is initialised with.
+				if ( ut.IsValid() && !ut.CloudDataLoaded )
+					continue;
+
+				var mx = pd.Components.Get<UMaxSpeedTracker>();
+				var t = ut.IsValid() ? ut.TotalTime : 0d;
+				var k = mx.IsValid() ? mx.MaxSpeedKmh : 0f;
+				var maxSpeedVehicleId = mx.IsValid() ? mx.MaxSpeedVehicleId : "";
+				if ( pd.MaxSpeedKmhRecord > k )
+				{
+					k = pd.MaxSpeedKmhRecord;
+					maxSpeedVehicleId = pd.MaxSpeedVehicleIdRecord ?? "";
+				}
+				var onb = PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var prevRow ) && prevRow is not null
+					? prevRow.OnboardingStep
+					: 0;
+				if ( Player.FindLocalPlayer()?.PlayerData == pd )
+					onb = OnboardingFlow.CloudProgressStep;
+
+				batch[pd.SteamId] = new PlayerStatsHttp.PlayerLocalStatsData
+				{
+					SteamId = pd.SteamId,
+					TotalTime = t,
+					MaxSpeedKmh = k,
+					MaxSpeedVehicleId = maxSpeedVehicleId ?? "",
+					Money = pd.Money,
+					OnboardingStep = onb,
+					SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
+						? SoundCloudPlaylistHelper.DefaultPlaylistUrl
+						: pd.SoundCloudPlaylistUrl.Trim()
+				};
+			}
+
 			var merged = await PlayerStatsHttp.PostMergeAsync( batch );
-			PlayerStatsHttp.ReplaceSnapshot( merged );
+			if ( merged is not null )
+				PlayerStatsHttp.ReplaceSnapshot( merged );
+
+			// Refresh leaderboard AFTER sync (even on failure). Scene can be null if component was destroyed during async await.
+			if ( Scene?.IsValid() == true )
+			{
+				foreach ( var s in Scene.GetAllComponents<PersistentLeaderboardState>() )
+				{
+					if ( s.IsValid() )
+						s.RefreshFromCloud();
+				}
+			}
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerStatsCloudSync: sync canceled" );
 		}
 		catch ( Exception e )
 		{
-			Log.Warning( e, $"PlayerStatsCloudSync: sync failed" );
+			Log.Warning( e, "PlayerStatsCloudSync: sync failed" );
 		}
-
-		// Refresh leaderboard AFTER sync (even on failure). Scene can be null if component was destroyed during async await.
-		if ( Scene?.IsValid() == true )
+		finally
 		{
-			foreach ( var s in Scene.GetAllComponents<PersistentLeaderboardState>() )
-			{
-				if ( s.IsValid() )
-					s.RefreshFromCloud();
-			}
+			_syncInFlight = false;
 		}
 	}
 }

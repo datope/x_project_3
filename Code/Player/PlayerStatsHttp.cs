@@ -132,9 +132,14 @@ public static class PlayerStatsHttp
 				dict[sid] = kv.Value;
 			}
 		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: GET snapshot canceled" );
+			return (false, dict);
+		}
 		catch ( Exception e )
 		{
-			Log.Warning( $"PlayerStatsHttp: GET snapshot failed: {e.Message}" );
+			Log.Warning( e, "PlayerStatsHttp: GET snapshot failed" );
 			return (false, dict);
 		}
 
@@ -167,11 +172,18 @@ public static class PlayerStatsHttp
 		{
 			await Http.RequestAsync( url, "POST", new StringContent( body, System.Text.Encoding.UTF8, "application/json" ) );
 		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: POST canceled" );
+			return null;
+		}
 		catch ( Exception e )
 		{
-			Log.Warning( $"PlayerStatsHttp: POST failed: {e.Message}" );
+			Log.Warning( e, "PlayerStatsHttp: POST failed" );
+			return null;
 		}
 
-		return await GetSnapshotAsync();
+		var result = await TryGetSnapshotAsync();
+		return result.Success ? result.Snapshot : null;
 	}
 }

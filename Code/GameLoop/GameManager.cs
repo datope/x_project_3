@@ -22,7 +22,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 				Privacy = Sandbox.Network.LobbyPrivacy.Public,
 				MaxPlayers = 128,
 				Name = "X-PROJECT | DOWNTOWN RPG",
-				DestroyWhenHostLeaves = true,
+				DestroyWhenHostLeaves = false,
+				AutoSwitchToBestHost = true,
 				Hidden = false
 			};
 
@@ -100,10 +101,18 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	/// </summary>
 	void Component.INetworkListener.OnDisconnected( Connection channel )
 	{
-		var pd = PlayerData.For( channel );
-		if ( pd is not null )
+		var player = Scene.GetAll<Player>()
+			.FirstOrDefault( x => x.IsValid() && x.Network.Owner == channel );
+		var playerData = PlayerData.For( channel );
+
+		if ( player.IsValid() )
 		{
-			pd.GameObject.Destroy();
+			player.GameObject.Destroy();
+		}
+
+		if ( playerData.IsValid() )
+		{
+			playerData.GameObject.Destroy();
 		}
 	}
 
