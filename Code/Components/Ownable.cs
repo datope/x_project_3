@@ -6,6 +6,8 @@ using System.Text.Json.Serialization;
 /// </summary>
 public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 {
+	public const int SpawnLimitPerPlayer = 2;
+
 	[Sync( SyncFlags.FromHost )]
 	private Guid _ownerId { get; set; }
 
@@ -36,6 +38,90 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 	public static bool OwnershipChecks { get; set; } = true;
 
 	bool CallerHasAccess( Connection caller ) => HasAccess( caller, Owner );
+
+	public static int CountSpawnedFor( Connection owner, Scene scene = null )
+	{
+		if ( owner is null )
+			return 0;
+
+		var ownerId = owner.Id;
+		var count = 0;
+
+		foreach ( var currentScene in Scene.All )
+		{
+			if ( currentScene is null || !currentScene.IsValid )
+				continue;
+
+			count += CountSpawnedForScene( ownerId, currentScene );
+		}
+
+		return count;
+	}
+
+	private static int CountSpawnedForScene( Guid ownerId, Scene scene )
+	{
+		var count = 0;
+
+		foreach ( var ownable in scene.GetAllComponents<Ownable>() )
+		{
+			if ( !ownable.IsValid() || !ownable.GameObject.IsValid() )
+				continue;
+
+			if ( !ownable.GameObject.Tags.Contains( "removable" ) )
+				continue;
+
+			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) )
+				continue;
+
+			if ( ownable.Owner?.Id == ownerId )
+				count++;
+		}
+
+		return count;
+	}
+
+	public static bool CanSpawnMore( Connection owner, Scene scene = null, int amount = 1 )
+	{
+		if ( owner is null )
+			return false;
+
+		if ( Sandbox.XAdmin.IsDeveloper( owner ) )
+			return true;
+
+		amount = Math.Max( 1, amount );
+		return CountSpawnedFor( owner, scene ) + amount <= SpawnLimitPerPlayer;
+	}
+
+	public static void SendSpawnLimitWarning( Connection owner )
+	{
+		SendLimitNotice( owner, $"Spawn limit reached: maximum {SpawnLimitPerPlayer} items." );
+	}
+
+	public static void SendCloudSpawnLimitWarning( Connection owner )
+	{
+		SendLimitNotice( owner, "Wait for the previous item to finish loading." );
+	}
+
+	private static void SendLimitNotice( Connection owner, string message )
+	{
+		if ( owner is null )
+			return;
+
+		using ( Rpc.FilterInclude( owner ) )
+		{
+			ShowLimitNotice( message );
+		}
+	}
+
+	[Rpc.Broadcast]
+	private static void ShowLimitNotice( string message )
+	{
+		if ( Application.IsDedicatedServer )
+			return;
+
+		Sandbox.UI.Notices.AddNotice( "!", Color.Yellow, message, 5f );
+		Sound.Play( "sounds/ui/popup.open.sound" );
+	}
 
 	public static bool HasAccess( Connection caller, Connection owner )
 	{

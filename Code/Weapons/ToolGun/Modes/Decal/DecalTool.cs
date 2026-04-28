@@ -46,6 +46,11 @@ public class DecalTool : ToolMode
 	{
 		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
 		if ( def == null ) return;
+		if ( !Ownable.CanSpawnMore( Rpc.Caller, Scene ) )
+		{
+			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			return;
+		}
 
 		var pos = point.WorldTransform();
 

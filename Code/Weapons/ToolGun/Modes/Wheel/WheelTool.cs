@@ -55,6 +55,11 @@ public class WheelTool : ToolMode
 	{
 		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
 		if ( def == null || def.Prefab?.GetScene() is not Scene scene ) return;
+		if ( !Ownable.CanSpawnMore( Rpc.Caller, Scene ) )
+		{
+			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			return;
+		}
 
 		var wheelGo = scene.Clone( new CloneConfig { StartEnabled = false } );
 		wheelGo.Name = "wheel";

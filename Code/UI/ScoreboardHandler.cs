@@ -30,13 +30,24 @@ namespace Sandbox.UI
 		private RealTimeSince _lastUpdate = 0;
 		private static bool _sbDebug = false;
 
-		/// <summary> Dummy row in <see cref="ScoreboardRazor"/> when sbdebug is on. </summary>
+		/// <summary> Dummy rows in <see cref="ScoreboardRazor"/> when scoreboard debug is on. </summary>
 		public static bool IsDebugMode => _sbDebug;
 
 		[ConCmd( "sbdebug" )]
 		public static void SetSbDebug( int value )
 		{
-			_sbDebug = value > 0;
+			if ( !XAdmin.IsDeveloper( Connection.Local ) )
+			{
+				Log.Warning( "sbdebug: developer access required" );
+				return;
+			}
+
+			SetDebugMode( value > 0 );
+		}
+
+		public static void SetDebugMode( bool enabled )
+		{
+			_sbDebug = enabled;
 			Log.Info( $"Scoreboard Debug: {(_sbDebug ? "Enabled" : "Disabled")}" );
 
 			foreach ( var scene in Scene.All )

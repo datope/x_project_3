@@ -11,6 +11,9 @@ public sealed class PlayerMaxSpeedRecord : Component
 {
 	[RequireComponent] public Player Player { get; set; }
 
+	private const float ClientSubmitIntervalSeconds = 1f;
+	private const float MinRecordDeltaKmh = 0.25f;
+
 	/// <summary> Last frame’s sampled speed (km/h); used by HUD / scoreboard. </summary>
 	public float LastSampledSpeedKmh { get; private set; }
 
@@ -81,11 +84,11 @@ public sealed class PlayerMaxSpeedRecord : Component
 			_rpcWindowVehicleId = vehicleId;
 		}
 		_rpcWindowElapsed += Time.Delta;
-		if ( _rpcWindowElapsed < 0.1f )
+		if ( _rpcWindowElapsed < ClientSubmitIntervalSeconds )
 			return;
 
 		_rpcWindowElapsed = 0f;
-		if ( _rpcWindowMaxKmh < 0.25f )
+		if ( _rpcWindowMaxKmh <= tracker.MaxSpeedKmh + MinRecordDeltaKmh )
 		{
 			_rpcWindowMaxKmh = 0f;
 			_rpcWindowVehicleId = "";

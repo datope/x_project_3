@@ -50,6 +50,12 @@ public class ThrusterTool : ToolMode
 		if ( thrusterPrefab == null )
 			return;
 
+		if ( !Ownable.CanSpawnMore( Rpc.Caller, Scene ) )
+		{
+			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			return;
+		}
+
 		var go = thrusterPrefab.GetScene().Clone();
 		go.Tags.Add( "removable" );
 		go.WorldTransform = tx;

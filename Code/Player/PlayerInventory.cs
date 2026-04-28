@@ -100,6 +100,12 @@ public sealed class PlayerInventory : Component, IPlayerEvent
 
 	public void Take( BaseCarryable item, bool includeNotices )
 	{
+		if ( Networking.IsActive && !Networking.IsHost )
+			return;
+
+		if ( !item.IsValid() || !item.GameObject.IsValid() || item.GameObject.IsDestroyed )
+			return;
+
 		var existing = Weapons.Where( x => x.GetType() == item.GetType() ).FirstOrDefault();
 		if ( existing.IsValid() )
 		{
@@ -121,17 +127,22 @@ public sealed class PlayerInventory : Component, IPlayerEvent
 			return;
 		}
 
-		item.GameObject.Parent = GameObject;
-		item.Network.Refresh();
+		var itemGo = item.GameObject;
+		if ( itemGo.Network.Active )
+		{
+			if ( Network.Owner is not null )
+			{
+				itemGo.Network.AssignOwnership( Network.Owner );
+			}
+			else
+			{
+				itemGo.Network.DropOwnership();
+			}
+		}
 
-		if ( Network.Owner is not null )
-		{
-			item.Network.AssignOwnership( Network.Owner );
-		}
-		else
-		{
-			item.Network.DropOwnership();
-		}
+		itemGo.Parent = GameObject;
+		if ( itemGo.Network.Active )
+			itemGo.Network.Refresh();
 
 		IPlayerEvent.PostToGameObject( GameObject, e => e.OnPickup( item ) );
 		OnClientPickup( item );

@@ -205,12 +205,22 @@ public partial class Duplicator : ToolMode
 
 		SceneUtility.MakeIdGuidsUnique( jsonObject );
 
+		var objects = jsonObject["Objects"] as JsonArray;
+		if ( objects is null )
+			return;
+
+		if ( !Ownable.CanSpawnMore( Rpc.Caller, Scene, objects.Count ) )
+		{
+			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			return;
+		}
+
 		var undo = Player.Undo.Create();
 		undo.Name = "Duplication";
 
 		using ( Scene.BatchGroup() )
 		{
-			foreach ( var entry in jsonObject["Objects"] as JsonArray )
+			foreach ( var entry in objects )
 			{
 				if ( entry is JsonObject obj )
 				{

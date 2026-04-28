@@ -80,10 +80,17 @@ public sealed class VehicleMusicPanel : Component
 
 	private int _lastPlayerCount = -1;
 
-	[ConCmd( "scdebug" )]
+	[ConCmd( "scdebug", Help = "Toggle SoundCloud/scoreboard debug. Developer only." )]
 	public static void ConCmdScDebug( int level = 1 )
 	{
+		if ( !XAdmin.IsDeveloper( Connection.Local ) )
+		{
+			Log.Warning( "scdebug: developer access required" );
+			return;
+		}
+
 		_scDebug = level > 0;
+		ScoreboardHandler.SetDebugMode( _scDebug );
 		Log.Info( $"[SC] debug {(_scDebug ? "ON" : "OFF")}" );
 	}
 

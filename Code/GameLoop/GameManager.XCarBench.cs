@@ -140,6 +140,7 @@ public sealed partial class GameManager
 		go.Tags.Add( XCarLadaTag );
 		go.WorldTransform = spawnTransform;
 
+		Ownable.Set( go, caller );
 		go.NetworkSpawn( true, caller );
 
 		var undo = player.Undo.Create();

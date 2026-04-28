@@ -53,6 +53,11 @@ public class Balloon : ToolMode
 	public void Spawn( SelectionPoint point, PrefabFile thrusterPrefab, Transform tx, bool withRope, float force, float length, bool rigid, Color tint )
 	{
 		if ( !CanToolgunSelect( point.GameObject, Rpc.Caller ) ) return;
+		if ( !Ownable.CanSpawnMore( Rpc.Caller, Scene ) )
+		{
+			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			return;
+		}
 
 		var go = thrusterPrefab.GetScene().Clone( global::Transform.Zero, startEnabled: false );
 		go.Tags.Add( "removable" );

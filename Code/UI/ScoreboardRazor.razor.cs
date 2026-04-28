@@ -28,6 +28,9 @@ public sealed partial class ScoreboardRazor : PanelComponent
 	public bool IsScoreboardOpen => _isOpen;
 	private string _expandedSteamId = "";
 	private readonly Dictionary<string, Dictionary<string, PendingRating>> _pendingRatings = new();
+	private Panel _scoreboardScrollPanel;
+	private Panel _scoreboardScrollRailPanel;
+	private Panel _scoreboardScrollThumbPanel;
 
 	private struct PendingRating
 	{
@@ -85,6 +88,61 @@ public sealed partial class ScoreboardRazor : PanelComponent
 		}
 
 		CleanupPendingRatings();
+		UpdateScoreboardScrollbarThumb();
+	}
+
+	private void UpdateScoreboardScrollbarThumb()
+	{
+		if ( _scoreboardScrollPanel is not { IsValid: true } || _scoreboardScrollRailPanel is not { IsValid: true } || _scoreboardScrollThumbPanel is not { IsValid: true } )
+			return;
+
+		var scroll = _scoreboardScrollPanel;
+		var overflowH = scroll.ScrollSize.y;
+		var trackH = _scoreboardScrollRailPanel.Box.RectInner.Height * _scoreboardScrollRailPanel.ScaleFromScreen;
+
+		if ( overflowH <= 0.5f || trackH <= 2f )
+		{
+			_scoreboardScrollRailPanel.Style.Opacity = 0f;
+			_scoreboardScrollThumbPanel.Style.Display = DisplayMode.None;
+			return;
+		}
+
+		_scoreboardScrollRailPanel.Style.Opacity = 1f;
+		_scoreboardScrollThumbPanel.Style.Display = DisplayMode.Flex;
+
+		var viewH = scroll.Box.RectInner.Height * scroll.ScaleFromScreen;
+		var scrollY = Math.Abs( scroll.ScrollOffset.y );
+		var t = Math.Clamp( scrollY / overflowH, 0f, 1f );
+		var viewRatio = viewH / (overflowH + viewH);
+		var thumbH = Math.Min( trackH, Math.Max( 8f, trackH * viewRatio ) );
+		var thumbMax = Math.Max( 0f, trackH - thumbH );
+
+		_scoreboardScrollThumbPanel.Style.Position = PositionMode.Absolute;
+		_scoreboardScrollThumbPanel.Style.Left = 0;
+		_scoreboardScrollThumbPanel.Style.Right = 0;
+		_scoreboardScrollThumbPanel.Style.Top = t * thumbMax;
+		_scoreboardScrollThumbPanel.Style.Height = thumbH;
+	}
+
+	private void OnScoreboardScrollRailMouseDown( PanelEvent e )
+	{
+		if ( e is not MousePanelEvent me )
+			return;
+
+		if ( _scoreboardScrollPanel is not { IsValid: true } || _scoreboardScrollRailPanel is not { IsValid: true } )
+			return;
+
+		var scroll = _scoreboardScrollPanel;
+		var maxScroll = scroll.ScrollSize.y;
+		var railH = _scoreboardScrollRailPanel.Box.RectInner.Height * _scoreboardScrollRailPanel.ScaleFromScreen;
+
+		if ( maxScroll <= 0.01f || railH <= 1f )
+			return;
+
+		var fraction = Math.Clamp( me.LocalPosition.y / railH, 0f, 1f );
+		var offset = scroll.ScrollOffset;
+		scroll.ScrollOffset = new Vector2( offset.x, fraction * maxScroll );
+		UpdateScoreboardScrollbarThumb();
 	}
 
 	private void CleanupPendingRatings()
@@ -336,26 +394,30 @@ public sealed partial class ScoreboardRazor : PanelComponent
 
 		if ( ScoreboardHandler.IsDebugMode )
 		{
-			rows.Add( new SbRow
+			for ( var i = 1; i <= 20; i++ )
 			{
-				Player = null,
-				IsDummy = true,
-				SteamId = "999999",
-				Name = "Debug Player (Dummy)",
-				Rank = "player",
-				Playtime = "99d:12:34:56",
-				Kills = 42,
-				Deaths = 0,
-				Ping = 5,
-				IsMe = false,
-				Money = 10_000,
-				JobTitle = "Unemployed",
-				SpeedKmh = 0
-			} );
+				rows.Add( new SbRow
+				{
+					Player = null,
+					IsDummy = true,
+					SteamId = $"9999{i:00}",
+					Name = $"Debug Player {i:00} (Dummy)",
+					Rank = "player",
+					Playtime = "99d:12:34:56",
+					Kills = 42 - i,
+					Deaths = i,
+					Ping = 5 + i,
+					IsMe = false,
+					Money = 10_000 + i * 100,
+					JobTitle = "Unemployed",
+					SpeedKmh = 0
+				} );
+			}
 		}
 
 		return rows
-			.OrderByDescending( r => r.IsMe || r.SteamId == "999999" )
+			.OrderByDescending( r => r.IsMe )
+			.ThenByDescending( r => r.IsDummy )
 			.ThenByDescending( r => r.Kills );
 	}
 

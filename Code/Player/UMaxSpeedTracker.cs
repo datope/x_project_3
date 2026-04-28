@@ -50,8 +50,6 @@ public sealed class UMaxSpeedTracker : Component
 			PlayerData.MaxSpeedKmhRecord = MaxSpeedKmh;
 			PlayerData.MaxSpeedVehicleIdRecord = MaxSpeedVehicleId;
 		}
-
-		PlayerStatsCloudSync.RequestImmediateSyncFromScene( GameObject.Scene );
 	}
 
 	private async Task PullInitialFromCloudAsync()

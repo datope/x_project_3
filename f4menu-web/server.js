@@ -16,6 +16,7 @@ const port = process.env.PORT || 3000;
 const DB_FILE = path.join(__dirname, 'ratings.json');
 const PLAYER_STATS_SECRET = process.env.PLAYER_STATS_SECRET || '';
 const MAX_SPEED_KMH = 1000;
+const PLAYER_STATS_SNAPSHOT_REFRESH_MS = 30_000;
 
 app.use(cors());
 app.use(express.json());
@@ -29,7 +30,7 @@ function requirePlayerStatsWrite(req, res, next) {
   return next();
 }
 
-// Load ratings from file
+// Load ratings from local file
 function loadRatings() {
   if (!fs.existsSync(DB_FILE)) return {};
   try {
@@ -106,6 +107,41 @@ function registerRatingsRoutesFromFile() {
 async function main() {
   const playerStatsStore = await createPlayerStatsStore();
   const ratingVotesStore = await tryCreateRatingVotesStore();
+  let playerStatsSnapshot = null;
+  let playerStatsSnapshotRefresh = null;
+  let playerStatsMergeQueue = Promise.resolve();
+
+  async function refreshPlayerStatsSnapshot() {
+    if (playerStatsSnapshotRefresh) return playerStatsSnapshotRefresh;
+
+    playerStatsSnapshotRefresh = playerStatsStore
+      .loadPlayerStats()
+      .then((snapshot) => {
+        playerStatsSnapshot = snapshot;
+        return snapshot;
+      })
+      .finally(() => {
+        playerStatsSnapshotRefresh = null;
+      });
+
+    return playerStatsSnapshotRefresh;
+  }
+
+  function queuePlayerStatsMerge(work) {
+    const queued = playerStatsMergeQueue.then(work, work);
+    playerStatsMergeQueue = queued.catch(() => {});
+    return queued;
+  }
+
+  refreshPlayerStatsSnapshot().catch((e) => {
+    console.error('[player_stats] initial snapshot refresh failed:', e);
+  });
+
+  setInterval(() => {
+    refreshPlayerStatsSnapshot().catch((e) => {
+      console.error('[player_stats] scheduled snapshot refresh failed:', e);
+    });
+  }, PLAYER_STATS_SNAPSHOT_REFRESH_MS).unref?.();
 
   if (ratingVotesStore) {
     app.get('/api/ratings/:steamId', async (req, res) => {
@@ -140,8 +176,8 @@ async function main() {
 
   app.get('/api/player-stats', async (req, res) => {
     try {
-      const data = await playerStatsStore.loadPlayerStats();
-      res.json(data);
+      const snapshot = playerStatsSnapshot || await refreshPlayerStatsSnapshot();
+      res.json(snapshot);
     } catch (e) {
       console.error(e);
       res.status(500).json({ error: String(e.message || e) });
@@ -150,9 +186,10 @@ async function main() {
 
   app.post('/api/player-stats', requirePlayerStatsWrite, async (req, res) => {
     try {
-      await playerStatsStore.mergePlayerStats(req.body || { Players: {} }, MAX_SPEED_KMH);
-      const snapshot = await playerStatsStore.loadPlayerStats();
-      res.json({ ok: true, ...snapshot });
+      await queuePlayerStatsMerge(() =>
+        playerStatsStore.mergePlayerStats(req.body || { Players: {} }, MAX_SPEED_KMH)
+      );
+      res.json({ ok: true });
     } catch (e) {
       console.error(e);
       res.status(400).json({ error: String(e.message || e) });

@@ -24,6 +24,7 @@ Chat
 
 	.output
 	{
+		width: 100%;
 		flex-grow: 1;
 		flex-direction: column;
 		justify-content: flex-end;
@@ -43,6 +44,8 @@ Chat
 			background-color: rgba( 0, 0, 0, 0.6 );
 			backdrop-filter: blur( 10px );
 			flex-shrink: 0;
+			max-width: 100%;
+			min-width: 0;
             opacity: 1;
 
 			.timestamp
@@ -74,6 +77,11 @@ Chat
 			.message
 			{
 				color: #fff;
+				flex-grow: 1;
+				min-width: 0;
+				white-space: normal;
+				word-break: normal;
+				overflow: hidden;
 			}
 
 			.local-prefix

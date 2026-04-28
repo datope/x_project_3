@@ -7,6 +7,8 @@ using System.Threading.Tasks;
 
 public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup
 {
+	private static readonly HashSet<Guid> CloudSpawnLoadsInProgress = new();
+
 	public GameManager( Scene scene ) : base( scene )
 	{
 	}
@@ -86,14 +88,45 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 	void Component.INetworkListener.OnActive( Connection channel )
 	{
+		ApplyConnectionPermissions( channel );
+
+		var playerData = PlayerData.For( channel ) ?? CreatePlayerInfo( channel );
+		SpawnPlayer( playerData );
+	}
+
+	public void OnBecameHost()
+	{
+		if ( !Networking.IsHost )
+			return;
+
+		Log.Info( "[HostMigration] Became host, repairing session state" );
+		RepairHostStateAfterMigration();
+	}
+
+	private void RepairHostStateAfterMigration()
+	{
+		foreach ( var connection in Connection.All )
+		{
+			if ( connection is null || !connection.IsActive )
+				continue;
+
+			ApplyConnectionPermissions( connection );
+
+			var playerData = PlayerData.For( connection ) ?? CreatePlayerInfo( connection );
+			SpawnPlayer( playerData );
+		}
+	}
+
+	private static void ApplyConnectionPermissions( Connection channel )
+	{
+		if ( channel is null )
+			return;
+
 		// Networking.config does not always apply to Connection on its own; docs recommend setting per-connection.
 		var net = ProjectSettings.Networking;
 		channel.CanSpawnObjects = net.ClientsCanSpawnObjects;
 		channel.CanRefreshObjects = net.ClientsCanRefreshObjects;
 		channel.CanDestroyObjects = net.ClientsCanDestroyObjects;
-
-		var playerData = CreatePlayerInfo( channel );
-		SpawnPlayer( playerData );
 	}
 
 	/// <summary>
@@ -101,6 +134,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	/// </summary>
 	void Component.INetworkListener.OnDisconnected( Connection channel )
 	{
+		DestroyPreviousXCarLadaForOwner( channel, Scene );
+
 		var player = Scene.GetAll<Player>()
 			.FirstOrDefault( x => x.IsValid() && x.Network.Owner == channel );
 		var playerData = PlayerData.For( channel );
@@ -345,6 +380,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		if ( player is null )
 			return;
 
+		if ( !Ownable.CanSpawnMore( Rpc.Caller, Current?.Scene ?? Game.ActiveScene ) )
+		{
+			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			return;
+		}
+
 		// store off their eye transform
 		var eyes = player.EyeTransform;
 
@@ -375,6 +416,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			return;
 		}
 
+		if ( spawnInfo.CloudLoadLimitRejected )
+			return;
+
 		// we're a model
 		if ( await FindEntityPath( spawnInfo ) is ScriptedEntity entity )
 		{
@@ -398,6 +442,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		public Transform Location;
 		public string Path;
 		public Connection SpawnerConnection;
+		public bool CloudLoadLimitRejected;
 
 		public void Dispose()
 		{
@@ -440,21 +485,41 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 		Package package = default;
 
+		var shouldLimitCloudLoad = !XAdmin.IsDeveloper( spawn.SpawnerConnection );
+		if ( shouldLimitCloudLoad && !TryBeginCloudSpawnLoad( spawn ) )
+			return null;
+
 		// Already downloaded, cool
 		if ( Package.TryGetCached( spawn.Path, out package, false ) )
 		{
-			return await Cloud.Load<Model>( spawn.Path );
+			try
+			{
+				return await Cloud.Load<Model>( spawn.Path );
+			}
+			finally
+			{
+				if ( shouldLimitCloudLoad )
+					EndCloudSpawnLoad( spawn );
+			}
 		}
 
-		spawn.CreatePlaceholder();
+		try
+		{
+			spawn.CreatePlaceholder();
 
-		package = await Package.FetchAsync( spawn.Path, false );
-		if ( package is null || package.TypeName != "model" )
-			return null;
+			package = await Package.FetchAsync( spawn.Path, false );
+			if ( package is null || package.TypeName != "model" )
+				return null;
 
-		spawn.UpdatePlaceholder( package );
+			spawn.UpdatePlaceholder( package );
 
-		return await Cloud.Load<Model>( spawn.Path );
+			return await Cloud.Load<Model>( spawn.Path );
+		}
+		finally
+		{
+			if ( shouldLimitCloudLoad )
+				EndCloudSpawnLoad( spawn );
+		}
 	}
 
 	static async Task<ScriptedEntity> FindEntityPath( SpawnConfig spawn )
@@ -464,26 +529,78 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 		Package package = default;
 
+		var shouldLimitCloudLoad = !XAdmin.IsDeveloper( spawn.SpawnerConnection );
+		if ( shouldLimitCloudLoad && !TryBeginCloudSpawnLoad( spawn ) )
+			return null;
+
 		// Already downloaded, cool
 		if ( Package.TryGetCached( spawn.Path, out package, false ) )
 		{
-			return await Cloud.Load<ScriptedEntity>( spawn.Path, true );
+			try
+			{
+				return await Cloud.Load<ScriptedEntity>( spawn.Path, true );
+			}
+			finally
+			{
+				if ( shouldLimitCloudLoad )
+					EndCloudSpawnLoad( spawn );
+			}
 		}
 
-		spawn.CreatePlaceholder();
+		try
+		{
+			spawn.CreatePlaceholder();
 
-		package = await Package.FetchAsync( spawn.Path, false );
-		if ( package is null || package.TypeName != "sent" )
-			return null;
+			package = await Package.FetchAsync( spawn.Path, false );
+			if ( package is null || package.TypeName != "sent" )
+				return null;
 
-		spawn.UpdatePlaceholder( package );
+			spawn.UpdatePlaceholder( package );
 
-		return await Cloud.Load<ScriptedEntity>( spawn.Path, true );
+			return await Cloud.Load<ScriptedEntity>( spawn.Path, true );
+		}
+		finally
+		{
+			if ( shouldLimitCloudLoad )
+				EndCloudSpawnLoad( spawn );
+		}
+	}
+
+	private static bool TryBeginCloudSpawnLoad( SpawnConfig spawn )
+	{
+		var spawner = spawn.SpawnerConnection;
+		if ( spawner is null )
+			return false;
+
+		if ( XAdmin.IsDeveloper( spawner ) )
+			return true;
+
+		if ( CloudSpawnLoadsInProgress.Add( spawner.Id ) )
+			return true;
+
+		spawn.CloudLoadLimitRejected = true;
+		Ownable.SendCloudSpawnLimitWarning( spawner );
+		return false;
+	}
+
+	private static void EndCloudSpawnLoad( SpawnConfig spawn )
+	{
+		var spawner = spawn.SpawnerConnection;
+		if ( spawner is null || XAdmin.IsDeveloper( spawner ) )
+			return;
+
+		CloudSpawnLoadsInProgress.Remove( spawner.Id );
 	}
 
 
 	private static void SpawnModel( Model model, Transform spawnTransform, Player player, Connection spawner )
 	{
+		if ( !Ownable.CanSpawnMore( spawner, Current?.Scene ?? Game.ActiveScene ) )
+		{
+			Ownable.SendSpawnLimitWarning( spawner );
+			return;
+		}
+
 		Log.Info( $"[{player}] Spawning Model {model.Name}" );
 
 		var depth = -model.Bounds.Mins.z;
@@ -529,6 +646,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 	private static void SpawnEntity( ScriptedEntity entity, Transform spawnTransform, Player player, Connection spawner )
 	{
+		if ( !Ownable.CanSpawnMore( spawner, Current?.Scene ?? Game.ActiveScene ) )
+		{
+			Ownable.SendSpawnLimitWarning( spawner );
+			return;
+		}
+
 		Log.Info( $"[{player}] Spawning Entity {entity.Title}" );
 
 		var prefabFile = entity.Prefab;

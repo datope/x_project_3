@@ -87,17 +87,61 @@ ScoreboardRazor
 		padding: 8px 0;
 	}
 
-	.sb-scroll
+	.sb-body-scroll
 	{
 		flex: 1 1 auto;
 		min-height: 0;
 		max-height: 600px;
-		overflow-y: scroll;
-		overflow-x: hidden;
-		padding: 8px;
+		display: flex;
+		flex-direction: row;
+		align-items: stretch;
+		gap: 8px;
+		padding: 8px 8px 8px 8px;
+		overflow: hidden;
+	}
+
+	.sb-scroll
+	{
+		flex: 1 1 auto;
+		min-height: 0;
+		height: 100%;
+		overflow: scroll;
+		padding: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
+	}
+
+	.sb-scroll-rail
+	{
+		width: 5px;
+		flex-shrink: 0;
+		position: relative;
+		border-radius: 100px;
+		background-color: rgba( 255, 255, 255, 0.06 );
+		transition: background-color 0.15s ease;
+
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.11 );
+		}
+	}
+
+	.sb-scroll-thumb
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		border-radius: 100px;
+		pointer-events: none;
+		background: linear-gradient( 180deg, rgba( 7, 222, 32, 0.95 ) 0%, rgba( 4, 160, 24, 0.9 ) 100% );
+		box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.35 );
+		transition: filter 0.12s ease;
+
+		.sb-scroll-rail:hover &
+		{
+			filter: brightness( 1.08 );
+		}
 	}
 
 	/* Web: avatar | player (flex 1) | stats strip (fixed-width cells) */
@@ -318,6 +362,7 @@ ScoreboardRazor
 		flex-direction: column;
 		align-items: stretch;
 		width: 100%;
+		flex-shrink: 0;
 		margin-bottom: 4px;
 	}
 

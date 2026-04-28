@@ -29,6 +29,25 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		return Scene.GetAll<BaseChair>().Any( x => x.IsValid() && x.IsOccupied && x.GetOccupant() == Controller );
 	}
 
+	private bool IsInsideSpawnSafeZone()
+	{
+		if ( Scene is null )
+			return false;
+
+		var safeZoneRadiusSqr = SpawnSafeZoneRadius * SpawnSafeZoneRadius;
+
+		foreach ( var spawnPoint in Scene.GetAllComponents<SpawnPoint>() )
+		{
+			if ( !spawnPoint.IsValid() )
+				continue;
+
+			if ( (WorldPosition - spawnPoint.WorldPosition).LengthSquared <= safeZoneRadiusSqr )
+				return true;
+		}
+
+		return false;
+	}
+
 	public static T FindLocalWeapon<T>() where T : BaseCarryable => FindLocalPlayer()?.GetComponentInChildren<T>( true );
 	public static T FindLocalToolMode<T>() where T : ToolMode => FindLocalPlayer()?.GetComponentInChildren<T>( true );
 
@@ -46,6 +65,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	[Sync( SyncFlags.FromHost )] public bool IgnoreOtherPlayerVehicleSeatCrashes { get; set; }
 
 	const float VehicleCrushHealIntervalSeconds = 6f;
+	const float SpawnSafeZoneRadius = 393.7f; // 10 meters in s&box/source units.
 
 	/// <summary> Только на хосте: HP, потерянные от <see cref="DamageTags.Crush"/> (удар VeloxNeo), которые ещё должны вернуться. </summary>
 	float _vehicleCrushHealDebt;
@@ -423,6 +443,7 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	{
 		if ( Health < 1 ) return;
 		if ( PlayerData.IsGodMode ) return;
+		if ( IsInsideSpawnSafeZone() ) return;
 
 		//
 		// Ignore impact damage from the world, for now

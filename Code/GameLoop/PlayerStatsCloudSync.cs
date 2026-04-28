@@ -12,6 +12,7 @@ using System.Threading.Tasks;
 public sealed class PlayerStatsCloudSync : Component
 {
 	public const float SyncIntervalSeconds = 15f;
+	public const float ImmediateSyncCooldownSeconds = 15f;
 	public const float ClientRefreshIntervalSeconds = 60f;
 	public const float ClientLeaderboardRefreshCooldownSeconds = 10f;
 
@@ -122,6 +123,10 @@ public sealed class PlayerStatsCloudSync : Component
 	{
 		if ( !IsOfflineOrHost )
 			return;
+		if ( _syncInFlight || _sinceSync < ImmediateSyncCooldownSeconds )
+			return;
+
+		_sinceSync = 0;
 		_ = RunSyncAsync();
 	}
 
