@@ -498,6 +498,51 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		if ( otherGo.IsValid() )
 			hitPlayer = otherGo.Root.Components.Get<Player>( FindMode.EverythingInSelfAndDescendants );
 
+		static Player PlayerFromController( PlayerController controller )
+		{
+			if ( !controller.IsValid() )
+				return null;
+			return controller.GameObject.Components.Get<Player>( FindMode.EverythingInSelfAndAncestors );
+		}
+
+		static bool IsOtherPlayersVehicle( VeloxNeoVehicle vehicle, Player player )
+		{
+			if ( !vehicle.IsValid() || !player.IsValid() )
+				return false;
+
+			var playerOwner = player.Network.Owner;
+			if ( playerOwner is null )
+				return false;
+
+			var vehicleOwner = vehicle.GameObject.Network.Owner;
+			if ( vehicleOwner is null )
+				vehicleOwner = Ownable.FindInSelfOrAncestors( vehicle.GameObject )?.Owner;
+
+			return vehicleOwner is not null && vehicleOwner != playerOwner;
+		}
+
+		static bool ShouldIgnoreVehicleCrashForPlayer( VeloxNeoVehicle vehicle, Player player )
+		{
+			return player.IsValid()
+				&& (player.IgnoreOtherPlayerVehicleCrashes || player.IgnoreOtherPlayerVehicleSeatCrashes)
+				&& IsOtherPlayersVehicle( vehicle, player );
+		}
+
+		if ( ShouldIgnoreVehicleCrashForPlayer( vehicle, hitPlayer ) )
+			return;
+
+		if ( vehicle.IsValid() )
+		{
+			if ( ShouldIgnoreVehicleCrashForPlayer( vehicle, PlayerFromController( vehicle.Driver ) ) )
+				return;
+
+			foreach ( var pass in vehicle.Passengers )
+			{
+				if ( ShouldIgnoreVehicleCrashForPlayer( vehicle, PlayerFromController( pass ) ) )
+					return;
+			}
+		}
+
 		// Только клиент (симулирующий машину) считает и отправляет урон на сервер.
 		if ( !IsProxy )
 		{
@@ -512,13 +557,6 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 					if ( !target.IsValid() )
 						return;
 					target.TakeCollisionDamage( crushDmg, contact, origin );
-				}
-
-				static Player PlayerFromController( PlayerController controller )
-				{
-					if ( !controller.IsValid() )
-						return null;
-					return controller.GameObject.Components.Get<Player>( FindMode.EverythingInSelfAndAncestors );
 				}
 
 				// Пешеход / другой игрок снаружи (не пассажир этой машины)

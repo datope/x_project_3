@@ -12,12 +12,12 @@ namespace Sandbox.UI;
 [Icon( "menu" )]
 public sealed partial class F4MenuRazor : PanelComponent
 {
-	private const string DiscordInviteUrl = "https://discord.gg/gg5C2yJR";
+	private const string DiscordInviteUrl = "https://discord.gg/ZhDw5M9xPY";
 	private int _discordRevision;
 
 	public string DiscordInviteDisplay
 	{
-		get => "discord.gg/gg5C2yJR";
+		get => "discord.gg/ZhDw5M9xPY";
 		set => _discordRevision++;
 	}
 

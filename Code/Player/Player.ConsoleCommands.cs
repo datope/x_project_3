@@ -82,6 +82,121 @@ public sealed partial class Player
 		source.SendLog( LogLevel.Info, player.IsGodMode ? "Godmode enabled" : "Godmode disabled" );
 	}
 
+	[ConCmd( "collidedebug", ConVarFlags.Server, Help = "Toggle ignoring custom vehicle crash logic from other players' cars for this player." )]
+	public static void CollisionDebug( Connection source, int state = 1 )
+	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
+			return;
+		}
+
+		var player = Player.FindForConnection( source );
+		if ( !player.IsValid() )
+			return;
+
+		player.IgnoreOtherPlayerVehicleCrashes = state != 0;
+		source.SendLog( LogLevel.Info, player.IgnoreOtherPlayerVehicleCrashes
+			? "Vehicle crash debug enabled: other players' cars will ignore custom crash logic for you."
+			: "Vehicle crash debug disabled." );
+	}
+
+	[ConCmd( "carfreeze", ConVarFlags.Server, Help = "Freeze/unfreeze the vehicle you are looking at. Developer only." )]
+	public static void CarFreeze( Connection source, int state = 1 )
+	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
+			return;
+		}
+
+		var player = Player.FindForConnection( source );
+		if ( !player.IsValid() )
+			return;
+
+		if ( !TryGetLookedAtVehicle( player, out var vehicle ) )
+		{
+			source.SendLog( LogLevel.Warn, "carfreeze: look at a vehicle first." );
+			return;
+		}
+
+		var body = vehicle.Controller?.Body;
+		if ( !body.IsValid() )
+		{
+			source.SendLog( LogLevel.Warn, "carfreeze: vehicle has no valid rigidbody." );
+			return;
+		}
+
+		var frozen = state != 0;
+		SetCarFreezeState( body, frozen );
+		source.SendLog( LogLevel.Info, frozen ? "carfreeze: vehicle frozen." : "carfreeze: vehicle unfrozen." );
+	}
+
+	[ConCmd( "carseatdebug", ConVarFlags.Server, Help = "Freeze other players' cars and ignore custom crash logic while entering/leaving seats. Developer only." )]
+	public static void CarSeatDebug( Connection source, int state = 1 )
+	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
+			return;
+		}
+
+		var player = Player.FindForConnection( source );
+		if ( !player.IsValid() )
+			return;
+
+		player.CarSeatDebugEnabled = state != 0;
+		if ( !player.CarSeatDebugEnabled )
+			player.IgnoreOtherPlayerVehicleSeatCrashes = false;
+
+		source.SendLog( LogLevel.Info, player.CarSeatDebugEnabled
+			? "carseatdebug: enabled."
+			: "carseatdebug: disabled." );
+	}
+
+	private static bool TryGetLookedAtVehicle( Player player, out VeloxNeo.Driving.VeloxNeoVehicle vehicle )
+	{
+		vehicle = null;
+
+		var eyes = player.EyeTransform;
+		var tr = Game.SceneTrace.Ray( eyes.Position, eyes.Position + eyes.Forward * 1400f )
+			.IgnoreGameObject( player.GameObject )
+			.WithoutTags( "player" )
+			.Run();
+
+		var go = tr.GameObject;
+		while ( go.IsValid() )
+		{
+			if ( go.Components.TryGet<VeloxNeo.Driving.VeloxNeoVehicle>( out var found ) )
+			{
+				vehicle = found;
+				return true;
+			}
+
+			go = go.Parent;
+		}
+
+		return false;
+	}
+
+	[Rpc.Broadcast]
+	private static void SetCarFreezeState( Rigidbody body, bool frozen )
+	{
+		if ( !body.IsValid() )
+			return;
+
+		if ( body.IsProxy )
+			return;
+
+		if ( frozen )
+		{
+			body.Velocity = Vector3.Zero;
+			body.AngularVelocity = Vector3.Zero;
+		}
+
+		body.MotionEnabled = !frozen;
+	}
+
 	/// <summary>
 	/// Switch to another map
 	/// </summary>

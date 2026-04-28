@@ -41,6 +41,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	[Property, Range( 0, 100 ), Sync( SyncFlags.FromHost )] public float MaxArmour { get; set; } = 100;
 
 	[Sync( SyncFlags.FromHost )] public PlayerData PlayerData { get; set; }
+	[Sync( SyncFlags.FromHost )] public bool IgnoreOtherPlayerVehicleCrashes { get; set; }
+	[Sync( SyncFlags.FromHost )] public bool CarSeatDebugEnabled { get; set; } = true;
+	[Sync( SyncFlags.FromHost )] public bool IgnoreOtherPlayerVehicleSeatCrashes { get; set; }
 
 	const float VehicleCrushHealIntervalSeconds = 6f;
 
@@ -340,9 +343,6 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			{
 				inventory?.SwitchWeapon( null );
 				_lastOccupiedSeat = currentSeat;
-
-				if ( currentSeat is VeloxNeo.Driving.VeloxNeoVehicle.Seat vehicleSeat && vehicleSeat.Vehicle.IsValid() && vehicleSeat.Vehicle.IsProxy )
-					Sandbox.UI.Notices.AddNotice( "⚠️", Color.Orange, "Please be careful when sitting in other people's car — it can explode or cause damage. We are fixing this bug.", 5f );
 			}
 			else
 			{
@@ -596,6 +596,17 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 		Log.Info( $"you picked up {message}" );
 		//Scene.RunEvent<Sandbox.UI.Notices>( x => x.Display( message ) );
+	}
+
+	[Rpc.Owner]
+	public void ShowVehicleSeatSpeedNotice( bool entering )
+	{
+		if ( !IsLocalPlayer )
+			return;
+
+		Sandbox.UI.Notices.AddNotice( "⚠️", Color.Orange, entering
+			? "Slow down the vehicle before getting into another player's car."
+			: "Slow down the vehicle before getting out of another player's car.", 5f );
 	}
 
 	void PlayerController.IEvents.OnJumped()

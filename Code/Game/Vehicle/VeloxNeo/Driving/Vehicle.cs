@@ -21,7 +21,14 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 			if ( TuneshopTuneSession.IsActive && TuneshopTuneSession.ActiveVehicle == Vehicle )
 				return false;
 
-			return base.CanLeave( player );
+			if ( !Vehicle.CanPlayerUseOtherPlayerVehicleSeatAtCurrentSpeed( player, entering: false ) )
+				return false;
+
+			var canLeave = base.CanLeave( player );
+			if ( canLeave )
+				Vehicle.FreezeOtherPlayerVehicleForSeatTransition( player );
+
+			return canLeave;
 		}
 
 		public override bool CanEnter( PlayerController player )
@@ -30,6 +37,9 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 			{
 				return false;
 			}
+
+			if ( !Vehicle.CanPlayerUseOtherPlayerVehicleSeatAtCurrentSpeed( player, entering: true ) )
+				return false;
 
 			return base.CanEnter( player );
 		}
@@ -199,6 +209,38 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	public bool IsDriverSeat( Seat seat ) =>
 		seat.IsValid() && Seats.Count > 0 && Seats[0].IsValid() && seat == Seats[0];
 
+	private const float OtherPlayerVehicleSeatSpeedLimitKmh = 5f;
+	private const float OtherPlayerVehicleSeatSpeedLimit = OtherPlayerVehicleSeatSpeedLimitKmh / 3.6f * 39.3701f;
+
+	private bool IsOtherPlayersVehicle( Player player )
+	{
+		if ( !player.IsValid() )
+			return false;
+
+		var playerOwner = player.Network.Owner;
+		if ( playerOwner is null )
+			return false;
+
+		var vehicleOwner = GameObject.Network.Owner;
+		if ( vehicleOwner is null )
+			vehicleOwner = Ownable.FindInSelfOrAncestors( GameObject )?.Owner;
+
+		return vehicleOwner is not null && vehicleOwner != playerOwner;
+	}
+
+	private bool CanPlayerUseOtherPlayerVehicleSeatAtCurrentSpeed( PlayerController controller, bool entering )
+	{
+		var player = PlayerFromController( controller );
+		if ( !IsOtherPlayersVehicle( player ) )
+			return true;
+
+		if ( Controller is null || !Controller.IsValid() || Controller.TotalSpeed <= OtherPlayerVehicleSeatSpeedLimit )
+			return true;
+
+		player.ShowVehicleSeatSpeedNotice( entering );
+		return false;
+	}
+
 	private bool IsSeatActuallyOccupied( Seat seat )
 	{
 		if ( !seat.IsValid() )
@@ -210,6 +252,85 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 
 		// BaseChair can keep a stale occupant for a short time after leave; standing players are parented back to the scene.
 		return occupant.GameObject.Parent != Scene;
+	}
+
+	private const float DebugSeatTransitionFreezeSeconds = 0.75f;
+	private bool _debugSeatFreezeActive;
+	private bool _debugSeatFreezePreviousMotionEnabled;
+	private Player _debugSeatFreezePlayer;
+	private RealTimeUntil _debugSeatFreezeUntil;
+
+	private static Player PlayerFromController( PlayerController controller )
+	{
+		if ( !controller.IsValid() )
+			return null;
+
+		return controller.GameObject.Components.Get<Player>( FindMode.EverythingInSelfAndAncestors );
+	}
+
+	private bool IsOtherPlayersVehicleForCrashDebug( PlayerController controller )
+	{
+		var player = PlayerFromController( controller );
+		if ( !player.IsValid() || !player.CarSeatDebugEnabled )
+			return false;
+		
+		return IsOtherPlayersVehicle( player );
+	}
+
+	private void FreezeOtherPlayerVehicleForSeatTransition( PlayerController controller )
+	{
+		if ( !Networking.IsHost || !IsOtherPlayersVehicleForCrashDebug( controller ) )
+			return;
+
+		var player = PlayerFromController( controller );
+		if ( !player.IsValid() )
+			return;
+
+		var body = Controller?.Body;
+		if ( !body.IsValid() )
+			return;
+
+		if ( !_debugSeatFreezeActive )
+		{
+			_debugSeatFreezePreviousMotionEnabled = body.MotionEnabled;
+			_debugSeatFreezeActive = true;
+		}
+
+		_debugSeatFreezePlayer = player;
+		player.IgnoreOtherPlayerVehicleSeatCrashes = true;
+		SetDebugSeatCarFreezeState( body, true );
+		_debugSeatFreezeUntil = DebugSeatTransitionFreezeSeconds;
+	}
+
+	private void UpdateDebugSeatTransitionFreeze()
+	{
+		if ( !Networking.IsHost || !_debugSeatFreezeActive || _debugSeatFreezeUntil > 0f )
+			return;
+
+		var body = Controller?.Body;
+		if ( body.IsValid() )
+			SetDebugSeatCarFreezeState( body, !_debugSeatFreezePreviousMotionEnabled );
+
+		if ( _debugSeatFreezePlayer.IsValid() )
+			_debugSeatFreezePlayer.IgnoreOtherPlayerVehicleSeatCrashes = false;
+
+		_debugSeatFreezeActive = false;
+		_debugSeatFreezePlayer = null;
+	}
+
+	[Rpc.Broadcast]
+	private static void SetDebugSeatCarFreezeState( Rigidbody body, bool frozen )
+	{
+		if ( !body.IsValid() || body.IsProxy )
+			return;
+
+		if ( frozen )
+		{
+			body.Velocity = Vector3.Zero;
+			body.AngularVelocity = Vector3.Zero;
+		}
+
+		body.MotionEnabled = !frozen;
 	}
 
 	private void CleanupStaleSeatOccupants()
@@ -314,6 +435,8 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	protected override void OnFixedUpdate()
 	{
 		UpdateLights();
+		UpdateDebugSeatTransitionFreeze();
+
 		if ( IsProxy )
 			return;
 
@@ -346,6 +469,10 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	{
 		CleanupStaleSeatOccupants();
 
+		if ( e.Source.Components.TryGet<PlayerController>( out var controller )
+			&& !CanPlayerUseOtherPlayerVehicleSeatAtCurrentSpeed( controller, entering: true ) )
+			return false;
+
 		if ( Seats.Count > 0 && TryPressSeat( Seats[0], e ) )
 			return true;
 
@@ -362,6 +489,9 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	{
 		if ( !seat.IsValid() || IsSeatActuallyOccupied( seat ) )
 			return false;
+
+		if ( e.Source.Components.TryGet<PlayerController>( out var controller ) )
+			FreezeOtherPlayerVehicleForSeatTransition( controller );
 
 		seat.Press( e );
 		return true;
