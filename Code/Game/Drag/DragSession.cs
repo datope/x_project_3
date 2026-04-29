@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Sandbox;
 using Sandbox.UI;
 using VeloxNeo.Driving;
@@ -96,6 +97,7 @@ public static class DragSession
 		_startTime = (float)Time.Now;
 		_lastPassTime = -1e9f;
 		RefreshGateVisuals( scene );
+		DragHud.PreloadLeaderboard( _distance );
 		DragHud.NotifyStateChanged();
 	}
 
@@ -146,11 +148,11 @@ public static class DragSession
 			_active = false;
 			ClearSpawned();
 			var shouldCompleteOnboarding = OnboardingFlow.IsActive && OnboardingFlow.CurrentTask == 2;
-			var pushedOnboardingWithDrag = TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance, shouldCompleteOnboarding );
-			DragHud.NotifyFinished( elapsedFromStart, _splitTimes, _distance );
+			var pushResult = TryPushDragPbIfImproved( elapsedFromStart, _splitTimes, _distance, shouldCompleteOnboarding );
+			DragHud.NotifyFinished( elapsedFromStart, _splitTimes, _distance, pushResult.CloudWrite );
 			if ( TimeTrial1Session.TryGetLocalVehicle( out var vFin ) && vFin.IsValid() )
 				VehicleRaceUiMirror.BroadcastDragFinished( vFin, elapsedFromStart, _distance );
-			OnboardingFlow.NotifyDragstripFinished( pushedOnboardingWithDrag );
+			OnboardingFlow.NotifyDragstripFinished( pushResult.PushedOnboardingWithDrag );
 			return true;
 		}
 
@@ -159,15 +161,15 @@ public static class DragSession
 		return true;
 	}
 
-	private static bool TryPushDragPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits, DragDistance distance, bool includeOnboardingCompletion )
+	private static (bool PushedOnboardingWithDrag, Task CloudWrite) TryPushDragPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits, DragDistance distance, bool includeOnboardingCompletion )
 	{
 		var pl = Player.FindLocalPlayer();
 		if ( pl?.PlayerData is not { IsValid: true } pd )
-			return false;
+			return (false, Task.CompletedTask);
 
 		var sid = pd.SteamId;
 		if ( !SteamIdRules.IsUsableSteam64Id( sid ) )
-			return false;
+			return (false, Task.CompletedTask);
 
 		var recordId = DragData.GetRecordId( distance );
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( sid, out var row )
@@ -175,10 +177,10 @@ public static class DragSession
 		     && map.TryGetValue( recordId, out var oldPb )
 		     && oldPb is not null
 		     && totalSeconds >= oldPb.TotalSeconds - 0.0001f )
-			return false;
+			return (false, Task.CompletedTask);
 
 		if ( !TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) || !vehicle.IsValid() )
-			return false;
+			return (false, Task.CompletedTask);
 
 		var dto = new DragRecordCloudDto
 		{
@@ -190,12 +192,10 @@ public static class DragSession
 
 		if ( includeOnboardingCompletion )
 		{
-			_ = PlayerVehicleCloudSync.PushDragRecordWithOnboardingStepAsync( sid, recordId, dto, OnboardingFlow.CompletedStep );
-			return true;
+			return (true, PlayerVehicleCloudSync.PushDragRecordWithOnboardingStepAsync( sid, recordId, dto, OnboardingFlow.CompletedStep ));
 		}
 
-		_ = PlayerVehicleCloudSync.PushDragRecordAsync( sid, recordId, dto );
-		return false;
+		return (false, PlayerVehicleCloudSync.PushDragRecordAsync( sid, recordId, dto ));
 	}
 
 	private static void EnsureSpawnParent( Scene scene )

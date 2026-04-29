@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Sandbox;
 using Sandbox.UI;
 using VeloxNeo.Driving;
@@ -76,6 +77,7 @@ public static class TimeTrial2Session
 		_lastPassTime = -1e9f;
 		EnsureSpawnParent( scene );
 		RefreshCheckpointVisuals( scene );
+		TimeTrialHud.PreloadLeaderboard( TimeTrial2Data.TrialId );
 		TimeTrialHud.NotifyStateChanged();
 	}
 
@@ -110,8 +112,8 @@ public static class TimeTrial2Session
 			var total = t - _startTime;
 			_active = false;
 			ClearSpawned();
-			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
-			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial2Data.TrialId );
+			var cloudWrite = TryPushTimeTrialPbIfImproved( total, _sectorTimes );
+			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial2Data.TrialId, cloudWrite );
 			if ( TimeTrial1Session.TryGetLocalVehicle( out var vFin0 ) && vFin0.IsValid() )
 				VehicleRaceUiMirror.BroadcastTimeTrialFinished( vFin0, total, TimeTrial2Data.TrialId );
 			return;
@@ -180,8 +182,8 @@ public static class TimeTrial2Session
 			var total = t - _startTime;
 			_active = false;
 			ClearSpawned();
-			TryPushTimeTrialPbIfImproved( total, _sectorTimes );
-			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial2Data.TrialId );
+			var cloudWrite = TryPushTimeTrialPbIfImproved( total, _sectorTimes );
+			TimeTrialHud.NotifyFinished( total, _sectorTimes, TimeTrial2Data.TrialId, cloudWrite );
 			if ( TimeTrial1Session.TryGetLocalVehicle( out var vFin1 ) && vFin1.IsValid() )
 				VehicleRaceUiMirror.BroadcastTimeTrialFinished( vFin1, total, TimeTrial2Data.TrialId );
 			return;
@@ -191,24 +193,24 @@ public static class TimeTrial2Session
 		TimeTrialHud.NotifyStateChanged();
 	}
 
-	private static void TryPushTimeTrialPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits )
+	private static Task TryPushTimeTrialPbIfImproved( float totalSeconds, IReadOnlyList<float> cumulativeSplits )
 	{
 		var pl = Player.FindLocalPlayer();
 		if ( pl?.PlayerData is not { IsValid: true } pd )
-			return;
+			return Task.CompletedTask;
 		var sid = pd.SteamId;
 		if ( !SteamIdRules.IsUsableSteam64Id( sid ) )
-			return;
+			return Task.CompletedTask;
 		var tid = TimeTrial2Data.TrialId;
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( sid, out var row )
 		     && row?.TimeTrialRecords is { } map
 		     && map.TryGetValue( tid, out var oldPb )
 		     && oldPb is not null
 		     && totalSeconds >= oldPb.TotalSeconds - 0.0001f )
-			return;
+			return Task.CompletedTask;
 
 		if ( !TimeTrial1Session.TryGetLocalVehicle( out var veh ) || !veh.IsValid() )
-			return;
+			return Task.CompletedTask;
 		var vehicleId = VehicleCloudId.Resolve( veh.GameObject );
 
 		var dto = new TimeTrialPbCloudDto
@@ -217,7 +219,7 @@ public static class TimeTrial2Session
 			Splits = cumulativeSplits is { Count: > 0 } ? new List<float>( cumulativeSplits ) : new(),
 			VehicleId = vehicleId
 		};
-		_ = PlayerVehicleCloudSync.PushTimeTrialRecordAsync( sid, tid, dto );
+		return PlayerVehicleCloudSync.PushTimeTrialRecordAsync( sid, tid, dto );
 	}
 
 	private static bool TryHitCheckpoint( int index, BBox vehicleBounds )

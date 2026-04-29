@@ -24,6 +24,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 
 	public sealed class LbRow
 	{
+		public long    SteamId   { get; init; }
 		public int    Place     { get; init; }
 		public string Name      { get; init; } = "";
 		public float  Kmh       { get; init; }
@@ -46,20 +47,32 @@ public sealed partial class SpeedTrapHud : PanelComponent
 	private List<LbRow> _lbRows        = new();
 	private int         _nameRevision  = -1;
 	private int         _statsRevision = -1;
+	private bool        _usingApiRows;
 
 	// ─── Static entry point ───────────────────────────────────────────────────
 
-	public static void Show( ShowArgs args )
+	public static void Show( ShowArgs args, bool refreshImmediately = true )
 	{
 		if ( _instance is not { IsValid: true } || !Game.IsPlaying )
 			return;
 
 		_instance._args          = args;
-		_instance._lbRows        = BuildVisibleRows( args );
+		_instance._lbRows        = new List<LbRow>();
 		_instance._nameRevision  = SteamPersonaCache.Revision;
 		_instance._statsRevision = PlayerStatsHttp.Revision;
+		_instance._usingApiRows  = false;
 		_instance._visible       = true;
 		_instance._hideAfter     = (float)Time.Now + _instance.ShowSeconds;
+		if ( refreshImmediately )
+			_instance.RefreshRowsFromApi();
+	}
+
+	public static void RefreshLeaderboard( ShowArgs args )
+	{
+		if ( _instance is not { IsValid: true } || !Game.IsPlaying )
+			return;
+		if ( !_instance._visible || args.TrapId != _instance._args.TrapId || Math.Abs( args.SpeedKmh - _instance._args.SpeedKmh ) > 0.001f )
+			return;
 		_instance.RefreshRowsFromApi();
 	}
 
@@ -83,7 +96,9 @@ public sealed partial class SpeedTrapHud : PanelComponent
 			return;
 
 		_lbRows = BuildVisibleRowsFromPage( args, page );
+		_nameRevision = SteamPersonaCache.Revision;
 		_statsRevision = PlayerStatsHttp.Revision;
+		_usingApiRows = true;
 	}
 
 	private static List<LbRow> BuildVisibleRowsFromPage( ShowArgs args, LeaderboardsHttp.LeaderboardPage page )
@@ -93,6 +108,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 			SteamPersonaCache.EnsureFetched( row.SteamId );
 			return new LbRow
 			{
+				SteamId = row.SteamId,
 				Place = row.Place,
 				Name = ResolveName( row.SteamId, row.DisplayName ),
 				Kmh = (float)row.Value,
@@ -106,9 +122,10 @@ public sealed partial class SpeedTrapHud : PanelComponent
 			SteamPersonaCache.EnsureFetched( page.SelfRow.SteamId );
 			rows.Add( new LbRow
 			{
+				SteamId = page.SelfRow.SteamId,
 				Place = page.SelfRow.Place,
 				Name = ResolveName( page.SelfRow.SteamId, page.SelfRow.DisplayName ),
-				Kmh = Math.Max( (float)page.SelfRow.Value, args.SpeedKmh ),
+				Kmh = (float)page.SelfRow.Value,
 				IsLocal = true,
 				IsTop1 = page.SelfRow.Place == 1,
 				GapAbove = page.SelfRow.Place > 4,
@@ -162,6 +179,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 
 		var all = entries.Select( (e, i) => new LbRow
 		{
+			SteamId = e.steamId,
 			Place   = i + 1,
 			Name    = ResolveName( e.steamId ),
 			Kmh     = e.kmh,
@@ -208,6 +226,7 @@ public sealed partial class SpeedTrapHud : PanelComponent
 		var gapAbove = above.Place > top1.Place + 1;
 		result.Add( new LbRow
 		{
+			SteamId  = above.SteamId,
 			Place    = above.Place,
 			Name     = above.Name,
 			Kmh      = above.Kmh,
@@ -254,14 +273,29 @@ public sealed partial class SpeedTrapHud : PanelComponent
 			return;
 		}
 
-		// Rebuild rows when new Steam names arrive from async fetches or stats update
-		if ( _visible && (SteamPersonaCache.Revision != _nameRevision || PlayerStatsHttp.Revision != _statsRevision) )
+		if ( _visible && SteamPersonaCache.Revision != _nameRevision )
 		{
-			_lbRows       = BuildVisibleRows( _args );
+			_lbRows       = RefreshRowNames( _lbRows );
 			_nameRevision = SteamPersonaCache.Revision;
+		}
+
+		if ( _visible && !_usingApiRows && PlayerStatsHttp.Revision != _statsRevision )
+		{
 			_statsRevision = PlayerStatsHttp.Revision;
 		}
 	}
+
+	private static List<LbRow> RefreshRowNames( IEnumerable<LbRow> rows ) =>
+		rows.Select( row => new LbRow
+		{
+			SteamId = row.SteamId,
+			Place = row.Place,
+			Name = row.SteamId > 0 ? ResolveName( row.SteamId, row.Name ) : row.Name,
+			Kmh = row.Kmh,
+			IsLocal = row.IsLocal,
+			IsTop1 = row.IsTop1,
+			GapAbove = row.GapAbove,
+		} ).ToList();
 
 	// ─── Helpers for razor ────────────────────────────────────────────────────
 

@@ -14,6 +14,7 @@ public sealed partial class DragHud : PanelComponent
 
 	public sealed class LbRow
 	{
+		public long SteamId { get; init; }
 		public int Place { get; init; }
 		public string Name { get; init; } = "";
 		public float Time { get; init; }
@@ -45,6 +46,7 @@ public sealed partial class DragHud : PanelComponent
 	private float _newPbFlashUntil;
 	private float _newWrFlashUntil;
 	private List<LbRow> _finishLbRows = new();
+	private readonly Dictionary<string, LeaderboardsHttp.LeaderboardPage> _preloadedFinishPages = new( StringComparer.Ordinal );
 
 	public static void NotifyStateChanged()
 	{
@@ -91,7 +93,7 @@ public sealed partial class DragHud : PanelComponent
 		_instance._uiRev++;
 	}
 
-	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> splits, DragDistance distance )
+	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> splits, DragDistance distance, Task cloudWrite = null )
 	{
 		if ( _instance is not { IsValid: true } )
 			return;
@@ -109,22 +111,58 @@ public sealed partial class DragHud : PanelComponent
 		_instance._finishIsNewPb = totalSeconds < pbTotal;
 		_instance._finishIsNewWr = totalSeconds < wrTotal;
 
-		_instance.RebuildFinishLeaderboard( totalSeconds );
-		_instance.RefreshFinishLeaderboardFromApi();
+		_instance._finishLbRows = new List<LbRow>();
+		_instance.TryApplyPreloadedFinishLeaderboard( totalSeconds );
+		_instance.RefreshFinishLeaderboardFromApi( cloudWrite );
 		_instance._uiRev++;
 	}
 
-	private void RefreshFinishLeaderboardFromApi()
+	public static void PreloadLeaderboard( DragDistance distance )
+	{
+		if ( _instance is not { IsValid: true } )
+			return;
+
+		var recordId = DragData.GetRecordId( distance );
+		if ( string.IsNullOrWhiteSpace( recordId ) )
+			return;
+
+		_ = _instance.PreloadLeaderboardAsync( recordId );
+	}
+
+	private async Task PreloadLeaderboardAsync( string recordId )
+	{
+		var localSteamId = GetLocalSteamId();
+		var page = await LeaderboardsHttp.GetPageAsync( "drag", recordId, 0, 3, localSteamId );
+		await GameTask.MainThread();
+
+		if ( page is not null )
+			_preloadedFinishPages[recordId] = page;
+	}
+
+	private bool TryApplyPreloadedFinishLeaderboard( float totalSeconds )
+	{
+		var recordId = DragData.GetRecordId( _finishedDistance );
+		if ( !_preloadedFinishPages.TryGetValue( recordId, out var page ) || page is null )
+			return false;
+
+		ApplyFinishLeaderboardPage( page, _finishedRecordSteamId, totalSeconds );
+		return true;
+	}
+
+	private void RefreshFinishLeaderboardFromApi( Task cloudWrite = null )
 	{
 		var recordId = DragData.GetRecordId( _finishedDistance );
 		if ( string.IsNullOrWhiteSpace( recordId ) )
 			return;
 
-		_ = RefreshFinishLeaderboardFromApiAsync( recordId, _finishedTotal, _finishedRecordSteamId );
+		_ = RefreshFinishLeaderboardFromApiAsync( recordId, _finishedTotal, _finishedRecordSteamId, cloudWrite );
 	}
 
-	private async Task RefreshFinishLeaderboardFromApiAsync( string recordId, float totalSeconds, long localSteamId )
+	private async Task RefreshFinishLeaderboardFromApiAsync( string recordId, float totalSeconds, long localSteamId, Task cloudWrite )
 	{
+		if ( cloudWrite is not null )
+			await cloudWrite;
+
 		var page = await LeaderboardsHttp.GetPageAsync( "drag", recordId, 0, 3, localSteamId );
 		await GameTask.MainThread();
 
@@ -133,12 +171,19 @@ public sealed partial class DragHud : PanelComponent
 		if ( page is null )
 			return;
 
+		_preloadedFinishPages[recordId] = page;
+		ApplyFinishLeaderboardPage( page, localSteamId, totalSeconds );
+		_uiRev++;
+	}
+
+	private void ApplyFinishLeaderboardPage( LeaderboardsHttp.LeaderboardPage page, long localSteamId, float totalSeconds )
+	{
 		_finishLbRows = BuildFinishRowsFromPage( page, localSteamId, totalSeconds );
+		_nameRevision = SteamPersonaCache.Revision;
 		if ( page.Rows.Count > 0 )
 			_wr = new DragRecordCloudDto { TotalSeconds = (float)page.Rows[0].Value };
 		if ( page.SelfRow is not null )
 			_pb = new DragRecordCloudDto { TotalSeconds = Math.Min( (float)page.SelfRow.Value, totalSeconds ) };
-		_uiRev++;
 	}
 
 	private static List<LbRow> BuildFinishRowsFromPage( LeaderboardsHttp.LeaderboardPage page, long localSteamId, float totalSeconds )
@@ -148,6 +193,7 @@ public sealed partial class DragHud : PanelComponent
 			SteamPersonaCache.EnsureFetched( row.SteamId );
 			return new LbRow
 			{
+				SteamId = row.SteamId,
 				Place = row.Place,
 				Name = ResolveLeaderboardName( row.SteamId, row.DisplayName ),
 				Time = (float)row.Value,
@@ -161,6 +207,7 @@ public sealed partial class DragHud : PanelComponent
 			SteamPersonaCache.EnsureFetched( page.SelfRow.SteamId );
 			rows.Add( new LbRow
 			{
+				SteamId = page.SelfRow.SteamId,
 				Place = page.SelfRow.Place,
 				Name = ResolveLeaderboardName( page.SelfRow.SteamId, page.SelfRow.DisplayName ),
 				Time = Math.Min( (float)page.SelfRow.Value, totalSeconds ),
@@ -264,7 +311,10 @@ public sealed partial class DragHud : PanelComponent
 		}
 
 		if ( ShowFinished && SteamPersonaCache.Revision != _nameRevision )
-			RebuildFinishLeaderboard( _finishedTotal );
+		{
+			_finishLbRows = RefreshRowNames( _finishLbRows );
+			_nameRevision = SteamPersonaCache.Revision;
+		}
 
 		if ( _finished && (float)Time.Now >= _finishDisplayUntil )
 		{
@@ -365,6 +415,7 @@ public sealed partial class DragHud : PanelComponent
 
 		var all = entries.Select( (entry, i) => new LbRow
 		{
+			SteamId = entry.steamId,
 			Place = i + 1,
 			Name = ResolveName( entry.steamId ),
 			Time = entry.time,
@@ -384,6 +435,26 @@ public sealed partial class DragHud : PanelComponent
 		return RaceUiMirror.GetRecordSteamIdForUi();
 	}
 
+	private static long GetLocalSteamId()
+	{
+		var pd = Player.FindLocalPlayer()?.PlayerData;
+		return pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId )
+			? pd.SteamId
+			: RaceUiMirror.GetRecordSteamIdForUi();
+	}
+
+	private static List<LbRow> RefreshRowNames( IEnumerable<LbRow> rows ) =>
+		rows.Select( row => new LbRow
+		{
+			SteamId = row.SteamId,
+			Place = row.Place,
+			Name = row.SteamId > 0 ? ResolveLeaderboardName( row.SteamId, row.Name ) : row.Name,
+			Time = row.Time,
+			IsLocal = row.IsLocal,
+			IsTop1 = row.IsTop1,
+			GapAbove = row.GapAbove,
+		} ).ToList();
+
 	private static List<LbRow> SelectVisibleRows( List<LbRow> all, int localPlace )
 	{
 		if ( localPlace <= 2 )
@@ -398,6 +469,7 @@ public sealed partial class DragHud : PanelComponent
 		result.Add( top1 );
 		result.Add( new LbRow
 		{
+			SteamId = above.SteamId,
 			Place = above.Place,
 			Name = above.Name,
 			Time = above.Time,

@@ -14,6 +14,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 
 	public sealed class LbRow
 	{
+		public long   SteamId  { get; init; }
 		public int    Place    { get; init; }
 		public string Name     { get; init; } = "";
 		public float  Time     { get; init; }
@@ -45,6 +46,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 	private List<LbRow> _finishLbRows = new();
 	private string _finishedTrialId = TimeTrial1Data.TrialId;
 	private string _splitFlashTrialId = TimeTrial1Data.TrialId;
+	private readonly Dictionary<string, LeaderboardsHttp.LeaderboardPage> _preloadedFinishPages = new( StringComparer.Ordinal );
 
 	public static void NotifyStateChanged()
 	{
@@ -92,7 +94,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 		_instance._uiRev++;
 	}
 
-	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> sectorTimes, string trialId )
+	public static void NotifyFinished( float totalSeconds, IReadOnlyList<float> sectorTimes, string trialId, Task cloudWrite = null )
 	{
 		if ( _instance is not { IsValid: true } )
 			return;
@@ -110,21 +112,52 @@ public sealed partial class TimeTrialHud : PanelComponent
 		_instance._finishIsNewPb = totalSeconds < pbTot;
 		_instance._finishIsNewWr = totalSeconds < wrTot;
 
-		_instance.RebuildFinishLeaderboard( totalSeconds );
-		_instance.RefreshFinishLeaderboardFromApi();
+		_instance._finishLbRows = new List<LbRow>();
+		_instance.TryApplyPreloadedFinishLeaderboard( totalSeconds );
+		_instance.RefreshFinishLeaderboardFromApi( cloudWrite );
 		_instance._uiRev++;
 	}
 
-	private void RefreshFinishLeaderboardFromApi()
+	public static void PreloadLeaderboard( string trialId )
+	{
+		if ( _instance is not { IsValid: true } || string.IsNullOrWhiteSpace( trialId ) )
+			return;
+
+		_ = _instance.PreloadLeaderboardAsync( trialId );
+	}
+
+	private async Task PreloadLeaderboardAsync( string trialId )
+	{
+		var localSteamId = GetLocalSteamId();
+		var page = await LeaderboardsHttp.GetPageAsync( "timetrial", trialId, 0, 3, localSteamId );
+		await GameTask.MainThread();
+
+		if ( page is not null )
+			_preloadedFinishPages[trialId] = page;
+	}
+
+	private bool TryApplyPreloadedFinishLeaderboard( float totalSeconds )
+	{
+		if ( !_preloadedFinishPages.TryGetValue( _finishedTrialId, out var page ) || page is null )
+			return false;
+
+		ApplyFinishLeaderboardPage( page, _finishedRecordSteamId, totalSeconds );
+		return true;
+	}
+
+	private void RefreshFinishLeaderboardFromApi( Task cloudWrite = null )
 	{
 		if ( string.IsNullOrWhiteSpace( _finishedTrialId ) )
 			return;
 
-		_ = RefreshFinishLeaderboardFromApiAsync( _finishedTrialId, _finishedTotal, _finishedRecordSteamId );
+		_ = RefreshFinishLeaderboardFromApiAsync( _finishedTrialId, _finishedTotal, _finishedRecordSteamId, cloudWrite );
 	}
 
-	private async Task RefreshFinishLeaderboardFromApiAsync( string trialId, float totalSeconds, long localSteamId )
+	private async Task RefreshFinishLeaderboardFromApiAsync( string trialId, float totalSeconds, long localSteamId, Task cloudWrite )
 	{
+		if ( cloudWrite is not null )
+			await cloudWrite;
+
 		var page = await LeaderboardsHttp.GetPageAsync( "timetrial", trialId, 0, 3, localSteamId );
 		await GameTask.MainThread();
 
@@ -133,12 +166,19 @@ public sealed partial class TimeTrialHud : PanelComponent
 		if ( page is null )
 			return;
 
+		_preloadedFinishPages[trialId] = page;
+		ApplyFinishLeaderboardPage( page, localSteamId, totalSeconds );
+		_uiRev++;
+	}
+
+	private void ApplyFinishLeaderboardPage( LeaderboardsHttp.LeaderboardPage page, long localSteamId, float totalSeconds )
+	{
 		_finishLbRows = BuildFinishRowsFromPage( page, localSteamId, totalSeconds );
+		_nameRevision = SteamPersonaCache.Revision;
 		if ( page.Rows.Count > 0 )
 			_wr = new TimeTrialPbCloudDto { TotalSeconds = (float)page.Rows[0].Value };
 		if ( page.SelfRow is not null )
 			_pb = new TimeTrialPbCloudDto { TotalSeconds = Math.Min( (float)page.SelfRow.Value, totalSeconds ) };
-		_uiRev++;
 	}
 
 	private static List<LbRow> BuildFinishRowsFromPage( LeaderboardsHttp.LeaderboardPage page, long localSteamId, float totalSeconds )
@@ -148,6 +188,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 			SteamPersonaCache.EnsureFetched( row.SteamId );
 			return new LbRow
 			{
+				SteamId = row.SteamId,
 				Place = row.Place,
 				Name = ResolveLeaderboardName( row.SteamId, row.DisplayName ),
 				Time = (float)row.Value,
@@ -161,6 +202,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 			SteamPersonaCache.EnsureFetched( page.SelfRow.SteamId );
 			rows.Add( new LbRow
 			{
+				SteamId = page.SelfRow.SteamId,
 				Place = page.SelfRow.Place,
 				Name = ResolveLeaderboardName( page.SelfRow.SteamId, page.SelfRow.DisplayName ),
 				Time = Math.Min( (float)page.SelfRow.Value, totalSeconds ),
@@ -328,7 +370,10 @@ public sealed partial class TimeTrialHud : PanelComponent
 		}
 
 		if ( ShowFinished && SteamPersonaCache.Revision != _nameRevision )
-			RebuildFinishLeaderboard( _finishedTotal );
+		{
+			_finishLbRows = RefreshRowNames( _finishLbRows );
+			_nameRevision = SteamPersonaCache.Revision;
+		}
 
 		if ( _finished && (float)Time.Now >= _finishDisplayUntil )
 		{
@@ -442,6 +487,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 
 		var all = entries.Select( (e, i) => new LbRow
 		{
+			SteamId = e.steamId,
 			Place   = i + 1,
 			Name    = ResolveName( e.steamId ),
 			Time    = e.time,
@@ -467,6 +513,26 @@ public sealed partial class TimeTrialHud : PanelComponent
 		return RaceUiMirror.GetRecordSteamIdForUi();
 	}
 
+	private static long GetLocalSteamId()
+	{
+		var pd = Player.FindLocalPlayer()?.PlayerData;
+		return pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId )
+			? pd.SteamId
+			: RaceUiMirror.GetRecordSteamIdForUi();
+	}
+
+	private static List<LbRow> RefreshRowNames( IEnumerable<LbRow> rows ) =>
+		rows.Select( row => new LbRow
+		{
+			SteamId = row.SteamId,
+			Place = row.Place,
+			Name = row.SteamId > 0 ? ResolveLeaderboardName( row.SteamId, row.Name ) : row.Name,
+			Time = row.Time,
+			IsLocal = row.IsLocal,
+			IsTop1 = row.IsTop1,
+			GapAbove = row.GapAbove,
+		} ).ToList();
+
 	private static List<LbRow> SelectVisibleRows( List<LbRow> all, int localPlace )
 	{
 		if ( localPlace <= 2 )
@@ -483,6 +549,7 @@ public sealed partial class TimeTrialHud : PanelComponent
 		var gapAbove = above.Place > top1.Place + 1;
 		result.Add( new LbRow
 		{
+			SteamId  = above.SteamId,
 			Place    = above.Place,
 			Name     = above.Name,
 			Time     = above.Time,

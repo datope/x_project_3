@@ -1,6 +1,7 @@
 using Sandbox;
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using VeloxNeo.Driving;
 
 namespace VeloxNeo;
@@ -118,7 +119,7 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 
 		var isNewPb = !prevBest.HasValue || kmh > prevBest.Value + 0.0001f;
 
-		Sandbox.UI.SpeedTrapHud.Show( new Sandbox.UI.SpeedTrapHud.ShowArgs
+		var hudArgs = new Sandbox.UI.SpeedTrapHud.ShowArgs
 		{
 			SpeedKmh     = kmh,
 			IsNewPb      = isNewPb,
@@ -126,14 +127,25 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 			TrapId       = trapId,
 			TrapLabel    = trapLabel,
 			LocalSteamId = recordSteamId
-		} );
+		};
 
 		if ( isDriver && isNewPb && recordSteamId != 0L && !string.IsNullOrWhiteSpace( trapId ) )
 		{
+			Sandbox.UI.SpeedTrapHud.Show( hudArgs, refreshImmediately: false );
 			var vid = "";
 			if ( Components.TryGet<VeloxNeoVehicle>( out var vv ) && vv is { IsValid: true } )
 				vid = VehicleCloudId.Resolve( vv.GameObject );
-			_ = PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( recordSteamId, trapId, kmh, vid );
+			_ = PushSpeedtrapThenRefreshLeaderboardAsync( recordSteamId, trapId, kmh, vid, hudArgs );
+			return;
 		}
+
+		Sandbox.UI.SpeedTrapHud.Show( hudArgs );
+	}
+
+	private static async Task PushSpeedtrapThenRefreshLeaderboardAsync( long recordSteamId, string trapId, float kmh, string vehicleId, Sandbox.UI.SpeedTrapHud.ShowArgs hudArgs )
+	{
+		await PlayerVehicleCloudSync.PushSpeedtrapRecordAsync( recordSteamId, trapId, kmh, vehicleId );
+		await GameTask.MainThread();
+		Sandbox.UI.SpeedTrapHud.RefreshLeaderboard( hudArgs );
 	}
 }
