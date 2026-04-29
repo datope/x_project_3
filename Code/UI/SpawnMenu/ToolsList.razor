@@ -18,6 +18,8 @@
                     @foreach (var type in group.OrderBy(x => x.Title))
                     {
                         if (type.IsAbstract) continue;
+                        if ( type.TargetType == typeof(Resizer) && !SpawnMenuHost.CanShowSpawnAllTabs )
+                            continue;
 
                         <MenuOption Text="@type.Title" Icon="@type.Icon" @onclick="@(() => SwitchMode(type))" Value="@type.TargetType"></MenuOption>
                     }
@@ -36,7 +38,7 @@
 {
     ToolMode CurrentMode => Player.FindLocalPlayer()?.GetWeapon<Toolgun>()?.GetCurrentMode();
 
-    protected override int BuildHash() => HashCode.Combine(CurrentMode);
+    protected override int BuildHash() => HashCode.Combine( CurrentMode, SpawnMenuHost.CanShowSpawnAllTabs );
 
 	bool IsActiveMode( TypeDescription t )
 	{

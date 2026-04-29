@@ -73,6 +73,9 @@ public partial class Toolgun : BaseCarryable
 			return;
 		}
 
+		if ( targetMode.TargetType == typeof( Resizer ) && Owner is { } owner && !owner.ShowSpawnAllUnlocked )
+			return;
+
 		var currentMode = GetCurrentMode();
 
 		// already in this mode

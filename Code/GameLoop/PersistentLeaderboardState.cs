@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text.Json;
 
 /// <summary>
-/// Host: leaderboard rows from <see cref="PlayerStatsHttp.LastSnapshot"/> (Railway) merged with online players; replicates to clients for F4.
+/// Host: leaderboard rows from local player cache merged with online players; replicates to clients for F4.
 /// </summary>
 [Title( "Persistent Leaderboard State" )]
 [Category( "Game" )]
@@ -111,7 +111,7 @@ public sealed class PersistentLeaderboardState : Component
 		return BuildMergedRowsFromSnapshot( PlayerStatsHttp.LastSnapshot );
 	}
 
-	/// <summary> Used by host (LastSnapshot) and by F4 on clients via <see cref="PlayerStatsHttp.GetSnapshotAsync"/>. </summary>
+	/// <summary> Used by host to merge cached player rows with online players. </summary>
 	public static List<LeaderboardWireRow> BuildMergedRowsFromSnapshot( Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> snapshot )
 	{
 		var bySteam = new Dictionary<long, LeaderboardWireRow>();

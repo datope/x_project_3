@@ -19,7 +19,7 @@
 {
 	const string CleanupAllDeniedSound = "sounds/ui/navigation.navigate.deny";
 
-	protected override int BuildHash() => HashCode.Combine( SpawnMenuHost.ShowSpawnAllTabs, XAdmin.IsDeveloper( Connection.Local ) );
+	protected override int BuildHash() => HashCode.Combine( Player.FindLocalPlayer()?.ShowSpawnAllUnlocked, XAdmin.IsDeveloper( Connection.Local ) );
 
 	void OnCleanupAllClick()
 	{

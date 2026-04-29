@@ -19,13 +19,24 @@ public sealed class UMaxSpeedTracker : Component
 	public PlayerData PlayerData => Components.Get<PlayerData>();
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
+	private const float CloudPullRetrySeconds = 2f;
+	private TimeSince _sinceCloudPullAttempt;
+	private bool _cloudPullAttempted;
+	private bool _cloudPullInFlight;
+	private bool _cloudPullLoaded;
 
 	protected override void OnStart()
 	{
 		if ( !IsOfflineOrHost )
 			return;
 
-		_ = PullInitialFromCloudAsync();
+		TryStartCloudPull();
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( IsOfflineOrHost && !_cloudPullLoaded )
+			TryStartCloudPull();
 	}
 
 	/// <summary> Called from movement recorder on host / offline. </summary>
@@ -52,21 +63,49 @@ public sealed class UMaxSpeedTracker : Component
 		}
 	}
 
-	private async Task PullInitialFromCloudAsync()
+	private void TryStartCloudPull()
 	{
+		if ( _cloudPullLoaded || _cloudPullInFlight )
+			return;
+		if ( _cloudPullAttempted && _sinceCloudPullAttempt < CloudPullRetrySeconds )
+			return;
+
+		var pd = Components.Get<PlayerData>();
+		if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+
+		_sinceCloudPullAttempt = 0;
+		_cloudPullAttempted = true;
+		_ = PullInitialFromCloudAsync( pd.SteamId );
+	}
+
+	private async Task PullInitialFromCloudAsync( long steamId )
+	{
+		_cloudPullInFlight = true;
+		var loaded = false;
 		try
 		{
 			var pd = Components.Get<PlayerData>();
-			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
-				return;
-
-			var snap = await PlayerStatsHttp.GetSnapshotAsync();
-			if ( snap is null )
-				return;
-			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
-				return;
-			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
+			if ( pd is null || !pd.IsValid() || pd.SteamId != steamId )
 			{
+				_cloudPullInFlight = false;
+				return;
+			}
+
+			var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( steamId );
+			if ( !result.Success )
+			{
+				_cloudPullInFlight = false;
+				return;
+			}
+			if ( !pd.IsValid() || pd.SteamId != steamId )
+			{
+				_cloudPullInFlight = false;
+				return;
+			}
+			if ( result.Row is not null )
+			{
+				var row = result.Row;
 				MaxSpeedKmh = Math.Max( MaxSpeedKmh, row.MaxSpeedKmh );
 				MaxSpeedVehicleId = row.MaxSpeedVehicleId ?? "";
 				if ( pd.IsValid() )
@@ -75,10 +114,16 @@ public sealed class UMaxSpeedTracker : Component
 					pd.MaxSpeedVehicleIdRecord = MaxSpeedVehicleId;
 				}
 			}
+
+			loaded = true;
 		}
 		catch ( Exception e )
 		{
 			Log.Warning( $"UMaxSpeedTracker: cloud load failed: {e.Message}" );
 		}
+
+		_cloudPullInFlight = false;
+		if ( loaded )
+			_cloudPullLoaded = true;
 	}
 }

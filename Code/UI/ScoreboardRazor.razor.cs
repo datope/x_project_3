@@ -366,6 +366,23 @@ public sealed partial class ScoreboardRazor : PanelComponent
 		return FormattableString.Invariant( $"{money}$" );
 	}
 
+	/// <summary>
+	/// sbdebug: каждая dummy-строка крутит «скорость/пинг» как у реальных игроков на колёсах — тот же хаос <see cref="BuildHash"/>, что ломает скролл.
+	/// </summary>
+	private static int GetDebugDummySimulatedSpeedKmh( int dummyIndex1Based )
+	{
+		var t = RealTime.Now;
+		var phase = (float)( t * ( 2.5 + dummyIndex1Based * 0.12 ) );
+		return (int)MathF.Floor( 40f + 180f * MathF.Sin( phase ) + dummyIndex1Based * 4f );
+	}
+
+	private static int GetDebugDummySimulatedPingMs( int dummyIndex1Based )
+	{
+		var t = RealTime.Now;
+		var phase = (float)( t * ( 3.0 + dummyIndex1Based * 0.08 ) );
+		return (int)MathF.Floor( MathF.Max( 0f, 20f + 110f * MathF.Sin( phase ) + dummyIndex1Based * 2f ) );
+	}
+
 	private IEnumerable<SbRow> GetSortedRows()
 	{
 		var rows = PlayerData.All
@@ -406,11 +423,11 @@ public sealed partial class ScoreboardRazor : PanelComponent
 					Playtime = "99d:12:34:56",
 					Kills = 42 - i,
 					Deaths = i,
-					Ping = 5 + i,
+					Ping = GetDebugDummySimulatedPingMs( i ),
 					IsMe = false,
 					Money = 10_000 + i * 100,
 					JobTitle = "Unemployed",
-					SpeedKmh = 0
+					SpeedKmh = GetDebugDummySimulatedSpeedKmh( i )
 				} );
 			}
 		}
@@ -441,13 +458,15 @@ public sealed partial class ScoreboardRazor : PanelComponent
 	protected override int BuildHash()
 	{
 		var h = HashCode.Combine(
-			_isOpen,
-			_mouseUnlocked,
-			_expandedSteamId,
-			ScoreboardHandler.IsDebugMode,
-			Networking.ServerName,
-			Networking.MaxPlayers,
-			Connection.All.Count,
+			HashCode.Combine(
+				_isOpen,
+				_mouseUnlocked,
+				_expandedSteamId,
+				ScoreboardHandler.IsDebugMode,
+				Networking.ServerName,
+				Networking.MaxPlayers,
+				ScoreboardPlayerCounts.PlayingWithRoster(),
+				ScoreboardPlayerCounts.ConnectingWithoutRoster() ),
 			RealTime.Now.CeilToInt() );
 
 		foreach ( var p in PlayerData.All )
@@ -464,6 +483,13 @@ public sealed partial class ScoreboardRazor : PanelComponent
 			h = HashCode.Combine( h, kv.Key.GetHashCode() );
 			foreach ( var inner in kv.Value )
 				h = HashCode.Combine( h, inner.Key.GetHashCode(), inner.Value.IntentOn, inner.Value.Time.GetHashCode() );
+		}
+
+		// sbdebug: симулируем дёрганный BuildHash как у 20 реальных игроков с меняющимся spd/ping (см. GetSpeedKmhForPlayerData в цикле выше).
+		if ( ScoreboardHandler.IsDebugMode )
+		{
+			for ( var i = 1; i <= 20; i++ )
+				h = HashCode.Combine( h, i, GetDebugDummySimulatedSpeedKmh( i ), GetDebugDummySimulatedPingMs( i ) );
 		}
 
 		return h;

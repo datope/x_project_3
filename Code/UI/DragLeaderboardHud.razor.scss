@@ -114,8 +114,11 @@ DragLeaderboardHud
 		font-size: 13px;
 		font-weight: 700;
 		color: rgba( 255, 255, 255, 0.45 );
-		width: 22px;
+		min-width: 22px;
+		width: auto;
 		flex-shrink: 0;
+		white-space: nowrap;
+		text-align: right;
 	}
 
 	.dglb-row.is-top1 .dglb-place,

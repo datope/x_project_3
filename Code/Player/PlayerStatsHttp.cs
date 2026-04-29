@@ -70,18 +70,14 @@ public static class PlayerStatsHttp
 	/// <summary> Optional; must match Railway <c>PLAYER_STATS_SECRET</c>. </summary>
 	public static string SharedSecret { get; set; } = "";
 
-	/// <summary> Last successful GET/POST merge snapshot (host) for leaderboards. </summary>
+	/// <summary> Local per-player cache. This is no longer a full database snapshot. </summary>
 	public static Dictionary<long, PlayerLocalStatsData> LastSnapshot { get; } = new();
 
 	/// <summary> Revision counter incremented when snapshot is updated. </summary>
 	public static int Revision { get; private set; }
 
-	private static int _snapshotApplySerial;
-	private static int _snapshotReadSerial;
-
-	public static void ReplaceSnapshot( Dictionary<long, PlayerLocalStatsData> next )
+	public static void ApplyPlayerStats( Dictionary<long, PlayerLocalStatsData> next )
 	{
-		LastSnapshot.Clear();
 		foreach ( var kv in next )
 		{
 			if ( !SteamIdRules.IsUsableSteam64Id( kv.Key ) )
@@ -89,70 +85,87 @@ public static class PlayerStatsHttp
 			LastSnapshot[kv.Key] = kv.Value;
 		}
 		Revision++;
-		_snapshotApplySerial++;
 	}
 
-	/// <summary> GET + guarded apply; old GET responses do not overwrite a newer local snapshot. </summary>
-	public static async Task<bool> RefreshSnapshotAsync()
+	public static async Task<(bool Success, PlayerLocalStatsData Row)> TryGetPlayerStatsAsync( long steamId )
 	{
-		var readSerial = ++_snapshotReadSerial;
-		var applySerialAtStart = _snapshotApplySerial;
-		var result = await TryGetSnapshotAsync();
-		if ( !result.Success )
-			return false;
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return (false, null);
 
-		if ( readSerial != _snapshotReadSerial || applySerialAtStart != _snapshotApplySerial )
-			return false;
-
-		ReplaceSnapshot( result.Snapshot );
-		return true;
-	}
-
-	public static async Task<(bool Success, Dictionary<long, PlayerLocalStatsData> Snapshot)> TryGetSnapshotAsync()
-	{
-		var dict = new Dictionary<long, PlayerLocalStatsData>();
 		try
 		{
-			var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats";
+			var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats/{steamId}";
 			var json = await Http.RequestStringAsync( url );
-			if ( string.IsNullOrWhiteSpace( json ) )
-				return (true, dict);
-
-			var doc = JsonSerializer.Deserialize<VaultDto>( json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
-			if ( doc?.Players is null )
-				return (true, dict);
-
-			foreach ( var kv in doc.Players )
+			var rows = ParseVaultRows( json );
+			if ( rows.TryGetValue( steamId, out var row ) )
 			{
-				if ( !long.TryParse( kv.Key, out var sid ) || !SteamIdRules.IsUsableSteam64Id( sid ) )
-					continue;
-				if ( kv.Value is null )
-					continue;
-				kv.Value.SteamId = sid;
-				dict[sid] = kv.Value;
+				ApplyPlayerStats( rows );
+				return (true, row);
 			}
+
+			return (true, null);
 		}
 		catch ( OperationCanceledException e )
 		{
-			Log.Warning( e, "PlayerStatsHttp: GET snapshot canceled" );
-			return (false, dict);
+			Log.Warning( e, "PlayerStatsHttp: GET player canceled" );
+			return (false, null);
 		}
 		catch ( Exception e )
 		{
-			Log.Warning( e, "PlayerStatsHttp: GET snapshot failed" );
-			return (false, dict);
+			Log.Warning( e, "PlayerStatsHttp: GET player failed" );
+			return (false, null);
+		}
+	}
+
+	private static Dictionary<long, PlayerLocalStatsData> ParseVaultRows( string json )
+	{
+		var dict = new Dictionary<long, PlayerLocalStatsData>();
+		if ( string.IsNullOrWhiteSpace( json ) )
+			return dict;
+
+		var doc = JsonSerializer.Deserialize<VaultDto>( json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
+		if ( doc?.Players is null )
+			return dict;
+
+		foreach ( var kv in doc.Players )
+		{
+			if ( !long.TryParse( kv.Key, out var sid ) || !SteamIdRules.IsUsableSteam64Id( sid ) )
+				continue;
+			if ( kv.Value is null )
+				continue;
+			kv.Value.SteamId = sid;
+			dict[sid] = kv.Value;
 		}
 
-		return (true, dict);
+		return dict;
 	}
 
-	public static async Task<Dictionary<long, PlayerLocalStatsData>> GetSnapshotAsync()
+	public static async Task<PlayerLocalStatsData> ResetOnboardingAsync( long steamId )
 	{
-		var result = await TryGetSnapshotAsync();
-		return result.Snapshot;
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return null;
+
+		try
+		{
+			var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats/{steamId}/onboarding-reset";
+			var response = await Http.RequestAsync( url, "POST", new StringContent( "{}", System.Text.Encoding.UTF8, "application/json" ) );
+			var rows = ParseVaultRows( await response.Content.ReadAsStringAsync() );
+			ApplyPlayerStats( rows );
+			return rows.TryGetValue( steamId, out var row ) ? row : null;
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: onboarding reset canceled" );
+			return null;
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: onboarding reset failed" );
+			return null;
+		}
 	}
 
-	/// <summary> POST merge, then GET merged snapshot (server may require <c>X-Player-Stats-Secret</c> when set on Railway). </summary>
+	/// <summary> POST merge; server returns only affected player rows. </summary>
 	public static async Task<Dictionary<long, PlayerLocalStatsData>> PostMergeAsync( Dictionary<long, PlayerLocalStatsData> batch )
 	{
 		var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats";
@@ -170,7 +183,11 @@ public static class PlayerStatsHttp
 		} );
 		try
 		{
-			await Http.RequestAsync( url, "POST", new StringContent( body, System.Text.Encoding.UTF8, "application/json" ) );
+			var response = await Http.RequestAsync( url, "POST", new StringContent( body, System.Text.Encoding.UTF8, "application/json" ) );
+			var json = await response.Content.ReadAsStringAsync();
+			var rows = ParseVaultRows( json );
+			ApplyPlayerStats( rows );
+			return rows;
 		}
 		catch ( OperationCanceledException e )
 		{
@@ -183,7 +200,5 @@ public static class PlayerStatsHttp
 			return null;
 		}
 
-		var result = await TryGetSnapshotAsync();
-		return result.Success ? result.Snapshot : null;
 	}
 }

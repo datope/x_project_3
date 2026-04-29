@@ -114,7 +114,7 @@ public static class OnboardingFlow
 			return;
 		}
 
-		Start( debug: false, startTask: row is null ? 0 : Math.Clamp( row.OnboardingStep, 0, CompletedStep - 1 ) );
+		Start( debug: false, startTask: row is null ? 0 : Math.Clamp( row.OnboardingStep, 0, CompletedStep - 1 ), pushCloud: false );
 	}
 
 	public static void NotifyLadaSpawnerPressed()
@@ -179,7 +179,13 @@ public static class OnboardingFlow
 	{
 		if ( enabled != 0 )
 		{
-			Start( debug: true );
+			Game.Cookies.Set( CompletedCookieKey, "0" );
+			var steamId = FindLocalSteamId();
+			if ( SteamIdRules.IsUsableSteam64Id( steamId ) )
+				_ = PlayerVehicleCloudSync.ResetOnboardingAsync( steamId );
+			else
+				Log.Warning( "onbdebug: local SteamId is not ready, cloud reset skipped" );
+			Start( debug: true, pushCloud: false );
 			Log.Info( "onbdebug: onboarding started" );
 			return;
 		}
@@ -192,7 +198,7 @@ public static class OnboardingFlow
 		Log.Info( "onbdebug: onboarding stopped" );
 	}
 
-	private static void Start( bool debug, int startTask = 0 )
+	private static void Start( bool debug, int startTask = 0, bool pushCloud = true )
 	{
 		_debugActive = debug;
 		_active = true;
@@ -201,7 +207,8 @@ public static class OnboardingFlow
 		_tuneshopOpenedForTask = false;
 		ShowStepHint( _currentTask );
 		EnsureHud();
-		PushCloudProgress();
+		if ( pushCloud )
+			PushCloudProgress();
 		Revision++;
 	}
 
@@ -302,23 +309,21 @@ public static class OnboardingFlow
 				var step = _pendingCloudStep.Value;
 				_pendingCloudStep = null;
 
-				var pd = Player.FindLocalPlayer()?.PlayerData;
-				if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
-					return;
+				var steamId = FindLocalSteamId();
+				if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+					break;
 
-				await PlayerVehicleCloudSync.PushOnboardingStepAsync( pd.SteamId, step );
+				await PlayerVehicleCloudSync.PushOnboardingStepAsync( steamId, step );
 			}
 		}
 		catch ( Exception e )
 		{
 			Log.Warning( $"OnboardingFlow: cloud progress push failed: {e.Message}" );
 		}
-		finally
-		{
-			_cloudPushRunning = false;
-			if ( _pendingCloudStep.HasValue )
-				_ = PushCloudProgressAsync();
-		}
+
+		_cloudPushRunning = false;
+		if ( _pendingCloudStep.HasValue )
+			_ = PushCloudProgressAsync();
 	}
 
 	private static void EnsureHud()
@@ -347,5 +352,23 @@ public static class OnboardingFlow
 		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 		_hudObject.Parent = parent;
 		_hud = _hudObject.AddComponent<OnboardingHud>();
+	}
+
+	private static PlayerData FindLocalPlayerData()
+	{
+		var fromPlayer = Player.FindLocalPlayer()?.PlayerData;
+		if ( fromPlayer is { IsValid: true } )
+			return fromPlayer;
+
+		return PlayerData.All.FirstOrDefault( pd => pd is { IsValid: true } && pd.IsMe );
+	}
+
+	private static long FindLocalSteamId()
+	{
+		var pd = FindLocalPlayerData();
+		if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return pd.SteamId;
+
+		return Connection.Local?.SteamId.Value ?? 0L;
 	}
 }

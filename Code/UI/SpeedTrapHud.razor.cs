@@ -2,6 +2,7 @@ using Sandbox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace Sandbox.UI;
 
@@ -59,6 +60,62 @@ public sealed partial class SpeedTrapHud : PanelComponent
 		_instance._statsRevision = PlayerStatsHttp.Revision;
 		_instance._visible       = true;
 		_instance._hideAfter     = (float)Time.Now + _instance.ShowSeconds;
+		_instance.RefreshRowsFromApi();
+	}
+
+	private void RefreshRowsFromApi()
+	{
+		if ( string.IsNullOrWhiteSpace( _args.TrapId ) )
+			return;
+
+		_ = RefreshRowsFromApiAsync( _args );
+	}
+
+	private async Task RefreshRowsFromApiAsync( ShowArgs args )
+	{
+		var page = await LeaderboardsHttp.GetPageAsync( "speedtrap", args.TrapId, 0, 3, args.LocalSteamId );
+		await GameTask.MainThread();
+
+		if ( !_visible || args.TrapId != _args.TrapId || Math.Abs( args.SpeedKmh - _args.SpeedKmh ) > 0.001f )
+			return;
+
+		if ( page is null )
+			return;
+
+		_lbRows = BuildVisibleRowsFromPage( args, page );
+		_statsRevision = PlayerStatsHttp.Revision;
+	}
+
+	private static List<LbRow> BuildVisibleRowsFromPage( ShowArgs args, LeaderboardsHttp.LeaderboardPage page )
+	{
+		var rows = page.Rows.Select( row =>
+		{
+			SteamPersonaCache.EnsureFetched( row.SteamId );
+			return new LbRow
+			{
+				Place = row.Place,
+				Name = ResolveName( row.SteamId, row.DisplayName ),
+				Kmh = (float)row.Value,
+				IsLocal = row.SteamId == args.LocalSteamId,
+				IsTop1 = row.Place == 1,
+			};
+		} ).ToList();
+
+		if ( page.SelfRow is not null && rows.All( row => !row.IsLocal ) )
+		{
+			SteamPersonaCache.EnsureFetched( page.SelfRow.SteamId );
+			rows.Add( new LbRow
+			{
+				Place = page.SelfRow.Place,
+				Name = ResolveName( page.SelfRow.SteamId, page.SelfRow.DisplayName ),
+				Kmh = Math.Max( (float)page.SelfRow.Value, args.SpeedKmh ),
+				IsLocal = true,
+				IsTop1 = page.SelfRow.Place == 1,
+				GapAbove = page.SelfRow.Place > 4,
+			} );
+		}
+
+		return rows;
 	}
 
 	// ─── Leaderboard builder ──────────────────────────────────────────────────
@@ -103,23 +160,6 @@ public sealed partial class SpeedTrapHud : PanelComponent
 
 		entries.Sort( (a, b) => b.kmh.CompareTo( a.kmh ) );
 
-		// Build full ranked list — resolve names from shared cache + PlayerData fallback
-		var nameOverrides = new Dictionary<long, string>();
-		foreach ( var pd in PlayerData.All )
-		{
-			if ( pd is null || !pd.IsValid() || string.IsNullOrWhiteSpace( pd.DisplayName ) )
-				continue;
-			nameOverrides[pd.SteamId] = pd.DisplayName;
-		}
-
-		string ResolveName( long id )
-		{
-			// PlayerData (live online) beats everything for display freshness
-			if ( nameOverrides.TryGetValue( id, out var live ) && !string.IsNullOrWhiteSpace( live ) )
-				return live;
-			return SteamPersonaCache.Resolve( id );
-		}
-
 		var all = entries.Select( (e, i) => new LbRow
 		{
 			Place   = i + 1,
@@ -134,6 +174,21 @@ public sealed partial class SpeedTrapHud : PanelComponent
 			return all.Take( 3 ).ToList();
 
 		return SelectVisibleRows( all, localPlace );
+	}
+
+	private static string ResolveName( long id, string fallback = "" )
+	{
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is { IsValid: true } && pd.SteamId == id && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
+				return pd.DisplayName;
+		}
+
+		var cached = SteamPersonaCache.Resolve( id );
+		if ( !string.IsNullOrWhiteSpace( cached ) && !cached.StartsWith( "#" ) )
+			return cached;
+
+		return string.IsNullOrWhiteSpace( fallback ) ? cached : fallback;
 	}
 
 	private static List<LbRow> SelectVisibleRows( List<LbRow> all, int localPlace )

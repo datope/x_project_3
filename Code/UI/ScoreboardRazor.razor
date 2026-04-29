@@ -10,7 +10,13 @@
 			<div class="sb-card">
 				<div class="sb-head">
 					<div class="sb-title">@ServerDisplayName</div>
-					<div class="sb-sub-inline">@(Connection.All.Count) / @Networking.MaxPlayers PLAYERS ONLINE</div>
+					<div class="sb-head-stats">
+						<div class="sb-sub-inline">@ScoreboardPlayerCounts.PlayingWithRoster() / @Networking.MaxPlayers PLAYERS ONLINE</div>
+						@if ( ScoreboardPlayerCounts.ConnectingWithoutRoster() > 0 )
+						{
+							<div class="sb-sub-connecting">@ScoreboardPlayerCounts.ConnectingWithoutRoster() CONNECTING</div>
+						}
+					</div>
 				</div>
 
 				<div class="sb-colhead">

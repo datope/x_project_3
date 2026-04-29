@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Sandbox;
 
 namespace Sandbox.UI;
@@ -14,6 +15,7 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 	private sealed class LbRow
 	{
 		public int Place { get; init; }
+		public long SteamId { get; init; }
 		public string Name { get; init; } = "";
 		public float TotalSeconds { get; init; }
 		public bool IsLocal { get; init; }
@@ -28,13 +30,17 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 	private int _statsRevision = -1;
 	private int _uiRev;
 	private int _currentPage;
+	private int _totalPages;
+	private bool _fetchInFlight;
+	private string _loadedRequestKey = "";
+	private LeaderboardsHttp.LeaderboardPage _loadedPage;
 
 	public static bool IsLeaderboardOpen { get; private set; }
 
-	private int TotalPages => _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
+	private int TotalPages => _totalPages;
 
 	private List<LbRow> PageRows =>
-		_allRows.Skip( _currentPage * PageSize ).Take( PageSize ).ToList();
+		_allRows;
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( row => row.IsLocal );
 
 	public bool ShowBoard => _inZone
@@ -62,8 +68,11 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 		{
 			HandleDistanceInput();
 
-			if ( SteamPersonaCache.Revision != _nameRevision || PlayerStatsHttp.Revision != _statsRevision )
-				RebuildRows();
+			if ( SteamPersonaCache.Revision != _nameRevision )
+				ApplyLoadedPage();
+
+			if ( _loadedRequestKey != CurrentRequestKey )
+				RequestRows();
 
 			Panel.Style.Position = PositionMode.Absolute;
 			Panel.Style.Left = 24f * Hud.Scale;
@@ -107,11 +116,100 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 		index = (index + offset + distances.Count) % distances.Count;
 		_boardDistance = distances[index];
 		_currentPage = 0;
-		RebuildRows();
+		RequestRows();
 		_uiRev++;
 	}
 
-	private void RebuildRows()
+	private string CurrentRequestKey => $"{DragData.GetRecordId( _boardDistance )}:{_currentPage}";
+
+	private void RequestRows()
+	{
+		if ( _fetchInFlight )
+			return;
+
+		_fetchInFlight = true;
+		var recordId = DragData.GetRecordId( _boardDistance );
+		var page = _currentPage;
+		_ = FetchRowsAsync( recordId, page );
+	}
+
+	private async Task FetchRowsAsync( string recordId, int pageIndex )
+	{
+		var page = await LeaderboardsHttp.GetPageAsync( "drag", recordId, pageIndex, PageSize, GetLocalSteamId() );
+		await GameTask.MainThread();
+
+		if ( recordId != DragData.GetRecordId( _boardDistance ) || pageIndex != _currentPage )
+		{
+			_fetchInFlight = false;
+			return;
+		}
+
+		if ( page is not null )
+		{
+			_loadedPage = page;
+			_loadedRequestKey = CurrentRequestKey;
+			ApplyLoadedPage();
+			_fetchInFlight = false;
+			return;
+		}
+
+		if ( !LeaderboardSnapshotDebug.DisableSnapshotFallback )
+			RebuildRowsFromSnapshot();
+		else
+			ClearRows();
+
+		_fetchInFlight = false;
+	}
+
+	private void ApplyLoadedPage()
+	{
+		if ( _loadedPage is null )
+			return;
+
+		_nameRevision = SteamPersonaCache.Revision;
+		_statsRevision = PlayerStatsHttp.Revision;
+		_totalPages = _loadedPage.TotalPages;
+		var localSteamId = GetLocalSteamId();
+
+		_allRows = _loadedPage.Rows.Select( row =>
+		{
+			SteamPersonaCache.EnsureFetched( row.SteamId );
+			return new LbRow
+			{
+				Place = row.Place,
+				SteamId = row.SteamId,
+				Name = ResolveName( row.SteamId, row.DisplayName ),
+				TotalSeconds = (float)row.Value,
+				IsLocal = row.SteamId == localSteamId,
+				IsTop1 = row.Place == 1,
+			};
+		} ).ToList();
+
+		_selfRow = _loadedPage.SelfRow is not null
+			? new LbRow
+			{
+				Place = _loadedPage.SelfRow.Place,
+				SteamId = _loadedPage.SelfRow.SteamId,
+				Name = ResolveName( _loadedPage.SelfRow.SteamId, _loadedPage.SelfRow.DisplayName ),
+				TotalSeconds = (float)_loadedPage.SelfRow.Value,
+				IsLocal = true,
+				IsTop1 = _loadedPage.SelfRow.Place == 1,
+			}
+			: null;
+
+		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
+	}
+
+	private void ClearRows()
+	{
+		_loadedRequestKey = CurrentRequestKey;
+		_loadedPage = null;
+		_allRows.Clear();
+		_selfRow = null;
+		_totalPages = 0;
+	}
+
+	private void RebuildRowsFromSnapshot()
 	{
 		_nameRevision = SteamPersonaCache.Revision;
 		_statsRevision = PlayerStatsHttp.Revision;
@@ -148,26 +246,41 @@ public sealed partial class DragLeaderboardHud : PanelComponent
 		_allRows = entries.Select( (entry, i) => new LbRow
 		{
 			Place = i + 1,
+			SteamId = entry.steamId,
 			Name = ResolveName( entry.steamId ),
 			TotalSeconds = entry.time,
 			IsLocal = entry.steamId == localSteamId,
 			IsTop1 = i == 0,
 		} ).ToList();
+		_totalPages = _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
 
 		var selfEntry = _allRows.FirstOrDefault( row => row.IsLocal );
 		if ( selfEntry is not null )
 			_selfRow = selfEntry;
 		else if ( localSteamId != 0L )
-			_selfRow = new LbRow { Place = 0, Name = ResolveName( localSteamId ), TotalSeconds = 0f, IsLocal = true };
+			_selfRow = new LbRow { Place = 0, SteamId = localSteamId, Name = ResolveName( localSteamId ), TotalSeconds = 0f, IsLocal = true };
 		else
 			_selfRow = null;
 
 		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
 	}
 
+	private static string ResolveName( long id, string fallback = "" )
+	{
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is { IsValid: true } && pd.SteamId == id && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
+				return pd.DisplayName;
+		}
+
+		var cached = SteamPersonaCache.Resolve( id );
+		return string.IsNullOrWhiteSpace( cached ) || cached.StartsWith( "#" ) ? (string.IsNullOrWhiteSpace( fallback ) ? cached : fallback) : cached;
+	}
+
 	private void GoToPage( int page )
 	{
 		_currentPage = Math.Clamp( page, 0, Math.Max( 0, TotalPages - 1 ) );
+		RequestRows();
 	}
 
 	private List<int> GetPageNumbers() =>

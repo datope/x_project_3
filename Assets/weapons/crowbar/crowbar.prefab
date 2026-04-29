@@ -10,7 +10,7 @@
             {
                 "__type": "CrowbarWeapon",
                 "__guid": "e5edc17b-9ca2-4eb1-bd56-1bd2e25a4eee",
-                "Damage": 25,
+                "Damage": 1,
                 "DisplayIcon": {
                     "$compiler": "texture",
                     "$source": "svgsource",

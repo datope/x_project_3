@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Sandbox;
 using VeloxNeo;
 using VeloxNeo.Driving;
@@ -183,6 +184,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private int _presetMode;
 	private bool _presetLoadDropdownOpen;
 	private bool _presetSlotsSynced;
+	private bool _presetSlotsFetchInFlight;
 	private string _presetNameDraft = "";
 	private readonly string[] _presetSlotNames = new string[PresetSlotLimit];
 	private readonly VehicleTunePresetCloudDto[] _presetSlotData = new VehicleTunePresetCloudDto[PresetSlotLimit];
@@ -338,10 +340,13 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		Array.Fill( _presetSlotData, null );
 		Array.Fill( _presetSlotNames, "" );
 
-		if ( Player.FindLocalPlayer()?.PlayerData is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+		if ( FindLocalPlayerData() is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			return;
 		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) || row is null )
+		{
+			FetchPresetSlotsFromCloud( pd.SteamId );
 			return;
+		}
 		if ( row.VehicleTunePresets is null || row.VehicleTunePresets.Count == 0 )
 			return;
 
@@ -355,6 +360,39 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			_presetSlotData[slotIndex] = preset;
 			_presetSlotNames[slotIndex] = preset.Name ?? "";
 		}
+	}
+
+	private void FetchPresetSlotsFromCloud( long steamId )
+	{
+		if ( _presetSlotsFetchInFlight || !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return;
+
+		_ = FetchPresetSlotsFromCloudAsync( steamId );
+	}
+
+	private async Task FetchPresetSlotsFromCloudAsync( long steamId )
+	{
+		_presetSlotsFetchInFlight = true;
+		var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( steamId );
+		await GameTask.MainThread();
+
+		_presetSlotsFetchInFlight = false;
+		if ( !result.Success || TuneHud == 0 )
+			return;
+		if ( result.Row is null )
+			return;
+
+		SyncPresetSlotsFromCloud();
+		StateHasChanged();
+	}
+
+	private static PlayerData FindLocalPlayerData()
+	{
+		var fromPlayer = Player.FindLocalPlayer()?.PlayerData;
+		if ( fromPlayer is { IsValid: true } )
+			return fromPlayer;
+
+		return PlayerData.All.FirstOrDefault( pd => pd is { IsValid: true } && pd.IsMe );
 	}
 
 	private int GetFirstUsedPresetSlot()
@@ -452,8 +490,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_presetMode = PresetModeLoad;
 		_presetLoadDropdownOpen = true;
 
-		var pl = Player.FindLocalPlayer();
-		if ( pl?.PlayerData is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+		if ( FindLocalPlayerData() is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			return;
 
 		_ = PlayerVehicleCloudSync.PushVehicleTunePresetsAsync(
@@ -1070,8 +1107,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	{
 		if ( chassis is not { IsValid: true } || chassis.IsProxy )
 			return;
-		var pl = Player.FindLocalPlayer();
-		if ( pl?.PlayerData is not { IsValid: true } pd )
+		if ( FindLocalPlayerData() is not { IsValid: true } pd )
 			return;
 		if ( !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			return;

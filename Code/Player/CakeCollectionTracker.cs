@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 
 /// <summary>
-/// Local-player cake state: same data source as speedtraps — <see cref="PlayerStatsHttp.LastSnapshot"/>,
+/// Local-player cake state: same local player cache as speedtraps,
 /// persistence via <see cref="PlayerVehicleCloudSync.PushCollectedCakesAsync"/> (not host batch sync).
 /// </summary>
 public static class CakeCollectionTracker
@@ -18,7 +18,7 @@ public static class CakeCollectionTracker
 
 	public static bool IsCollected( int id ) => _collected.Contains( id );
 
-	/// <summary> After GET merge snapshot (same as reading speedtrap PB from <see cref="PlayerStatsHttp.LastSnapshot"/>). </summary>
+	/// <summary> Apply cakes from the local player row cache after a targeted GET/POST. </summary>
 	public static void ApplyFromSnapshot( long steamId )
 	{
 		_collected.Clear();
@@ -46,7 +46,7 @@ public static class CakeCollectionTracker
 		CakePickupHud.NotifyCollected( CollectedCount, TotalCakes );
 		TryUnlockCakeCollectorAchievement();
 
-		var pd = Player.FindLocalPlayer()?.PlayerData;
+		var pd = FindLocalPlayerData();
 		if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			_ = PlayerVehicleCloudSync.PushCollectedCakesAsync( pd.SteamId, GetCollectedList() );
 	}
@@ -70,8 +70,23 @@ public static class CakeCollectionTracker
 
 		foreach ( var cake in scene.GetAllComponents<CakeCollectible>() )
 		{
-			if ( cake.IsValid() && IsCollected( cake.CakeId ) )
-				cake.GameObject.Enabled = false;
+			if ( !cake.IsValid() )
+				continue;
+
+			cake.GameObject.Enabled = true;
+			if ( IsCollected( cake.CakeId ) )
+				cake.HideLocally();
+			else
+				cake.ShowLocally();
 		}
+	}
+
+	private static PlayerData FindLocalPlayerData()
+	{
+		var fromPlayer = Player.FindLocalPlayer()?.PlayerData;
+		if ( fromPlayer is { IsValid: true } )
+			return fromPlayer;
+
+		return PlayerData.All.FirstOrDefault( pd => pd is { IsValid: true } && pd.IsMe );
 	}
 }

@@ -287,6 +287,8 @@ namespace Sandbox.UI
 			{
 				ServerName = Networking.ServerName,
 				MaxPlayers = Networking.MaxPlayers,
+				ActivePlayers = ScoreboardPlayerCounts.PlayingWithRoster(),
+				ConnectingPlayers = ScoreboardPlayerCounts.ConnectingWithoutRoster(),
 				User = user,
 				LocalUser = new LocalUserInfo
 				{
@@ -390,6 +392,8 @@ namespace Sandbox.UI
 		{
 			public string ServerName { get; init; }
 			public int MaxPlayers { get; init; }
+			public int ActivePlayers { get; init; }
+			public int ConnectingPlayers { get; init; }
 			public UserSummary User { get; init; }
 			public LocalUserInfo LocalUser { get; init; }
 			public List<PlayerEntry> Players { get; init; } = new();

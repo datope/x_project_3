@@ -19,8 +19,10 @@
 
     PanelSwitcher PanelSwitcher = default;
 
-    public static bool ShowSpawnAllTabs { get; private set; }
-    public static bool CanShowSpawnAllTabs => XAdmin.IsDeveloper( Connection.Local ) && ShowSpawnAllTabs;
+    public static bool CanShowSpawnAllTabs =>
+        Player.FindLocalPlayer() is { } lp
+        && XAdmin.IsDeveloper( Connection.Local )
+        && lp.ShowSpawnAllUnlocked;
 
     protected override void OnUpdate()
     {
@@ -132,15 +134,46 @@
     {
         if ( !XAdmin.IsDeveloper( Connection.Local ) )
         {
-            ShowSpawnAllTabs = false;
             Log.Warning( "showspawnall: developer access required" );
             return;
         }
 
-        ShowSpawnAllTabs = state > 0;
+        var player = Player.FindLocalPlayer();
+        if ( !player.IsValid() )
+            return;
 
-        if ( !ShowSpawnAllTabs && IsSpawnAllModeType( GetActiveMode()?.GetType() ) )
-            SwitchMode( "SpawnMenu", false );
+        var value = state > 0;
+
+        if ( Networking.IsActive && !Networking.IsHost )
+            player.RequestShowSpawnAllUnlocked( value );
+        else
+            player.ShowSpawnAllUnlocked = value;
+
+        if ( !value )
+        {
+            if ( IsSpawnAllModeType( GetActiveMode()?.GetType() ) )
+                SwitchMode( "SpawnMenu", false );
+
+            ExitResizerToolModeIfActive();
+        }
+    }
+
+    static void ExitResizerToolModeIfActive()
+    {
+        var toolgun = Player.FindLocalPlayer()?.GetWeapon<Toolgun>();
+        if ( !toolgun.IsValid() )
+            return;
+        if ( toolgun.GetCurrentMode() is not Resizer )
+            return;
+
+        foreach ( var mode in Game.TypeLibrary.GetTypes<ToolMode>() )
+        {
+            if ( mode.IsAbstract || mode.TargetType == typeof( Resizer ) )
+                continue;
+
+            toolgun.SetToolMode( mode.ClassName );
+            return;
+        }
     }
 
     public static bool IsSpawnAllModeType( System.Type modeType )

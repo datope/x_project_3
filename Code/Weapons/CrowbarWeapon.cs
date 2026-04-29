@@ -6,7 +6,7 @@ public class CrowbarWeapon : BaseCarryable
 	[Property] public float MissSwingDelay { get; set; } = 0.75f;
 	[Property] public SoundEvent SwingSound { get; set; }
 	[Property] public SoundEvent HitSound { get; set; }
-	[Property] public float Damage { get; set; } = 12.0f;
+	[Property] public float Damage { get; set; } = 1f;
 
 	TimeUntil timeUntilShoot = 0;
 

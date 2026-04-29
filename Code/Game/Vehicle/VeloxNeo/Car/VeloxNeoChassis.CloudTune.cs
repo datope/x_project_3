@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Threading.Tasks;
 using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.Driving;
@@ -9,7 +11,11 @@ namespace VeloxNeo;
 public partial class VeloxNeoChassis
 {
 	private bool _cloudTuneApplied;
+	private bool _cloudTuneFetchInFlight;
+	private bool _cloudTuneFetchAttempted;
 	private TimeSince _sinceSpawn;
+	private TimeSince _sinceCloudTuneFetch;
+	private const float CloudTuneFetchRetrySeconds = 2f;
 
 	/// <summary> Re-apply wheels if cloud snapshot loads after prefab tune was already applied in <see cref="VeloXCar"/>. </summary>
 	protected override void OnUpdate()
@@ -17,17 +23,63 @@ public partial class VeloxNeoChassis
 		base.OnUpdate();
 		if ( IsProxy || _cloudTuneApplied )
 			return;
-		if ( _sinceSpawn > 45f )
+
+		if ( !TryApplyCloudTune() )
+		{
+			TryFetchCloudTune();
+			return;
+		}
+
+		_cloudTuneApplied = true;
+		ApplyWheelTuneFromInspector();
+	}
+
+	private void TryFetchCloudTune()
+	{
+		if ( _cloudTuneFetchInFlight )
+			return;
+		if ( _cloudTuneFetchAttempted && _sinceCloudTuneFetch < CloudTuneFetchRetrySeconds )
+			return;
+
+		var pd = FindLocalPlayerData();
+		if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+
+		_cloudTuneFetchAttempted = true;
+		_sinceCloudTuneFetch = 0;
+		_ = FetchCloudTuneAsync( pd.SteamId );
+	}
+
+	private async Task FetchCloudTuneAsync( long steamId )
+	{
+		_cloudTuneFetchInFlight = true;
+		var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( steamId );
+		await GameTask.MainThread();
+
+		_cloudTuneFetchInFlight = false;
+		if ( !result.Success || !IsValid || _cloudTuneApplied )
+			return;
+		if ( result.Row is null )
 		{
 			_cloudTuneApplied = true;
 			return;
 		}
 
-		if ( !TryApplyCloudTune() )
+		if ( TryApplyCloudTune() )
+		{
+			_cloudTuneApplied = true;
+			ApplyWheelTuneFromInspector();
 			return;
+		}
 
-		_cloudTuneApplied = true;
-		ApplyWheelTuneFromInspector();
+		var pd = FindLocalPlayerData();
+		if ( pd is { IsValid: true }
+			&& pd.SteamId == steamId
+			&& PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var row )
+			&& row is not null )
+		{
+			_cloudTuneApplied = true;
+		}
 	}
 
 	private bool TryApplyCloudTune()
@@ -40,11 +92,8 @@ public partial class VeloxNeoChassis
 		if ( !v.IsValid() )
 			return false;
 
-		var pl = Player.FindLocalPlayer();
-		if ( pl is null || !pl.IsValid() )
-			return false;
-		var pd = pl.PlayerData;
-		if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+		var pd = FindLocalPlayerData();
+		if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			return false;
 
 		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) || row is null )
@@ -63,5 +112,14 @@ public partial class VeloxNeoChassis
 		Components.TryGet<VehicleRadio>( out var cloudRadio, FindMode.EverythingInSelfAndAncestors );
 		VehicleWheelTuneCloudApply.CopyTo( dto, WheelTuneAll, PowertrainTune, VehicleSoundTune, cloudCar, cloudRadio, this );
 		return true;
+	}
+
+	private static PlayerData FindLocalPlayerData()
+	{
+		var fromPlayer = Player.FindLocalPlayer()?.PlayerData;
+		if ( fromPlayer is { IsValid: true } )
+			return fromPlayer;
+
+		return PlayerData.All.FirstOrDefault( pd => pd is { IsValid: true } && pd.IsMe );
 	}
 }

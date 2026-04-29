@@ -87,7 +87,7 @@ SpeedTrapLeaderboardHud
 
 	.author
 	{
-		color: #07de20;
+		color: #ffff00;
 		white-space: nowrap;
 		flex-shrink: 0;
 		font-weight: 600;
@@ -220,8 +220,11 @@ SpeedTrapLeaderboardHud
 		font-size: 13px;
 		font-weight: 700;
 		color: rgba( 255, 255, 255, 0.45 );
-		width: 22px;
+		min-width: 22px;
+		width: auto;
 		flex-shrink: 0;
+		white-space: nowrap;
+		text-align: right;
 	}
 
 	.slb-row.is-top1 .slb-place,

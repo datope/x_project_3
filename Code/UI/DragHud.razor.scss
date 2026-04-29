@@ -323,7 +323,7 @@ DragHud
 	.dg-lb-row.is-top1 .dg-lb-dot { background-color: #f0c844; box-shadow: 0 0 6px rgba( 240, 200, 68, 0.6 ); }
 	.dg-lb-row.is-local .dg-lb-dot { background-color: #52e052; box-shadow: 0 0 6px rgba( 82, 224, 82, 0.7 ); }
 	.dg-lb-row.is-top1.is-local .dg-lb-dot { background-color: #f0c844; box-shadow: 0 0 6px rgba( 240, 200, 68, 0.6 ); }
-	.dg-lb-place { font-family: Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; color: rgba( 255, 255, 255, 0.55 ); width: 22px; flex-shrink: 0; }
+	.dg-lb-place { font-family: Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 700; color: rgba( 255, 255, 255, 0.55 ); min-width: 22px; width: auto; flex-shrink: 0; white-space: nowrap; text-align: right; }
 	.dg-lb-row.is-top1 .dg-lb-place { color: rgba( 240, 200, 68, 0.9 ); }
 	.dg-lb-row.is-top1.is-local .dg-lb-place { color: rgba( 240, 200, 68, 0.9 ); }
 	.dg-lb-name { font-family: Helvetica, Arial, sans-serif; font-size: 13px; font-weight: 600; color: rgba( 255, 255, 255, 0.82 ); flex-grow: 1; }

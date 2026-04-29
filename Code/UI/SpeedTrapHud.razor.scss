@@ -194,8 +194,11 @@ SpeedTrapHud
 		font-size: 14px;
 		font-weight: 700;
 		color: rgba(255, 255, 255, 0.55);
-		width: 22px;
+		min-width: 22px;
+		width: auto;
 		flex-shrink: 0;
+		white-space: nowrap;
+		text-align: right;
 	}
 
 	.st-lb-row.is-top1 .st-lb-place

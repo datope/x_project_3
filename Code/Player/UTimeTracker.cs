@@ -14,23 +14,33 @@ public sealed class UTimeTracker : Component
 
 	public PlayerData PlayerData => Components.Get<PlayerData>();
 
-	/// <summary> True once <see cref="PullInitialFromCloudAsync"/> has finished (success or failure). </summary>
+	/// <summary> True once the initial cloud row has been applied or confirmed missing. </summary>
 	public bool CloudDataLoaded { get; private set; }
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
+	private const float CloudPullRetrySeconds = 2f;
+	private TimeSince _sinceCloudPullAttempt;
+	private bool _cloudPullInFlight;
+	private bool _cloudPullAttempted;
 
 	protected override void OnStart()
 	{
 		if ( IsOfflineOrHost )
 		{
 			SessionTime = 0;
-			_ = PullInitialFromCloudAsync();
+			TryStartCloudPull();
 		}
 		else if ( !IsProxy )
 		{
 			// Clients use PlayerStatsCloudSync as the single snapshot fetcher.
 			CloudDataLoaded = true;
 		}
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( IsOfflineOrHost && !CloudDataLoaded )
+			TryStartCloudPull();
 	}
 
 	protected override void OnFixedUpdate()
@@ -47,31 +57,54 @@ public sealed class UTimeTracker : Component
 		// Финальное значение уходит следующим POST от PlayerStatsCloudSync (или при выходе хост успевает тик).
 	}
 
-	private async Task PullInitialFromCloudAsync()
+	private void TryStartCloudPull()
 	{
+		if ( CloudDataLoaded || _cloudPullInFlight )
+			return;
+		if ( _cloudPullAttempted && _sinceCloudPullAttempt < CloudPullRetrySeconds )
+			return;
+
+		var pd = Components.Get<PlayerData>();
+		if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+
+		_sinceCloudPullAttempt = 0;
+		_cloudPullAttempted = true;
+		_ = PullInitialFromCloudAsync( pd.SteamId );
+	}
+
+	private async Task PullInitialFromCloudAsync( long steamId )
+	{
+		_cloudPullInFlight = true;
+		var loaded = false;
 		try
 		{
 			var pd = Components.Get<PlayerData>();
-			if ( pd is null || !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			if ( pd is null || !pd.IsValid() || pd.SteamId != steamId )
+			{
+				_cloudPullInFlight = false;
 				return;
+			}
 
-			var result = await PlayerStatsHttp.TryGetSnapshotAsync();
+			var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( steamId );
 			if ( !result.Success )
+			{
+				_cloudPullInFlight = false;
 				return;
-			var snap = result.Snapshot;
-			// Host/offline owns playtime; keep its initial cloud load independent from client refreshes.
-			PlayerStatsHttp.ReplaceSnapshot( snap );
-			if ( !pd.IsValid() || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			}
+			if ( !pd.IsValid() || pd.SteamId != steamId )
+			{
+				_cloudPullInFlight = false;
 				return;
+			}
 
 			var localPd = Player.FindLocalPlayer()?.PlayerData;
 			if ( localPd is { IsValid: true } && localPd == pd )
 			{
-				snap.TryGetValue( pd.SteamId, out var localRow );
-				OnboardingFlow.TryStartForCloudRow( localRow );
+				OnboardingFlow.TryStartForCloudRow( result.Row );
 			}
 
-			if ( snap.TryGetValue( pd.SteamId, out var row ) && row is not null )
+			if ( result.Row is { } row )
 			{
 				if ( IsOfflineOrHost )
 				{
@@ -85,17 +118,19 @@ public sealed class UTimeTracker : Component
 				}
 			}
 
-			// Cakes: same as speedtraps — read collected ids from LastSnapshot (after ReplaceSnapshot above).
+			// Cakes use the local per-player cache updated by TryGetPlayerStatsAsync above.
 			if ( localPd is { IsValid: true } && localPd == pd )
 				CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
+
+			loaded = true;
 		}
 		catch ( Exception e )
 		{
 			Log.Warning( $"UTimeTracker: cloud load failed: {e.Message}" );
 		}
-		finally
-		{
+
+		_cloudPullInFlight = false;
+		if ( loaded )
 			CloudDataLoaded = true;
-		}
 	}
 }

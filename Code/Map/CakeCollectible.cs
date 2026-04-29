@@ -112,6 +112,17 @@ public sealed class CakeCollectible : Component, Component.ITriggerListener
 			_trigger.Enabled = false;
 	}
 
+	public void ShowLocally()
+	{
+		_collected = false;
+
+		if ( _visual.IsValid() )
+			_visual.Enabled = true;
+
+		if ( _trigger.IsValid() )
+			_trigger.Enabled = true;
+	}
+
 	protected override void DrawGizmos()
 	{
 		Gizmo.Draw.Color = Color.Parse( "#ff69b4" ).Value;

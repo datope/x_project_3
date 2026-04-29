@@ -2,6 +2,7 @@ using Sandbox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using VeloxNeo.Driving;
 
 namespace Sandbox.UI;
@@ -15,6 +16,7 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 	private sealed class LbRow
 	{
 		public int    Place        { get; init; }
+		public long   SteamId      { get; init; }
 		public string Name         { get; init; } = "";
 		public float  TotalSeconds { get; init; }
 		public bool   IsLocal      { get; init; }
@@ -28,13 +30,17 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 	private int         _statsRevision  = -1;
 	private string      _boardTrialId   = TimeTrial1Data.TrialId;
 	private int         _currentPage;
+	private int         _totalPages;
+	private bool        _fetchInFlight;
+	private string      _loadedRequestKey = "";
+	private LeaderboardsHttp.LeaderboardPage _loadedPage;
 
 	public static bool IsLeaderboardOpen { get; private set; }
 
-	private int TotalPages => _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
+	private int TotalPages => _totalPages;
 
 	private List<LbRow> PageRows =>
-		_allRows.Skip( _currentPage * PageSize ).Take( PageSize ).ToList();
+		_allRows;
 
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( r => r.IsLocal );
 	public bool ShowBoard => _inZone && !TimeTrial1Session.IsActive && !TimeTrial2Session.IsActive && !TimeTrial3Session.IsActive
@@ -82,10 +88,11 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 
 		IsLeaderboardOpen = ShowBoard;
 
-		if ( ShowBoard && (SteamPersonaCache.Revision != _nameRevision || PlayerStatsHttp.Revision != _statsRevision) )
-		{
-			RebuildRows();
-		}
+		if ( ShowBoard && SteamPersonaCache.Revision != _nameRevision )
+			ApplyLoadedPage();
+
+		if ( ShowBoard && _loadedRequestKey != CurrentRequestKey )
+			RequestRows();
 
 		if ( ShowBoard )
 		{
@@ -106,7 +113,96 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		IsLeaderboardOpen = false;
 	}
 
-	private void RebuildRows()
+	private string CurrentRequestKey => $"{_boardTrialId}:{_currentPage}";
+
+	private void RequestRows()
+	{
+		if ( string.IsNullOrWhiteSpace( _boardTrialId ) || _fetchInFlight )
+			return;
+
+		_fetchInFlight = true;
+		var trialId = _boardTrialId;
+		var page = _currentPage;
+		_ = FetchRowsAsync( trialId, page );
+	}
+
+	private async Task FetchRowsAsync( string trialId, int pageIndex )
+	{
+		var page = await LeaderboardsHttp.GetPageAsync( "timetrial", trialId, pageIndex, PageSize, GetLocalSteamId() );
+		await GameTask.MainThread();
+
+		if ( trialId != _boardTrialId || pageIndex != _currentPage )
+		{
+			_fetchInFlight = false;
+			return;
+		}
+
+		if ( page is not null )
+		{
+			_loadedPage = page;
+			_loadedRequestKey = CurrentRequestKey;
+			ApplyLoadedPage();
+			_fetchInFlight = false;
+			return;
+		}
+
+		if ( !LeaderboardSnapshotDebug.DisableSnapshotFallback )
+			RebuildRowsFromSnapshot();
+		else
+			ClearRows();
+
+		_fetchInFlight = false;
+	}
+
+	private void ApplyLoadedPage()
+	{
+		if ( _loadedPage is null )
+			return;
+
+		_nameRevision = SteamPersonaCache.Revision;
+		_statsRevision = PlayerStatsHttp.Revision;
+		_totalPages = _loadedPage.TotalPages;
+		var localSteamId = GetLocalSteamId();
+
+		_allRows = _loadedPage.Rows.Select( row =>
+		{
+			SteamPersonaCache.EnsureFetched( row.SteamId );
+			return new LbRow
+			{
+				Place = row.Place,
+				SteamId = row.SteamId,
+				Name = ResolveName( row.SteamId, row.DisplayName ),
+				TotalSeconds = (float)row.Value,
+				IsLocal = row.SteamId == localSteamId,
+				IsTop1 = row.Place == 1,
+			};
+		} ).ToList();
+
+		_selfRow = _loadedPage.SelfRow is not null
+			? new LbRow
+			{
+				Place = _loadedPage.SelfRow.Place,
+				SteamId = _loadedPage.SelfRow.SteamId,
+				Name = ResolveName( _loadedPage.SelfRow.SteamId, _loadedPage.SelfRow.DisplayName ),
+				TotalSeconds = (float)_loadedPage.SelfRow.Value,
+				IsLocal = true,
+				IsTop1 = _loadedPage.SelfRow.Place == 1,
+			}
+			: null;
+
+		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
+	}
+
+	private void ClearRows()
+	{
+		_loadedRequestKey = CurrentRequestKey;
+		_loadedPage = null;
+		_allRows.Clear();
+		_selfRow = null;
+		_totalPages = 0;
+	}
+
+	private void RebuildRowsFromSnapshot()
 	{
 		_nameRevision = SteamPersonaCache.Revision;
 		_statsRevision = PlayerStatsHttp.Revision;
@@ -141,11 +237,13 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		_allRows = entries.Select( (e, i) => new LbRow
 		{
 			Place        = i + 1,
+			SteamId      = e.steamId,
 			Name         = ResolveName( e.steamId ),
 			TotalSeconds = e.time,
 			IsLocal      = e.steamId == localSteamId,
 			IsTop1       = i == 0,
 		} ).ToList();
+		_totalPages = _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
 
 		var selfEntry = _allRows.FirstOrDefault( r => r.IsLocal );
 		if ( selfEntry is not null )
@@ -154,7 +252,7 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		}
 		else if ( localSteamId != 0L )
 		{
-			_selfRow = new LbRow { Place = 0, Name = ResolveName( localSteamId ), TotalSeconds = 0f, IsLocal = true };
+			_selfRow = new LbRow { Place = 0, SteamId = localSteamId, Name = ResolveName( localSteamId ), TotalSeconds = 0f, IsLocal = true };
 		}
 		else
 		{
@@ -164,9 +262,22 @@ public sealed partial class TimeTrialLeaderboardHud : PanelComponent
 		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
 	}
 
+	private static string ResolveName( long id, string fallback = "" )
+	{
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is { IsValid: true } && pd.SteamId == id && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
+				return pd.DisplayName;
+		}
+
+		var cached = SteamPersonaCache.Resolve( id );
+		return string.IsNullOrWhiteSpace( cached ) || cached.StartsWith( "#" ) ? (string.IsNullOrWhiteSpace( fallback ) ? cached : fallback) : cached;
+	}
+
 	private void GoToPage( int page )
 	{
 		_currentPage = Math.Clamp( page, 0, Math.Max( 0, TotalPages - 1 ) );
+		RequestRows();
 	}
 
 	private List<int> GetPageNumbers() =>

@@ -11,6 +11,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 	public GameManager( Scene scene ) : base( scene )
 	{
+		Listen( Stage.FinishUpdate, 0, PropPlacementForbiddenZoneTick, nameof( PropPlacementForbiddenZoneTick ) );
 	}
 
 	void ISceneStartup.OnHostInitialize()
@@ -356,14 +357,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		Spawn( path_or_ident );
 	}
 
-	/// <summary>
-	/// Cloud/model spawn: stats and spawn sound only for <see cref="Connection.Local"/> caller; only the host resolves packages and spawns.
-	/// </summary>
-	[Rpc.Broadcast]
-	public static async void Spawn( string path_or_ident )
+	public static void Spawn( string path_or_ident )
 	{
-		// if we're the person calling this, then we don't do anything but add the spawn stat
-		if ( Rpc.Caller == Connection.Local )
+		if ( Connection.Local is not null )
 		{
 			var data = new Dictionary<string, object>();
 			data["ident"] = path_or_ident;
@@ -372,17 +368,26 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			Sound.Play( "sounds/ui/ui.spawn.sound" );
 		}
 
-		// Only actually spawn it on the host
+		SpawnOnHost( path_or_ident );
+	}
+
+	/// <summary>
+	/// Cloud/model spawn: only the host resolves packages and spawns.
+	/// </summary>
+	[Rpc.Host]
+	private static async void SpawnOnHost( string path_or_ident )
+	{
 		if ( !Networking.IsHost )
 			return;
 
-		var player = Player.FindForConnection( Rpc.Caller );
+		var spawner = Rpc.Caller;
+		var player = Player.FindForConnection( spawner );
 		if ( player is null )
 			return;
 
-		if ( !Ownable.CanSpawnMore( Rpc.Caller, Current?.Scene ?? Game.ActiveScene ) )
+		if ( !Ownable.CanSpawnMore( spawner, Current?.Scene ?? Game.ActiveScene ) )
 		{
-			Ownable.SendSpawnLimitWarning( Rpc.Caller );
+			Ownable.SendSpawnLimitWarning( spawner );
 			return;
 		}
 
@@ -407,12 +412,19 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		using var spawnInfo = new SpawnConfig();
 		spawnInfo.Location = new Transform( trace.EndPosition, facingAngle );
 		spawnInfo.Path = path_or_ident;
-		spawnInfo.SpawnerConnection = Rpc.Caller;
+		spawnInfo.SpawnerConnection = spawner;
+
+		if ( IsForbiddenPlacementPosition( spawnTransform.Position, Current?.Scene ?? Game.ActiveScene, out var initialForbiddenDistance ) )
+		{
+			Ownable.SendPropPlacementZoneNotice( spawner );
+			DebugDegriefSpawnBlocked( "before-load", path_or_ident, spawner, spawnTransform.Position, initialForbiddenDistance );
+			return;
+		}
 
 		// we're a model
 		if ( await FindModelPath( spawnInfo ) is Model model )
 		{
-			SpawnModel( model, spawnTransform, player, Rpc.Caller );
+			SpawnModel( model, spawnTransform, player, spawner );
 			return;
 		}
 
@@ -422,13 +434,13 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		// we're a model
 		if ( await FindEntityPath( spawnInfo ) is ScriptedEntity entity )
 		{
-			if ( !XAdmin.IsDeveloper( Rpc.Caller ) )
+			if ( !XAdmin.IsDeveloper( spawner ) )
 			{
-				Rpc.Caller.SendLog( LogLevel.Warn, "Entity spawning is only available to developers." );
+				spawner.SendLog( LogLevel.Warn, "Entity spawning is only available to developers." );
 				return;
 			}
 
-			SpawnEntity( entity, spawnTransform, player, Rpc.Caller );
+			SpawnEntity( entity, spawnTransform, player, spawner );
 			return;
 		}
 
@@ -606,6 +618,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		var depth = -model.Bounds.Mins.z;
 
 		spawnTransform.Position += spawnTransform.Up * depth;
+		if ( IsForbiddenPlacementPosition( spawnTransform.Position, Current?.Scene ?? Game.ActiveScene, out var forbiddenDistance ) )
+		{
+			Ownable.SendPropPlacementZoneNotice( spawner );
+			DebugDegriefSpawnBlocked( "model-final", model.Name, spawner, spawnTransform.Position, forbiddenDistance );
+			return;
+		}
 
 		var go = new GameObject( false, "prop" );
 		go.Tags.Add( "removable" );
@@ -626,8 +644,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			go.AddComponent<Rigidbody>();
 		}
 
-		go.NetworkSpawn( true, spawner );
 		Ownable.Set( go, spawner );
+		go.NetworkSpawn( true, spawner );
 
 		var undo = player.Undo.Create();
 		undo.Name = "Spawn Model";
@@ -660,13 +678,19 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 		var depth = -bounds.Mins.z;
 		spawnTransform.Position += spawnTransform.Up * depth;
+		if ( IsForbiddenPlacementPosition( spawnTransform.Position, Current?.Scene ?? Game.ActiveScene, out var forbiddenDistance ) )
+		{
+			Ownable.SendPropPlacementZoneNotice( spawner );
+			DebugDegriefSpawnBlocked( "entity-final", entity.Title, spawner, spawnTransform.Position, forbiddenDistance );
+			return;
+		}
 
 		var go = GameObject.Clone( prefabFile, new CloneConfig { Transform = spawnTransform, StartEnabled = false } );
 		go.Tags.Add( "removable" );
 		go.WorldTransform = spawnTransform;
 
-		go.NetworkSpawn( true, spawner );
 		Ownable.Set( go, spawner );
+		go.NetworkSpawn( true, spawner );
 
 		var undo = player.Undo.Create();
 		undo.Name = $"Spawn {entity.Title}";

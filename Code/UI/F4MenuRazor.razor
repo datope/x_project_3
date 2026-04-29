@@ -73,40 +73,40 @@
                     }
                     else if ( ActiveTab == "leaderboards" )
                     {
-                            var ptAll   = GetPlaytimeLeaderboardView();
-                            var ptPaged = ptAll.Skip( _playtimePage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var ptPin   = PinnedSelf( ptAll, _playtimePage, LbPageSize );
-                            var ptPages = Math.Max( 1, (int)Math.Ceiling( ptAll.Count / (double)LbPageSize ) );
+                            var ptPaged = GetF4LeaderboardRows( "playtime", "", _playtimePage );
+                            var ptPin   = GetF4LeaderboardPin( "playtime", "", _playtimePage );
+                            var ptPages = GetF4LeaderboardTotalPages( "playtime", "", _playtimePage );
+                            var ptLoading = IsF4LeaderboardLoading( "playtime", "", _playtimePage );
 
-                            var spAll   = GetSpeedLeaderboardView();
-                            var spPaged = spAll.Skip( _speedPage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var spPin   = PinnedSelf( spAll, _speedPage, LbPageSize );
-                            var spPages = Math.Max( 1, (int)Math.Ceiling( spAll.Count / (double)LbPageSize ) );
+                            var spPaged = GetF4LeaderboardRows( "speed", "", _speedPage );
+                            var spPin   = GetF4LeaderboardPin( "speed", "", _speedPage );
+                            var spPages = GetF4LeaderboardTotalPages( "speed", "", _speedPage );
+                            var spLoading = IsF4LeaderboardLoading( "speed", "", _speedPage );
 
-                            var trapAll   = GetSpeedTrapLeaderboardView();
-                            var trapPaged = trapAll.Skip( _speedTrapPage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var trapPin   = PinnedSelf( trapAll, _speedTrapPage, LbPageSize );
-                            var trapPages = Math.Max( 1, (int)Math.Ceiling( trapAll.Count / (double)LbPageSize ) );
+                            var trapPaged = GetF4LeaderboardRows( "speedtrap", _speedTrapTab, _speedTrapPage );
+                            var trapPin   = GetF4LeaderboardPin( "speedtrap", _speedTrapTab, _speedTrapPage );
+                            var trapPages = GetF4LeaderboardTotalPages( "speedtrap", _speedTrapTab, _speedTrapPage );
+                            var trapLoading = IsF4LeaderboardLoading( "speedtrap", _speedTrapTab, _speedTrapPage );
 
-                            var ttAll   = GetTimeTrialLeaderboardView();
-                            var ttPaged = ttAll.Skip( _timeTrialPage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var ttPin   = PinnedSelf( ttAll, _timeTrialPage, LbPageSize );
-                            var ttPages = Math.Max( 1, (int)Math.Ceiling( ttAll.Count / (double)LbPageSize ) );
+                            var ttPaged = GetF4LeaderboardRows( "timetrial", _timeTrialTab, _timeTrialPage );
+                            var ttPin   = GetF4LeaderboardPin( "timetrial", _timeTrialTab, _timeTrialPage );
+                            var ttPages = GetF4LeaderboardTotalPages( "timetrial", _timeTrialTab, _timeTrialPage );
+                            var ttLoading = IsF4LeaderboardLoading( "timetrial", _timeTrialTab, _timeTrialPage );
 
-                            var dragAll   = GetDragstripLeaderboardView();
-                            var dragPaged = dragAll.Skip( _dragstripPage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var dragPin   = PinnedSelf( dragAll, _dragstripPage, LbPageSize );
-                            var dragPages = Math.Max( 1, (int)Math.Ceiling( dragAll.Count / (double)LbPageSize ) );
+                            var dragPaged = GetF4LeaderboardRows( "drag", _dragstripTab, _dragstripPage );
+                            var dragPin   = GetF4LeaderboardPin( "drag", _dragstripTab, _dragstripPage );
+                            var dragPages = GetF4LeaderboardTotalPages( "drag", _dragstripTab, _dragstripPage );
+                            var dragLoading = IsF4LeaderboardLoading( "drag", _dragstripTab, _dragstripPage );
 
-                            var dragyAll   = GetDragyLeaderboardView();
-                            var dragyPaged = dragyAll.Skip( _dragyPage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var dragyPin   = PinnedSelf( dragyAll, _dragyPage, LbPageSize );
-                            var dragyPages = Math.Max( 1, (int)Math.Ceiling( dragyAll.Count / (double)LbPageSize ) );
+                            var dragyPaged = GetF4LeaderboardRows( "dragy", _dragyTab, _dragyPage );
+                            var dragyPin   = GetF4LeaderboardPin( "dragy", _dragyTab, _dragyPage );
+                            var dragyPages = GetF4LeaderboardTotalPages( "dragy", _dragyTab, _dragyPage );
+                            var dragyLoading = IsF4LeaderboardLoading( "dragy", _dragyTab, _dragyPage );
 
-                            var cakesAll   = GetCakesLeaderboardView();
-                            var cakesPaged = cakesAll.Skip( _cakesPage * LbPageSize ).Take( LbPageSize ).ToList();
-                            var cakesPin   = PinnedSelf( cakesAll, _cakesPage, LbPageSize );
-                            var cakesPages = Math.Max( 1, (int)Math.Ceiling( cakesAll.Count / (double)LbPageSize ) );
+                            var cakesPaged = GetF4LeaderboardRows( "cakes", "", _cakesPage );
+                            var cakesPin   = GetF4LeaderboardPin( "cakes", "", _cakesPage );
+                            var cakesPages = GetF4LeaderboardTotalPages( "cakes", "", _cakesPage );
+                            var cakesLoading = IsF4LeaderboardLoading( "cakes", "", _cakesPage );
                         <div class="f4-scroll">
                             <div class="f4-page">
                                 <div class="f4-section-title center">@T.LeaderboardsTitle</div>
@@ -141,7 +141,14 @@
                                                     <div class="f4-lb-td f4-lb-col-detail"></div>
                                                 </div>
                                             }
-                                            @foreach ( var row in ptPaged )
+                                            @if ( ptLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-time"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in ptPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
@@ -226,7 +233,14 @@
                                                     <div class="f4-lb-td f4-lb-col-detail"></div>
                                                 </div>
                                             }
-                                            @foreach ( var row in spPaged )
+                                            @if ( spLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-speed"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in spPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
@@ -312,7 +326,14 @@
                                                 </div>
                                                 <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-speed"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
                                             }
-                                            @foreach ( var row in trapPaged )
+                                            @if ( trapLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-speed"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in trapPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
@@ -381,7 +402,14 @@
                                                 </div>
                                                 <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
                                             }
-                                            @foreach ( var row in ttPaged )
+                                            @if ( ttLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-time"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in ttPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
@@ -450,7 +478,14 @@
                                                 </div>
                                                 <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
                                             }
-                                            @foreach ( var row in dragPaged )
+                                            @if ( dragLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-time"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in dragPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
@@ -519,7 +554,14 @@
                                                 </div>
                                                 <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-time"></div><div class="f4-lb-td f4-lb-col-detail"></div></div>
                                             }
-                                            @foreach ( var row in dragyPaged )
+                                            @if ( dragyLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-time"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in dragyPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
@@ -580,7 +622,14 @@
                                                 </div>
                                                 <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-cakes"></div></div>
                                             }
-                                            @foreach ( var row in cakesPaged )
+                                            @if ( cakesLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-cakes"><div class="f4-sk f4-sk-stat"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in cakesPaged )
                                             {
                                                 <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
                                                     <div class="f4-lb-td f4-lb-col-place">@row.Place</div>

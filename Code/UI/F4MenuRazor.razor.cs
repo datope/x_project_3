@@ -124,6 +124,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private string _timeTrialTab = TimeTrial1Data.TrialId;
 	private string _dragstripTab = DragData.GetRecordId( DragDistance.OneEighth );
 	private string _dragyTab = "0_60";
+	private Dictionary<string, F4LeaderboardPageState> _f4LeaderboardPages;
+	private HashSet<string> _f4LeaderboardFetches;
+	private int _f4LeaderboardRevision;
+	private int _f4LeaderboardNameRevision = -1;
 
 	private static readonly LbTab[] SpeedTrapTabs =
 	{
@@ -163,10 +167,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private object _steamXmlLock;
 	private Queue<(long SteamId, string Xml)> _steamXmlReady;
 
+	private sealed class F4LeaderboardPageState
+	{
+		public List<LbViewRow> Rows { get; set; } = new();
+		public LbViewRow? SelfRow { get; set; }
+		public int TotalPages { get; set; } = 1;
+		public int Page { get; set; }
+	}
+
 	private void EnsureSteamXmlLocks()
 	{
 		_steamXmlLock ??= new object();
 		_steamXmlReady ??= new Queue<(long SteamId, string Xml)>();
+	}
+
+	private void EnsureF4LeaderboardCache()
+	{
+		_f4LeaderboardPages ??= new Dictionary<string, F4LeaderboardPageState>( StringComparer.Ordinal );
+		_f4LeaderboardFetches ??= new HashSet<string>( StringComparer.Ordinal );
 	}
 
 	private static string ResolveLeaderboardDisplayName( long steamId, string wireName )
@@ -278,14 +296,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private IEnumerable<long> CollectLeaderboardSteamIdsNeedingName()
 	{
+		EnsureF4LeaderboardCache();
 		var seen = new HashSet<long>();
-		foreach ( var r in GetPlaytimeLeaderboard()
-			.Concat( GetSpeedLeaderboard() )
-			.Concat( GetSpeedTrapLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
-			.Concat( GetTimeTrialLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
-			.Concat( GetDragstripLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
-			.Concat( GetDragyLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) )
-			.Concat( GetCakesLeaderboardView().Select( x => new LbRow( x.Name, x.SteamId, x.Stat, x.Detail ) ) ) )
+		foreach ( var r in _f4LeaderboardPages.Values.SelectMany( page => page.SelfRow.HasValue
+			? page.Rows.Concat( new[] { page.SelfRow.Value } )
+			: page.Rows ) )
 		{
 			if ( r.SteamId <= 0 || !SteamIdRules.IsUsableSteam64Id( r.SteamId ) || !seen.Add( r.SteamId ) )
 				continue;
@@ -416,35 +431,12 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private void MaybeQueueClientLeaderboardFetch()
 	{
-		if ( !IsClientNotHost )
-			return;
-		if ( _clientLbFetchInFlight )
-			return;
-		if ( _clientLbSnapshot is not null && _clientLbSinceFetch < 15f )
-			return;
-
-		_clientLbFetchInFlight = true;
-		_ = FetchClientLeaderboardSnapshotAsync();
+		// Full player-stats snapshots are disabled. F4 queues paged leaderboard requests below.
 	}
 
-	private async Task FetchClientLeaderboardSnapshotAsync()
+	private void FetchClientLeaderboardSnapshot()
 	{
-		try
-		{
-			var snap = await PlayerStatsHttp.GetSnapshotAsync();
-			_clientLbSnapshot = snap;
-			_clientLbRevision++;
-			StateHasChanged();
-		}
-		catch ( Exception e )
-		{
-			Log.Warning( e, "F4MenuRazor: client leaderboard fetch" );
-		}
-		finally
-		{
-			_clientLbFetchInFlight = false;
-			_clientLbSinceFetch = 0;
-		}
+		_clientLbFetchInFlight = false;
 	}
 
 	private IEnumerable<KeyValuePair<long, PlayerStatsHttp.PlayerLocalStatsData>> GetStatsSnapshotRows()
@@ -457,6 +449,171 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 			yield return kv;
 		}
+	}
+
+	private static string F4LeaderboardCacheKey( string kind, string key, int page ) =>
+		$"{kind}:{key}:{page}";
+
+	private void QueueF4LeaderboardFetches()
+	{
+		EnsureF4LeaderboardCache();
+
+		QueueF4LeaderboardFetch( "playtime", "", _playtimePage );
+		QueueF4LeaderboardFetch( "speed", "", _speedPage );
+		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage );
+		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage );
+		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage );
+		QueueF4LeaderboardFetch( "dragy", _dragyTab, _dragyPage );
+		QueueF4LeaderboardFetch( "cakes", "", _cakesPage );
+	}
+
+	private void QueueF4LeaderboardFetch( string kind, string key, int page )
+	{
+		EnsureF4LeaderboardCache();
+		var cacheKey = F4LeaderboardCacheKey( kind, key, page );
+		if ( _f4LeaderboardPages.ContainsKey( cacheKey ) || _f4LeaderboardFetches.Contains( cacheKey ) )
+			return;
+
+		_f4LeaderboardFetches.Add( cacheKey );
+		_ = FetchF4LeaderboardPageAsync( kind, key, page, cacheKey );
+	}
+
+	private async Task FetchF4LeaderboardPageAsync( string kind, string key, int pageIndex, string cacheKey )
+	{
+		var page = await LeaderboardsHttp.GetPageAsync( kind, key, pageIndex, LbPageSize, Connection.Local?.SteamId.Value ?? 0L );
+		await GameTask.MainThread();
+		EnsureF4LeaderboardCache();
+
+		if ( page is not null )
+		{
+			_f4LeaderboardPages[cacheKey] = ConvertF4LeaderboardPage( kind, page );
+			_f4LeaderboardRevision++;
+		}
+		else
+		{
+			_f4LeaderboardPages[cacheKey] = new F4LeaderboardPageState
+			{
+				Page = pageIndex,
+				TotalPages = 1
+			};
+			_f4LeaderboardRevision++;
+		}
+
+		_f4LeaderboardFetches.Remove( cacheKey );
+	}
+
+	private F4LeaderboardPageState ConvertF4LeaderboardPage( string kind, LeaderboardsHttp.LeaderboardPage page )
+	{
+		var rows = page.Rows.Select( row => ConvertF4LeaderboardRow( kind, row ) ).ToList();
+		return new F4LeaderboardPageState
+		{
+			Rows = rows,
+			SelfRow = page.SelfRow is null ? null : ConvertF4LeaderboardRow( kind, page.SelfRow ),
+			TotalPages = Math.Max( 1, page.TotalPages ),
+			Page = page.PageIndex
+		};
+	}
+
+	private void RefreshF4LeaderboardNames()
+	{
+		if ( _f4LeaderboardPages is null )
+			return;
+
+		foreach ( var page in _f4LeaderboardPages.Values )
+		{
+			for ( var i = 0; i < page.Rows.Count; i++ )
+			{
+				var row = page.Rows[i];
+				page.Rows[i] = row with { Name = ResolveLeaderboardDisplayName( row.SteamId, row.Name ) };
+			}
+
+			if ( page.SelfRow.HasValue )
+			{
+				var self = page.SelfRow.Value;
+				page.SelfRow = self with { Name = ResolveLeaderboardDisplayName( self.SteamId, self.Name ) };
+			}
+		}
+	}
+
+	private LbViewRow ConvertF4LeaderboardRow( string kind, LeaderboardsHttp.Row row )
+	{
+		SteamPersonaCache.EnsureFetched( row.SteamId );
+		var name = ResolveLeaderboardDisplayName( row.SteamId, row.DisplayName ?? "" );
+		var stat = kind switch
+		{
+			"playtime" => FormatPlaytime( row.Value ),
+			"speed" or "speedtrap" => FormatMaxSpeed( (float)row.Value ),
+			"timetrial" or "drag" or "dragy" => FormatRaceTime( (float)row.Value ),
+			"cakes" => $"{(int)row.Value}/{CakeCollectionTracker.TotalCakes}",
+			_ => row.Value.ToString( "0.##" )
+		};
+		var detail = kind switch
+		{
+			"playtime" => long.TryParse( row.Detail, out var firstJoin ) ? FormatFirstJoin( firstJoin ) : "-",
+			"speed" or "speedtrap" or "timetrial" or "drag" or "dragy" => VehicleDisplayName( row.VehicleId ?? row.Detail ),
+			_ => ""
+		};
+		return new LbViewRow( row.Place, name, row.SteamId, stat, detail, IsLocalSteamId( row.SteamId ) );
+	}
+
+	private F4LeaderboardPageState GetF4LeaderboardState( string kind, string key, int page )
+	{
+		EnsureF4LeaderboardCache();
+		var cacheKey = F4LeaderboardCacheKey( kind, key, page );
+		if ( _f4LeaderboardPages.TryGetValue( cacheKey, out var state ) )
+			return state;
+
+		QueueF4LeaderboardFetch( kind, key, page );
+		return FindCachedF4LeaderboardState( kind, key ) is { } cached
+			? new F4LeaderboardPageState
+			{
+				Page = page,
+				TotalPages = cached.TotalPages,
+				SelfRow = cached.SelfRow
+			}
+			: new F4LeaderboardPageState { Page = page };
+	}
+
+	private F4LeaderboardPageState FindCachedF4LeaderboardState( string kind, string key )
+	{
+		EnsureF4LeaderboardCache();
+		var prefix = $"{kind}:{key}:";
+		foreach ( var kv in _f4LeaderboardPages )
+		{
+			if ( kv.Key.StartsWith( prefix, StringComparison.Ordinal ) )
+				return kv.Value;
+		}
+
+		return null;
+	}
+
+	private IReadOnlyList<LbViewRow> GetF4LeaderboardRows( string kind, string key, int page ) =>
+		GetF4LeaderboardState( kind, key, page ).Rows;
+
+	private int GetF4LeaderboardTotalPages( string kind, string key, int page ) =>
+		GetF4LeaderboardState( kind, key, page ).TotalPages;
+
+	private bool IsF4LeaderboardLoading( string kind, string key, int page )
+	{
+		EnsureF4LeaderboardCache();
+		return _f4LeaderboardFetches.Contains( F4LeaderboardCacheKey( kind, key, page ) );
+	}
+
+	private static int[] F4LeaderboardSkeletonRows => new[] { 0, 1, 2, 3, 4 };
+
+	private (bool HasPin, bool Above, LbViewRow Row) GetF4LeaderboardPin( string kind, string key, int page )
+	{
+		var state = GetF4LeaderboardState( kind, key, page );
+		if ( !state.SelfRow.HasValue )
+			return default;
+		var self = state.SelfRow.Value;
+
+		var firstPlace = page * LbPageSize + 1;
+		var lastPlace = firstPlace + LbPageSize - 1;
+		if ( self.Place >= firstPlace && self.Place <= lastPlace )
+			return default;
+
+		return (true, self.Place < firstPlace, self);
 	}
 
 	private IReadOnlyList<LbViewRow> ToViewRows( IEnumerable<LbRow> rows ) =>
@@ -913,33 +1070,36 @@ public sealed partial class F4MenuRazor : PanelComponent
 	}
 
 	private int GetPlaytimeTotalPages() =>
-		Math.Max( 1, (int)Math.Ceiling( GetPlaytimeLeaderboardView().Count / (double)LbPageSize ) );
+		GetF4LeaderboardTotalPages( "playtime", "", _playtimePage );
 
 	private int GetSpeedTotalPages() =>
-		Math.Max( 1, (int)Math.Ceiling( GetSpeedLeaderboardView().Count / (double)LbPageSize ) );
+		GetF4LeaderboardTotalPages( "speed", "", _speedPage );
 
 	private void GoToPlaytimePage( int page )
 	{
 		_playtimePage = Math.Clamp( page, 0, GetPlaytimeTotalPages() - 1 );
+		QueueF4LeaderboardFetch( "playtime", "", _playtimePage );
 		StateHasChanged();
 	}
 
 	private void GoToSpeedPage( int page )
 	{
 		_speedPage = Math.Clamp( page, 0, GetSpeedTotalPages() - 1 );
+		QueueF4LeaderboardFetch( "speed", "", _speedPage );
 		StateHasChanged();
 	}
 
-	private void GoToSpeedTrapPage( int page ) => GoToPage( ref _speedTrapPage, page, GetSpeedTrapLeaderboardView().Count );
-	private void GoToTimeTrialPage( int page ) => GoToPage( ref _timeTrialPage, page, GetTimeTrialLeaderboardView().Count );
-	private void GoToDragstripPage( int page ) => GoToPage( ref _dragstripPage, page, GetDragstripLeaderboardView().Count );
-	private void GoToDragyPage( int page ) => GoToPage( ref _dragyPage, page, GetDragyLeaderboardView().Count );
-	private void GoToCakesPage( int page ) => GoToPage( ref _cakesPage, page, GetCakesLeaderboardView().Count );
+	private void GoToSpeedTrapPage( int page ) => GoToPage( ref _speedTrapPage, page, "speedtrap", _speedTrapTab );
+	private void GoToTimeTrialPage( int page ) => GoToPage( ref _timeTrialPage, page, "timetrial", _timeTrialTab );
+	private void GoToDragstripPage( int page ) => GoToPage( ref _dragstripPage, page, "drag", _dragstripTab );
+	private void GoToDragyPage( int page ) => GoToPage( ref _dragyPage, page, "dragy", _dragyTab );
+	private void GoToCakesPage( int page ) => GoToPage( ref _cakesPage, page, "cakes", "" );
 
-	private void GoToPage( ref int currentPage, int page, int rowCount )
+	private void GoToPage( ref int currentPage, int page, string kind, string key )
 	{
-		var pages = Math.Max( 1, (int)Math.Ceiling( rowCount / (double)LbPageSize ) );
+		var pages = GetF4LeaderboardTotalPages( kind, key, currentPage );
 		currentPage = Math.Clamp( page, 0, pages - 1 );
+		QueueF4LeaderboardFetch( kind, key, currentPage );
 		StateHasChanged();
 	}
 
@@ -947,6 +1107,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_speedTrapTab = id;
 		_speedTrapPage = 0;
+		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage );
 		StateHasChanged();
 	}
 
@@ -954,6 +1115,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_timeTrialTab = id;
 		_timeTrialPage = 0;
+		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage );
 		StateHasChanged();
 	}
 
@@ -961,6 +1123,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_dragstripTab = id;
 		_dragstripPage = 0;
+		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage );
 		StateHasChanged();
 	}
 
@@ -968,6 +1131,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_dragyTab = id;
 		_dragyPage = 0;
+		QueueF4LeaderboardFetch( "dragy", _dragyTab, _dragyPage );
 		StateHasChanged();
 	}
 
@@ -1098,6 +1262,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	protected override void OnStart()
 	{
 		EnsureSteamXmlLocks();
+		EnsureF4LeaderboardCache();
 		Panel.Style.Position = PositionMode.Absolute;
 		Panel.Style.Left = 0;
 		Panel.Style.Top = 0;
@@ -1131,7 +1296,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( IsOpen && ActiveTab == "leaderboards" )
 		{
 			MaybeQueueSteamPersonaFetch();
-			MaybeQueueClientLeaderboardFetch();
+			if ( SteamPersonaCache.Revision != _f4LeaderboardNameRevision )
+			{
+				_f4LeaderboardNameRevision = SteamPersonaCache.Revision;
+				RefreshF4LeaderboardNames();
+				_f4LeaderboardRevision++;
+			}
+			QueueF4LeaderboardFetches();
+			if ( !LeaderboardSnapshotDebug.DisableSnapshotFallback )
+				MaybeQueueClientLeaderboardFetch();
 		}
 
 		if ( IsOpen && Input.EscapePressed )
@@ -1161,27 +1334,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			try
 			{
-				ptHash = HashCode.Combine( ptHash, _playtimePage );
-				foreach ( var r in GetPlaytimePaged() )
-					ptHash = HashCode.Combine( ptHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
-
-				spHash = HashCode.Combine( spHash, _speedPage );
-				foreach ( var r in GetSpeedPaged() )
-					spHash = HashCode.Combine( spHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
-
+				ptHash = HashCode.Combine( _playtimePage, _speedPage, _f4LeaderboardRevision );
+				spHash = HashCode.Combine( _speedTrapTab, _speedTrapPage, _timeTrialTab, _timeTrialPage );
 				extraLbHash = HashCode.Combine(
-					HashCode.Combine( extraLbHash, _speedTrapTab, _speedTrapPage, _timeTrialTab, _timeTrialPage ),
-					HashCode.Combine( _dragstripTab, _dragstripPage, _dragyTab, _dragyPage, _cakesPage ) );
-				foreach ( var r in GetSpeedTrapLeaderboardView().Skip( _speedTrapPage * LbPageSize ).Take( LbPageSize ) )
-					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
-				foreach ( var r in GetTimeTrialLeaderboardView().Skip( _timeTrialPage * LbPageSize ).Take( LbPageSize ) )
-					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
-				foreach ( var r in GetDragstripLeaderboardView().Skip( _dragstripPage * LbPageSize ).Take( LbPageSize ) )
-					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
-				foreach ( var r in GetDragyLeaderboardView().Skip( _dragyPage * LbPageSize ).Take( LbPageSize ) )
-					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
-				foreach ( var r in GetCakesLeaderboardView().Skip( _cakesPage * LbPageSize ).Take( LbPageSize ) )
-					extraLbHash = HashCode.Combine( extraLbHash, r.Place, r.Name, r.SteamId, r.Stat, r.Detail, r.IsSelf );
+					HashCode.Combine( _dragstripTab, _dragstripPage, _dragyTab, _dragyPage ),
+					HashCode.Combine( _cakesPage, SteamPersonaCache.Revision ) );
 			}
 			catch ( Exception e )
 			{

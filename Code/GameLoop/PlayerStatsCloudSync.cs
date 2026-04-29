@@ -5,7 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 
 /// <summary>
-/// Host: every <see cref="SyncIntervalSeconds"/> POSTs online players to Railway <c>/api/player-stats</c> and refreshes <see cref="PlayerStatsHttp.LastSnapshot"/>.
+/// Host: every <see cref="SyncIntervalSeconds"/> POSTs online players to Railway <c>/api/player-stats</c>.
 /// </summary>
 [Title( "Player Stats Cloud Sync" )]
 [Category( "Game" )]
@@ -36,34 +36,72 @@ public sealed class PlayerStatsCloudSync : Component
 		PlayerStatsHttp.SharedSecret = SharedSecret ?? "";
 	}
 
-	private async Task RunClientRefreshAsync( string reason )
+	private async Task<bool> RunClientRefreshAsync( string reason )
 	{
 		if ( _clientRefreshInFlight )
-			return;
+			return false;
 
 		_clientRefreshInFlight = true;
+		var success = false;
 		try
 		{
-			var applied = await PlayerStatsHttp.RefreshSnapshotAsync();
-			if ( !applied )
-				return;
-
-			var pd = Player.FindLocalPlayer()?.PlayerData;
+			var pd = FindLocalPlayerData();
 			if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
 			{
-				PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var localRow );
-				OnboardingFlow.TryStartForCloudRow( localRow );
-				CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
+				var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( pd.SteamId );
+				if ( result.Success )
+				{
+					ApplyCloudRowToLocalPlayer( pd, result.Row );
+					OnboardingFlow.TryStartForCloudRow( result.Row );
+					CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
+					success = true;
+				}
 			}
 		}
 		catch ( Exception e )
 		{
 			Log.Warning( e, $"PlayerStatsCloudSync: client refresh failed ({reason})" );
 		}
-		finally
+
+		_clientRefreshInFlight = false;
+		return success;
+	}
+
+	private static void ApplyCloudRowToLocalPlayer( PlayerData pd, PlayerStatsHttp.PlayerLocalStatsData row )
+	{
+		if ( pd is null || !pd.IsValid() || row is null )
+			return;
+
+		pd.Money = row.Money;
+
+		var ut = pd.Components.Get<UTimeTracker>();
+		if ( ut.IsValid() )
+			ut.TotalTime = Math.Max( ut.TotalTime, row.TotalTime );
+
+		var mx = pd.Components.Get<UMaxSpeedTracker>();
+		if ( mx.IsValid() )
 		{
-			_clientRefreshInFlight = false;
+			mx.MaxSpeedKmh = Math.Max( mx.MaxSpeedKmh, row.MaxSpeedKmh );
+			mx.MaxSpeedVehicleId = row.MaxSpeedVehicleId ?? "";
+			pd.MaxSpeedKmhRecord = mx.MaxSpeedKmh;
+			pd.MaxSpeedVehicleIdRecord = mx.MaxSpeedVehicleId;
 		}
+
+		if ( !string.IsNullOrWhiteSpace( row.SoundCloudPlaylistUrl ) )
+		{
+			var norm = SoundCloudPlaylistHelper.NormalizePlaylistInput( row.SoundCloudPlaylistUrl );
+			if ( !string.IsNullOrWhiteSpace( norm ) )
+				pd.SoundCloudPlaylistUrl = norm;
+		}
+	}
+
+	private static PlayerData FindLocalPlayerData()
+	{
+		var fromPlayer = Player.FindLocalPlayer()?.PlayerData;
+		if ( fromPlayer is { IsValid: true } )
+			return fromPlayer;
+
+		return PlayerData.All.FirstOrDefault( pd => pd is { IsValid: true } && pd.IsMe );
 	}
 
 	protected override void OnUpdate()
@@ -93,6 +131,10 @@ public sealed class PlayerStatsCloudSync : Component
 	{
 		if ( !_didInitialClientRefresh )
 		{
+			var pd = FindLocalPlayerData();
+			if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+				return;
+
 			_didInitialClientRefresh = true;
 			_sinceClientRefresh = 0;
 			_ = RunClientRefreshAsync( "initial" );
@@ -195,9 +237,7 @@ public sealed class PlayerStatsCloudSync : Component
 				};
 			}
 
-			var merged = await PlayerStatsHttp.PostMergeAsync( batch );
-			if ( merged is not null )
-				PlayerStatsHttp.ReplaceSnapshot( merged );
+			await PlayerStatsHttp.PostMergeAsync( batch );
 
 			// Refresh leaderboard AFTER sync (even on failure). Scene can be null if component was destroyed during async await.
 			if ( Scene?.IsValid() == true )

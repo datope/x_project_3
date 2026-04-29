@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Sandbox;
 
 namespace Sandbox.UI;
@@ -109,7 +110,79 @@ public sealed partial class DragHud : PanelComponent
 		_instance._finishIsNewWr = totalSeconds < wrTotal;
 
 		_instance.RebuildFinishLeaderboard( totalSeconds );
+		_instance.RefreshFinishLeaderboardFromApi();
 		_instance._uiRev++;
+	}
+
+	private void RefreshFinishLeaderboardFromApi()
+	{
+		var recordId = DragData.GetRecordId( _finishedDistance );
+		if ( string.IsNullOrWhiteSpace( recordId ) )
+			return;
+
+		_ = RefreshFinishLeaderboardFromApiAsync( recordId, _finishedTotal, _finishedRecordSteamId );
+	}
+
+	private async Task RefreshFinishLeaderboardFromApiAsync( string recordId, float totalSeconds, long localSteamId )
+	{
+		var page = await LeaderboardsHttp.GetPageAsync( "drag", recordId, 0, 3, localSteamId );
+		await GameTask.MainThread();
+
+		if ( !_finished || recordId != DragData.GetRecordId( _finishedDistance ) || Math.Abs( totalSeconds - _finishedTotal ) > 0.001f )
+			return;
+		if ( page is null )
+			return;
+
+		_finishLbRows = BuildFinishRowsFromPage( page, localSteamId, totalSeconds );
+		if ( page.Rows.Count > 0 )
+			_wr = new DragRecordCloudDto { TotalSeconds = (float)page.Rows[0].Value };
+		if ( page.SelfRow is not null )
+			_pb = new DragRecordCloudDto { TotalSeconds = Math.Min( (float)page.SelfRow.Value, totalSeconds ) };
+		_uiRev++;
+	}
+
+	private static List<LbRow> BuildFinishRowsFromPage( LeaderboardsHttp.LeaderboardPage page, long localSteamId, float totalSeconds )
+	{
+		var rows = page.Rows.Select( row =>
+		{
+			SteamPersonaCache.EnsureFetched( row.SteamId );
+			return new LbRow
+			{
+				Place = row.Place,
+				Name = ResolveLeaderboardName( row.SteamId, row.DisplayName ),
+				Time = (float)row.Value,
+				IsLocal = row.SteamId == localSteamId,
+				IsTop1 = row.Place == 1,
+			};
+		} ).ToList();
+
+		if ( page.SelfRow is not null && rows.All( row => !row.IsLocal ) )
+		{
+			SteamPersonaCache.EnsureFetched( page.SelfRow.SteamId );
+			rows.Add( new LbRow
+			{
+				Place = page.SelfRow.Place,
+				Name = ResolveLeaderboardName( page.SelfRow.SteamId, page.SelfRow.DisplayName ),
+				Time = Math.Min( (float)page.SelfRow.Value, totalSeconds ),
+				IsLocal = true,
+				IsTop1 = page.SelfRow.Place == 1,
+				GapAbove = page.SelfRow.Place > 4,
+			} );
+		}
+
+		return rows;
+	}
+
+	private static string ResolveLeaderboardName( long id, string fallback )
+	{
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is { IsValid: true } && pd.SteamId == id && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
+				return pd.DisplayName;
+		}
+
+		var cached = SteamPersonaCache.Resolve( id );
+		return string.IsNullOrWhiteSpace( cached ) || cached.StartsWith( "#" ) ? (string.IsNullOrWhiteSpace( fallback ) ? cached : fallback) : cached;
 	}
 
 	public bool ShowSplitFlash => (float)Time.Now < _splitFlashUntil;

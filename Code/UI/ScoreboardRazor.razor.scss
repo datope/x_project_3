@@ -70,13 +70,31 @@ ScoreboardRazor
 		min-width: 0;
 	}
 
+	.sb-head-stats
+	{
+		display: flex;
+		flex-direction: column;
+		align-items: flex-end;
+		justify-content: flex-end;
+		gap: 2px;
+		flex-shrink: 0;
+	}
+
 	.sb-sub-inline
 	{
 		color: #889;
 		font-size: 11px;
 		letter-spacing: 1px;
 		white-space: nowrap;
-		flex-shrink: 0;
+	}
+
+	.sb-sub-connecting
+	{
+		color: #c9a227;
+		font-size: 10px;
+		letter-spacing: 1px;
+		white-space: nowrap;
+		font-weight: 600;
 	}
 
 	.sb-colhead
@@ -84,7 +102,7 @@ ScoreboardRazor
 		flex-shrink: 0;
 		background-color: rgba( 0, 0, 0, 0.2 );
 		border-bottom: 1px solid rgba( 255, 255, 255, 0.05 );
-		padding: 8px 0;
+		padding: 8px 21px 8px 8px;
 	}
 
 	.sb-body-scroll
@@ -159,6 +177,7 @@ ScoreboardRazor
 	.sb-head-data
 	{
 		min-height: 36px;
+		padding: 0;
 	}
 
 	.sb-data-row

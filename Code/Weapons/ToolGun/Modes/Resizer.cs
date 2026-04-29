@@ -9,6 +9,9 @@ public class Resizer : ToolMode
 
 	public override void OnControl()
 	{
+		if ( Player is { ShowSpawnAllUnlocked: false } )
+			return;
+
 		var select = TraceSelect();
 
 		IsValidState = select.IsValid() && !select.IsWorld;

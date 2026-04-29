@@ -2,6 +2,7 @@ using Sandbox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using VeloxNeo.Driving;
 
 namespace Sandbox.UI;
@@ -33,6 +34,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 	private sealed class LbRow
 	{
 		public int    Place   { get; init; }
+		public long   SteamId { get; init; }
 		public string Name    { get; init; } = "";
 		public float  Kmh     { get; init; }
 		public bool   IsLocal { get; init; }
@@ -53,15 +55,19 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 	private List<LbRow> _allRows        = new();
 	private LbRow       _selfRow;
 	private int         _currentPage;
+	private int         _totalPages;
 	private int         _nameRevision   = -1;
 	private int         _statsRevision  = -1;
+	private bool        _fetchInFlight;
+	private string      _loadedRequestKey = "";
+	private LeaderboardsHttp.LeaderboardPage _loadedPage;
 
 	// ─── Computed ─────────────────────────────────────────────────────────────
 
-	private int TotalPages => _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
+	private int TotalPages => _totalPages;
 
 	private List<LbRow> PageRows =>
-		_allRows.Skip( _currentPage * PageSize ).Take( PageSize ).ToList();
+		_allRows;
 
 	/// <summary> Pinned row is only shown when the local player is NOT visible on the current page. </summary>
 	private bool ShowSelfRow => HasSelf && !PageRows.Any( r => r.IsLocal );
@@ -167,8 +173,11 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 			SetOpen( false );
 
 		// Rebuild rows when async Steam names arrive or stats snapshot updates
-		if ( _isOpen && (SteamPersonaCache.Revision != _nameRevision || PlayerStatsHttp.Revision != _statsRevision) )
-			RebuildRows();
+		if ( _isOpen && SteamPersonaCache.Revision != _nameRevision )
+			ApplyLoadedPage();
+
+		if ( _isOpen && _loadedRequestKey != CurrentRequestKey )
+			RequestRows();
 
 		// Handle T press
 		var canInteract = (_nearbyFound || _isOpen) && !TuneshopTuneSession.IsActive
@@ -222,10 +231,107 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		_activeTrapId    = trapId;
 		_activeTrapLabel = trapLabel;
 		_currentPage     = 0;
-		RebuildRows();
+		RequestRows();
 	}
 
-	private void RebuildRows()
+	private string CurrentRequestKey => $"{_activeTrapId}:{_currentPage}";
+
+	private void RequestRows()
+	{
+		if ( DebugDummyData )
+		{
+			RebuildDummyRows();
+			return;
+		}
+
+		if ( string.IsNullOrWhiteSpace( _activeTrapId ) || _fetchInFlight )
+			return;
+
+		_fetchInFlight = true;
+		var trapId = _activeTrapId;
+		var page = _currentPage;
+		_ = FetchRowsAsync( trapId, page );
+	}
+
+	private async Task FetchRowsAsync( string trapId, int pageIndex )
+	{
+		var page = await LeaderboardsHttp.GetPageAsync( "speedtrap", trapId, pageIndex, PageSize, GetLocalSteamId() );
+		await GameTask.MainThread();
+
+		if ( trapId != _activeTrapId || pageIndex != _currentPage )
+		{
+			_fetchInFlight = false;
+			return;
+		}
+
+		if ( page is not null )
+		{
+			_loadedPage = page;
+			_loadedRequestKey = CurrentRequestKey;
+			ApplyLoadedPage();
+			_fetchInFlight = false;
+			return;
+		}
+
+		if ( !LeaderboardSnapshotDebug.DisableSnapshotFallback )
+			RebuildRowsFromSnapshot();
+		else
+			ClearRows();
+
+		_fetchInFlight = false;
+	}
+
+	private void ApplyLoadedPage()
+	{
+		if ( _loadedPage is null )
+			return;
+
+		_nameRevision = SteamPersonaCache.Revision;
+		_statsRevision = PlayerStatsHttp.Revision;
+		_totalPages = _loadedPage.TotalPages;
+		var localSteamId = GetLocalSteamId();
+
+		_allRows = _loadedPage.Rows.Select( row =>
+		{
+			SteamPersonaCache.EnsureFetched( row.SteamId );
+			return new LbRow
+			{
+				Place = row.Place,
+				SteamId = row.SteamId,
+				Name = ResolveName( row.SteamId, row.DisplayName ),
+				Kmh = (float)row.Value,
+				IsLocal = row.SteamId == localSteamId,
+				IsTop1 = row.Place == 1,
+			};
+		} ).ToList();
+
+		_selfRow = _loadedPage.SelfRow is not null
+			? new LbRow
+			{
+				Place = _loadedPage.SelfRow.Place,
+				SteamId = _loadedPage.SelfRow.SteamId,
+				Name = ResolveName( _loadedPage.SelfRow.SteamId, _loadedPage.SelfRow.DisplayName ),
+				Kmh = (float)_loadedPage.SelfRow.Value,
+				IsLocal = true,
+				IsTop1 = _loadedPage.SelfRow.Place == 1,
+			}
+			: null;
+
+		_currentPage = Math.Clamp( _currentPage, 0, Math.Max( 0, TotalPages - 1 ) );
+		SyncMouseCapture();
+	}
+
+	private void ClearRows()
+	{
+		_loadedRequestKey = CurrentRequestKey;
+		_loadedPage = null;
+		_allRows.Clear();
+		_selfRow = null;
+		_totalPages = 0;
+		SyncMouseCapture();
+	}
+
+	private void RebuildRowsFromSnapshot()
 	{
 		if ( DebugDummyData )
 		{
@@ -265,11 +371,13 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		_allRows = entries.Select( (e, i) => new LbRow
 		{
 			Place   = i + 1,
+			SteamId = e.steamId,
 			Name    = ResolveName( e.steamId ),
 			Kmh     = e.kmh,
 			IsLocal = e.steamId == localSteamId,
 			IsTop1  = i == 0,
 		} ).ToList();
+		_totalPages = _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
 
 		var selfEntry = _allRows.FirstOrDefault( r => r.IsLocal );
 		if ( selfEntry is not null )
@@ -278,7 +386,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		}
 		else if ( localSteamId != 0L )
 		{
-			_selfRow = new LbRow { Place = 0, Name = ResolveName( localSteamId ), Kmh = 0f, IsLocal = true };
+			_selfRow = new LbRow { Place = 0, SteamId = localSteamId, Name = ResolveName( localSteamId ), Kmh = 0f, IsLocal = true };
 		}
 		else
 		{
@@ -288,11 +396,24 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 		SyncMouseCapture();
 	}
 
+	private static string ResolveName( long id, string fallback = "" )
+	{
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd is { IsValid: true } && pd.SteamId == id && !string.IsNullOrWhiteSpace( pd.DisplayName ) )
+				return pd.DisplayName;
+		}
+
+		var cached = SteamPersonaCache.Resolve( id );
+		return string.IsNullOrWhiteSpace( cached ) || cached.StartsWith( "#" ) ? (string.IsNullOrWhiteSpace( fallback ) ? cached : fallback) : cached;
+	}
+
 	// ─── Pagination ───────────────────────────────────────────────────────────
 
 	private void GoToPage( int page )
 	{
 		_currentPage = Math.Clamp( page, 0, Math.Max( 0, TotalPages - 1 ) );
+		RequestRows();
 	}
 
 	/// <summary> Page indices to render, with -1 as a gap sentinel (renders as ···). </summary>
@@ -326,6 +447,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 			rows.Add( new LbRow
 			{
 				Place   = i + 1,
+				SteamId = i + 1,
 				Name    = DummyNames[i],
 				Kmh     = MathF.Max( kmh, 80f ),
 				IsLocal = isMe,
@@ -335,6 +457,7 @@ public sealed partial class SpeedTrapLeaderboardHud : PanelComponent
 
 		_allRows = rows;
 		_selfRow = _allRows.First( r => r.IsLocal );
+		_totalPages = _allRows.Count == 0 ? 0 : (_allRows.Count + PageSize - 1) / PageSize;
 	}
 
 	private static string FormatKmh( float k ) => k > 0f ? $"{k:0.0}" : "—";

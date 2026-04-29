@@ -64,6 +64,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	[Sync( SyncFlags.FromHost )] public bool CarSeatDebugEnabled { get; set; } = true;
 	[Sync( SyncFlags.FromHost )] public bool IgnoreOtherPlayerVehicleSeatCrashes { get; set; }
 
+	/// <summary> Developer-only: вкладки showspawnall + инструмент Resizer в туолгане; выставляется хостом по <see cref="RequestShowSpawnAllUnlocked"/>. </summary>
+	[Sync( SyncFlags.FromHost )] public bool ShowSpawnAllUnlocked { get; set; }
+
 	const float VehicleCrushHealIntervalSeconds = 6f;
 	const float SpawnSafeZoneRadius = 393.7f; // 10 meters in s&box/source units.
 
@@ -326,6 +329,17 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 		if ( inventory.IsValid() )
 			inventory.SwitchWeapon( inventory.GetBestWeapon() );
+	}
+
+	[Rpc.Host]
+	public void RequestShowSpawnAllUnlocked( bool value )
+	{
+		if ( Network.Owner != Rpc.Caller )
+			return;
+		if ( !XAdmin.IsDeveloper( Rpc.Caller ) )
+			return;
+
+		ShowSpawnAllUnlocked = value;
 	}
 
 	void PlayerController.IEvents.PreInput()

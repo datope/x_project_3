@@ -68,6 +68,12 @@ public static class PlayerVehicleCloudSync
 		await MergeRowAsync( steamId, row );
 	}
 
+	/// <summary> Dev-only reset path: unlike normal progress merge, this may lower onboarding back to zero. </summary>
+	public static async Task ResetOnboardingAsync( long steamId )
+	{
+		await PlayerStatsHttp.ResetOnboardingAsync( steamId );
+	}
+
 	/// <summary> Merge time-trial PB (server keeps minimum <see cref="TimeTrialPbCloudDto.TotalSeconds"/>). Call only when total time improved. </summary>
 	public static async Task PushTimeTrialRecordAsync( long steamId, string trialId, TimeTrialPbCloudDto pb )
 	{
@@ -195,9 +201,7 @@ public static class PlayerVehicleCloudSync
 	{
 		try
 		{
-			var merged = await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
-			if ( merged is not null )
-				PlayerStatsHttp.ReplaceSnapshot( merged );
+			await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
 		}
 		catch ( OperationCanceledException e )
 		{

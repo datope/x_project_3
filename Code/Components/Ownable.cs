@@ -102,6 +102,11 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 		SendLimitNotice( owner, "Wait for the previous item to finish loading." );
 	}
 
+	public static void SendPropPlacementZoneNotice( Connection owner )
+	{
+		SendLimitNotice( owner, "You cannot place your stuff here." );
+	}
+
 	private static void SendLimitNotice( Connection owner, string message )
 	{
 		if ( owner is null )

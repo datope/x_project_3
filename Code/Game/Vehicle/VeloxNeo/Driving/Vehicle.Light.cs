@@ -3,7 +3,8 @@ namespace VeloxNeo.Driving;
 
 public partial class VeloxNeoVehicle
 {
-	[Property, FeatureEnabled( "Light", Icon = "light_mode", Description = "Light controls. Used to toggle headlights, manage reverse lights & brake lights." )]
+	/// <summary> Light controls. Used to toggle headlights, manage reverse lights & brake lights. </summary>
+	[Property, FeatureEnabled( "Light", Icon = "light_mode" )]
 	public bool HasLight { get; set; } = false;
 	[Property, Feature( "Light" )] public List<Light> Frontlights { get; set; }
 	[Property] public Material BrakeLightMaterial { get; set; }

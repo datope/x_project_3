@@ -850,6 +850,30 @@ F4MenuRazor
 		background-color: transparent;
 	}
 
+	.f4-lb-row--skeleton
+	{
+		background-color: rgba( 255, 255, 255, 0.025 );
+	}
+
+	.f4-sk
+	{
+		flex-shrink: 0;
+		border-radius: 1000px;
+		background-color: rgba( 255, 255, 255, 0.12 );
+		box-shadow: 0 0 10px rgba( 255, 255, 255, 0.025 );
+	}
+
+	.f4-sk-place { width: 16px; height: 8px; }
+	.f4-sk-av { width: 24px; height: 24px; border-radius: 3px; }
+	.f4-sk-name { width: 42%; height: 9px; }
+	.f4-sk-stat { width: 58px; height: 9px; margin: 0 auto; }
+	.f4-sk-detail { width: 48px; height: 9px; margin: 0 auto; }
+
+	.f4-lb-row--skeleton:nth-child( odd ) .f4-sk-name
+	{
+		width: 58%;
+	}
+
 	.f4-lb-sep-dots
 	{
 		color: #fff;
@@ -862,13 +886,12 @@ F4MenuRazor
 	{
 		flex-grow: 0;
 		flex-shrink: 0;
-		width: 36px;
 		min-width: 36px;
-		max-width: 36px;
 		font-weight: 700;
 		font-size: 12px;
 		color: rgba( 255, 255, 255, 0.55 );
 		justify-content: flex-start;
+		white-space: nowrap;
 	}
 
 	/* Column: player (flex-grow, takes remaining space) */
