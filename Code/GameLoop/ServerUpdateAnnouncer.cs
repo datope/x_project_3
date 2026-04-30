@@ -21,7 +21,7 @@ public sealed class ServerUpdateAnnouncer : GameObjectSystem<ServerUpdateAnnounc
 
 	public ServerUpdateAnnouncer( Scene scene ) : base( scene )
 	{
-		Listen( Stage.Update, 10, Tick, nameof( ServerUpdateAnnouncer ) );
+		Listen( Stage.FinishUpdate, 10, Tick, nameof( ServerUpdateAnnouncer ) );
 		_timeSincePoll = PollIntervalSeconds;
 	}
 
