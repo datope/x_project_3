@@ -1,8 +1,6 @@
 @using Sandbox;
 @using Sandbox.UI;
 @using VeloxNeo.Driving;
-@using System.Text.Json;
-@using System.Text.Json.Serialization;
 @inherits PanelComponent
 @implements Component.INetworkListener
 
@@ -50,11 +48,6 @@
     List<Entry> Entries = new();
 
     bool IsLocal { get; set; } = false;
-    private const string AutoUpdateStatusUrl = "http://localhost:8080/update-status";
-    private const float AutoUpdatePollIntervalSeconds = 2f;
-    private RealTimeSince _timeSinceAutoUpdatePoll;
-    private bool _autoUpdatePollInFlight;
-    private int _lastAutoUpdateAnnouncementId;
 
     void ToggleChatMode()
     {
@@ -112,58 +105,6 @@
 
         SetClass( "open", IsOpen );
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
-
-        PollAutoUpdateAnnouncements();
-    }
-
-    private void PollAutoUpdateAnnouncements()
-    {
-        if ( Scene.IsEditor || !Networking.IsHost )
-            return;
-
-        if ( _autoUpdatePollInFlight || _timeSinceAutoUpdatePoll < AutoUpdatePollIntervalSeconds )
-            return;
-
-        _timeSinceAutoUpdatePoll = 0;
-        _ = PollAutoUpdateAnnouncementsAsync();
-    }
-
-    private async Task PollAutoUpdateAnnouncementsAsync()
-    {
-        _autoUpdatePollInFlight = true;
-
-        try
-        {
-            var json = await Http.RequestStringAsync( AutoUpdateStatusUrl );
-            var status = JsonSerializer.Deserialize<AutoUpdateStatusDto>( json, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            } );
-
-            if ( status is null || !status.Pending )
-                return;
-
-            if ( status.AnnouncementId <= 0 || status.AnnouncementId == _lastAutoUpdateAnnouncementId )
-                return;
-
-            if ( string.IsNullOrWhiteSpace( status.Message ) )
-                return;
-
-            await GameTask.MainThread();
-            AddSystemText( status.Message );
-            _lastAutoUpdateAnnouncementId = status.AnnouncementId;
-        }
-        catch ( OperationCanceledException )
-        {
-        }
-        catch ( Exception e )
-        {
-            Log.Warning( e, "Auto-update announcement poll failed" );
-        }
-        finally
-        {
-            _autoUpdatePollInFlight = false;
-        }
     }
 
     void ChatFinished()
@@ -253,16 +194,6 @@
 
         var unit = minutes == 1 ? "minute" : "minutes";
         return $"s&box update detected. Server will restart in {minutes} {unit} !!";
-    }
-
-    private sealed class AutoUpdateStatusDto
-    {
-        public bool Pending { get; set; }
-
-        [JsonPropertyName( "announcement_id" )]
-        public int AnnouncementId { get; set; }
-
-        public string Message { get; set; } = "";
     }
 
 	[Rpc.Broadcast]
