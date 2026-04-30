@@ -197,13 +197,7 @@ namespace Sandbox.UI
 
 		private static string GetPlayerRank( ulong steamId, PlayerData playerData )
 		{
-			if ( (long)steamId == XAdmin.SuperAdminSteamId )
-				return "superadmin";
-
-			if ( playerData == null || string.IsNullOrWhiteSpace( playerData.Rank ) )
-				return "player";
-
-			return playerData.Rank.ToLowerInvariant();
+			return XAdmin.GetVisibleRank( steamId, playerData );
 		}
 
 		private static string FormatPlaytime( double totalTime ) =>

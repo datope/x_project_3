@@ -91,8 +91,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		ApplyConnectionPermissions( channel );
 
-		var playerData = PlayerData.For( channel ) ?? CreatePlayerInfo( channel );
-		SpawnPlayer( playerData );
+		BeginJoinAfterBanCheck( channel );
 	}
 
 	public void OnBecameHost()
@@ -113,9 +112,65 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 			ApplyConnectionPermissions( connection );
 
-			var playerData = PlayerData.For( connection ) ?? CreatePlayerInfo( connection );
-			SpawnPlayer( playerData );
+			BeginJoinAfterBanCheck( connection );
 		}
+	}
+
+	private void BeginJoinAfterBanCheck( Connection channel )
+	{
+		if ( channel is null )
+			return;
+
+		var steam64 = (long)channel.SteamId;
+		if ( !SteamIdRules.IsUsableSteam64Id( steam64 ) || XAdmin.IsBanImmune( steam64 ) )
+		{
+			var playerData = PlayerData.For( channel ) ?? CreatePlayerInfo( channel );
+			SpawnPlayer( playerData );
+			return;
+		}
+
+		if ( PlayerBanHttp.TryGetCachedBanStatus( steam64, out var cachedBan ) && cachedBan.Banned )
+		{
+			channel.Kick( XAdminActions.BuildBanKickReason( cachedBan.Reason, cachedBan.MinutesLeft ?? 0 ) );
+			return;
+		}
+
+		GameTask.RunInThreadAsync( async () =>
+		{
+			try
+			{
+				var status = await PlayerBanHttp.TryGetBanStatusAsync( steam64 );
+				await GameTask.MainThread();
+
+				if ( Current is null || channel is null || !channel.IsActive )
+					return;
+				if ( !Networking.IsHost )
+					return;
+
+				if ( status.Banned )
+				{
+					var kickReason = XAdminActions.BuildBanKickReason( status.Reason, status.MinutesLeft ?? 0 );
+					channel.Kick( kickReason );
+					return;
+				}
+
+				var playerData = PlayerData.For( channel ) ?? CreatePlayerInfo( channel );
+				SpawnPlayer( playerData );
+			}
+			catch ( Exception e )
+			{
+				Log.Warning( e, "BeginJoinAfterBanCheck failed" );
+				await GameTask.MainThread();
+
+				if ( Current is null || channel is null || !channel.IsActive )
+					return;
+				if ( !Networking.IsHost )
+					return;
+
+				var playerData = PlayerData.For( channel ) ?? CreatePlayerInfo( channel );
+				SpawnPlayer( playerData );
+			}
+		} );
 	}
 
 	private static void ApplyConnectionPermissions( Connection channel )
@@ -161,6 +216,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		data.SteamId = (long)channel.SteamId;
 		data.PlayerId = channel.Id;
 		data.DisplayName = channel.DisplayName;
+		XAdmin.ApplyDisguiseState( data );
 
 		// Persist playtime + max speed → FileSystem.Data / game_code/all_players.json
 		go.AddComponent<UTimeTracker>();
@@ -180,6 +236,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		Assert.NotNull( playerData, "PlayerData is null" );
 		Assert.True( Networking.IsHost, $"Client tried to SpawnPlayer: {playerData.DisplayName}" );
+		XAdmin.ApplyDisguiseState( playerData );
 
 		// does this connection already have a player?
 		if ( Scene.GetAll<Player>().Any( x => x.Network.Owner?.Id == playerData.PlayerId ) )

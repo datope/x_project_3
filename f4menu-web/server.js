@@ -7,6 +7,7 @@ import play from 'play-dl';
 import fetch from 'node-fetch';
 import { createPlayerStatsStore } from './lib/playerStatsDb.js';
 import { tryCreateRatingVotesStore } from './lib/ratingVotesDb.js';
+import { tryCreatePlayerBansStore } from './lib/playerBansDb.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -16,7 +17,8 @@ const port = process.env.PORT || 3000;
 const DB_FILE = path.join(__dirname, 'ratings.json');
 const PLAYER_STATS_SECRET = process.env.PLAYER_STATS_SECRET || '';
 const MAX_SPEED_KMH = 1000;
-const PLAYER_STATS_SNAPSHOT_REFRESH_MS = 30_000;
+const LEADERBOARD_PAGE_CACHE_MS = 10_000;
+const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 
 app.use(cors());
 app.use(express.json());
@@ -107,25 +109,9 @@ function registerRatingsRoutesFromFile() {
 async function main() {
   const playerStatsStore = await createPlayerStatsStore();
   const ratingVotesStore = await tryCreateRatingVotesStore();
-  let playerStatsSnapshot = null;
-  let playerStatsSnapshotRefresh = null;
+  const playerBansStore = await tryCreatePlayerBansStore();
   let playerStatsMergeQueue = Promise.resolve();
-
-  async function refreshPlayerStatsSnapshot() {
-    if (playerStatsSnapshotRefresh) return playerStatsSnapshotRefresh;
-
-    playerStatsSnapshotRefresh = playerStatsStore
-      .loadPlayerStats()
-      .then((snapshot) => {
-        playerStatsSnapshot = snapshot;
-        return snapshot;
-      })
-      .finally(() => {
-        playerStatsSnapshotRefresh = null;
-      });
-
-    return playerStatsSnapshotRefresh;
-  }
+  const leaderboardPageCache = new Map();
 
   function queuePlayerStatsMerge(work) {
     const queued = playerStatsMergeQueue.then(work, work);
@@ -133,15 +119,166 @@ async function main() {
     return queued;
   }
 
-  refreshPlayerStatsSnapshot().catch((e) => {
-    console.error('[player_stats] initial snapshot refresh failed:', e);
-  });
+  function readLeaderboardInt(value, fallback, min, max) {
+    const n = Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.floor(n)));
+  }
 
-  setInterval(() => {
-    refreshPlayerStatsSnapshot().catch((e) => {
-      console.error('[player_stats] scheduled snapshot refresh failed:', e);
+  function isLeaderboardSteamId(steamId) {
+    const sid = String(steamId || '').trim();
+    return sid.length > 0 && !sid.startsWith('9');
+  }
+
+  function readNumber(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function readRecordNumber(record, field) {
+    if (record == null) return null;
+    if (typeof record === 'number') return Number.isFinite(record) ? record : null;
+    if (typeof record !== 'object' || Array.isArray(record)) return null;
+    const n = Number(record[field] ?? record[field.charAt(0).toLowerCase() + field.slice(1)]);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function readRecordVehicleId(record) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
+    return String(record.VehicleId ?? record.vehicleId ?? '').trim();
+  }
+
+  function readDragyMetric(record, metric) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
+    const n = Number(record[metric]);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function getLeaderboardEntry(kind, key, steamId, player) {
+    if (!player || typeof player !== 'object') return null;
+
+    switch (kind) {
+      case 'playtime':
+        return {
+          value: readNumber(player.TotalTime),
+          detail: String(readNumber(player.FirstJoin)),
+          vehicleId: '',
+          include: true,
+        };
+      case 'speed':
+        return {
+          value: readNumber(player.MaxSpeedKmh),
+          detail: String(player.MaxSpeedVehicleId || ''),
+          vehicleId: String(player.MaxSpeedVehicleId || ''),
+          include: true,
+        };
+      case 'money':
+        return {
+          value: readNumber(player.Money),
+          detail: '',
+          vehicleId: '',
+          include: true,
+        };
+      case 'speedtrap': {
+        const record = player.SpeedtrapRecords?.[key];
+        const speed = readRecordNumber(record, 'SpeedKmh');
+        return speed > 0
+          ? { value: speed, detail: readRecordVehicleId(record), vehicleId: readRecordVehicleId(record), include: true }
+          : null;
+      }
+      case 'timetrial': {
+        const record = player.TimeTrialRecords?.[key];
+        const seconds = readRecordNumber(record, 'TotalSeconds');
+        return seconds > 0
+          ? { value: seconds, detail: readRecordVehicleId(record), vehicleId: readRecordVehicleId(record), include: true }
+          : null;
+      }
+      case 'drag': {
+        const record = player.DragRecords?.[key];
+        const seconds = readRecordNumber(record, 'TotalSeconds');
+        return seconds > 0
+          ? { value: seconds, detail: readRecordVehicleId(record), vehicleId: readRecordVehicleId(record), include: true }
+          : null;
+      }
+      case 'dragy': {
+        let bestSeconds = 0;
+        let bestVehicleId = '';
+        const dragy = player.VehicleDragy;
+        if (!dragy || typeof dragy !== 'object' || Array.isArray(dragy)) return null;
+        for (const [vehicleId, record] of Object.entries(dragy)) {
+          const seconds = readDragyMetric(record, key);
+          if (!(seconds > 0)) continue;
+          if (bestSeconds <= 0 || seconds < bestSeconds) {
+            bestSeconds = seconds;
+            bestVehicleId = String(vehicleId || '').trim();
+          }
+        }
+        return bestSeconds > 0
+          ? { value: bestSeconds, detail: bestVehicleId, vehicleId: bestVehicleId, include: true }
+          : null;
+      }
+      case 'cakes': {
+        const cakes = Array.isArray(player.CollectedCakes) ? player.CollectedCakes : [];
+        const count = new Set(cakes.filter((id) => Number.isInteger(id) && id >= 1 && id <= 33)).size;
+        return count > 0 ? { value: count, detail: '', vehicleId: '', include: true } : null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  function isAscendingLeaderboard(kind) {
+    return kind === 'timetrial' || kind === 'drag' || kind === 'dragy';
+  }
+
+  function buildLeaderboardPage(snapshot, kind, key, page, pageSize, selfSteamId) {
+    const players = snapshot?.Players || {};
+    const rows = [];
+
+    for (const [steamId, player] of Object.entries(players)) {
+      if (!isLeaderboardSteamId(steamId)) continue;
+      const entry = getLeaderboardEntry(kind, key, steamId, player);
+      if (!entry?.include) continue;
+      rows.push({
+        steamId,
+        displayName: `#${steamId}`,
+        value: entry.value,
+        detail: entry.detail || '',
+        vehicleId: entry.vehicleId || '',
+      });
+    }
+
+    const asc = isAscendingLeaderboard(kind);
+    rows.sort((a, b) => {
+      const byValue = asc ? a.value - b.value : b.value - a.value;
+      return byValue !== 0 ? byValue : a.steamId.localeCompare(b.steamId);
     });
-  }, PLAYER_STATS_SNAPSHOT_REFRESH_MS).unref?.();
+
+    const withPlaces = rows.map((row, index) => ({
+      place: index + 1,
+      ...row,
+    }));
+
+    const totalRows = withPlaces.length;
+    const totalPages = totalRows === 0 ? 0 : Math.ceil(totalRows / pageSize);
+    const safePage = totalPages === 0 ? 0 : Math.max(0, Math.min(page, totalPages - 1));
+    const start = safePage * pageSize;
+    const pageRows = withPlaces.slice(start, start + pageSize);
+    const selfRow = selfSteamId && isLeaderboardSteamId(selfSteamId)
+      ? withPlaces.find((row) => row.steamId === String(selfSteamId))
+      : null;
+
+    return {
+      kind,
+      key,
+      page: safePage,
+      pageSize,
+      totalRows,
+      totalPages,
+      rows: pageRows,
+      selfRow: selfRow || null,
+    };
+  }
 
   if (ratingVotesStore) {
     app.get('/api/ratings/:steamId', async (req, res) => {
@@ -172,12 +309,128 @@ async function main() {
     console.log('[ratings] file ratings.json (set SUPABASE_* for DB)');
   }
 
+  if (playerBansStore) {
+    app.get('/api/player-bans/:steamId/status', async (req, res) => {
+      try {
+        const steamId = String(req.params.steamId || '').trim();
+        if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+          return res.status(400).json({ error: 'Invalid steamId' });
+        }
+        res.json(await playerBansStore.getBanStatus(steamId));
+      } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: String(e.message || e) });
+      }
+    });
+
+    app.post('/api/player-bans/:steamId', requirePlayerStatsWrite, async (req, res) => {
+      try {
+        const steamId = String(req.params.steamId || '').trim();
+        if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+          return res.status(400).json({ error: 'Invalid steamId' });
+        }
+        const body = req.body || {};
+        const reason = body.reason != null ? String(body.reason) : '';
+        const rawMin = body.durationMinutes;
+        const rawDh = body.durationHours;
+        const minNum = rawMin == null || rawMin === '' ? null : Number(rawMin);
+        const dhNum = rawDh == null || rawDh === '' ? null : Number(rawDh);
+        let durationMinutes = null;
+        if (minNum != null && Number.isFinite(minNum) && minNum > 0) {
+          durationMinutes = minNum;
+        } else if (dhNum != null && Number.isFinite(dhNum) && dhNum > 0) {
+          durationMinutes = dhNum * 60;
+        }
+        const merged = await playerBansStore.upsertBan(steamId, {
+          reason,
+          durationMinutes,
+        });
+        res.json({ ok: true, ...merged });
+      } catch (e) {
+        console.error(e);
+        res.status(400).json({ error: String(e.message || e) });
+      }
+    });
+
+    app.delete('/api/player-bans/:steamId', requirePlayerStatsWrite, async (req, res) => {
+      try {
+        const steamId = String(req.params.steamId || '').trim();
+        if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+          return res.status(400).json({ error: 'Invalid steamId' });
+        }
+        res.json(await playerBansStore.removeBan(steamId));
+      } catch (e) {
+        console.error(e);
+        res.status(400).json({ error: String(e.message || e) });
+      }
+    });
+    console.log('[bans] Supabase table player_bans');
+  } else {
+    console.log('[bans] disabled (set SUPABASE_* for bans)');
+  }
+
   // --- Player stats (Supabase): same JSON shape for s&box ---
 
-  app.get('/api/player-stats', async (req, res) => {
+  app.get('/api/player-stats/:steamId', async (req, res) => {
     try {
-      const snapshot = playerStatsSnapshot || await refreshPlayerStatsSnapshot();
-      res.json(snapshot);
+      const steamId = String(req.params.steamId || '').trim();
+      if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+        return res.status(400).json({ error: 'Invalid steamId' });
+      }
+
+      res.json(await playerStatsStore.loadPlayerStatsBySteamId(steamId));
+    } catch (e) {
+      console.error(e);
+      res.status(500).json({ error: String(e.message || e) });
+    }
+  });
+
+  app.post('/api/player-stats/:steamId/onboarding-reset', requirePlayerStatsWrite, async (req, res) => {
+    try {
+      const steamId = String(req.params.steamId || '').trim();
+      if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+        return res.status(400).json({ error: 'Invalid steamId' });
+      }
+
+      res.json({ ok: true, ...(await playerStatsStore.resetOnboardingStep(steamId)) });
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ error: String(e.message || e) });
+    }
+  });
+
+  app.get('/api/player-stats', async (req, res) => {
+    res.status(410).json({ error: 'Full player stats snapshot is disabled. Use /api/player-stats/:steamId.' });
+  });
+
+  app.get('/api/leaderboards/:kind', async (req, res) => {
+    try {
+      const kind = String(req.params.kind || '').trim().toLowerCase();
+      const key = String(req.query.key || '').trim();
+      const pageSize = readLeaderboardInt(req.query.limit, 15, 1, 50);
+      const page = readLeaderboardInt(req.query.page, 0, 0, 100000);
+      const offset = readLeaderboardInt(req.query.offset, page * pageSize, 0, 5_000_000);
+      const offsetPage = Math.floor(offset / pageSize);
+      const selfSteamId = String(req.query.steamId || '').trim();
+
+      const knownKinds = new Set(['playtime', 'speed', 'money', 'speedtrap', 'timetrial', 'drag', 'dragy', 'cakes']);
+      if (!knownKinds.has(kind)) {
+        return res.status(400).json({ error: 'Unknown leaderboard kind' });
+      }
+      if (['speedtrap', 'timetrial', 'drag', 'dragy'].includes(kind) && !key) {
+        return res.status(400).json({ error: 'Missing key query parameter' });
+      }
+
+      const cacheKey = `${kind}:${key}:${offsetPage}:${pageSize}:${selfSteamId}`;
+      const cached = leaderboardPageCache.get(cacheKey);
+      const now = Date.now();
+      if (cached && now - cached.at < LEADERBOARD_PAGE_CACHE_MS) {
+        return res.json(cached.payload);
+      }
+
+      const payload = await playerStatsStore.loadLeaderboardPage(kind, key, offsetPage, pageSize, selfSteamId);
+      leaderboardPageCache.set(cacheKey, { at: now, payload });
+      res.json(payload);
     } catch (e) {
       console.error(e);
       res.status(500).json({ error: String(e.message || e) });
@@ -186,10 +439,14 @@ async function main() {
 
   app.post('/api/player-stats', requirePlayerStatsWrite, async (req, res) => {
     try {
+      const body = req.body || { Players: {} };
+      const keys = Object.keys(body.Players || {});
       await queuePlayerStatsMerge(() =>
-        playerStatsStore.mergePlayerStats(req.body || { Players: {} }, MAX_SPEED_KMH)
+        playerStatsStore.mergePlayerStats(body, MAX_SPEED_KMH)
       );
-      res.json({ ok: true });
+      leaderboardPageCache.clear();
+      const merged = await playerStatsStore.loadPlayerStatsFor(keys);
+      res.json({ ok: true, ...merged });
     } catch (e) {
       console.error(e);
       res.status(400).json({ error: String(e.message || e) });

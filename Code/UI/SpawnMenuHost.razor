@@ -93,6 +93,9 @@
         // Make sure we've created all the modes, create SpawnMenu first so it's selected by default
         foreach ( var type in Game.TypeLibrary.GetTypesWithAttribute<SpawnMenuMode>().OrderBy( x => x.Type.Name != "SpawnMenu" ) )
         {
+            if ( type.Type.TargetType == typeof( ContextMenuHost ) && !XAdmin.IsDeveloper( Connection.Local ) )
+                continue;
+
             if (PanelSwitcher.Children.Any(x => x.GetType() == type.Type.TargetType)) continue;
 
             var panel = type.Type.Create<Panel>();
@@ -108,7 +111,8 @@
         var host = Game.ActiveScene.Get<SpawnMenuHost>();
         if (host?.PanelSwitcher == null) return;
 
-        if ( modeName == "ContextMenuHost" && !XAdmin.IsDeveloper( Connection.Local ) ) return;
+        if ( modeName == "ContextMenuHost" && !XAdmin.IsDeveloper( Connection.Local ) )
+            modeName = "SpawnMenu";
 
         if (remember) host._lastMode = modeName;
 
@@ -127,6 +131,12 @@
         var host = Game.ActiveScene.Get<SpawnMenuHost>();
         if (host?.PanelSwitcher == null) return null;
         return host.PanelSwitcher.ActivePanel;
+    }
+
+    public static bool IsOpen()
+    {
+        var host = Game.ActiveScene.Get<SpawnMenuHost>();
+        return host?.lastState ?? false;
     }
 
     [ConCmd( "showspawnall" )]

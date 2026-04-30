@@ -361,41 +361,245 @@ export async function createPlayerStatsStore(options = {}) {
     return out;
   }
 
+  const FULL_SELECT =
+    'steam_id, total_time, max_speed_kmh, money, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes';
+
+  function rowToPlayer(r) {
+    const now = Math.floor(Date.now() / 1000);
+    const totalTime = normalizeTotalTimeValue(r.total_time, now);
+    const maxSpeed = normalizeMaxSpeedValue(r.max_speed_kmh);
+    return {
+      SteamId: 0,
+      TotalTime: totalTime.TotalTime,
+      FirstJoin: totalTime.FirstJoin,
+      MaxSpeedKmh: maxSpeed.SpeedKmh,
+      MaxSpeedVehicleId: maxSpeed.VehicleId,
+      Money: Number(r.money) || DEFAULT_MONEY,
+      OnboardingStep: normalizeOnboardingStep(r.onb),
+      SoundCloudPlaylistUrl: r.soundcloud_playlist_url
+        ? String(r.soundcloud_playlist_url)
+        : '',
+      VehicleTunes: r.vehicle_tunes && typeof r.vehicle_tunes === 'object' ? r.vehicle_tunes : {},
+      VehicleTunePresets: Array.isArray(r.vehicle_tune_presets) ? r.vehicle_tune_presets : [],
+      VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
+      SpeedtrapRecords: normalizeSpeedtrapMap(r.speedtrap_records),
+      TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
+      DragRecords: normalizeDragMap(r.drag_records),
+      CollectedCakes: Array.isArray(r.collected_cakes) ? r.collected_cakes.filter(Number.isInteger) : [],
+    };
+  }
+
   async function loadPlayerStats() {
     const { data, error } = await supabase
       .from('player_stats')
-      .select(
-        'steam_id, total_time, max_speed_kmh, money, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
-      )
+      .select(FULL_SELECT)
       .order('steam_id', { ascending: true });
     if (error) throw error;
     const Players = {};
-    const now = Math.floor(Date.now() / 1000);
     for (const r of data || []) {
       if (r.steam_id === BOT_STEAM_ID_SENTINEL) continue;
-      const totalTime = normalizeTotalTimeValue(r.total_time, now);
-      const maxSpeed = normalizeMaxSpeedValue(r.max_speed_kmh);
-      Players[r.steam_id] = {
-        SteamId: 0,
-        TotalTime: totalTime.TotalTime,
-        FirstJoin: totalTime.FirstJoin,
-        MaxSpeedKmh: maxSpeed.SpeedKmh,
-        MaxSpeedVehicleId: maxSpeed.VehicleId,
-        Money: Number(r.money) || DEFAULT_MONEY,
-        OnboardingStep: normalizeOnboardingStep(r.onb),
-        SoundCloudPlaylistUrl: r.soundcloud_playlist_url
-          ? String(r.soundcloud_playlist_url)
-          : '',
-        VehicleTunes: r.vehicle_tunes && typeof r.vehicle_tunes === 'object' ? r.vehicle_tunes : {},
-        VehicleTunePresets: Array.isArray(r.vehicle_tune_presets) ? r.vehicle_tune_presets : [],
-        VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
-        SpeedtrapRecords: normalizeSpeedtrapMap(r.speedtrap_records),
-        TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
-        DragRecords: normalizeDragMap(r.drag_records),
-        CollectedCakes: Array.isArray(r.collected_cakes) ? r.collected_cakes.filter(Number.isInteger) : [],
-      };
+      Players[r.steam_id] = rowToPlayer(r);
     }
     return { Players };
+  }
+
+  async function loadPlayerStatsFor(steamIds) {
+    const ids = [...new Set((steamIds || []).map((x) => String(x).trim()).filter(Boolean))]
+      .filter((x) => x !== BOT_STEAM_ID_SENTINEL);
+    if (ids.length === 0) return { Players: {} };
+
+    const { data, error } = await supabase
+      .from('player_stats')
+      .select(FULL_SELECT)
+      .in('steam_id', ids);
+    if (error) throw error;
+
+    const Players = {};
+    for (const r of data || []) {
+      if (r.steam_id === BOT_STEAM_ID_SENTINEL) continue;
+      Players[r.steam_id] = rowToPlayer(r);
+    }
+    return { Players };
+  }
+
+  async function loadPlayerStatsBySteamId(steamId) {
+    return loadPlayerStatsFor([steamId]);
+  }
+
+  function isLeaderboardSteamId(steamId) {
+    const sid = String(steamId || '').trim();
+    return sid.length > 0 && !sid.startsWith('9');
+  }
+
+  function readLeaderboardNumber(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function readRecordNumber(record, field) {
+    if (record == null) return null;
+    if (typeof record === 'number') return Number.isFinite(record) ? record : null;
+    if (typeof record !== 'object' || Array.isArray(record)) return null;
+    const n = Number(record[field] ?? record[field.charAt(0).toLowerCase() + field.slice(1)]);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function readRecordVehicleId(record) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return '';
+    return String(record.VehicleId ?? record.vehicleId ?? '').trim();
+  }
+
+  function readDragyMetric(record, metric) {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) return null;
+    const n = Number(record[metric]);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function leaderboardSelect(kind) {
+    switch (kind) {
+      case 'playtime': return 'steam_id, total_time';
+      case 'speed': return 'steam_id, max_speed_kmh';
+      case 'money': return 'steam_id, money';
+      case 'speedtrap': return 'steam_id, speedtrap_records';
+      case 'timetrial': return 'steam_id, time_trial_records';
+      case 'drag': return 'steam_id, drag_records';
+      case 'dragy': return 'steam_id, vehicle_dragy';
+      case 'cakes': return 'steam_id, collected_cakes';
+      default: return 'steam_id';
+    }
+  }
+
+  function getLeaderboardEntryFromDbRow(kind, key, r) {
+    switch (kind) {
+      case 'playtime': {
+        const total = normalizeTotalTimeValue(r.total_time, 0);
+        return { value: total.TotalTime, detail: String(total.FirstJoin), vehicleId: '', include: true };
+      }
+      case 'speed': {
+        const speed = normalizeMaxSpeedValue(r.max_speed_kmh);
+        return { value: speed.SpeedKmh, detail: speed.VehicleId, vehicleId: speed.VehicleId, include: true };
+      }
+      case 'money':
+        return { value: readLeaderboardNumber(r.money), detail: '', vehicleId: '', include: true };
+      case 'speedtrap': {
+        const record = normalizeSpeedtrapMap(r.speedtrap_records)[key];
+        return record?.SpeedKmh > 0
+          ? { value: record.SpeedKmh, detail: record.VehicleId || '', vehicleId: record.VehicleId || '', include: true }
+          : null;
+      }
+      case 'timetrial': {
+        const record = normalizeTimeTrialMap(r.time_trial_records)[key];
+        return record?.TotalSeconds > 0
+          ? { value: record.TotalSeconds, detail: record.VehicleId || '', vehicleId: record.VehicleId || '', include: true }
+          : null;
+      }
+      case 'drag': {
+        const record = normalizeDragMap(r.drag_records)[key];
+        return record?.TotalSeconds > 0
+          ? { value: record.TotalSeconds, detail: record.VehicleId || '', vehicleId: record.VehicleId || '', include: true }
+          : null;
+      }
+      case 'dragy': {
+        let bestSeconds = 0;
+        let bestVehicleId = '';
+        const dragy = r.vehicle_dragy;
+        if (!dragy || typeof dragy !== 'object' || Array.isArray(dragy)) return null;
+        for (const [vehicleId, record] of Object.entries(dragy)) {
+          const seconds = readDragyMetric(record, key);
+          if (!(seconds > 0)) continue;
+          if (bestSeconds <= 0 || seconds < bestSeconds) {
+            bestSeconds = seconds;
+            bestVehicleId = String(vehicleId || '').trim();
+          }
+        }
+        return bestSeconds > 0
+          ? { value: bestSeconds, detail: bestVehicleId, vehicleId: bestVehicleId, include: true }
+          : null;
+      }
+      case 'cakes': {
+        const cakes = Array.isArray(r.collected_cakes) ? r.collected_cakes : [];
+        const count = new Set(cakes.filter((id) => Number.isInteger(id) && id >= 1 && id <= 33)).size;
+        return count > 0 ? { value: count, detail: '', vehicleId: '', include: true } : null;
+      }
+      default:
+        return null;
+    }
+  }
+
+  function isAscendingLeaderboard(kind) {
+    return kind === 'timetrial' || kind === 'drag' || kind === 'dragy';
+  }
+
+  async function loadLeaderboardPage(kind, key, page, pageSize, selfSteamId) {
+    const { data, error } = await supabase
+      .from('player_stats')
+      .select(leaderboardSelect(kind));
+    if (error) throw error;
+
+    const rows = [];
+    for (const r of data || []) {
+      if (!isLeaderboardSteamId(r.steam_id)) continue;
+      const entry = getLeaderboardEntryFromDbRow(kind, key, r);
+      if (!entry?.include) continue;
+      rows.push({
+        steamId: r.steam_id,
+        displayName: `#${r.steam_id}`,
+        value: entry.value,
+        detail: entry.detail || '',
+        vehicleId: entry.vehicleId || '',
+      });
+    }
+
+    const asc = isAscendingLeaderboard(kind);
+    rows.sort((a, b) => {
+      const byValue = asc ? a.value - b.value : b.value - a.value;
+      return byValue !== 0 ? byValue : a.steamId.localeCompare(b.steamId);
+    });
+
+    const withPlaces = rows.map((row, index) => ({ place: index + 1, ...row }));
+    const totalRows = withPlaces.length;
+    const totalPages = totalRows === 0 ? 0 : Math.ceil(totalRows / pageSize);
+    const safePage = totalPages === 0 ? 0 : Math.max(0, Math.min(page, totalPages - 1));
+    const start = safePage * pageSize;
+    const self = selfSteamId && isLeaderboardSteamId(selfSteamId)
+      ? withPlaces.find((row) => row.steamId === String(selfSteamId))
+      : null;
+
+    return {
+      kind,
+      key,
+      page: safePage,
+      pageSize,
+      totalRows,
+      totalPages,
+      rows: withPlaces.slice(start, start + pageSize),
+      selfRow: self || null,
+    };
+  }
+
+  async function resetOnboardingStep(steamId) {
+    const sid = String(steamId || '').trim();
+    if (!sid || sid === BOT_STEAM_ID_SENTINEL) return { Players: {} };
+
+    const now = Math.floor(Date.now() / 1000);
+    const patch = { onb: 0, updated_at: now };
+    const { data: updated, error: updateErr } = await supabase
+      .from('player_stats')
+      .update(patch)
+      .eq('steam_id', sid)
+      .select('steam_id');
+    if (updateErr) throw updateErr;
+
+    if (!updated || updated.length === 0) {
+      const { error: insertErr } = await supabase.from('player_stats').insert({
+        steam_id: sid,
+        onb: 0,
+        updated_at: now,
+      });
+      if (insertErr) throw insertErr;
+    }
+
+    return loadPlayerStatsBySteamId(sid);
   }
 
   /** @param {number} maxSpeedKmhCap */
@@ -564,5 +768,12 @@ export async function createPlayerStatsStore(options = {}) {
     if (upErr) throw upErr;
   }
 
-  return { loadPlayerStats, mergePlayerStats };
+  return {
+    loadPlayerStats,
+    loadPlayerStatsFor,
+    loadPlayerStatsBySteamId,
+    loadLeaderboardPage,
+    resetOnboardingStep,
+    mergePlayerStats,
+  };
 }

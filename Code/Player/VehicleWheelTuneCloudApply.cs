@@ -95,6 +95,24 @@ public static class VehicleWheelTuneCloudApply
 			destChassis.MaxRollDegrees = System.Math.Clamp( src.MaxRollDegrees.Value, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
 		if ( destChassis is not null && src.MaxPitchDegrees.HasValue )
 			destChassis.MaxPitchDegrees = System.Math.Clamp( src.MaxPitchDegrees.Value, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		if ( destChassis is not null )
+		{
+			if ( src.MaxSteerAngle.HasValue ) destChassis.MaxSteerAngle = src.MaxSteerAngle.Value;
+			if ( src.Caster.HasValue ) destChassis.Caster = src.Caster.Value;
+			if ( src.GripOffset.HasValue ) destChassis.GripOffset = src.GripOffset.Value;
+			if ( src.BrakeForce.HasValue ) destChassis.BrakeForce = src.BrakeForce.Value;
+			if ( src.HandbrakeForce.HasValue ) destChassis.HandbrakeForce = src.HandbrakeForce.Value;
+		}
+
+		if ( destChassis is not null && destChassis.Differential is { IsValid: true } )
+		{
+			if ( src.DifferentialType.HasValue ) destChassis.Differential.Type = src.DifferentialType.Value;
+			if ( src.DifferentialBiasAB.HasValue ) destChassis.Differential.BiasAB = System.Math.Clamp( src.DifferentialBiasAB.Value, 0f, 1f );
+			if ( src.DifferentialStiffness.HasValue ) destChassis.Differential.Stiffness = System.Math.Clamp( src.DifferentialStiffness.Value, 0f, 1f );
+			if ( src.DifferentialPowerRamp.HasValue ) destChassis.Differential.PowerRamp = System.Math.Clamp( src.DifferentialPowerRamp.Value, 0f, 1f );
+			if ( src.DifferentialCoastRamp.HasValue ) destChassis.Differential.CoastRamp = System.Math.Clamp( src.DifferentialCoastRamp.Value, 0f, 1f );
+			if ( src.DifferentialSlipTorque.HasValue ) destChassis.Differential.SlipTorque = System.Math.Max( 0f, src.DifferentialSlipTorque.Value );
+		}
 	}
 
 	public static VehicleWheelTuneCloudDto FromVehicle( VeloxNeoWheelTuneData w, VeloxNeoPowertrainTuneData pt, VeloxNeoVehicleSoundTuneData sound = null, VeloxNeoCar car = null, VehicleRadio radio = null, VeloxNeoChassis chassis = null )
@@ -115,6 +133,25 @@ public static class VehicleWheelTuneCloudApply
 			SurfaceResistance    = w.SurfaceResistance,
 			RollingResistanceTorque = w.RollingResistanceTorque
 		};
+
+		if ( chassis is not null )
+		{
+			dto.MaxSteerAngle = chassis.MaxSteerAngle;
+			dto.Caster = chassis.Caster;
+			dto.GripOffset = chassis.GripOffset;
+			dto.BrakeForce = chassis.BrakeForce;
+			dto.HandbrakeForce = chassis.HandbrakeForce;
+
+			if ( chassis.Differential is { IsValid: true } )
+			{
+				dto.DifferentialType = chassis.Differential.Type;
+				dto.DifferentialBiasAB = chassis.Differential.BiasAB;
+				dto.DifferentialStiffness = chassis.Differential.Stiffness;
+				dto.DifferentialPowerRamp = chassis.Differential.PowerRamp;
+				dto.DifferentialCoastRamp = chassis.Differential.CoastRamp;
+				dto.DifferentialSlipTorque = chassis.Differential.SlipTorque;
+			}
+		}
 
 		if ( pt is not null )
 		{

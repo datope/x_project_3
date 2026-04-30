@@ -304,10 +304,10 @@ public sealed partial class ScoreboardRazor : PanelComponent
 				XAdminActions.Kick( id );
 				break;
 			case "ban_1h":
-				XAdminActions.Ban( id, "Banned for 1 hour" );
+				XAdminActions.Ban( id, "Banned for 1 hour", 60 );
 				break;
 			case "ban_perm":
-				XAdminActions.Ban( id, "Permanently banned" );
+				XAdminActions.Ban( id, "Permanently banned", 0 );
 				break;
 			case "mute":
 				var target = Connection.All.FirstOrDefault( c => c.SteamId.ValueUnsigned == id );
@@ -324,13 +324,7 @@ public sealed partial class ScoreboardRazor : PanelComponent
 
 	private static string GetPlayerRank( ulong steamId, PlayerData playerData )
 	{
-		if ( (long)steamId == XAdmin.SuperAdminSteamId )
-			return "superadmin";
-
-		if ( playerData is null || string.IsNullOrWhiteSpace( playerData.Rank ) )
-			return "player";
-
-		return playerData.Rank.ToLowerInvariant();
+		return XAdmin.GetVisibleRank( steamId, playerData );
 	}
 
 	private static string FormatPlaytimeRow( PlayerData p )

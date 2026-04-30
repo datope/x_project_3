@@ -42,6 +42,9 @@
     {
         base.Tick();
 
+        if ( !SpawnMenuHost.IsOpen() || SpawnMenuHost.GetActiveMode() != this || !XAdmin.IsDeveloper( Connection.Local ) )
+            return;
+
         UpdateCursor();
         DrawHandles();
     }

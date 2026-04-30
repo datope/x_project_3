@@ -294,6 +294,9 @@ interface F4MenuPayload {
   // Scoreboard fields
   serverName?: string;
   maxPlayers?: number;
+  /** Fully logged-on; preferred over players.length for the header slot count. */
+  activePlayers?: number;
+  connectingPlayers?: number;
   players?: ScoreboardPlayer[];
   localUser?: {
     isAdmin: boolean;
@@ -500,8 +503,13 @@ function Scoreboard({ data }: { data: F4MenuPayload }) {
                 {data.serverName || 'X PROJECT SERVER'}
               </Title>
               <Text size="xs" c="dimmed" style={{ letterSpacing: 1 }}>
-                {data.players.length} / {data.maxPlayers || 0} PLAYERS ONLINE
+                {(data.activePlayers ?? data.players?.length ?? 0)} / {data.maxPlayers || 0} PLAYERS ONLINE
               </Text>
+              {(data.connectingPlayers ?? 0) > 0 && (
+                <Text size="xs" fw={600} c="yellow.6" style={{ letterSpacing: 1 }}>
+                  {data.connectingPlayers} CONNECTING
+                </Text>
+              )}
             </Box>
           </Group>
         </Box>

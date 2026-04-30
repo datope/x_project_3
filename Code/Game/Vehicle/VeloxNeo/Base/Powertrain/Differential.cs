@@ -40,7 +40,7 @@ public partial class Differential : PowertrainComponent
 	/// <summary>
 	///     Differential type.
 	/// </summary>
-	[Property]
+	[Property, Group( "Drift" )]
 	public DifferentialType Type
 	{
 		get => _differentialType;
@@ -55,24 +55,24 @@ public partial class Differential : PowertrainComponent
 	/// <summary>
 	///     Torque bias between left (A) and right (B) output in [0,1] range.
 	/// </summary>
-	[Property, Range( 0, 1 )] public float BiasAB { get; set; } = 0.5f;
+	[Property, Group( "Drift" ), Range( 0, 1 )] public float BiasAB { get; set; } = 0.5f;
 
 	/// <summary>
 	///     Stiffness of locking differential [0,1]. Higher value
 	///     will result in lower difference in rotational velocity between left and right wheel.
 	///     Too high value might introduce slight oscillation due to drivetrain windup and a vehicle that is hard to steer.
 	/// </summary>
-	[Property, Range( 0, 1 ), HideIf( nameof( _differentialType ), DifferentialType.Open )] public float Stiffness { get; set; } = 0.5f;
+	[Property, Group( "Drift" ), Range( 0, 1 ), HideIf( nameof( _differentialType ), DifferentialType.Open )] public float Stiffness { get; set; } = 0.5f;
 
 	/// <summary>
 	/// Stiffness of the LSD differential under acceleration.
 	/// </summary>
-	[Property, Range( 0, 1 ), ShowIf( nameof( _differentialType ), DifferentialType.LimitedSlip )] public float PowerRamp { get; set; } = 1f;
+	[Property, Group( "Drift" ), Range( 0, 1 ), ShowIf( nameof( _differentialType ), DifferentialType.LimitedSlip )] public float PowerRamp { get; set; } = 1f;
 
 	/// <summary>
 	/// Stiffness of the LSD differential under braking.
 	/// </summary>
-	[Property, Range( 0, 1 ), ShowIf( nameof( _differentialType ), DifferentialType.LimitedSlip )] public float CoastRamp { get; set; } = 0.5f;
+	[Property, Group( "Drift" ), Range( 0, 1 ), ShowIf( nameof( _differentialType ), DifferentialType.LimitedSlip )] public float CoastRamp { get; set; } = 0.5f;
 
 
 	/// <summary>
@@ -118,7 +118,7 @@ public partial class Differential : PowertrainComponent
 	/// <summary>
 	///     Slip torque of limited slip differentials.
 	/// </summary>
-	[Property, ShowIf( nameof( _differentialType ), DifferentialType.LimitedSlip )] public float SlipTorque { get; set; } = 400f;
+	[Property, Group( "Drift" ), ShowIf( nameof( _differentialType ), DifferentialType.LimitedSlip )] public float SlipTorque { get; set; } = 400f;
 
 	/// <summary>
 	/// Function delegate that will be used to split the torque between output(A) and outputB.

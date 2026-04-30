@@ -17,6 +17,11 @@ public sealed class VehicleWheelTuneCloudDto
 	public float Width { get; set; }
 	public float? SurfaceResistance { get; set; }
 	public float? RollingResistanceTorque { get; set; }
+	public float? MaxSteerAngle { get; set; }
+	public float? Caster { get; set; }
+	public float? GripOffset { get; set; }
+	public float? BrakeForce { get; set; }
+	public float? HandbrakeForce { get; set; }
 
 	/// <summary> Chassis body mass in kg (maps to VeloxNeoBase.Mass). </summary>
 	public float? ChassisMassKg { get; set; }
@@ -27,6 +32,12 @@ public sealed class VehicleWheelTuneCloudDto
 	public bool? CurbAssistEnabled { get; set; }
 	public float? MaxRollDegrees { get; set; }
 	public float? MaxPitchDegrees { get; set; }
+	public VeloxNeo.Differential.DifferentialType? DifferentialType { get; set; }
+	public float? DifferentialBiasAB { get; set; }
+	public float? DifferentialStiffness { get; set; }
+	public float? DifferentialPowerRamp { get; set; }
+	public float? DifferentialCoastRamp { get; set; }
+	public float? DifferentialSlipTorque { get; set; }
 
 	// Powertrain - Engine
 	public float? MaxPowerKw { get; set; }

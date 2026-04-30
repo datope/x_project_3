@@ -101,12 +101,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private RealTimeSince _steamNameFetchGap;
 	private readonly HashSet<long> _steamNameFetchPending = new();
 
-	/// <summary> Joined clients: synced PlaytimeJson/SpeedJson often empty; public GET has full table. </summary>
-	private Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> _clientLbSnapshot;
-	private int _clientLbRevision;
-	private bool _clientLbFetchInFlight;
-	private TimeSince _clientLbSinceFetch = 999f;
-
 	private const int LbPageSize = 5;
 
 	/// <summary> 0-based indices for pagination controls; <c>-1</c> = ellipsis. </summary>
@@ -162,8 +156,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 		new( "0_500", "0-500" )
 	};
 
-	private static bool IsClientNotHost => Networking.IsActive && !Networking.IsHost;
-	// Scene-instanced components may not run field initializers like a normal ctor; lock must never be null.
 	private object _steamXmlLock;
 	private Queue<(long SteamId, string Xml)> _steamXmlReady;
 
@@ -383,13 +375,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private static string GetPlayerRank( ulong steamId, PlayerData playerData )
 	{
-		if ( (long)steamId == XAdmin.SuperAdminSteamId )
-			return "superadmin";
-
-		if ( playerData == null || string.IsNullOrWhiteSpace( playerData.Rank ) )
-			return "player";
-
-		return playerData.Rank.ToLowerInvariant();
+			return XAdmin.GetVisibleRank( steamId, playerData );
 	}
 
 	private string FormatPlaytime( double totalTime ) =>
@@ -418,30 +404,9 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 	}
 
-	private bool TryGetMergedFromClientSnapshot( out List<LeaderboardWireRow> merged )
-	{
-		merged = null;
-		if ( !IsClientNotHost )
-			return false;
-		if ( _clientLbSnapshot is not { Count: > 0 } )
-			return false;
-		merged = PersistentLeaderboardState.BuildMergedRowsFromSnapshot( _clientLbSnapshot );
-		return true;
-	}
-
-	private void MaybeQueueClientLeaderboardFetch()
-	{
-		// Full player-stats snapshots are disabled. F4 queues paged leaderboard requests below.
-	}
-
-	private void FetchClientLeaderboardSnapshot()
-	{
-		_clientLbFetchInFlight = false;
-	}
-
 	private IEnumerable<KeyValuePair<long, PlayerStatsHttp.PlayerLocalStatsData>> GetStatsSnapshotRows()
 	{
-		var source = _clientLbSnapshot ?? PlayerStatsHttp.LastSnapshot;
+		var source = PlayerStatsHttp.LastSnapshot;
 		foreach ( var kv in source )
 		{
 			if ( !IsLeaderboardSteamId( kv.Key ) || kv.Value is null )
@@ -763,20 +728,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 			}
 		}
 
-		if ( TryGetMergedFromClientSnapshot( out var mergedPt ) )
-		{
-			return mergedPt
-				.Where( x => IsLeaderboardSteamId( x.SteamId ) )
-				.OrderByDescending( x => x.TotalTime )
-				.Select( x => new LbRow(
-					ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
-					x.SteamId,
-					FormatPlaytime( x.TotalTime ),
-					FormatFirstJoin( x.FirstJoin )
-				) )
-				.ToList();
-		}
-
 		return PlayerData.All
 			.Where( pd => IsLeaderboardSteamId( pd.SteamId ) )
 			.Select( pd => new
@@ -818,20 +769,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 			{
 				// fall back to online-only
 			}
-		}
-
-		if ( TryGetMergedFromClientSnapshot( out var mergedSp ) )
-		{
-			return mergedSp
-				.Where( x => IsLeaderboardSteamId( x.SteamId ) )
-				.OrderByDescending( x => x.MaxSpeedKmh )
-				.Select( x => new LbRow(
-					ResolveLeaderboardDisplayName( x.SteamId, x.DisplayName ?? "" ),
-					x.SteamId,
-					FormatMaxSpeed( x.MaxSpeedKmh ),
-					VehicleDisplayName( x.MaxSpeedVehicleId )
-				) )
-				.ToList();
 		}
 
 		return PlayerData.All
@@ -944,8 +881,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private long GetSnapshotFirstJoin( long steamId )
 	{
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var row ) && row is not null )
-			return row.FirstJoin;
-		if ( _clientLbSnapshot is not null && _clientLbSnapshot.TryGetValue( steamId, out row ) && row is not null )
 			return row.FirstJoin;
 		return 0;
 	}
@@ -1155,8 +1090,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 			_dragstripPage = 0;
 			_dragyPage = 0;
 			_cakesPage = 0;
-			if ( IsClientNotHost )
-				_clientLbSinceFetch = 999f;
 		}
 		if ( tab == "settings" )
 			SyncMusicPlaylistDraftFromPlayer();
@@ -1303,8 +1236,6 @@ public sealed partial class F4MenuRazor : PanelComponent
 				_f4LeaderboardRevision++;
 			}
 			QueueF4LeaderboardFetches();
-			if ( !LeaderboardSnapshotDebug.DisableSnapshotFallback )
-				MaybeQueueClientLeaderboardFetch();
 		}
 
 		if ( IsOpen && Input.EscapePressed )
@@ -1351,7 +1282,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
 			extraLbHash,
 			_steamNameRevision );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( _clientLbRevision, musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra ) );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Stat, string Detail );

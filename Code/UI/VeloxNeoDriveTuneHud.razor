@@ -185,7 +185,7 @@
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.GripMin)" max="@(VeloxNeoTuneHudSuspensionRanges.GripMax)" step="@(VeloxNeoTuneHudSuspensionRanges.GripStep)" Value:bind=@SliderGrip NumberFormat="0.00" />
 						</div>
 
-						<div class="th-slider-row">
+						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
 								<span class="th-param-name">Rolling resistance torque</span>
 								<span class="th-param-val">@SliderRollingResistanceTorque.ToString( "0" ) Nm</span>
@@ -194,18 +194,122 @@
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueStep)" Value:bind=@SliderRollingResistanceTorque NumberFormat="0" />
 						</div>
 
+						<div class="th-group-title">Drift</div>
 						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Forward Friction</span>
+								<span class="th-param-name">Max steer angle</span>
+								<span class="th-param-val">@SliderMaxSteerAngle.ToString( "0" )°</span>
+							</div>
+							<div class="th-param-desc">Maximum front wheel lock. Higher lets the car hold bigger angles before the tires run out of steering.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMin)" max="@(VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMax)" step="@(VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleStep)" Value:bind=@SliderMaxSteerAngle NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Caster</span>
+								<span class="th-param-val">@SliderCaster.ToString( "0" )°</span>
+							</div>
+							<div class="th-param-desc">Steering axis tilt. More caster helps the wheels self-center and makes the car steadier while sideways.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.CasterMin)" max="@(VeloxNeoTuneHudSuspensionRanges.CasterMax)" step="@(VeloxNeoTuneHudSuspensionRanges.CasterStep)" Value:bind=@SliderCaster NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Rear grip balance</span>
+								<span class="th-param-val">@SliderGripBalance.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">Move right for more rear grip and less front grip. Move left for the opposite.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.GripBalanceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.GripBalanceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.GripBalanceStep)" Value:bind=@SliderGripBalance NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Brake force</span>
+								<span class="th-param-val">@SliderBrakeForce.ToString( "0" ) Nm</span>
+							</div>
+							<div class="th-param-desc">Base brake torque. Lower makes the car freer on entry, higher helps stop and rotate harder under braking.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceStep)" Value:bind=@SliderBrakeForce NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Handbrake force</span>
+								<span class="th-param-val">@SliderHandbrakeForce.ToString( "0" ) Nm</span>
+							</div>
+							<div class="th-param-desc">Extra rear brake torque from the handbrake. Higher makes snap initiations much easier.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceStep)" Value:bind=@SliderHandbrakeForce NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Differential type</span>
+								<span class="th-param-val">@SliderDiffType</span>
+							</div>
+							<div class="th-param-desc">Open is loose, locked is harsh, LSD is the middle ground for drift control.</div>
+							<div class="th-presets-actions" style="margin-top: 10px;">
+								<div class="th-preset-btn @(SliderDiffType == Differential.DifferentialType.Open ? "active" : "")" @onclick=@(() => { SliderDiffType = Differential.DifferentialType.Open; ApplyToVehicle(); StateHasChanged(); })>Open</div>
+								<div class="th-preset-btn @(SliderDiffType == Differential.DifferentialType.Locked ? "active" : "")" @onclick=@(() => { SliderDiffType = Differential.DifferentialType.Locked; ApplyToVehicle(); StateHasChanged(); })>Locked</div>
+								<div class="th-preset-btn @(SliderDiffType == Differential.DifferentialType.LimitedSlip ? "active" : "")" @onclick=@(() => { SliderDiffType = Differential.DifferentialType.LimitedSlip; ApplyToVehicle(); StateHasChanged(); })>LSD</div>
+							</div>
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Diff balance</span>
+								<span class="th-param-val">@SliderDiffBiasAB.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">How much torque goes to side B instead of side A. 0.5 is even.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffBiasMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffBiasMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffBiasStep)" Value:bind=@SliderDiffBiasAB NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Diff stiffness</span>
+								<span class="th-param-val">@SliderDiffStiffness.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">How hard the diff tries to stop left/right wheel speed difference. Higher keeps both wheels closer together.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessStep)" Value:bind=@SliderDiffStiffness NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Power ramp</span>
+								<span class="th-param-val">@SliderDiffPowerRamp.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">LSD lock under throttle. Higher locks harder when you press the gas.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffRampStep)" Value:bind=@SliderDiffPowerRamp NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Coast ramp</span>
+								<span class="th-param-val">@SliderDiffCoastRamp.ToString( "0.00" )</span>
+							</div>
+							<div class="th-param-desc">LSD lock when off-throttle or braking. Higher helps the car stay planted on entry.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffRampStep)" Value:bind=@SliderDiffCoastRamp NumberFormat="0.00" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Slip torque</span>
+								<span class="th-param-val">@SliderDiffSlipTorque.ToString( "0" ) Nm</span>
+							</div>
+							<div class="th-param-desc">How much torque the LSD can transfer when the wheels are spinning at different speeds. Higher = stronger lock.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueStep)" Value:bind=@SliderDiffSlipTorque NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Forward friction</span>
 								<span class="th-param-val">@SliderPeakF.ToString( "0" ) N</span>
 							</div>
 							<div class="th-param-desc">Max force before the wheels spin — lower makes burnouts easier, higher improves braking</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF NumberFormat="0" />
 						</div>
 
-						<div class="th-slider-row">
+						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
-								<span class="th-param-name">Side Friction</span>
+								<span class="th-param-name">Side friction</span>
 								<span class="th-param-val">@SliderPeakS.ToString( "0" ) N</span>
 							</div>
 							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>

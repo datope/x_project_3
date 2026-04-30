@@ -6,8 +6,6 @@ namespace VeloxNeo;
 public abstract partial class VeloxNeoBase
 {
 
-	protected const float BrakeForce = VeloxNeoTune.Brakes.BrakeForce;
-	protected const float HandbrakeForce = VeloxNeoTune.Brakes.HandbrakeForce;
 	private float _timeDelta;
 	[Property] protected Vector3 InertiaOffset { get; set; } = VeloxNeoTune.PhysInertia.Offset;
 	private Vector3 _inertia = VeloxNeoTune.PhysInertia.Diagonal;

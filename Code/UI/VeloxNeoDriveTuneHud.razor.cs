@@ -78,6 +78,42 @@ public static class VeloxNeoTuneHudSuspensionRanges
 	public const float BodyAngleLimitMin = 0f;
 	public const float BodyAngleLimitMax = 90f;
 	public const float BodyAngleLimitStep = 1f;
+
+	public const float MaxSteerAngleMin = 5f;
+	public const float MaxSteerAngleMax = 60f;
+	public const float MaxSteerAngleStep = 1f;
+
+	public const float CasterMin = 0f;
+	public const float CasterMax = 45f;
+	public const float CasterStep = 1f;
+
+	public const float GripBalanceMin = -1f;
+	public const float GripBalanceMax = 1f;
+	public const float GripBalanceStep = 0.01f;
+
+	public const float BrakeForceMin = 0f;
+	public const float BrakeForceMax = 12000f;
+	public const float BrakeForceStep = 100f;
+
+	public const float HandbrakeForceMin = 0f;
+	public const float HandbrakeForceMax = 70000f;
+	public const float HandbrakeForceStep = 500f;
+
+	public const float DiffBiasMin = 0f;
+	public const float DiffBiasMax = 1f;
+	public const float DiffBiasStep = 0.01f;
+
+	public const float DiffStiffnessMin = 0f;
+	public const float DiffStiffnessMax = 1f;
+	public const float DiffStiffnessStep = 0.01f;
+
+	public const float DiffRampMin = 0f;
+	public const float DiffRampMax = 1f;
+	public const float DiffRampStep = 0.01f;
+
+	public const float DiffSlipTorqueMin = 0f;
+	public const float DiffSlipTorqueMax = 2000f;
+	public const float DiffSlipTorqueStep = 25f;
 }
 
 public static class VeloxNeoTuneHudPowertrainRanges
@@ -212,6 +248,17 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public bool SwitchCurbAssistEnabled { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.CurbAssistEnabled;
 	public float SliderMaxRollDegrees { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees;
 	public float SliderMaxPitchDegrees { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees;
+	public float SliderMaxSteerAngle { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Steering.MaxSteerAngleDeg;
+	public float SliderCaster { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Steering.CasterDeg;
+	public float SliderGripBalance { get; set; }
+	public float SliderBrakeForce { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce;
+	public float SliderHandbrakeForce { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce;
+	public Differential.DifferentialType SliderDiffType { get; set; } = Differential.DifferentialType.Open;
+	public float SliderDiffBiasAB { get; set; } = 0.5f;
+	public float SliderDiffStiffness { get; set; } = 0.5f;
+	public float SliderDiffPowerRamp { get; set; } = 1f;
+	public float SliderDiffCoastRamp { get; set; } = 0.5f;
+	public float SliderDiffSlipTorque { get; set; } = 400f;
 
 	// ─── Exterior ───────────────────────────────────────────────────────────
 	public Color SliderBodyColor      { get; set; } = Color.Red;
@@ -280,6 +327,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private float _prevDownforce;
 	private bool _prevSwitchAntiRollBarEnabled, _prevSwitchCurbAssistEnabled;
 	private float _prevMaxRollDegrees, _prevMaxPitchDegrees;
+	private float _prevMaxSteerAngle, _prevCaster, _prevGripBalance, _prevBrakeForce, _prevHandbrakeForce;
+	private Differential.DifferentialType _prevDiffType;
+	private float _prevDiffBiasAB, _prevDiffStiffness, _prevDiffPowerRamp, _prevDiffCoastRamp, _prevDiffSlipTorque;
 
 	private string _prevDrivetrain;
 
@@ -721,6 +771,21 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderMaxPitchDegrees = c is { IsValid: true }
 			? c.MaxPitchDegrees
 			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees : VeloxNeoTune.Downforce.MaxPitchDegrees);
+		SliderMaxSteerAngle = c is { IsValid: true }
+			? c.MaxSteerAngle
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Steering.MaxSteerAngleDeg : VeloxNeoTune.Steering.MaxSteerAngleDeg);
+		SliderCaster = c is { IsValid: true }
+			? c.Caster
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Steering.CasterDeg : VeloxNeoTune.Steering.CasterDeg);
+		SliderGripBalance = c is { IsValid: true }
+			? -c.GripOffset
+			: 0f;
+		SliderBrakeForce = c is { IsValid: true }
+			? c.BrakeForce
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce : VeloxNeoTune.Brakes.BrakeForce);
+		SliderHandbrakeForce = c is { IsValid: true }
+			? c.HandbrakeForce
+			: (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce : VeloxNeoTune.Brakes.HandbrakeForce);
 
 		var hasPowertrain = c is { IsValid: true } && c.PowertrainTune is not null;
 		var pt = hasPowertrain ? c.PowertrainTune : null;
@@ -757,6 +822,25 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderFrontalCd = hasPowertrain ? pt.FrontalCd : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd : VeloxNeoTune.Aero.FrontalCd);
 		SliderSideCd = hasPowertrain ? pt.SideCd : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd : VeloxNeoTune.Aero.SideCd);
 		SliderMaxDownforceSpeed = hasPowertrain ? pt.MaxDownforceSpeed : (isLada ? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed : VeloxNeoTune.Aero.MaxDownforceSpeed);
+
+		if ( c is { IsValid: true } && c.Differential is { IsValid: true } )
+		{
+			SliderDiffType = c.Differential.Type;
+			SliderDiffBiasAB = c.Differential.BiasAB;
+			SliderDiffStiffness = c.Differential.Stiffness;
+			SliderDiffPowerRamp = c.Differential.PowerRamp;
+			SliderDiffCoastRamp = c.Differential.CoastRamp;
+			SliderDiffSlipTorque = c.Differential.SlipTorque;
+		}
+		else
+		{
+			SliderDiffType = Differential.DifferentialType.Open;
+			SliderDiffBiasAB = 0.5f;
+			SliderDiffStiffness = 0.5f;
+			SliderDiffPowerRamp = 1f;
+			SliderDiffCoastRamp = 0.5f;
+			SliderDiffSlipTorque = 400f;
+		}
 
 		if ( c is { IsValid: true } && c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
 			SliderExteriorVolume = Math.Clamp( radio.ExteriorVolumeMultiplier, 0f, 5f );
@@ -815,6 +899,17 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_prevSwitchCurbAssistEnabled = SwitchCurbAssistEnabled;
 		_prevMaxRollDegrees = SliderMaxRollDegrees;
 		_prevMaxPitchDegrees = SliderMaxPitchDegrees;
+		_prevMaxSteerAngle = SliderMaxSteerAngle;
+		_prevCaster = SliderCaster;
+		_prevGripBalance = SliderGripBalance;
+		_prevBrakeForce = SliderBrakeForce;
+		_prevHandbrakeForce = SliderHandbrakeForce;
+		_prevDiffType = SliderDiffType;
+		_prevDiffBiasAB = SliderDiffBiasAB;
+		_prevDiffStiffness = SliderDiffStiffness;
+		_prevDiffPowerRamp = SliderDiffPowerRamp;
+		_prevDiffCoastRamp = SliderDiffCoastRamp;
+		_prevDiffSlipTorque = SliderDiffSlipTorque;
 
 		_prevDrivetrain = SliderDrivetrain;
 		_prevSwitchIsManualGearbox = SwitchIsManualGearbox;
@@ -880,6 +975,17 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SwitchCurbAssistEnabled != _prevSwitchCurbAssistEnabled ||
 		MathF.Abs( SliderMaxRollDegrees - _prevMaxRollDegrees ) > 0.1f ||
 		MathF.Abs( SliderMaxPitchDegrees - _prevMaxPitchDegrees ) > 0.1f ||
+		MathF.Abs( SliderMaxSteerAngle - _prevMaxSteerAngle ) > 0.1f ||
+		MathF.Abs( SliderCaster - _prevCaster ) > 0.1f ||
+		MathF.Abs( SliderGripBalance - _prevGripBalance ) > 0.001f ||
+		MathF.Abs( SliderBrakeForce - _prevBrakeForce ) > 0.1f ||
+		MathF.Abs( SliderHandbrakeForce - _prevHandbrakeForce ) > 0.1f ||
+		SliderDiffType != _prevDiffType ||
+		MathF.Abs( SliderDiffBiasAB - _prevDiffBiasAB ) > 0.001f ||
+		MathF.Abs( SliderDiffStiffness - _prevDiffStiffness ) > 0.001f ||
+		MathF.Abs( SliderDiffPowerRamp - _prevDiffPowerRamp ) > 0.001f ||
+		MathF.Abs( SliderDiffCoastRamp - _prevDiffCoastRamp ) > 0.001f ||
+		MathF.Abs( SliderDiffSlipTorque - _prevDiffSlipTorque ) > 0.1f ||
 		SliderDrivetrain != _prevDrivetrain ||
 		SwitchIsManualGearbox != _prevSwitchIsManualGearbox ||
 		SwitchIsSequential != _prevSwitchIsSequential ||
@@ -935,6 +1041,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		c.CurbAssistEnabled = SwitchAntiRollBarEnabled && SwitchCurbAssistEnabled;
 		c.MaxRollDegrees = Math.Clamp( SliderMaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
 		c.MaxPitchDegrees = Math.Clamp( SliderMaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		c.MaxSteerAngle = Math.Clamp( SliderMaxSteerAngle, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMin, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMax );
+		c.Caster = Math.Clamp( SliderCaster, VeloxNeoTuneHudSuspensionRanges.CasterMin, VeloxNeoTuneHudSuspensionRanges.CasterMax );
+		c.GripOffset = Math.Clamp( -SliderGripBalance, VeloxNeoTuneHudSuspensionRanges.GripBalanceMin, VeloxNeoTuneHudSuspensionRanges.GripBalanceMax );
+		c.BrakeForce = Math.Clamp( SliderBrakeForce, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeoTuneHudSuspensionRanges.BrakeForceMax );
+		c.HandbrakeForce = Math.Clamp( SliderHandbrakeForce, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax );
 
 		c.WheelTuneAll ??= new VeloxNeoWheelTuneData();
 		var w = c.WheelTuneAll;
@@ -986,6 +1097,16 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			c.MotorWheels = new List<VeloxNeoWheel>( c.Wheels );
 
 		c.CreatePowertrain();
+
+		if ( c.Differential is { IsValid: true } )
+		{
+			c.Differential.Type = SliderDiffType;
+			c.Differential.BiasAB = Math.Clamp( SliderDiffBiasAB, VeloxNeoTuneHudSuspensionRanges.DiffBiasMin, VeloxNeoTuneHudSuspensionRanges.DiffBiasMax );
+			c.Differential.Stiffness = Math.Clamp( SliderDiffStiffness, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax );
+			c.Differential.PowerRamp = Math.Clamp( SliderDiffPowerRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax );
+			c.Differential.CoastRamp = Math.Clamp( SliderDiffCoastRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax );
+			c.Differential.SlipTorque = Math.Clamp( SliderDiffSlipTorque, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax );
+		}
 
 		if ( c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
 			radio.ExteriorVolumeMultiplier = Math.Clamp( SliderExteriorVolume, 0f, 5f );
@@ -1045,6 +1166,17 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SwitchCurbAssistEnabled = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.CurbAssistEnabled;
 		SliderMaxRollDegrees = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees;
 		SliderMaxPitchDegrees = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees;
+		SliderMaxSteerAngle = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Steering.MaxSteerAngleDeg;
+		SliderCaster = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Steering.CasterDeg;
+		SliderGripBalance = 0f;
+		SliderBrakeForce = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce;
+		SliderHandbrakeForce = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce;
+		SliderDiffType = Differential.DifferentialType.Open;
+		SliderDiffBiasAB = 0.5f;
+		SliderDiffStiffness = 0.5f;
+		SliderDiffPowerRamp = 1f;
+		SliderDiffCoastRamp = 0.5f;
+		SliderDiffSlipTorque = 400f;
 
 		SliderDrivetrain = "RWD";
 		SwitchIsManualGearbox = false;
@@ -1301,12 +1433,27 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 									(int)(SliderRadius * 1000f)
 								),
 								HashCode.Combine(
-									(int)(SliderWidth * 1000f),
-									(int)SliderDownforce,
-									SwitchAntiRollBarEnabled ? 1 : 0,
-									SwitchCurbAssistEnabled ? 1 : 0,
-									(int)SliderMaxRollDegrees,
-									(int)SliderMaxPitchDegrees
+									HashCode.Combine(
+										(int)(SliderWidth * 1000f),
+										(int)SliderDownforce,
+										SwitchAntiRollBarEnabled ? 1 : 0,
+										SwitchCurbAssistEnabled ? 1 : 0,
+										(int)SliderMaxRollDegrees,
+										(int)SliderMaxPitchDegrees,
+										(int)SliderMaxSteerAngle,
+										(int)SliderCaster
+									),
+									HashCode.Combine(
+										(int)(SliderGripBalance * 1000f),
+										(int)SliderBrakeForce,
+										(int)SliderHandbrakeForce,
+										(int)SliderDiffType,
+										(int)(SliderDiffBiasAB * 1000f),
+										(int)(SliderDiffStiffness * 1000f),
+										(int)(SliderDiffPowerRamp * 1000f),
+										(int)(SliderDiffCoastRamp * 1000f)
+									),
+									(int)SliderDiffSlipTorque
 								)
 							),
 							HashCode.Combine(

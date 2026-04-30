@@ -72,7 +72,9 @@ public abstract partial class VeloxNeoBase : Component, IGameObjectNetworkEvents
 
 	[Property] public Vector3 AngularDrag { get; set; } = VeloxNeoTune.Chassis.AngularDrag;
 	[Property] public float Mass { get; set; } = VeloxNeoTune.Chassis.MassKg;
-	[Property] public float GripOffset { get; set; }
+	[Property, Group( "Drift" )] public float GripOffset { get; set; }
+	[Property, Group( "Drift" )] public float BrakeForce { get; set; } = VeloxNeoTune.Brakes.BrakeForce;
+	[Property, Group( "Drift" )] public float HandbrakeForce { get; set; } = VeloxNeoTune.Brakes.HandbrakeForce;
 	[Property, Group( "Components" )] public Rigidbody Body { get; protected set; }
 	[Property, Group( "Components" )] public Collider Collider { get; protected set; }
 
