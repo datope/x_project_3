@@ -210,11 +210,7 @@
     private HashSet<string> OpenCategories = new() { "User Management" };
 
     public record BannedUser( ulong SteamId, string Name, string Reason );
-    private List<BannedUser> BannedUsers = new() 
-    { 
-        new BannedUser( 76561198000000001, "Cheater #1", "Aim-assist usage" ),
-        new BannedUser( 76561198000000002, "Toxic Boy", "Voice chat harassment" )
-    };
+    private List<BannedUser> BannedUsers = new();
 
     private string GetPlayerRank(Connection conn)
     {
