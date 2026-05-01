@@ -215,6 +215,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	}
 
 	public int ActiveTab { get; private set; }
+	public bool UseSimpleTuneSettings { get; set; } = true;
 
 	private int _prevTabForInit = -1;
 	private bool _forcedMouse;
@@ -324,6 +325,116 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public float SliderSideCd          { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd;
 	public float SliderMaxDownforceSpeed { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed;
 
+	public float SimpleSuspensionStiffness
+	{
+		get => PercentFromRange( SliderSpring, VeloxNeoTuneHudSuspensionRanges.SpringMin, VeloxNeoTuneHudSuspensionRanges.SpringMax );
+		set
+		{
+			var t = PercentToT( value );
+			SliderSpring = Lerp( VeloxNeoTuneHudSuspensionRanges.SpringMin, VeloxNeoTuneHudSuspensionRanges.SpringMax, t );
+			SliderRebound = Lerp( VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeoTuneHudSuspensionRanges.ReboundMax, t );
+			SliderCompression = Lerp( VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeoTuneHudSuspensionRanges.CompressionMax, t );
+			SliderStiffnessOffset = Lerp( 0.85f, 1.18f, t );
+		}
+	}
+
+	public float SimpleRideHeight
+	{
+		get => PercentFromRange( SliderRideHeight, VeloxNeoTuneHudSuspensionRanges.RideHeightMin, VeloxNeoTuneHudSuspensionRanges.RideHeightMax );
+		set => SliderRideHeight = Lerp( VeloxNeoTuneHudSuspensionRanges.RideHeightMin, VeloxNeoTuneHudSuspensionRanges.RideHeightMax, PercentToT( value ) );
+	}
+
+	public float SimpleGrip
+	{
+		get => PercentFromRange( SliderGrip, 0.55f, 2.20f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderGrip = Lerp( 0.55f, 2.20f, t );
+			SliderPeakF = Lerp( 6000f, 22000f, t );
+			SliderPeakS = Lerp( 9000f, 32000f, t );
+		}
+	}
+
+	public float SimpleStability
+	{
+		get => PercentFromRange( SliderDownforce, 0f, 70f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderDownforce = Lerp( 0f, 70f, t );
+			SwitchAntiRollBarEnabled = t >= 0.35f;
+			SwitchCurbAssistEnabled = t >= 0.65f;
+			SliderMaxRollDegrees = Lerp( 65f, 18f, t );
+			SliderMaxPitchDegrees = Lerp( 70f, 22f, t );
+		}
+	}
+
+	public float SimpleDriftAngle
+	{
+		get => PercentFromRange( SliderMaxSteerAngle, 25f, 60f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderMaxSteerAngle = Lerp( 25f, 60f, t );
+			SliderCaster = Lerp( 10f, 35f, t );
+			SliderGripBalance = Lerp( 0.25f, -0.35f, t );
+		}
+	}
+
+	public float SimpleHandbrake
+	{
+		get => PercentFromRange( SliderHandbrakeForce, 15000f, 65000f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderBrakeForce = Lerp( 3000f, 9000f, t );
+			SliderHandbrakeForce = Lerp( 15000f, 65000f, t );
+		}
+	}
+
+	public float SimplePower
+	{
+		get => PercentFromRange( SliderMaxPowerKw, 80f, 900f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderMaxPowerKw = Lerp( 80f, 900f, t );
+			SliderRevLimiter = Lerp( 5000f, 9500f, t );
+			SliderEngineInertia = Lerp( 0.35f, 0.15f, t );
+			SliderEngineLoss = Lerp( 0.90f, 0.45f, t );
+			SliderLossTorqueMult = Lerp( 1.20f, 0.35f, t );
+		}
+	}
+
+	public float SimpleGearing
+	{
+		get => PercentFromRange( SliderFinalGear, 2.4f, 5.8f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderFinalGear = Lerp( 2.4f, 5.8f, t );
+			SliderShiftDuration = Lerp( 0.35f, 0.12f, t );
+			SliderUpshiftRpm = Lerp( 3500f, 9000f, t );
+			SliderDownshiftRpm = Lerp( 1500f, 5500f, t );
+		}
+	}
+
+	public float SimpleDifferentialLock
+	{
+		get => PercentFromRange( SliderDiffStiffness, 0.10f, 1f );
+		set
+		{
+			var t = PercentToT( value );
+			SliderDiffType = Differential.DifferentialType.LimitedSlip;
+			SliderDiffBiasAB = 0.5f;
+			SliderDiffStiffness = Lerp( 0.10f, 1f, t );
+			SliderDiffPowerRamp = Lerp( 0.20f, 1f, t );
+			SliderDiffCoastRamp = Lerp( 0.10f, 0.75f, t );
+			SliderDiffSlipTorque = Lerp( 100f, 1600f, t );
+		}
+	}
+
 	private string PresetNameDraft
 	{
 		get => _presetNameDraft;
@@ -366,6 +477,18 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
+
+	private static float PercentToT( float percent ) => Math.Clamp( percent / 100f, 0f, 1f );
+
+	private static float PercentFromRange( float value, float min, float max )
+	{
+		if ( max <= min )
+			return 0f;
+
+		return Math.Clamp( (value - min) / (max - min), 0f, 1f ) * 100f;
+	}
+
+	private static float Lerp( float min, float max, float t ) => min + (max - min) * Math.Clamp( t, 0f, 1f );
 
 	private static bool IsLada2107Chassis( VeloxNeoChassis c ) =>
 		c is { IsValid: true } && VehicleCloudId.Resolve( c.GameObject ) == "lada2107";

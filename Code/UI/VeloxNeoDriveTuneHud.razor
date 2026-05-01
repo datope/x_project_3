@@ -96,13 +96,93 @@
 			<div class="th-tab @(ActiveTab == 2 ? "active" : "")" @onclick=@(() => { TuneHudTab = 2; })>🎨 Exterior</div>
 			<div class="th-tab @(ActiveTab == 3 ? "active" : "")" @onclick=@(() => { TuneHudTab = 3; })>🔊 Sound</div>
 		</div>
+		@if ( ActiveTab == 0 || ActiveTab == 1 )
+		{
+			<div class="th-simple-toggle" @onclick=@(() => { UseSimpleTuneSettings = !UseSimpleTuneSettings; StateHasChanged(); })>
+				<div class="th-switch-text">
+					<div class="th-param-name">Simplified Settings</div>
+					<div class="th-param-desc">On by default: fewer controls, each one adjusts a whole group of detailed tune values.</div>
+				</div>
+				<div class="th-switch-track @(UseSimpleTuneSettings ? "active" : "")">
+					<div class="th-switch-thumb"></div>
+				</div>
+			</div>
+		}
 			@if ( ActiveTab == 0 || ActiveTab == 1 || ActiveTab == 2 || ActiveTab == 3 )
 			{
 				<div class="th-body">
 					<div class="th-body-scroll">
 						<div class="th-sliders" @ref="_slidersScrollPanel">
 
-						@if ( ActiveTab == 0 )
+						@if ( ActiveTab == 0 && UseSimpleTuneSettings )
+						{
+						<div class="th-group-title">Basics</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Vehicle Mass</span>
+								<span class="th-param-val">@SliderChassisMass.ToString( "0" ) kg</span>
+							</div>
+							<div class="th-param-desc">Lighter turns sharper. Heavier feels calmer and more stable.</div>
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMin)" max="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassStep)" Value:bind=@SliderChassisMass NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Suspension Stiffness</span>
+								<span class="th-param-val">@SimpleSuspensionStiffness.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">Less is softer and smoother. More is stiffer, flatter, and sportier.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleSuspensionStiffness NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Ride Height</span>
+								<span class="th-param-val">@SimpleRideHeight.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">Lower feels sportier. Higher handles curbs and rough ground more easily.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleRideHeight NumberFormat="0" />
+						</div>
+
+						<div class="th-group-title">Grip & Control</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Grip / Slide</span>
+								<span class="th-param-val">@SimpleGrip.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">Less makes slides easier. More gives extra grip and stronger braking.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleGrip NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Body Stability</span>
+								<span class="th-param-val">@SimpleStability.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">More adds downforce, reduces roll, and helps prevent flips.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleStability NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Drift Angle</span>
+								<span class="th-param-val">@SimpleDriftAngle.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">More gives extra steering lock and makes sideways control easier.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleDriftAngle NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Handbrake / Initiation</span>
+								<span class="th-param-val">@SimpleHandbrake.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">More gives stronger brakes and handbrake for sharper drift entries.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleHandbrake NumberFormat="0" />
+						</div>
+						}
+
+						@if ( ActiveTab == 0 && !UseSimpleTuneSettings )
 						{
 						<div class="th-group-title">Chassis</div>
 						<div class="th-slider-row">
@@ -378,7 +458,65 @@
 						</div>
 						}
 						
-						@if ( ActiveTab == 1 )
+						@if ( ActiveTab == 1 && UseSimpleTuneSettings )
+						{
+						<div class="th-group-title">Drive Type</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Drivetrain</span>
+								<span class="th-param-val">@SliderDrivetrain</span>
+							</div>
+							<div class="th-param-desc">Choose which wheels receive power from the engine.</div>
+							<div class="th-presets-actions" style="margin-top: 10px;">
+								<div class="th-preset-btn @(SliderDrivetrain == "RWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "RWD"; ApplyToVehicle(); StateHasChanged(); })>RWD</div>
+								<div class="th-preset-btn @(SliderDrivetrain == "FWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "FWD"; ApplyToVehicle(); StateHasChanged(); })>FWD</div>
+								<div class="th-preset-btn @(SliderDrivetrain == "AWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "AWD"; ApplyToVehicle(); StateHasChanged(); })>AWD</div>
+							</div>
+						</div>
+
+						<div class="th-group-title">Engine & Gearbox</div>
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Power</span>
+								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
+							</div>
+							<div class="th-param-desc">More gives a stronger engine and a higher useful rev range.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimplePower NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Acceleration / Top Speed</span>
+								<span class="th-param-val">@SimpleGearing.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">Less is longer gearing and more top speed. More is shorter gearing and faster acceleration.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleGearing NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Gearbox</span>
+								<span class="th-param-val">@(SwitchIsManualGearbox ? "Manual" : "Auto")</span>
+							</div>
+							<div class="th-param-desc">Auto is easier for new players; manual stays as a quick toggle.</div>
+							<div class="th-presets-actions" style="margin-top: 10px;">
+								<div class="th-preset-btn @(!SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = false; SwitchIsSequential = true; ApplyToVehicle(); StateHasChanged(); })>Auto</div>
+								<div class="th-preset-btn @(SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = true; SwitchIsSequential = true; ApplyToVehicle(); StateHasChanged(); })>Manual</div>
+							</div>
+						</div>
+
+						<div class="th-group-title">Differential</div>
+						<div class="th-slider-row th-slider-row--last">
+							<div class="th-slider-head">
+								<span class="th-param-name">Differential Lock</span>
+								<span class="th-param-val">@SimpleDifferentialLock.ToString( "0" )%</span>
+							</div>
+							<div class="th-param-desc">Less turns more freely. More locks harder and makes both drive wheels bite.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleDifferentialLock NumberFormat="0" />
+						</div>
+						}
+
+						@if ( ActiveTab == 1 && !UseSimpleTuneSettings )
 						{
 						<div class="th-group-title">Drive Type</div>
 						<div class="th-slider-row">
