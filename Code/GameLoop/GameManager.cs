@@ -3,6 +3,7 @@ using Sandbox.Network;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup
@@ -57,7 +58,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			}
 
 			ServerCloudRevision = stamp;
-			Log.Info( $"ver.{stamp}" );
+			Log.Info( $"ver: {stamp}" );
 		}
 		catch ( Exception e )
 		{
@@ -68,7 +69,30 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	private static async Task<string> FetchCloudRevisionStampAsync()
 	{
 		var package = await Package.FetchAsync( GamePackageIdent, false );
-		return package is null ? "" : $"{package.Revision}".Trim();
+		if ( package?.Revision is null )
+			return "";
+
+		return ExtractPackageRevisionValue( package.Revision );
+	}
+
+	private static string ExtractPackageRevisionValue( object revision )
+	{
+		var json = JsonSerializer.Serialize( revision );
+		using var doc = JsonDocument.Parse( json );
+		var root = doc.RootElement;
+
+		foreach ( var propertyName in new[] { "Changes", "AssetVersionId", "Id", "Number", "Version", "Revision", "Hash" } )
+		{
+			if ( !root.TryGetProperty( propertyName, out var value ) )
+				continue;
+
+			var text = value.ToString().Trim();
+			if ( !string.IsNullOrWhiteSpace( text ) )
+				return text;
+		}
+
+		Log.Warning( $"Could not extract PackageRevision value from JSON: {json}" );
+		return "";
 	}
 
 	void Component.INetworkListener.OnActive( Connection channel )
