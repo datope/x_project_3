@@ -10,40 +10,30 @@ public sealed partial class GameManager
 
 	private const string Lada2107PrefabPath = "entities/vehicles/lada2107.prefab";
 
-	[ConCmd( "xcarbb", Help = "Spawn dev vehicle. Usage: xcarbb 3 (Lada 2107)" )]
-	private static void XCarBenchCommand( int slot )
+	[ConCmd( "xcarbb", ConVarFlags.Server, Help = "Spawn dev vehicle (developer only). Usage: xcarbb 3 (Lada 2107)" )]
+	private static void XCarBenchCommand( Connection source, int slot )
 	{
-		if ( slot != 3 )
+		if ( !XAdmin.IsDeveloper( source ) )
 		{
-			Log.Warning( "xcarbb: only slot 3 is supported (Lada 2107)" );
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
 			return;
 		}
 
-		XCarBenchSpawn( slot );
-	}
+		if ( slot != 3 )
+		{
+			source.SendLog( LogLevel.Warn, "xcarbb: only slot 3 is supported (Lada 2107)" );
+			return;
+		}
 
-	[Rpc.Broadcast]
-	public static void XCarBenchSpawn( int slot )
-	{
 		if ( !Networking.IsHost )
 			return;
 
-		var caller = Rpc.Caller;
-		if ( caller is null )
-			return;
-
-		var player = Player.FindForConnection( caller );
+		var player = Player.FindForConnection( source );
 		if ( player is null )
 			return;
 
-		if ( slot != 3 )
-		{
-			Log.Warning( "xcarbb: only slot 3 is supported (Lada 2107)" );
-			return;
-		}
-
 		var spawnTransform = ComputeLadaSpawnFromPlayerLook( player );
-		SpawnXCarLada2107Core( caller, player, slot, spawnTransform, logSpawn: true );
+		SpawnXCarLada2107Core( source, player, slot, spawnTransform, logSpawn: true );
 	}
 
 	/// <param name="logSpawn"> Если false — та же логика спавна, но без записи в консоль (кнопка на карте). </param>

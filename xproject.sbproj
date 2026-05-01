@@ -33,7 +33,7 @@
       "VR": false,
       "Gamepad": true
     },
-    "LaunchMode": "DedicatedServerOnly",
+    "LaunchMode": "QuickPlay",
     "MapStartupScene": "scenes/racing.scene",
     "DedicatedServerStartupScene": "scenes/racing.scene",
     "SystemScene": "scenes/system.scene"
