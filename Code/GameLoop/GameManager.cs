@@ -7,7 +7,10 @@ using System.Threading.Tasks;
 
 public sealed partial class GameManager : GameObjectSystem<GameManager>, Component.INetworkListener, ISceneStartup
 {
+	private const string GamePackageIdent = "teamx.xproject";
 	private static readonly HashSet<Guid> CloudSpawnLoadsInProgress = new();
+
+	public static string ServerCloudRevision { get; private set; } = "";
 
 	public GameManager( Scene scene ) : base( scene )
 	{
@@ -39,15 +42,21 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	}
 
 	/// <summary>
-	/// After lobby exists, wait so the line stays visible in the console, then log build stamp from ProjectSettings (see ServerVersion.txt / Networking.config).
+	/// After lobby exists, wait so the line stays visible in the console, then log the live cloud package revision.
 	/// </summary>
 	private static async Task LogServerVersionStampAfterLobbyAsyncSafe()
 	{
 		try
 		{
 			await GameTask.DelayRealtimeSeconds( 15f );
-			await GameTask.MainThread();
-			var stamp = GetServerVersionStamp();
+			var stamp = await FetchCloudRevisionStampAsync();
+			if ( string.IsNullOrWhiteSpace( stamp ) )
+			{
+				Log.Warning( $"Could not resolve cloud revision for {GamePackageIdent}" );
+				return;
+			}
+
+			ServerCloudRevision = stamp;
 			Log.Info( $"ver.{stamp}" );
 		}
 		catch ( Exception e )
@@ -56,35 +65,10 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		}
 	}
 
-	/// <summary>
-	/// <c>ProjectSettings/ServerVersion.txt</c>: first line <c>auto</c> or empty → use CRC32 (lower half of CRC64) of <c>Networking.config</c> via mounted filesystem (whitelist-safe); otherwise that line (e.g. <c>2103-1749</c>).
-	/// </summary>
-	private static string GetServerVersionStamp()
+	private static async Task<string> FetchCloudRevisionStampAsync()
 	{
-		const string versionFile = "ProjectSettings/ServerVersion.txt";
-		const string networkingFile = "ProjectSettings/Networking.config";
-
-		var raw = FileSystem.Mounted.ReadAllText( versionFile );
-		if ( !string.IsNullOrWhiteSpace( raw ) )
-		{
-			var line = raw.Split( new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries ).FirstOrDefault()?.Trim();
-			if ( !string.IsNullOrEmpty( line )
-				&& !line.Equals( "auto", StringComparison.OrdinalIgnoreCase ) )
-			{
-				if ( line.StartsWith( "ver.", StringComparison.OrdinalIgnoreCase ) )
-					line = line[4..];
-				return line;
-			}
-		}
-
-		// Whitelist blocks System.IO.File.* — use mounted FS + content CRC as a fingerprint when ServerVersion is auto/empty.
-		if ( FileSystem.Mounted.FileExists( networkingFile ) )
-		{
-			var crc = FileSystem.Mounted.GetCrc( networkingFile );
-			return (crc & 0xFFFFFFFFUL).ToString( "X8" );
-		}
-
-		return DateTime.Now.ToString( "ddMM-HHmm" );
+		var package = await Package.FetchAsync( GamePackageIdent, false );
+		return package is null ? "" : $"{package.Revision}".Trim();
 	}
 
 	void Component.INetworkListener.OnActive( Connection channel )

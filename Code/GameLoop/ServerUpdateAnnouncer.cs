@@ -61,6 +61,7 @@ public sealed class ServerUpdateAnnouncer : GameObjectSystem<ServerUpdateAnnounc
 			var payload = new PlayerStatusPayload
 			{
 				ServerTime = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+				ServerVersion = GameManager.ServerCloudRevision,
 				Players = Connection.All
 					.Where( x => x is not null && x.IsActive )
 					.Select( x => new PlayerStatusPlayerDto
@@ -160,6 +161,9 @@ public sealed class ServerUpdateAnnouncer : GameObjectSystem<ServerUpdateAnnounc
 	{
 		[JsonPropertyName( "server_time" )]
 		public long ServerTime { get; set; }
+
+		[JsonPropertyName( "server_version" )]
+		public string ServerVersion { get; set; } = "";
 
 		[JsonPropertyName( "players" )]
 		public List<PlayerStatusPlayerDto> Players { get; set; } = new();
