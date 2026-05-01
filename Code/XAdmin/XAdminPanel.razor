@@ -1,4 +1,5 @@
 @using System
+@using System.Collections.Generic
 @using Sandbox
 @using Sandbox.UI
 @using System.Linq
@@ -9,14 +10,19 @@
     <div class="xadmin-window">
         <div class="xadmin-top-bar">
             <div class="tabs">
-                <div class="tab active">
+                <div class="tab @(SelectedTab == AdminTab.Commands ? "active" : "")" onclick="@(() => SelectTab( AdminTab.Commands ))">
                     <span>🛠️ XAdmin</span>
+                </div>
+                <div class="tab @(SelectedTab == AdminTab.Bans ? "active" : "")" onclick="@(() => SelectTab( AdminTab.Bans ))">
+                    <span>Banned Players</span>
                 </div>
             </div>
             <div class="close-button" onclick="@Close">×</div>
         </div>
 
         <div class="xadmin-body">
+            @if ( SelectedTab == AdminTab.Commands )
+            {
             <div class="cmds-layout">
                 <div class="sidebar">
                     <div class="menu-list">
@@ -160,6 +166,47 @@
                     </div>
                 </div>
             </div>
+            }
+            else
+            {
+            <div class="bans-layout">
+                <div class="bans-list-container">
+                    <div class="bans-header">
+                        <label>Banned Players</label>
+                        <button class="refresh-btn" onclick="@RefreshBans">Refresh</button>
+                    </div>
+                    <div class="bans-list">
+                        @if ( BansLoading )
+                        {
+                            <div class="bans-empty">Loading bans...</div>
+                        }
+                        else if ( !string.IsNullOrWhiteSpace( BansStatus ) )
+                        {
+                            <div class="bans-empty">@BansStatus</div>
+                        }
+                        else if ( BannedPlayers.Count == 0 )
+                        {
+                            <div class="bans-empty">No active bans.</div>
+                        }
+                        else
+                        {
+                            @foreach ( var ban in BannedPlayers )
+                            {
+                                <div class="ban-item">
+                                    <div class="avatar" style="background-image: url('avatar:@ban.SteamId');"></div>
+                                    <div class="ban-info">
+                                        <span class="name">@ResolveBannedName( ban.SteamId )</span>
+                                        <span class="time-left">@FormatBanTimeLeft( ban )</span>
+                                        <span class="reason">@FormatBanReason( ban.Reason )</span>
+                                    </div>
+                                    <button class="unban-btn" onclick="@(() => UnbanPlayer( ban.SteamId ))">Unban</button>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+            }
         </div>
 
         <div class="xadmin-footer">
@@ -170,13 +217,24 @@
 </root>
 
 @code {
+    private enum AdminTab
+    {
+        Commands,
+        Bans
+    }
+
     private bool IsOpen;
+    private AdminTab SelectedTab = AdminTab.Commands;
     private string SelectedCommand = "kick";
     private long SelectedPlayerId;
 
     private string Reason = "No reason provided";
     private bool BanDurationDropdownOpen;
     private bool MuteDropdownOpen;
+    private bool BansLoading;
+    private string BansStatus = "";
+    private int PersonaRevision;
+    private List<PlayerBanHttp.BanListEntry> BannedPlayers = new();
 
     public enum MuteOption
     {
@@ -212,11 +270,20 @@
     {
         if ( IsOpen && Input.Pressed( "escape" ) )
             Close();
+
+        if ( IsOpen && SelectedTab == AdminTab.Bans && PersonaRevision != SteamPersonaCache.Revision )
+        {
+            PersonaRevision = SteamPersonaCache.Revision;
+            StateHasChanged();
+        }
     }
 
     public void Open()
     {
         IsOpen = true;
+        if ( SelectedTab == AdminTab.Bans && BannedPlayers.Count == 0 )
+            RefreshBans();
+
         StateHasChanged();
     }
 
@@ -235,11 +302,18 @@
 
     private static bool IsLocalDevDisguised()
     {
-        var steamId = Connection.Local?.SteamId.Value ?? 0L;
-        return XAdmin.IsDisguised( steamId );
+        var playerData = PlayerData.For( Connection.Local );
+        return playerData?.IsDisguisedAdmin == true;
     }
 
     private string SelfStatusLabel() => IsLocalDevDisguised() ? "self: disguised" : "self: visible";
+
+    private void SelectTab( AdminTab tab )
+    {
+        SelectedTab = tab;
+        if ( tab == AdminTab.Bans && BannedPlayers.Count == 0 && !BansLoading )
+            RefreshBans();
+    }
 
     private void ToggleCategory( string cat )
     {
@@ -300,6 +374,84 @@
     private void WarnNoTarget() => ShowLocalMessage( "[XAdmin] Select a player first." );
     private void WarnInvalidMinutes() => ShowLocalMessage( "[XAdmin] Enter a positive whole number of minutes." );
 
+    private void RefreshBans()
+    {
+        if ( BansLoading )
+            return;
+
+        BansLoading = true;
+        BansStatus = "";
+        StateHasChanged();
+
+        _ = RefreshBansAsync();
+    }
+
+    private async System.Threading.Tasks.Task RefreshBansAsync()
+    {
+        var bans = await PlayerBanHttp.TryGetActiveBansAsync();
+        await GameTask.MainThread();
+
+        if ( !GameObject.IsValid() )
+            return;
+
+        BannedPlayers = bans ?? new List<PlayerBanHttp.BanListEntry>();
+        BansStatus = bans is null ? "Failed to load bans." : "";
+        BansLoading = false;
+
+        foreach ( var ban in BannedPlayers )
+            SteamPersonaCache.EnsureFetched( ban.SteamId );
+
+        PersonaRevision = SteamPersonaCache.Revision;
+        StateHasChanged();
+    }
+
+    private void UnbanPlayer( long steamId )
+    {
+        if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+            return;
+
+        XAdminActions.Unban( (ulong)steamId );
+        BannedPlayers.RemoveAll( x => x.SteamId == steamId );
+        ShowLocalMessage( $"[XAdmin] Unban requested for {ResolveBannedName( steamId )}." );
+        StateHasChanged();
+    }
+
+    private static string ResolveBannedName( long steamId )
+    {
+        SteamPersonaCache.EnsureFetched( steamId );
+        return SteamPersonaCache.Resolve( steamId );
+    }
+
+    private static string FormatBanReason( string reason ) =>
+        string.IsNullOrWhiteSpace( reason ) ? "Reason: No reason provided" : $"Reason: {reason.Trim()}";
+
+    private static string FormatBanTimeLeft( PlayerBanHttp.BanListEntry ban )
+    {
+        if ( ban.BannedUntilUtc is null )
+            return "Permanent";
+
+        var minutesLeft = ban.MinutesLeft;
+        if ( minutesLeft is null )
+            minutesLeft = (int)Math.Max( 0, Math.Ceiling( (ban.BannedUntilUtc.Value - DateTimeOffset.UtcNow).TotalMinutes ) );
+
+        if ( minutesLeft.Value <= 0 )
+            return "Expires soon";
+
+        if ( minutesLeft.Value >= 1440 )
+        {
+            var days = (int)Math.Ceiling( minutesLeft.Value / 1440d );
+            return days == 1 ? "1 day left" : $"{days} days left";
+        }
+
+        if ( minutesLeft.Value >= 60 )
+        {
+            var hours = (int)Math.Ceiling( minutesLeft.Value / 60d );
+            return hours == 1 ? "1 hour left" : $"{hours} hours left";
+        }
+
+        return minutesLeft.Value == 1 ? "1 minute left" : $"{minutesLeft.Value} minutes left";
+    }
+
     private void ExecuteCommand()
     {
         if ( SelectedCommand == "thetime" )
@@ -354,19 +506,26 @@
         HashCode.Combine(
             HashCode.Combine(
                 IsOpen,
+                SelectedTab,
                 SelectedCommand,
-                SelectedPlayerId,
-                Reason
+                SelectedPlayerId
             ),
             HashCode.Combine(
+                Reason,
                 SelectedMuteAction,
                 SelectedBanDuration,
-                BanCustomMinutesText.GetHashCode( StringComparison.Ordinal ),
+                BanCustomMinutesText.GetHashCode( StringComparison.Ordinal )
+            ),
+            HashCode.Combine(
+                BannedPlayers.Count,
+                BansLoading,
+                BansStatus.GetHashCode( StringComparison.Ordinal ),
                 OpenCategories.Count
             ),
             HashCode.Combine(
                 Connection.All.Count(),
-                IsLocalDevDisguised() ? 1 : 0
+                IsLocalDevDisguised() ? 1 : 0,
+                PersonaRevision
             )
         );
 }

@@ -43,4 +43,11 @@ public static class GamePreferences
 	[ConVar( "sb.fov_speed_extra", ConVarFlags.Saved )]
 	[Group( "Camera" )]
 	public static float FovSpeedExtra { get; set; } = 60f;
+
+	/// <summary>
+	/// Shows local control hint strips for on-foot, vehicle, minimap, and vehicle music UI.
+	/// </summary>
+	[ConVar( "sb.controlhints", ConVarFlags.Saved )]
+	[Group( "UI" )]
+	public static bool ControlHints { get; set; } = true;
 }

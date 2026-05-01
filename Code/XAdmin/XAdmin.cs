@@ -53,7 +53,7 @@ public sealed class XAdmin : GameObjectSystem<XAdmin>
 
 	public static string GetVisibleRank( long steamId, PlayerData playerData )
 	{
-		if ( IsDisguised( steamId ) )
+		if ( playerData?.IsDisguisedAdmin == true || IsDisguised( steamId ) )
 			return "player";
 
 		if ( steamId == SuperAdminSteamId )
@@ -82,10 +82,12 @@ public sealed class XAdmin : GameObjectSystem<XAdmin>
 			if ( !DisguisedOriginalRanks.ContainsKey( steamId ) )
 				DisguisedOriginalRanks[steamId] = string.IsNullOrWhiteSpace( playerData.Rank ) ? "player" : playerData.Rank;
 
+			playerData.IsDisguisedAdmin = true;
 			playerData.Rank = "player";
 			return;
 		}
 
+		playerData.IsDisguisedAdmin = false;
 		if ( DisguisedOriginalRanks.TryGetValue( steamId, out var originalRank ) )
 		{
 			playerData.Rank = string.IsNullOrWhiteSpace( originalRank ) ? "player" : originalRank;
@@ -260,6 +262,38 @@ public static class XAdminActions
 			catch ( Exception e )
 			{
 				Log.Warning( e, "XAdminActions.Ban failed" );
+			}
+		} );
+	}
+
+	[Rpc.Host]
+	public static void Unban( ulong steamId )
+	{
+		if ( !XAdmin.IsAdmin( Rpc.Caller ) ) return;
+
+		var steam64 = (long)steamId;
+		if ( !SteamIdRules.IsUsableSteam64Id( steam64 ) ) return;
+
+		var callerLabel = Rpc.Caller?.DisplayName ?? "?";
+
+		GameTask.RunInThreadAsync( async () =>
+		{
+			try
+			{
+				var success = await PlayerBanHttp.TryRemoveBanAsync( steamId );
+				await GameTask.MainThread();
+
+				if ( !Networking.IsHost )
+					return;
+
+				if ( success )
+					Log.Info( $"XAdmin: {callerLabel} unbanned {steamId}" );
+				else
+					Log.Warning( $"XAdmin: unban API failed for {steamId}" );
+			}
+			catch ( Exception e )
+			{
+				Log.Warning( e, "XAdminActions.Unban failed" );
 			}
 		} );
 	}

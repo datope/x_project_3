@@ -58,6 +58,7 @@ public sealed partial class PlayerData : Component
 
 	[Sync] public bool IsGodMode { get; set; }
 	[Sync] public string Rank { get; set; } = "player";
+	[Sync] public bool IsDisguisedAdmin { get; set; }
 	[Sync] public bool IsMuted { get; set; }
 
 	/// <summary> HUD / economy; host + sync from cloud (<see cref="PlayerStatsHttp"/>); default matches DB. </summary>

@@ -204,6 +204,16 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private const int PresetModeSave = 1;
 	private const int PresetModeLoad = 2;
 
+	private enum DefaultTunePreset
+	{
+		Drag,
+		Drift,
+		TimeTrialSlow,
+		TimeTrialFast,
+		TimeTrialBalanced,
+		MonsterTruck
+	}
+
 	public int ActiveTab { get; private set; }
 
 	private int _prevTabForInit = -1;
@@ -225,6 +235,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private readonly string[] _presetSlotNames = new string[PresetSlotLimit];
 	private readonly VehicleTunePresetCloudDto[] _presetSlotData = new VehicleTunePresetCloudDto[PresetSlotLimit];
 	private int _selectedPresetSlot = -1;
+	private DefaultTunePreset? _selectedDefaultPreset;
 
 	// ─── Suspension sliders (two-way bound via :bind in razor) ───────────────
 	// Теперь по умолчанию используем индивидуальный тюн Лады 2107
@@ -1031,6 +1042,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public void ApplyToVehicle()
 	{
+		_selectedDefaultPreset = null;
+
 		var c = ResolveChassis();
 		if ( c is not { IsValid: true } || c.IsProxy )
 			return;
@@ -1142,6 +1155,463 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		c.ApplyWheelTuneFromInspector();
 		StorePrev();
+	}
+
+	private void ApplyDefaultPreset( DefaultTunePreset preset )
+	{
+		switch ( preset )
+		{
+			case DefaultTunePreset.Drag:
+				ApplyDragPreset();
+				break;
+			case DefaultTunePreset.Drift:
+				ApplyDriftPreset();
+				break;
+			case DefaultTunePreset.TimeTrialSlow:
+				ApplyTimeTrialSlowPreset();
+				break;
+			case DefaultTunePreset.TimeTrialFast:
+				ApplyTimeTrialFastPreset();
+				break;
+			case DefaultTunePreset.TimeTrialBalanced:
+				ApplyTimeTrialBalancedPreset();
+				break;
+			case DefaultTunePreset.MonsterTruck:
+				ApplyMonsterTruckPreset();
+				break;
+		}
+
+		ApplyToVehicle();
+		_selectedDefaultPreset = preset;
+		var ch = ResolveChassis();
+		if ( ch is { IsValid: true } )
+			TryPushVehicleTuneToCloud( ch );
+
+		_tuneDirtyForCloud = false;
+		_presetMode = PresetModeNone;
+		StateHasChanged();
+	}
+
+	private void ApplyDragPreset()
+	{
+		SetPerformancePreset(
+			chassisMass: 900f,
+			spring: 26500f,
+			rebound: 3800f,
+			compression: 3150f,
+			rideHeight: 0.50f,
+			hubDrop: 0.15f,
+			stiffnessOffset: 1.05f,
+			radius: 0.375f,
+			width: 0.21f,
+			grip: 1.20f,
+			peakForward: 26500f,
+			peakSide: 15500f,
+			rollingResistance: 12f,
+			downforce: 20f,
+			antiRoll: true,
+			curbAssist: false,
+			maxRoll: 7f,
+			maxPitch: 6f,
+			maxSteer: 26f,
+			caster: 14f,
+			gripBalance: 0.06f,
+			brakeForce: 8500f,
+			handbrakeForce: 26000f,
+			diffType: Differential.DifferentialType.LimitedSlip,
+			diffBias: 0.5f,
+			diffStiffness: 0.90f,
+			diffPowerRamp: 0.98f,
+			diffCoastRamp: 0.32f,
+			diffSlipTorque: 1200f,
+			drivetrain: "AWD",
+			maxPowerKw: 1200f,
+			revLimiter: 9800f,
+			engineInertia: 0.07f,
+			engineLoss: 0.05f,
+			lossTorqueMult: 0f,
+			idleRpm: 1100f,
+			finalGear: 3.05f,
+			shiftDuration: 0.08f,
+			upshiftRpm: 9000f,
+			downshiftRpm: 6000f,
+			engagementRpm: 4500f,
+			engagementRange: 180f,
+			throttleOffset: 1500f,
+			creepTorque: 0f,
+			frontalCd: 0.20f,
+			sideCd: 0.86f,
+			maxDownforceSpeed: 140f
+		);
+	}
+
+	private void ApplyDriftPreset()
+	{
+		// Каркас как timetrial balanced + явный уход в оверстир на входе: зад слабее переду (GripBalance в HUD), ниже бокового пика, на сбросе газа зад меньше «цементируется» диффом.
+		SetPerformancePreset(
+			chassisMass: 1005f,
+			spring: 19800f,
+			rebound: 2750f,
+			compression: 2950f,
+			rideHeight: 0.585f,
+			hubDrop: 0.208f,
+			stiffnessOffset: 1.02f,
+			radius: 0.362f,
+			width: 0.198f,
+			grip: 1.18f,
+			peakForward: 24500f,
+			peakSide: 17000f,
+			rollingResistance: 28f,
+			downforce: 42f,
+			antiRoll: false,
+			curbAssist: false,
+			maxRoll: 36f,
+			maxPitch: 42f,
+			maxSteer: 60f,
+			caster: 34f,
+			gripBalance: -0.24f,
+			brakeForce: 7400f,
+			handbrakeForce: 64000f,
+			diffType: Differential.DifferentialType.LimitedSlip,
+			diffBias: 0.5f,
+			diffStiffness: 0.40f,
+			diffPowerRamp: 0.84f,
+			diffCoastRamp: 0.72f,
+			diffSlipTorque: 880f,
+			drivetrain: "RWD",
+			maxPowerKw: 622f,
+			revLimiter: 9300f,
+			engineInertia: 0.10f,
+			engineLoss: 0.16f,
+			lossTorqueMult: 0.17f,
+			idleRpm: 990f,
+			finalGear: 4.14f,
+			shiftDuration: 0.085f,
+			upshiftRpm: 8300f,
+			downshiftRpm: 5480f,
+			engagementRpm: 3500f,
+			engagementRange: 220f,
+			throttleOffset: 1150f,
+			creepTorque: 15f,
+			frontalCd: 0.30f,
+			sideCd: 0.84f,
+			maxDownforceSpeed: 128f
+		);
+	}
+
+	private void ApplyTimeTrialSlowPreset()
+	{
+		SetPerformancePreset(
+			chassisMass: 1020f,
+			spring: 18500f,
+			rebound: 2450f,
+			compression: 2650f,
+			rideHeight: 0.595f,
+			hubDrop: 0.21f,
+			stiffnessOffset: 1.01f,
+			radius: 0.365f,
+			width: 0.195f,
+			grip: 1.45f,
+			peakForward: 21500f,
+			peakSide: 26800f,
+			rollingResistance: 32f,
+			downforce: 44f,
+			antiRoll: true,
+			curbAssist: true,
+			maxRoll: 18f,
+			maxPitch: 20f,
+			maxSteer: 40f,
+			caster: 24f,
+			gripBalance: 0.02f,
+			brakeForce: 7400f,
+			handbrakeForce: 34000f,
+			diffType: Differential.DifferentialType.LimitedSlip,
+			diffBias: 0.5f,
+			diffStiffness: 0.72f,
+			diffPowerRamp: 0.82f,
+			diffCoastRamp: 0.44f,
+			diffSlipTorque: 1100f,
+			drivetrain: "AWD",
+			maxPowerKw: 548f,
+			revLimiter: 9000f,
+			engineInertia: 0.11f,
+			engineLoss: 0.18f,
+			lossTorqueMult: 0.20f,
+			idleRpm: 980f,
+			finalGear: 4.42f,
+			shiftDuration: 0.10f,
+			upshiftRpm: 8000f,
+			downshiftRpm: 5200f,
+			engagementRpm: 3400f,
+			engagementRange: 240f,
+			throttleOffset: 1100f,
+			creepTorque: 18f,
+			frontalCd: 0.32f,
+			sideCd: 1.00f,
+			maxDownforceSpeed: 118f
+		);
+	}
+
+	private void ApplyTimeTrialFastPreset()
+	{
+		SetPerformancePreset(
+			chassisMass: 988f,
+			spring: 21200f,
+			rebound: 3100f,
+			compression: 3300f,
+			rideHeight: 0.575f,
+			hubDrop: 0.20f,
+			stiffnessOffset: 1.03f,
+			radius: 0.355f,
+			width: 0.205f,
+			grip: 1.40f,
+			peakForward: 23500f,
+			peakSide: 25500f,
+			rollingResistance: 22f,
+			downforce: 52f,
+			antiRoll: true,
+			curbAssist: true,
+			maxRoll: 14f,
+			maxPitch: 15f,
+			maxSteer: 32f,
+			caster: 20f,
+			gripBalance: 0.03f,
+			brakeForce: 7900f,
+			handbrakeForce: 30000f,
+			diffType: Differential.DifferentialType.LimitedSlip,
+			diffBias: 0.5f,
+			diffStiffness: 0.78f,
+			diffPowerRamp: 0.88f,
+			diffCoastRamp: 0.38f,
+			diffSlipTorque: 1300f,
+			drivetrain: "AWD",
+			maxPowerKw: 698f,
+			revLimiter: 9600f,
+			engineInertia: 0.09f,
+			engineLoss: 0.15f,
+			lossTorqueMult: 0.15f,
+			idleRpm: 1000f,
+			finalGear: 3.88f,
+			shiftDuration: 0.07f,
+			upshiftRpm: 8600f,
+			downshiftRpm: 5800f,
+			engagementRpm: 3600f,
+			engagementRange: 200f,
+			throttleOffset: 1200f,
+			creepTorque: 12f,
+			frontalCd: 0.28f,
+			sideCd: 0.95f,
+			maxDownforceSpeed: 138f
+		);
+	}
+
+	private void ApplyTimeTrialBalancedPreset()
+	{
+		SetPerformancePreset(
+			chassisMass: 1005f,
+			spring: 19800f,
+			rebound: 2750f,
+			compression: 2950f,
+			rideHeight: 0.585f,
+			hubDrop: 0.208f,
+			stiffnessOffset: 1.02f,
+			radius: 0.362f,
+			width: 0.198f,
+			grip: 1.425f,
+			peakForward: 22500f,
+			peakSide: 26200f,
+			rollingResistance: 28f,
+			downforce: 48f,
+			antiRoll: true,
+			curbAssist: true,
+			maxRoll: 16f,
+			maxPitch: 18f,
+			maxSteer: 36f,
+			caster: 22f,
+			gripBalance: 0.025f,
+			brakeForce: 7650f,
+			handbrakeForce: 32800f,
+			diffType: Differential.DifferentialType.LimitedSlip,
+			diffBias: 0.5f,
+			diffStiffness: 0.75f,
+			diffPowerRamp: 0.85f,
+			diffCoastRamp: 0.41f,
+			diffSlipTorque: 1200f,
+			drivetrain: "AWD",
+			maxPowerKw: 622f,
+			revLimiter: 9300f,
+			engineInertia: 0.10f,
+			engineLoss: 0.16f,
+			lossTorqueMult: 0.17f,
+			idleRpm: 990f,
+			finalGear: 4.14f,
+			shiftDuration: 0.085f,
+			upshiftRpm: 8300f,
+			downshiftRpm: 5480f,
+			engagementRpm: 3500f,
+			engagementRange: 220f,
+			throttleOffset: 1150f,
+			creepTorque: 15f,
+			frontalCd: 0.30f,
+			sideCd: 0.98f,
+			maxDownforceSpeed: 128f
+		);
+	}
+
+	private void ApplyMonsterTruckPreset()
+	{
+		SetPerformancePreset(
+			chassisMass: 2650f,
+			spring: 38500f,
+			rebound: 5200f,
+			compression: 5750f,
+			rideHeight: 0.87f,
+			hubDrop: 0.34f,
+			stiffnessOffset: 1.10f,
+			radius: 1f,
+			width: 0.40f,
+			grip: 1.35f,
+			peakForward: 28000f,
+			peakSide: 40000f,
+			rollingResistance: 118f,
+			downforce: 82f,
+			antiRoll: true,
+			curbAssist: true,
+			maxRoll: 22f,
+			maxPitch: 22f,
+			maxSteer: 34f,
+			caster: 18f,
+			gripBalance: 0f,
+			brakeForce: 11000f,
+			handbrakeForce: 50000f,
+			diffType: Differential.DifferentialType.LimitedSlip,
+			diffBias: 0.5f,
+			diffStiffness: 0.85f,
+			diffPowerRamp: 0.90f,
+			diffCoastRamp: 0.55f,
+			diffSlipTorque: 1600f,
+			drivetrain: "AWD",
+			maxPowerKw: 920f,
+			revLimiter: 8200f,
+			engineInertia: 0.17f,
+			engineLoss: 0.35f,
+			lossTorqueMult: 0.75f,
+			idleRpm: 980f,
+			finalGear: 4.95f,
+			shiftDuration: 0.12f,
+			upshiftRpm: 6900f,
+			downshiftRpm: 4600f,
+			engagementRpm: 3200f,
+			engagementRange: 400f,
+			throttleOffset: 900f,
+			creepTorque: 50f,
+			frontalCd: 0.72f,
+			sideCd: 1.55f,
+			maxDownforceSpeed: 150f
+		);
+	}
+
+	private void SetPerformancePreset(
+		float chassisMass,
+		float spring,
+		float rebound,
+		float compression,
+		float rideHeight,
+		float hubDrop,
+		float stiffnessOffset,
+		float radius,
+		float width,
+		float grip,
+		float peakForward,
+		float peakSide,
+		float rollingResistance,
+		float downforce,
+		bool antiRoll,
+		bool curbAssist,
+		float maxRoll,
+		float maxPitch,
+		float maxSteer,
+		float caster,
+		float gripBalance,
+		float brakeForce,
+		float handbrakeForce,
+		Differential.DifferentialType diffType,
+		float diffBias,
+		float diffStiffness,
+		float diffPowerRamp,
+		float diffCoastRamp,
+		float diffSlipTorque,
+		string drivetrain,
+		float maxPowerKw,
+		float revLimiter,
+		float engineInertia,
+		float engineLoss,
+		float lossTorqueMult,
+		float idleRpm,
+		float finalGear,
+		float shiftDuration,
+		float upshiftRpm,
+		float downshiftRpm,
+		float engagementRpm,
+		float engagementRange,
+		float throttleOffset,
+		float creepTorque,
+		float frontalCd,
+		float sideCd,
+		float maxDownforceSpeed )
+	{
+		SliderChassisMass = chassisMass;
+		SliderSpring = spring;
+		SliderRebound = rebound;
+		SliderCompression = compression;
+		SliderRideHeight = rideHeight;
+		SliderHubDrop = hubDrop;
+		SliderStiffnessOffset = stiffnessOffset;
+		SliderRadius = radius;
+		SliderWidth = width;
+		SliderGrip = grip;
+		SliderPeakF = peakForward;
+		SliderPeakS = peakSide;
+		SliderRollingResistanceTorque = rollingResistance;
+
+		SliderDownforce = downforce;
+		SwitchAntiRollBarEnabled = antiRoll;
+		SwitchCurbAssistEnabled = antiRoll && curbAssist;
+		SliderMaxRollDegrees = maxRoll;
+		SliderMaxPitchDegrees = maxPitch;
+		SliderMaxSteerAngle = maxSteer;
+		SliderCaster = caster;
+		SliderGripBalance = gripBalance;
+		SliderBrakeForce = brakeForce;
+		SliderHandbrakeForce = handbrakeForce;
+
+		SliderDiffType = diffType;
+		SliderDiffBiasAB = diffBias;
+		SliderDiffStiffness = diffStiffness;
+		SliderDiffPowerRamp = diffPowerRamp;
+		SliderDiffCoastRamp = diffCoastRamp;
+		SliderDiffSlipTorque = diffSlipTorque;
+
+		SliderDrivetrain = drivetrain;
+		SwitchIsManualGearbox = false;
+		SwitchIsSequential = true;
+		SliderMaxPowerKw = maxPowerKw;
+		SliderRevLimiter = revLimiter;
+		SliderEngineInertia = engineInertia;
+		SliderEngineLoss = engineLoss;
+		SliderLossTorqueMult = lossTorqueMult;
+		SliderIdleRpm = idleRpm;
+		SliderFinalGear = finalGear;
+		SliderShiftDuration = shiftDuration;
+		SliderUpshiftRpm = upshiftRpm;
+		SliderDownshiftRpm = downshiftRpm;
+		SliderEngagementRpm = engagementRpm;
+		SliderEngagementRange = engagementRange;
+		SliderThrottleOffset = throttleOffset;
+		SliderCreepTorque = creepTorque;
+		SliderFrontalCd = frontalCd;
+		SliderSideCd = sideCd;
+		SliderMaxDownforceSpeed = maxDownforceSpeed;
 	}
 
 	public void ResetToDefaults()

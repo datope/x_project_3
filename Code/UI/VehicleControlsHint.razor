@@ -47,7 +47,7 @@
             StateHasChanged();
         }
 
-        SetClass( "hide", !inSeat || (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
+        SetClass( "hide", !GamePreferences.ControlHints || !inSeat || (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
         SetClass( "collapsed", !IsOpen );
     }
 }

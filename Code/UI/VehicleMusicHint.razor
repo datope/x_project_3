@@ -3,37 +3,43 @@
 @inherits PanelComponent
 
 <root class="@(Source != null && Source.IsMusicPanelVisible ? "" : "hidden")">
-	<div class="music-hint">
-		<div class="hint-item">
-			<div class="key">@(Source?.ToggleKey ?? "M")</div>
-			<div class="label">@(Source?.IsMusicPanelInteractive == true ? "Hide" : "Show more")</div>
+	@if ( GamePreferences.ControlHints )
+	{
+		<div class="music-hint">
+			<div class="hint-item">
+				<div class="key">@(Source?.ToggleKey ?? "M")</div>
+				<div class="label">@(Source?.IsMusicPanelInteractive == true ? "Hide" : "Show more")</div>
+			</div>
 		</div>
-	</div>
+	}
 
 	@if ( Source?.IsMusicPanelInteractive == true )
 	{
 		<div class="hints-column">
-			<div class="expanded-hints">
-				<div class="expanded-hint">
-					<div class="label">Volume</div>
-					<div class="key wide-key">MOUSEWHEEL</div>
-				</div>
+			@if ( GamePreferences.ControlHints )
+			{
+				<div class="expanded-hints">
+					<div class="expanded-hint">
+						<div class="label">Volume</div>
+						<div class="key wide-key">MOUSEWHEEL</div>
+					</div>
 
-				<div class="expanded-hint">
-					<div class="label">Prev</div>
-					<div class="key">←</div>
-				</div>
+					<div class="expanded-hint">
+						<div class="label">Prev</div>
+						<div class="key">←</div>
+					</div>
 
-				<div class="expanded-hint">
-					<div class="label">Next</div>
-					<div class="key">→</div>
-				</div>
+					<div class="expanded-hint">
+						<div class="label">Next</div>
+						<div class="key">→</div>
+					</div>
 
-				<div class="expanded-hint">
-					<div class="label">Play/stop</div>
-					<div class="key">↓</div>
+					<div class="expanded-hint">
+						<div class="label">Play/stop</div>
+						<div class="key">↓</div>
+					</div>
 				</div>
-			</div>
+			}
 
 			<div @ref="_playlistPopup" class="playlist-popup">
 				<div class="playlist-title">Set playlist (Soundcloud links only)</div>
@@ -178,7 +184,8 @@
 			Source?.MusicHintTop,
 			Source?.MusicHintWidth,
 			Source?.MusicPanelHeight,
-			PlaylistDraft
+			PlaylistDraft,
+			GamePreferences.ControlHints
 		);
 	}
 }

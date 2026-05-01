@@ -1110,6 +1110,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		StateHasChanged();
 	}
 
+	private bool ControlHintsEnabled => GamePreferences.ControlHints;
+
+	private void ToggleControlHints()
+	{
+		GamePreferences.ControlHints = !GamePreferences.ControlHints;
+		StateHasChanged();
+	}
+
 	public void Close()
 	{
 		if ( !IsOpen )
@@ -1282,7 +1290,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
 			extraLbHash,
 			_steamNameRevision );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra ) );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra, GamePreferences.ControlHints ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Stat, string Detail );
@@ -1328,6 +1336,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string LanguageDescription { get; init; }
 		public string PostProcessingTitle { get; init; }
 		public string PostProcessingHint { get; init; }
+		public string ControlHintsTitle { get; init; }
+		public string ControlHintsHint { get; init; }
 		public string MusicPlaylistTitle { get; init; }
 		public string MusicPlaylistDescription { get; init; }
 		public string MusicPlaylistPlaceholder { get; init; }
@@ -1389,6 +1399,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LanguageDescription = "Выбери язык для всех надписей в F4 menu.",
 			PostProcessingTitle = "Постобработка",
 			PostProcessingHint = "Отключите, если у вас есть артефакты изображения.",
+			ControlHintsTitle = "Подсказки управления",
+			ControlHintsHint = "Показывать нижние полоски, хинт миникарты и хинты музыкального плеера.",
 			MusicPlaylistTitle = "Плейлист SoundCloud",
 			MusicPlaylistDescription = "Вставь ссылку на плейлист или embed SoundCloud. Пустое поле вернет стандартный плейлист сервера.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
@@ -1444,6 +1456,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LanguageDescription = "Choose the language for all F4 menu labels.",
 			PostProcessingTitle = "Post-processing",
 			PostProcessingHint = "Turn off if you have image artifacts.",
+			ControlHintsTitle = "Control hints",
+			ControlHintsHint = "Show the bottom hint strips, minimap hint, and vehicle music hints.",
 			MusicPlaylistTitle = "SoundCloud Playlist",
 			MusicPlaylistDescription = "Paste a SoundCloud playlist link or embed. Leave it empty to use the server default playlist.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
@@ -1499,6 +1513,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LanguageDescription = "Choisis la langue de toutes les inscriptions du menu F4.",
 			PostProcessingTitle = "Post-traitement",
 			PostProcessingHint = "Desactivez si vous avez des artefacts d'image.",
+			ControlHintsTitle = "Aides des controles",
+			ControlHintsHint = "Affiche les barres d'aide, l'aide de la minimap et les aides du lecteur musique.",
 			MusicPlaylistTitle = "Playlist SoundCloud",
 			MusicPlaylistDescription = "Colle un lien de playlist SoundCloud ou un embed. Laisse vide pour utiliser la playlist par defaut du serveur.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",

@@ -7,6 +7,16 @@ const BOT_STEAM_ID_SENTINEL = '90071996842377216';
  * @param {import('@supabase/supabase-js').SupabaseClient} supabase
  */
 export function createPlayerBansStore(supabase) {
+  function rowToBan(r) {
+    return {
+      steamId: r.steam_id,
+      bannedFrom: r.banned_from,
+      bannedUntil: r.banned_until,
+      reason: r.reason ?? '',
+      minutesLeft: r.minutes_left ?? null,
+    };
+  }
+
   /**
    * @param {string} steamId
    */
@@ -36,6 +46,19 @@ export function createPlayerBansStore(supabase) {
       reason: data.reason ?? '',
       minutesLeft: data.minutes_left ?? null,
     };
+  }
+
+  async function listActiveBans() {
+    const { data, error } = await supabase
+      .from('player_bans_with_status')
+      .select('steam_id,banned_from,banned_until,reason,ban_expired,minutes_left')
+      .eq('ban_expired', false)
+      .order('banned_from', { ascending: false });
+    if (error) throw error;
+
+    return (data || [])
+      .filter((r) => r.steam_id !== BOT_STEAM_ID_SENTINEL)
+      .map(rowToBan);
   }
 
   /**
@@ -91,7 +114,7 @@ export function createPlayerBansStore(supabase) {
     return { ok: true };
   }
 
-  return { getBanStatus, upsertBan, removeBan };
+  return { getBanStatus, listActiveBans, upsertBan, removeBan };
 }
 
 /** @returns {Promise<ReturnType<typeof createPlayerBansStore> | null>} */

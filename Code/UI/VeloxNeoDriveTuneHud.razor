@@ -73,6 +73,19 @@
 					<div class="th-presets-note">Save a preset to unlock the load list.</div>
 				</div>
 			}
+
+			<div class="th-presets-card th-default-presets-card">
+				<div class="th-presets-label">Default presets</div>
+				<div class="th-presets-note">Quick setups to start from. Apply one, then tweak it your way.</div>
+				<div class="th-default-presets-grid">
+					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.Drag ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.Drag ))>Drag</div>
+					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.Drift ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.Drift ))>Drift</div>
+					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.TimeTrialSlow ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.TimeTrialSlow ))>timetrial slow corners</div>
+					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.TimeTrialFast ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.TimeTrialFast ))>timetrial fast sections</div>
+					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.TimeTrialBalanced ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.TimeTrialBalanced ))>timetrial balanced</div>
+					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.MonsterTruck ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.MonsterTruck ))>monstertruck</div>
+				</div>
+			</div>
 		</div>
 
 		<div class="th-panel">

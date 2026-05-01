@@ -172,6 +172,28 @@ VeloxNeoDriveTuneHud
 		padding-bottom: 12px;
 	}
 
+	.th-default-presets-card
+	{
+		margin-top: 2px;
+	}
+
+	.th-default-presets-grid
+	{
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.th-default-preset-btn
+	{
+		width: 100%;
+		flex-grow: 1;
+		flex-basis: 0;
+		min-height: 30px;
+		padding: 7px 8px;
+		font-size: 10px;
+		letter-spacing: 0.35px;
+	}
+
 	.th-presets-label
 	{
 		font-family: Poppins, sans-serif;

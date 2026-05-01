@@ -34,6 +34,22 @@ public static class PlayerBanHttp
 		public int? MinutesLeft { get; set; }
 	}
 
+	private sealed class BanListDto
+	{
+		public List<BanListEntryDto> Bans { get; set; } = new();
+	}
+
+	private sealed class BanListEntryDto
+	{
+		/// <summary>Railway returns Steam64 as JSON string (Supabase <c>text</c>).</summary>
+		public string SteamId { get; set; }
+
+		public DateTimeOffset BannedFrom { get; set; }
+		public DateTimeOffset? BannedUntil { get; set; }
+		public string Reason { get; set; }
+		public int? MinutesLeft { get; set; }
+	}
+
 	public readonly record struct BanStatus( bool Banned, string Reason )
 	{
 		public DateTimeOffset? BannedUntilUtc { get; init; }
@@ -45,6 +61,13 @@ public static class PlayerBanHttp
 	public readonly record struct BanWriteResult( bool Success, string Reason )
 	{
 		public DateTimeOffset? BannedUntilUtc { get; init; }
+	}
+
+	public readonly record struct BanListEntry( long SteamId, string Reason )
+	{
+		public DateTimeOffset BannedFromUtc { get; init; }
+		public DateTimeOffset? BannedUntilUtc { get; init; }
+		public int? MinutesLeft { get; init; }
 	}
 
 	private static BanStatus ToBanStatus( CachedBan ban )
@@ -100,6 +123,12 @@ public static class PlayerBanHttp
 		}
 	}
 
+	public static void RemoveCachedBan( long steamId )
+	{
+		lock ( LocalBanCache )
+			LocalBanCache.Remove( steamId );
+	}
+
 	private static Dictionary<string, string> BuildWriteHeaders()
 	{
 		var secret = PlayerStatsHttp.SharedSecret?.Trim() ?? "";
@@ -150,6 +179,48 @@ public static class PlayerBanHttp
 		}
 	}
 
+	public static async Task<List<BanListEntry>> TryGetActiveBansAsync()
+	{
+		try
+		{
+			var url = $"{PlayerStatsHttp.ApiBaseUrl.TrimEnd( '/' )}/api/player-bans";
+			var json = await Http.RequestStringAsync( url, "GET", null, null );
+			if ( string.IsNullOrWhiteSpace( json ) )
+				return new List<BanListEntry>();
+
+			var dto = JsonSerializer.Deserialize<BanListDto>( json, JsonOptions );
+			if ( dto?.Bans is null )
+				return new List<BanListEntry>();
+
+			var result = new List<BanListEntry>();
+			foreach ( var ban in dto.Bans )
+			{
+				if ( !long.TryParse( ban.SteamId?.Trim(), out var steam64 )
+				     || !SteamIdRules.IsUsableSteam64Id( steam64 ) )
+					continue;
+
+				result.Add( new BanListEntry( steam64, ban.Reason?.Trim() ?? "" )
+				{
+					BannedFromUtc = ban.BannedFrom,
+					BannedUntilUtc = ban.BannedUntil,
+					MinutesLeft = ban.MinutesLeft
+				} );
+			}
+
+			return result;
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerBanHttp: GET ban list canceled" );
+			return null;
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerBanHttp: GET ban list failed" );
+			return null;
+		}
+	}
+
 	/// <param name="durationMinutes">&gt;0 for timed ban; &lt;= 0 for permanent.</param>
 	public static async Task<BanWriteResult> TryUpsertBanAsync( ulong steamId, string reason, int durationMinutes )
 	{
@@ -193,6 +264,37 @@ public static class PlayerBanHttp
 		{
 			Log.Warning( e, "PlayerBanHttp: POST ban failed" );
 			return new BanWriteResult( false, "" );
+		}
+	}
+
+	public static async Task<bool> TryRemoveBanAsync( ulong steamId )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( (long)steamId ) )
+			return false;
+
+		try
+		{
+			var url = $"{PlayerStatsHttp.ApiBaseUrl.TrimEnd( '/' )}/api/player-bans/{steamId}";
+			var response = await Http.RequestAsync( url, "DELETE", null, BuildWriteHeaders() );
+
+			if ( !response.IsSuccessStatusCode )
+			{
+				Log.Warning( $"PlayerBanHttp: DELETE ban HTTP {(int)response.StatusCode}" );
+				return false;
+			}
+
+			RemoveCachedBan( (long)steamId );
+			return true;
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerBanHttp: DELETE ban canceled" );
+			return false;
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerBanHttp: DELETE ban failed" );
+			return false;
 		}
 	}
 }

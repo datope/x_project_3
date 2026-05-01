@@ -310,6 +310,15 @@ async function main() {
   }
 
   if (playerBansStore) {
+    app.get('/api/player-bans', async (req, res) => {
+      try {
+        res.json({ bans: await playerBansStore.listActiveBans() });
+      } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: String(e.message || e) });
+      }
+    });
+
     app.get('/api/player-bans/:steamId/status', async (req, res) => {
       try {
         const steamId = String(req.params.steamId || '').trim();

@@ -774,6 +774,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			if ( !go.Network.Active )
 				continue;
 
+			if ( go.Tags.Contains( XCarLadaTag ) )
+				continue;
+
 			if ( !IsRemovableMine( go, caller ) )
 				continue;
 
@@ -811,6 +814,9 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		foreach ( var go in scene.FindAllWithTag( "removable" ) )
 		{
 			if ( !go.Network.Active )
+				continue;
+
+			if ( go.Tags.Contains( XCarLadaTag ) )
 				continue;
 
 			go.Destroy();

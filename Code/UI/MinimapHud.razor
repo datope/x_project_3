@@ -6,14 +6,14 @@
 @inherits PanelComponent
 
 <root class="@(IsVisible ? "" : "hidden") @(MinimapSource?.IsExpanded == true ? "expanded" : "")">
-    @if ( MinimapSource?.IsExpanded != true )
+    @if ( GamePreferences.ControlHints && MinimapSource?.IsExpanded != true )
     {
         <div class="minimap-hint">
             <div class="hint-item"><div class="key">7 / 8</div><div class="label">Zoom</div></div>
             <div class="hint-item"><div class="key">9</div><div class="label">Big map</div></div>
         </div>
     }
-    else
+    @if ( MinimapSource?.IsExpanded == true )
     {
         <div class="close-big-map" onclick=@(() => MinimapSource.ToggleExpanded())>×</div>
     }
@@ -615,7 +615,7 @@
             th = (int)tex.Size.y;
         }
         var mapHash = HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
-        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady );
+        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady, GamePreferences.ControlHints );
     }
 }
 
