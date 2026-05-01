@@ -1,35 +1,59 @@
-﻿using System;
+using System;
+using Sandbox;
 
 namespace VeloxNeo.Driving;
 
 public sealed class SteeringWheel : Component
 {
-	[Property] VeloxNeoVehicle Vehicle { get; set; }
-	[Property] GameObject Wheel { get; set; }
-	[Property] float Multiplayer { get; set; } = 3;
+	[Property] public VeloxNeoVehicle Vehicle { get; set; }
+	/// <summary>Визуальный объект руля. Крутится родитель с этим компонентом, а этот объект остается дочерним мешем.</summary>
+	[Property] public GameObject Wheel { get; set; }
+	/// <summary>Визуальный множитель угла относительно <see cref="VeloxNeo.VeloxNeoBase.SteerAngle"/>.</summary>
+	[Property] public float Multiplier { get; set; } = 3f;
+	/// <summary>Ось вращения руля в <b>локальном</b> пространстве объекта <see cref="Wheel"/> (например <c>Up</c>, <c>Right</c>, <c>Backward</c>).</summary>
+	[Property, Group( "Steer visual" )] public Vector3 LocalSpinAxis { get; set; } = Vector3.Backward;
+
+	private Vector3 NormalizedSpinAxis
+	{
+		get
+		{
+			var a = LocalSpinAxis;
+			return a.LengthSquared < 1e-12f ? Vector3.Backward : a.Normal;
+		}
+	}
+
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
+		if ( !Vehicle.IsValid() || Wheel is null || !Wheel.IsValid() )
+			return;
+		var chassis = Vehicle.Controller;
+		if ( chassis is null || !chassis.IsValid() )
+			return;
 
-
-
-		Wheel.LocalRotation = Wheel.LocalRotation.SlerpTo( Rotation.FromAxis( Vector3.Backward, Vehicle.Controller.SteerAngle.yaw * Multiplayer * 2 ), Time.Delta * 15 );
+		var target = Rotation.FromAxis( NormalizedSpinAxis, chassis.SteerAngle.yaw * Multiplier * 2f );
+		LocalRotation = LocalRotation.SlerpTo( target, Time.Delta * 15f );
 	}
 
 	protected override void DrawGizmos()
 	{
-
+		if ( !Wheel.IsValid() || !Vehicle.IsValid() )
+			return;
 
 		if ( !Gizmo.IsSelected )
 		{
-			Wheel.LocalRotation = Wheel.LocalRotation.SlerpTo( Rotation.FromAxis( Vector3.Backward, Vehicle.Controller.SteerAngle.yaw * Multiplayer * 2 ), Time.Delta * 15 );
+			var chassis = Vehicle.Controller;
+			if ( chassis is null || !chassis.IsValid() )
+				return;
+			var target = Rotation.FromAxis( NormalizedSpinAxis, chassis.SteerAngle.yaw * Multiplier * 2f );
+			LocalRotation = LocalRotation.SlerpTo( target, Time.Delta * 15f );
 			return;
 		}
 
-
 		using ( Gizmo.Scope( "steering" ) )
 		{
-			Wheel.LocalRotation = Wheel.LocalRotation.SlerpTo( Rotation.FromAxis( Vector3.Backward, MathF.Sin( Time.Now ) * 45 * Multiplayer * 2 ), Time.Delta * 15 );
+			var target = Rotation.FromAxis( NormalizedSpinAxis, MathF.Sin( Time.Now ) * 45f * Multiplier * 2f );
+			LocalRotation = LocalRotation.SlerpTo( target, Time.Delta * 15f );
 		}
 
 	}
@@ -37,16 +61,22 @@ public sealed class SteeringWheel : Component
 	[Button]
 	public void SetByBounds()
 	{
-		var renderer = Wheel.Components.Get<ModelRenderer>( FindMode.EverythingInSelfAndDescendants );
+		if ( Wheel is null || !Wheel.IsValid() )
+			return;
+		if ( !Wheel.Components.TryGet<ModelRenderer>( out var renderer, FindMode.EverythingInSelfAndDescendants ) || !renderer.IsValid() )
+			return;
 
 
 		var undoScope = Scene.Editor?.UndoScope( "SetByBounds" ).WithGameObjectChanges( [GameObject, Wheel], GameObjectUndoFlags.Properties );
 
 		using ( undoScope.Push() )
 		{
-			LocalPosition = renderer.LocalBounds.Center;
-			Wheel.WorldPosition = LocalPosition;
-			renderer.WorldPosition = 0;
+			var pivotOffset = Wheel.LocalPosition + renderer.LocalBounds.Center;
+
+			// Move this pivot to the model center while moving the visual child back,
+			// so the wheel stays visually in place but rotates around the new pivot.
+			LocalPosition += pivotOffset;
+			Wheel.LocalPosition -= pivotOffset;
 		}
 	}
 }

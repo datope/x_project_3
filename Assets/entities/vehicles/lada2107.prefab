@@ -346,7 +346,97 @@
                         "Tint": "1,0,0,1"
                     }
                 ],
-                "Children": []
+                "Children": [
+                    {
+                        "__guid": "e2207100-0000-4000-8000-0000000000d0",
+                        "__version": 2,
+                        "Flags": 0,
+                        "Name": "steering_pivot",
+                        "Position": "0,0,0",
+                        "Rotation": "0,0,0,1",
+                        "Scale": "1,1,1",
+                        "Tags": "",
+                        "Enabled": true,
+                        "NetworkMode": 2,
+                        "NetworkFlags": 0,
+                        "NetworkOrphaned": 0,
+                        "NetworkTransmit": true,
+                        "OwnerTransfer": 1,
+                        "Components": [
+                            {
+                                "__type": "VeloxNeo.Driving.SteeringWheel",
+                                "__guid": "e2207100-0000-4000-8000-0000000000d2",
+                                "__enabled": true,
+                                "Flags": 0,
+                                "Multiplier": 3,
+                                "OnComponentDestroy": null,
+                                "OnComponentDisabled": null,
+                                "OnComponentEnabled": null,
+                                "OnComponentFixedUpdate": null,
+                                "OnComponentStart": null,
+                                "OnComponentUpdate": null,
+                                "Vehicle": {
+                                    "_type": "component",
+                                    "component_id": "e2207000-0000-4000-8000-000000000030",
+                                    "go": "e2207000-0000-4000-8000-000000000001",
+                                    "component_type": "VeloxNeo.Driving.VeloxNeoCar"
+                                },
+                                "Wheel": {
+                                    "_type": "gameobject",
+                                    "go": "e2207100-0000-4000-8000-0000000000d1"
+                                }
+                            }
+                        ],
+                        "Children": [
+                            {
+                                "__guid": "e2207100-0000-4000-8000-0000000000d1",
+                                "__version": 2,
+                                "Flags": 0,
+                                "Name": "steering_wheel_mesh",
+                                "Position": "0,0,0",
+                                "Rotation": "0,0,0,1",
+                                "Scale": "1,1,1",
+                                "Tags": "",
+                                "Enabled": true,
+                                "NetworkMode": 2,
+                                "NetworkFlags": 0,
+                                "NetworkOrphaned": 0,
+                                "NetworkTransmit": true,
+                                "OwnerTransfer": 1,
+                                "Components": [
+                                    {
+                                        "__type": "Sandbox.ModelRenderer",
+                                        "__guid": "e2207100-0000-4000-8000-0000000000d3",
+                                        "__enabled": true,
+                                        "Flags": 0,
+                                        "BodyGroups": 18446744073709551615,
+                                        "CreateAttachments": false,
+                                        "LodOverride": null,
+                                        "MaterialGroup": "default",
+                                        "MaterialOverride": null,
+                                        "Materials": null,
+                                        "Model": "xcars/2107new/2107sw.vmdl_c",
+                                        "OnComponentDestroy": null,
+                                        "OnComponentDisabled": null,
+                                        "OnComponentEnabled": null,
+                                        "OnComponentFixedUpdate": null,
+                                        "OnComponentStart": null,
+                                        "OnComponentUpdate": null,
+                                        "RenderOptions": {
+                                            "GameLayer": true,
+                                            "OverlayLayer": false,
+                                            "BloomLayer": false,
+                                            "AfterUILayer": false
+                                        },
+                                        "RenderType": "On",
+                                        "Tint": "1,1,1,1"
+                                    }
+                                ],
+                                "Children": []
+                            }
+                        ]
+                    }
+                ]
             },
             {
                 "__guid": "e2207002-0000-4000-8000-000000000011",
