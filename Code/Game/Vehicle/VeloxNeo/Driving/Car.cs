@@ -5,10 +5,22 @@ namespace VeloxNeo.Driving;
 
 public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 {
+	public const int LicensePlateTextMaxLength = 8;
+
+	private string _prefabLicensePlateText = "";
+
 	[RequireComponent] public Sandbox.Driving.VehicleRadio Radio { get; set; }
 	[ClientEditable] public VeloxNeo.MaterialTypes Material { get => BodyRenderer.Attributes.GetComboEnum( "D_TYPE", VeloxNeo.MaterialTypes.Metallic ); set => BodyRenderer.Attributes.SetComboEnum( "D_TYPE", value ); }
 	[ClientEditable, Range( 0, 90 )] public float MaxSteerAngle { get => ((VeloxNeoChassis)Controller).MaxSteerAngle; set => ((VeloxNeoChassis)Controller).MaxSteerAngle = value; }
 	[ClientEditable, Range( -1, 1 )] public float GripOffset { get => ((VeloxNeoChassis)Controller).GripOffset; set => ((VeloxNeoChassis)Controller).GripOffset = value; }
+
+	[Sync, ClientEditable, Change( nameof( OnLicensePlateTextChanged ) )]
+	public string LicensePlateText { get; set; } = "";
+
+	public string PrefabLicensePlateText => _prefabLicensePlateText;
+	public string EffectiveLicensePlateText => string.IsNullOrWhiteSpace( LicensePlateText )
+		? _prefabLicensePlateText
+		: LicensePlateText;
 
 	[Sync, ClientEditable, Change( nameof( OnBaseBodyColorChanged ) )]
 	public Color BaseBodyColor { get; set; } = Color.Red;
@@ -38,6 +50,52 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 	private void OnWheelsRoughnessChanged( float _, float val ) => SetWheelsRoughness( val );
 	private void OnWheelsMetalnessChanged( float _, float val ) => SetWheelsMetalness( val );
 	private void OnBodyPaintFadeChanged( float _, float val ) => UpdateFadedBody();
+	private void OnLicensePlateTextChanged( string _, string val ) => ApplyLicensePlateText( EffectiveLicensePlateText );
+
+	public void SetLicensePlateText( string text )
+	{
+		var normalized = NormalizeLicensePlateText( text );
+		LicensePlateText = normalized == _prefabLicensePlateText ? "" : normalized;
+		ApplyLicensePlateText( EffectiveLicensePlateText );
+	}
+
+	public static string NormalizeLicensePlateText( string text )
+	{
+		text = (text ?? "").Trim();
+		return text.Length > LicensePlateTextMaxLength
+			? text[..LicensePlateTextMaxLength]
+			: text;
+	}
+
+	private void CapturePrefabLicensePlateText()
+	{
+		foreach ( var renderer in Components.GetAll<TextRenderer>( FindMode.EverythingInSelfAndDescendants ) )
+		{
+			if ( !renderer.IsValid() || renderer.GameObject.Name != "plate_text" )
+				continue;
+
+			_prefabLicensePlateText = NormalizeLicensePlateText( renderer.TextScope.Text );
+			if ( string.IsNullOrWhiteSpace( _prefabLicensePlateText ) )
+				_prefabLicensePlateText = NormalizeLicensePlateText( renderer.Text );
+			return;
+		}
+	}
+
+	private void ApplyLicensePlateText( string text )
+	{
+		text = NormalizeLicensePlateText( text );
+
+		foreach ( var renderer in Components.GetAll<TextRenderer>( FindMode.EverythingInSelfAndDescendants ) )
+		{
+			if ( !renderer.IsValid() || renderer.GameObject.Name != "plate_text" )
+				continue;
+
+			var scope = renderer.TextScope;
+			scope.Text = text;
+			renderer.TextScope = scope;
+			renderer.Text = text;
+		}
+	}
 
 	private void UpdateFadedBody()
 	{
@@ -158,6 +216,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 	protected override void OnStart()
 	{
 		base.OnStart();
+		CapturePrefabLicensePlateText();
 		if ( BodyRenderer.IsValid() )
 		{
 			SetGlassTint( GlassTint );
@@ -165,6 +224,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		}
 		SetWheelsRoughness( WheelsRoughness );
 		SetWheelsMetalness( WheelsMetalness );
+		ApplyLicensePlateText( EffectiveLicensePlateText );
 	}
 
 	protected override void OnFixedUpdate()

@@ -6,7 +6,7 @@ using System.Text.Json.Serialization;
 /// </summary>
 public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 {
-	public const int SpawnLimitPerPlayer = 2;
+	public const int SpawnLimitPerPlayer = 5;
 
 	[Sync( SyncFlags.FromHost )]
 	private Guid _ownerId { get; set; }

@@ -730,6 +730,15 @@
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
+								<span class="th-param-name">License Plate Text</span>
+								<span class="th-param-val">@($"{LicensePlateTextDraft.Length}/{VeloxNeoCar.LicensePlateTextMaxLength}")</span>
+							</div>
+							<div class="th-param-desc">Text shown on the front and rear license plates. Max 8 characters.</div>
+							<TextEntry @ref="_licensePlateInput" class="th-presets-input th-license-plate-input" Value:bind=@LicensePlateTextDraft MaxLength="@(VeloxNeoCar.LicensePlateTextMaxLength)" placeholder="@LicensePlatePlaceholder" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
 								<span class="th-param-name">Glossiness</span>
 								<span class="th-param-val">@SliderBodyRoughness.ToString( "0.00" )</span>
 							</div>

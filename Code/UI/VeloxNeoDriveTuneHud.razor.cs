@@ -227,6 +227,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private Panel _slidersScrollPanel;
 	private Panel _scrollRailPanel;
 	private Panel _scrollThumbPanel;
+	private TextEntry _licensePlateInput;
 
 	private int _presetMode;
 	private bool _presetLoadDropdownOpen;
@@ -283,6 +284,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public Color SliderWheelsColor    { get; set; } = Color.White;
 	public float SliderWheelsRoughness{ get; set; } = 1.0f;
 	public float SliderWheelsMetalness{ get; set; } = 0.0f;
+	public string LicensePlateTextDraft
+	{
+		get => _licensePlateTextDraft;
+		set => _licensePlateTextDraft = VeloxNeoCar.NormalizeLicensePlateText( value );
+	}
 
 	public float SliderBodyPaintFade  { get; set; } = 0.0f;
 
@@ -468,6 +474,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private Color _prevWheelsColor;
 	private float _prevWheelsRoughness;
 	private float _prevWheelsMetalness;
+	private string _licensePlateTextDraft = "";
+	private string _prevLicensePlateText;
 
 	private float _prevHornVolume, _prevEngineSfxVolume, _prevEngineSfxPitch, _prevRedlineMult;
 	private float _prevWobbleFrequency, _prevWobbleStrength;
@@ -492,6 +500,31 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	private static bool IsLada2107Chassis( VeloxNeoChassis c ) =>
 		c is { IsValid: true } && VehicleCloudId.Resolve( c.GameObject ) == "lada2107";
+
+	private void EnforceLicensePlateInputLimit()
+	{
+		if ( _licensePlateInput is null )
+			return;
+
+		var normalized = VeloxNeoCar.NormalizeLicensePlateText( _licensePlateInput.Text );
+		if ( _licensePlateInput.Text == normalized )
+			return;
+
+		_licensePlateInput.Text = normalized;
+		LicensePlateTextDraft = normalized;
+	}
+
+	private string LicensePlatePlaceholder
+	{
+		get
+		{
+			var c = ResolveChassis();
+			if ( c is { IsValid: true } && c.Components.TryGet<VeloxNeoCar>( out var car, FindMode.EverythingInSelfAndAncestors ) )
+				return car.PrefabLicensePlateText;
+
+			return "";
+		}
+	}
 
 	private static bool OtherUiWantsMouse()
 	{
@@ -1007,6 +1040,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			SliderWheelsColor = car.WheelsColor;
 			SliderWheelsRoughness = car.WheelsRoughness;
 			SliderWheelsMetalness = car.WheelsMetalness;
+			LicensePlateTextDraft = car.EffectiveLicensePlateText;
 		}
 
 		StorePrev();
@@ -1076,6 +1110,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_prevWheelsColor = SliderWheelsColor;
 		_prevWheelsRoughness = SliderWheelsRoughness;
 		_prevWheelsMetalness = SliderWheelsMetalness;
+		_prevLicensePlateText = LicensePlateTextDraft;
 		
 		_prevHornVolume = SliderHornVolume;
 		_prevEngineSfxVolume = SliderEngineSfxVolume;
@@ -1149,6 +1184,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderWheelsColor != _prevWheelsColor ||
 		MathF.Abs( SliderWheelsRoughness - _prevWheelsRoughness ) > 0.001f ||
 		MathF.Abs( SliderWheelsMetalness - _prevWheelsMetalness ) > 0.001f ||
+		LicensePlateTextDraft != _prevLicensePlateText ||
 		MathF.Abs( SliderHornVolume - _prevHornVolume ) > 0.01f ||
 		MathF.Abs( SliderEngineSfxVolume - _prevEngineSfxVolume ) > 0.01f ||
 		MathF.Abs( SliderEngineSfxPitch - _prevEngineSfxPitch ) > 0.01f ||
@@ -1272,6 +1308,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			car.WheelsColor = SliderWheelsColor;
 			car.WheelsRoughness = SliderWheelsRoughness;
 			car.WheelsMetalness = SliderWheelsMetalness;
+			car.SetLicensePlateText( LicensePlateTextDraft );
 			
 			// Apply immediately if needed, since property setters do the Attributes.Set
 		}
@@ -1806,6 +1843,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderWheelsColor = Color.White;
 		SliderWheelsRoughness = 1.0f;
 		SliderWheelsMetalness = 0.0f;
+		LicensePlateTextDraft = LicensePlatePlaceholder;
 
 		SliderHornVolume = 1.0f;
 		SliderEngineSfxVolume = 1.0f;
@@ -1906,6 +1944,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			{
 				var tab = Math.Clamp( TuneHudTab, 0, 3 );
 				ActiveTab = tab;
+				EnforceLicensePlateInputLimit();
 
 				if ( !_presetSlotsSynced )
 				{
@@ -2067,7 +2106,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 								(int)(SliderLayerLowRev * 1000f),
 								(int)(SliderLayerMidRev * 1000f),
 								(int)(SliderLayerHighRev * 1000f),
-								(int)(SliderExteriorVolume * 1000f)
+								(int)(SliderExteriorVolume * 1000f),
+								LicensePlateTextDraft
 							)
 						)
 					)

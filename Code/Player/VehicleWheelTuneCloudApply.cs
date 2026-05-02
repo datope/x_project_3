@@ -1,4 +1,4 @@
-﻿using VeloxNeo;
+using VeloxNeo;
 using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.Driving;
@@ -78,6 +78,8 @@ public static class VehicleWheelTuneCloudApply
 				destCar.WheelsColor = new Color( src.WheelsColorR.Value, src.WheelsColorG.Value, src.WheelsColorB.Value, src.WheelsColorA.Value );
 			if ( src.WheelsRoughness.HasValue ) destCar.WheelsRoughness = src.WheelsRoughness.Value;
 			if ( src.WheelsMetalness.HasValue ) destCar.WheelsMetalness = src.WheelsMetalness.Value;
+			if ( src.LicensePlateText is not null )
+				destCar.SetLicensePlateText( src.LicensePlateText );
 		}
 
 		if ( destRadio is not null && src.ExteriorRadioVolume.HasValue )
@@ -212,6 +214,7 @@ public static class VehicleWheelTuneCloudApply
 			dto.WheelsColorA = wc.a;
 			dto.WheelsRoughness = car.WheelsRoughness;
 			dto.WheelsMetalness = car.WheelsMetalness;
+			dto.LicensePlateText = VeloxNeoCar.NormalizeLicensePlateText( car.LicensePlateText );
 		}
 
 		if ( radio is not null )

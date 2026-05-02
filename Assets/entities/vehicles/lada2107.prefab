@@ -193,7 +193,7 @@
                         "Flags": 0,
                         "Name": "Engine",
                         "Position": "0,0,0",
-                        "Rotation": "0,0,0,1",
+                        "Rotation": "0,1,0,0",
                         "Scale": "1,1,1",
                         "Tags": "",
                         "Enabled": true,
@@ -1157,6 +1157,252 @@
                                 },
                                 "RenderType": "On",
                                 "Tint": "1,1,1,1"
+                            }
+                        ],
+                        "Children": []
+                    }
+                ]
+            },
+            {
+                "__guid": "e2207a10-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "front_license_plate",
+                "Position": "114,0,-20",
+                "Rotation": "0,0,0,1",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                    {
+                        "__type": "Sandbox.ModelRenderer",
+                        "__guid": "e2207a10-0000-4000-8000-000000000003",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "BodyGroups": 18446744073709551615,
+                        "CreateAttachments": false,
+                        "LodOverride": null,
+                        "MaterialGroup": "default",
+                        "MaterialOverride": null,
+                        "Materials": null,
+                        "Model": "models/carobjects/lplates.vmdl",
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "RenderOptions": {
+                            "GameLayer": true,
+                            "OverlayLayer": false,
+                            "BloomLayer": false,
+                            "AfterUILayer": false
+                        },
+                        "RenderType": "On",
+                        "Tint": "1,1,1,1"
+                    }
+                ],
+                "Children": [
+                    {
+                        "__guid": "e2207a11-0000-4000-8000-000000000001",
+                        "__version": 2,
+                        "Flags": 0,
+                        "Name": "plate_text",
+                        "Position": "0.100000001,0,0.349999994",
+                        "Rotation": "0,0,0,1",
+                        "Scale": "1,-1,1",
+                        "Tags": "",
+                        "Enabled": true,
+                        "NetworkMode": 2,
+                        "NetworkFlags": 0,
+                        "NetworkOrphaned": 0,
+                        "NetworkTransmit": true,
+                        "OwnerTransfer": 1,
+                        "Components": [
+                            {
+                                "__type": "Sandbox.TextRenderer",
+                                "__guid": "e2207a11-0000-4000-8000-000000000002",
+                                "__enabled": true,
+                                "__version": 2,
+                                "BlendMode": "Normal",
+                                "FogStrength": 1,
+                                "HorizontalAlignment": "Center",
+                                "OnComponentDestroy": null,
+                                "OnComponentDisabled": null,
+                                "OnComponentEnabled": null,
+                                "OnComponentFixedUpdate": null,
+                                "OnComponentStart": null,
+                                "OnComponentUpdate": null,
+                                "RenderOptions": {
+                                    "GameLayer": true,
+                                    "OverlayLayer": false,
+                                    "BloomLayer": false,
+                                    "AfterUILayer": false
+                                },
+                                "Scale": 0.08,
+                                "TextScope": {
+                                    "Text": "21-07ваз",
+                                    "TextColor": "0.02,0.02,0.02,1",
+                                    "FontName": "Nikkyou Sans",
+                                    "FontSize": 72,
+                                    "FontWeight": 900,
+                                    "FontItalic": false,
+                                    "LineHeight": 1,
+                                    "LetterSpacing": 1.5,
+                                    "WordSpacing": 0,
+                                    "FilterMode": "Bilinear",
+                                    "Outline": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1"
+                                    },
+                                    "Shadow": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1",
+                                        "Offset": "4,4"
+                                    },
+                                    "OutlineUnder": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1"
+                                    },
+                                    "ShadowUnder": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1",
+                                        "Offset": "4,4"
+                                    }
+                                },
+                                "VerticalAlignment": "Center"
+                            }
+                        ],
+                        "Children": []
+                    }
+                ]
+            },
+            {
+                "__guid": "e2207a20-0000-4000-8000-000000000001",
+                "__version": 2,
+                "Flags": 0,
+                "Name": "rear_license_plate",
+                "Position": "-111,0,-6",
+                "Rotation": "0,0,1,0",
+                "Scale": "1,1,1",
+                "Tags": "",
+                "Enabled": true,
+                "NetworkMode": 2,
+                "NetworkFlags": 0,
+                "NetworkOrphaned": 0,
+                "NetworkTransmit": true,
+                "OwnerTransfer": 1,
+                "Components": [
+                    {
+                        "__type": "Sandbox.ModelRenderer",
+                        "__guid": "e2207a20-0000-4000-8000-000000000003",
+                        "__enabled": true,
+                        "Flags": 0,
+                        "BodyGroups": 18446744073709551615,
+                        "CreateAttachments": false,
+                        "LodOverride": null,
+                        "MaterialGroup": "default",
+                        "MaterialOverride": null,
+                        "Materials": null,
+                        "Model": "models/carobjects/lplates.vmdl",
+                        "OnComponentDestroy": null,
+                        "OnComponentDisabled": null,
+                        "OnComponentEnabled": null,
+                        "OnComponentFixedUpdate": null,
+                        "OnComponentStart": null,
+                        "OnComponentUpdate": null,
+                        "RenderOptions": {
+                            "GameLayer": true,
+                            "OverlayLayer": false,
+                            "BloomLayer": false,
+                            "AfterUILayer": false
+                        },
+                        "RenderType": "On",
+                        "Tint": "1,1,1,1"
+                    }
+                ],
+                "Children": [
+                    {
+                        "__guid": "e2207a21-0000-4000-8000-000000000001",
+                        "__version": 2,
+                        "Flags": 0,
+                        "Name": "plate_text",
+                        "Position": "0.100000001,0,0.349999994",
+                        "Rotation": "0,0,0,1",
+                        "Scale": "1,-1,1",
+                        "Tags": "",
+                        "Enabled": true,
+                        "NetworkMode": 2,
+                        "NetworkFlags": 0,
+                        "NetworkOrphaned": 0,
+                        "NetworkTransmit": true,
+                        "OwnerTransfer": 1,
+                        "Components": [
+                            {
+                                "__type": "Sandbox.TextRenderer",
+                                "__guid": "e2207a21-0000-4000-8000-000000000002",
+                                "__enabled": true,
+                                "__version": 2,
+                                "BlendMode": "Normal",
+                                "FogStrength": 1,
+                                "HorizontalAlignment": "Center",
+                                "OnComponentDestroy": null,
+                                "OnComponentDisabled": null,
+                                "OnComponentEnabled": null,
+                                "OnComponentFixedUpdate": null,
+                                "OnComponentStart": null,
+                                "OnComponentUpdate": null,
+                                "RenderOptions": {
+                                    "GameLayer": true,
+                                    "OverlayLayer": false,
+                                    "BloomLayer": false,
+                                    "AfterUILayer": false
+                                },
+                                "Scale": 0.08,
+                                "TextScope": {
+                                    "Text": "21-07ваз",
+                                    "TextColor": "0.02,0.02,0.02,1",
+                                    "FontName": "Nikkyou Sans",
+                                    "FontSize": 72,
+                                    "FontWeight": 900,
+                                    "FontItalic": false,
+                                    "LineHeight": 1,
+                                    "LetterSpacing": 1.5,
+                                    "WordSpacing": 0,
+                                    "FilterMode": "Bilinear",
+                                    "Outline": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1"
+                                    },
+                                    "Shadow": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1",
+                                        "Offset": "4,4"
+                                    },
+                                    "OutlineUnder": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1"
+                                    },
+                                    "ShadowUnder": {
+                                        "Enabled": false,
+                                        "Size": 4,
+                                        "Color": "0,0,0,1",
+                                        "Offset": "4,4"
+                                    }
+                                },
+                                "VerticalAlignment": "Center"
                             }
                         ],
                         "Children": []

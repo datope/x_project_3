@@ -94,6 +94,7 @@ public sealed class VehicleWheelTuneCloudDto
 	public float? WheelsColorA { get; set; }
 	public float? WheelsRoughness { get; set; }
 	public float? WheelsMetalness { get; set; }
+	public string LicensePlateText { get; set; }
 	public float? ExteriorRadioVolume { get; set; }
 }
 
