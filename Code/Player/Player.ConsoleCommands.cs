@@ -154,6 +154,36 @@ public sealed partial class Player
 			: "carseatdebug: disabled." );
 	}
 
+	[ConCmd( "taximode", ConVarFlags.Server, Help = "Toggle taxi mode on the vehicle you are looking at. Developer only." )]
+	public static void TaxiMode( Connection source, int state = 1 )
+	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
+			return;
+		}
+
+		var player = Player.FindForConnection( source );
+		if ( !player.IsValid() )
+			return;
+
+		if ( !TryGetLookedAtVehicle( player, out var vehicle ) )
+		{
+			source.SendLog( LogLevel.Warn, "taximode: look at a vehicle first." );
+			return;
+		}
+
+		if ( vehicle is not VeloxNeo.Driving.VeloxNeoCar car )
+		{
+			source.SendLog( LogLevel.Warn, "taximode: this vehicle does not support taxi mode." );
+			return;
+		}
+
+		var enabled = state != 0;
+		car.SetTaxiMode( enabled );
+		source.SendLog( LogLevel.Info, enabled ? "taximode: enabled." : "taximode: disabled." );
+	}
+
 	private static bool TryGetLookedAtVehicle( Player player, out VeloxNeo.Driving.VeloxNeoVehicle vehicle )
 	{
 		vehicle = null;

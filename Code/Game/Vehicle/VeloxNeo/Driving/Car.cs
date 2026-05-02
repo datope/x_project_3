@@ -225,6 +225,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		SetWheelsRoughness( WheelsRoughness );
 		SetWheelsMetalness( WheelsMetalness );
 		ApplyLicensePlateText( EffectiveLicensePlateText );
+		ApplyTaxiModeVisualState();
 	}
 
 	protected override void OnFixedUpdate()
