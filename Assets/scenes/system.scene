@@ -1391,6 +1391,37 @@
           "Children": []
         },
         {
+          "__guid": "c17b1201-7a4e-4f25-9a68-c6a95ad90001",
+          "__version": 2,
+          "Flags": 0,
+          "Name": "Taxi passenger hint",
+          "Position": "0,0,0",
+          "Rotation": "0,0,0,1",
+          "Scale": "1,1,1",
+          "Tags": "",
+          "Enabled": true,
+          "NetworkMode": 2,
+          "NetworkFlags": 0,
+          "NetworkOrphaned": 0,
+          "NetworkTransmit": true,
+          "OwnerTransfer": 1,
+          "Components": [
+            {
+              "__type": "Sandbox.UI.TaxiPassengerHint",
+              "__guid": "c17b1201-7a4e-4f25-9a68-c6a95ad90002",
+              "__enabled": true,
+              "Flags": 0,
+              "OnComponentDestroy": null,
+              "OnComponentDisabled": null,
+              "OnComponentEnabled": null,
+              "OnComponentFixedUpdate": null,
+              "OnComponentStart": null,
+              "OnComponentUpdate": null
+            }
+          ],
+          "Children": []
+        },
+        {
           "__guid": "b2d1e0f0-0001-4000-8000-000000000001",
           "__version": 2,
           "Flags": 0,

@@ -16,6 +16,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	public GameManager( Scene scene ) : base( scene )
 	{
 		Listen( Stage.FinishUpdate, 0, PropPlacementForbiddenZoneTick, nameof( PropPlacementForbiddenZoneTick ) );
+		Listen( Stage.FinishUpdate, 0, TaxiRidePointRuntimeTick, nameof( TaxiRidePointRuntimeTick ) );
 	}
 
 	void ISceneStartup.OnHostInitialize()
@@ -790,6 +791,8 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 			go.Destroy();
 		}
+
+		CleanupToolConstraintsInScene( scene, caller );
 	}
 
 	/// <summary>
@@ -826,6 +829,33 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 
 			if ( go.Tags.Contains( XCarLadaTag ) )
 				continue;
+
+			go.Destroy();
+		}
+
+		CleanupToolConstraintsInScene( scene, restrictToOwner: null );
+	}
+
+	/// <param name="restrictToOwner">If set, only destroys constraints owned by this connection (via <see cref="Ownable"/>).</param>
+	private static void CleanupToolConstraintsInScene( Scene scene, Connection restrictToOwner )
+	{
+		foreach ( var go in scene.FindAllWithTag( Ownable.ToolConstraintTag ) )
+		{
+			if ( !go.Network.Active )
+				continue;
+
+			if ( go.Tags.Contains( XCarLadaTag ) )
+				continue;
+
+			if ( restrictToOwner is not null )
+			{
+				var ownable = go.Components.Get<Ownable>();
+				if ( ownable is null || !ownable.IsValid() )
+					continue;
+
+				if ( ownable.Owner?.Id != restrictToOwner.Id )
+					continue;
+			}
 
 			go.Destroy();
 		}

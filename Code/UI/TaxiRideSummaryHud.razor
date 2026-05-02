@@ -1,0 +1,241 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Globalization;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowCard )
+	{
+		<div class="taxi-summary-wrap">
+			<div class="taxi-summary-card">
+				<div class="taxi-summary-header">
+					<div class="taxi-summary-kicker">Taxi Ride Summary</div>
+					<div class="taxi-summary-passenger">@PassengerName</div>
+				</div>
+
+				<div class="taxi-summary-block">
+					<div class="taxi-summary-details">
+						<div class="taxi-summary-section-title">Ratings</div>
+						<div class="taxi-summary-row">
+							<div class="taxi-summary-label">Speed</div>
+							<div class="taxi-summary-score">@FormatScore( SpeedScore )</div>
+						</div>
+						<div class="taxi-summary-row">
+							<div class="taxi-summary-label">Safety</div>
+							<div class="taxi-summary-score">@FormatScore( SafetyScore )</div>
+						</div>
+						<div class="taxi-summary-row">
+							<div class="taxi-summary-label">Comfort</div>
+							<div class="taxi-summary-score">@FormatScore( ResponsivenessScore )</div>
+						</div>
+						<div class="taxi-summary-muted">
+							<span>Avg speed: @FormatSpeed( AverageSpeedKmh )</span>
+							<span>Distance: @FormatDistance( DistanceKm )</span>
+						</div>
+					</div>
+					<div class="taxi-summary-big">
+						<div class="taxi-summary-big-label">Final Rating</div>
+						<div class="taxi-summary-big-value">@FormatRating( AverageRating )</div>
+					</div>
+				</div>
+
+				<div class="taxi-summary-block">
+					<div class="taxi-summary-details">
+						<div class="taxi-summary-section-title">Payout</div>
+						<div class="taxi-summary-row">
+							<div class="taxi-summary-label">Base Fare</div>
+							<div class="taxi-summary-money">@FormatMoney( BaseFare )</div>
+						</div>
+						<div class="taxi-summary-row">
+							<div class="taxi-summary-label">Pay Coef</div>
+							<div class="taxi-summary-money">@FormatCoefficient( PaymentCoefficient )</div>
+						</div>
+						<div class="taxi-summary-row">
+							<div class="taxi-summary-label">Tip</div>
+							<div class="taxi-summary-money">@FormatMoney( TipAmount )</div>
+						</div>
+						<div class="taxi-summary-muted">
+							<span>Final fare: @FormatMoney( FinalFare )</span>
+							<span>Tip coef: @FormatCoefficient( TipCoefficient )</span>
+						</div>
+					</div>
+					<div class="taxi-summary-big payout">
+						<div class="taxi-summary-big-label">Total Payout</div>
+						<div class="taxi-summary-big-value">@FormatMoney( TotalPayout )</div>
+					</div>
+				</div>
+
+				<div class="taxi-summary-comment">"@Comment"</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private const float VisibleSeconds = 10f;
+
+	private static TaxiRideSummaryHud _hud;
+	private static GameObject _hudObject;
+	private static float _visibleUntil;
+
+	private static string PassengerName { get; set; } = "Passenger";
+	private static int SpeedScore { get; set; } = 5;
+	private static int SafetyScore { get; set; } = 5;
+	private static int ResponsivenessScore { get; set; } = 5;
+	private static float AverageRating { get; set; } = 5f;
+	private static float AverageSpeedKmh { get; set; }
+	private static float DistanceKm { get; set; }
+	private static float PaymentCoefficient { get; set; } = 1f;
+	private static float TipCoefficient { get; set; }
+	private static float BaseFare { get; set; }
+	private static float FinalFare { get; set; }
+	private static float TipAmount { get; set; }
+	private static float TotalPayout { get; set; }
+	private static string Comment { get; set; } = "";
+
+	private bool ShowCard => Time.Now < _visibleUntil && !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
+
+	public static void ShowForDriver(
+		Connection target,
+		string passengerName,
+		int speedScore,
+		int safetyScore,
+		int responsivenessScore,
+		float averageRating,
+		float averageSpeedKmh,
+		float distanceKm,
+		float paymentCoefficient,
+		float tipCoefficient,
+		float baseFare,
+		float finalFare,
+		float tipAmount,
+		float totalPayout,
+		string comment )
+	{
+		if ( target is null )
+			return;
+
+		using ( Rpc.FilterInclude( target ) )
+		{
+			ShowSummary(
+				passengerName,
+				speedScore,
+				safetyScore,
+				responsivenessScore,
+				averageRating,
+				averageSpeedKmh,
+				distanceKm,
+				paymentCoefficient,
+				tipCoefficient,
+				baseFare,
+				finalFare,
+				tipAmount,
+				totalPayout,
+				comment );
+		}
+	}
+
+	[Rpc.Broadcast]
+	private static void ShowSummary(
+		string passengerName,
+		int speedScore,
+		int safetyScore,
+		int responsivenessScore,
+		float averageRating,
+		float averageSpeedKmh,
+		float distanceKm,
+		float paymentCoefficient,
+		float tipCoefficient,
+		float baseFare,
+		float finalFare,
+		float tipAmount,
+		float totalPayout,
+		string comment )
+	{
+		if ( Application.IsDedicatedServer )
+			return;
+
+		EnsureRuntimeHud();
+
+		PassengerName = string.IsNullOrWhiteSpace( passengerName ) ? "Passenger" : passengerName;
+		SpeedScore = Math.Clamp( speedScore, 1, 5 );
+		SafetyScore = Math.Clamp( safetyScore, 1, 5 );
+		ResponsivenessScore = Math.Clamp( responsivenessScore, 1, 5 );
+		AverageRating = Math.Clamp( averageRating, 1f, 5f );
+		AverageSpeedKmh = MathF.Max( averageSpeedKmh, 0f );
+		DistanceKm = MathF.Max( distanceKm, 0f );
+		PaymentCoefficient = paymentCoefficient;
+		TipCoefficient = tipCoefficient;
+		BaseFare = MathF.Max( baseFare, 0f );
+		FinalFare = MathF.Max( finalFare, 0f );
+		TipAmount = MathF.Max( tipAmount, 0f );
+		TotalPayout = MathF.Max( totalPayout, 0f );
+		Comment = comment ?? "";
+		_visibleUntil = (float)Time.Now + VisibleSeconds;
+
+		_hud?.StateHasChanged();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( scene => scene is { IsValid: true } )
+			.SelectMany( scene => scene.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( panel => panel is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Taxi Ride Summary HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TaxiRideSummaryHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 117;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		if ( Time.Now >= _visibleUntil )
+		{
+			DestroyRuntimeHud();
+			return;
+		}
+
+		StateHasChanged();
+	}
+
+	private static string FormatScore( int score ) => $"{Math.Clamp( score, 1, 5 )}/5";
+	private static string FormatRating( float value ) => $"{value.ToString( "0.0", CultureInfo.InvariantCulture )}/5";
+	private static string FormatCoefficient( float value ) => $"x{value.ToString( "0.00", CultureInfo.InvariantCulture )}";
+	private static string FormatSpeed( float value ) => $"{value.ToString( "0", CultureInfo.InvariantCulture )} km/h";
+	private static string FormatDistance( float value ) => $"{value.ToString( "0.00", CultureInfo.InvariantCulture )} km";
+	private static string FormatMoney( float value ) => $"${value.ToString( "0", CultureInfo.InvariantCulture )}";
+}

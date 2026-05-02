@@ -14,10 +14,8 @@ public sealed partial class VeloxNeoCar
 	private static Sprite _taxiCheckerSprite;
 
 	private GameObject _taxiVisualRoot;
-	private Color _preTaxiBodyColor;
-	private bool _hasPreTaxiBodyColor;
 
-	[Sync, Change( nameof( OnTaxiModeChanged ) )]
+	[Sync( SyncFlags.FromHost ), Change( nameof( OnTaxiModeChanged ) )]
 	public bool TaxiMode { get; private set; }
 
 	public void SetTaxiMode( bool enabled )
@@ -28,23 +26,14 @@ public sealed partial class VeloxNeoCar
 			return;
 		}
 
-		if ( enabled )
-		{
-			_preTaxiBodyColor = BaseBodyColor;
-			_hasPreTaxiBodyColor = true;
-			BaseBodyColor = TaxiBodyColor;
-		}
-		else if ( _hasPreTaxiBodyColor )
-		{
-			BaseBodyColor = _preTaxiBodyColor;
-		}
-
 		TaxiMode = enabled;
+		UpdateFadedBody();
 		ApplyTaxiModeVisualState();
 	}
 
 	private void OnTaxiModeChanged( bool oldValue, bool newValue )
 	{
+		UpdateFadedBody();
 		ApplyTaxiModeVisualState();
 	}
 

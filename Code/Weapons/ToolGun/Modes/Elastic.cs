@@ -56,6 +56,9 @@ public class Elastic : BaseConstraintToolMode
 		lineRenderer.Lighting = true;
 		lineRenderer.CastShadows = true;
 
+		Ownable.MarkAsPlayerToolConstraint( go1, Rpc.Caller );
+		Ownable.MarkAsPlayerToolConstraint( go2, Rpc.Caller );
+
 		go2.NetworkSpawn();
 		go1.NetworkSpawn();
 

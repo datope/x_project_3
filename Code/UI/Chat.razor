@@ -197,6 +197,39 @@
     }
 
 	[Rpc.Broadcast]
+    public void AddPassengerText( string passengerName, string message )
+    {
+        passengerName = string.IsNullOrWhiteSpace( passengerName ) ? "Passenger" : passengerName.Truncate( 48 );
+        message = message.Truncate( 300 );
+
+        if ( string.IsNullOrWhiteSpace( message ) )
+            return;
+
+        string timestamp = System.DateTime.Now.ToString( "HH:mm:ss" );
+        Entries.Add( new Entry( 0, passengerName, message, 0.0f, false, timestamp ) );
+        StateHasChanged();
+    }
+
+    public static void SendPassengerText( Connection target, string passengerName, string message )
+    {
+        if ( target is null )
+            return;
+
+        var chat = Sandbox.Scene.All
+            .Where( scene => scene is { IsValid: true } )
+            .SelectMany( scene => scene.GetAll<Chat>() )
+            .FirstOrDefault();
+
+        if ( chat is null )
+            return;
+
+        using ( Rpc.FilterInclude( target ) )
+        {
+            chat.AddPassengerText( passengerName, message );
+        }
+    }
+
+	[Rpc.Broadcast]
     public void AddText( string message, bool isLocal = false )
     {
         var pd = PlayerData.For( Rpc.Caller );

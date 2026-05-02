@@ -75,6 +75,9 @@ public class Rope : BaseConstraintToolMode
 		lineRenderer.Texturing = lineRenderer.Texturing with { Material = Material.Load( "materials/default/rope01.vmat" ), WorldSpace = true, UnitsPerTexture = 32 };
 		lineRenderer.Face = SceneLineObject.FaceMode.Cylinder;
 
+		Ownable.MarkAsPlayerToolConstraint( go1, Rpc.Caller );
+		Ownable.MarkAsPlayerToolConstraint( go2, Rpc.Caller );
+
 		go2.NetworkSpawn( true, null );
 		go1.NetworkSpawn( true, null );
 

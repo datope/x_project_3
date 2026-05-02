@@ -101,6 +101,9 @@ public sealed partial class GameManager
 			if ( !go.Tags.Contains( "removable" ) )
 				continue;
 
+			if ( go.Tags.Contains( Ownable.ToolConstraintTag ) )
+				continue;
+
 			removableCount++;
 
 			if ( go.Tags.Contains( XCarLadaTag ) )

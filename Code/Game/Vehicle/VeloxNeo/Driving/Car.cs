@@ -102,7 +102,8 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		var fade = BodyPaintFade;
 		
 		// Color
-		var hsv = BaseBodyColor.ToHsv();
+		var bodyColor = TaxiMode ? TaxiBodyColor : BaseBodyColor;
+		var hsv = bodyColor.ToHsv();
 		hsv.Saturation = MathX.Lerp( hsv.Saturation, 0.0f, fade * 0.8f );
 		hsv.Value = MathX.Lerp( hsv.Value, 0.8f, fade * 0.5f );
 		var finalColor = hsv.ToColor();

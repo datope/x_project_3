@@ -4,6 +4,11 @@ public abstract class BaseConstraintToolMode : ToolMode
 	protected SelectionPoint Point2;
 	protected int Stage = 0;
 
+	/// <summary>
+	/// Networked tool-constraint objects this mode creates in one use (for spawn limit).
+	/// </summary>
+	protected virtual int ConstraintNetworkedObjectCount => 2;
+
 	public virtual bool CanConstraintToSelf => false;
 
 	public override void OnControl()
@@ -92,6 +97,12 @@ public abstract class BaseConstraintToolMode : ToolMode
 		if ( !UpdateValidity( point1, point2 ) )
 		{
 			Log.Warning( "Tried to create invalid constraint" );
+			return;
+		}
+
+		if ( !Ownable.CanSpawnMoreConstraints( Rpc.Caller, GameObject.Scene, ConstraintNetworkedObjectCount ) )
+		{
+			Ownable.SendConstraintSpawnLimitWarning( Rpc.Caller );
 			return;
 		}
 

@@ -7,6 +7,12 @@ using System.Text.Json.Serialization;
 public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 {
 	public const int SpawnLimitPerPlayer = 5;
+	public const int ConstraintSpawnLimitPerPlayer = 10;
+
+	/// <summary>
+	/// Toolgun constraint helpers (weld, rope, hydraulic, etc.) — counted separately from removable props.
+	/// </summary>
+	public const string ToolConstraintTag = "tool_constraint";
 
 	[Sync( SyncFlags.FromHost )]
 	private Guid _ownerId { get; set; }
@@ -27,6 +33,12 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 		var ownable = go.GetOrAddComponent<Ownable>();
 		ownable.Owner = owner;
 		return ownable;
+	}
+
+	public static void MarkAsPlayerToolConstraint( GameObject go, Connection owner )
+	{
+		go.Tags.Add( ToolConstraintTag );
+		Set( go, owner );
 	}
 
 	/// <summary>
@@ -70,6 +82,51 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 			if ( !ownable.GameObject.Tags.Contains( "removable" ) )
 				continue;
 
+			// Tags can match parents — constraint nodes are parented under removable props but must not count toward prop limit.
+			if ( ownable.GameObject.Tags.Contains( ToolConstraintTag ) )
+				continue;
+
+			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) )
+				continue;
+
+			if ( ownable.Owner?.Id == ownerId )
+				count++;
+		}
+
+		return count;
+	}
+
+	public static int CountConstraintSpawnedFor( Connection owner, Scene scene = null )
+	{
+		if ( owner is null )
+			return 0;
+
+		var ownerId = owner.Id;
+		var count = 0;
+
+		foreach ( var currentScene in Scene.All )
+		{
+			if ( currentScene is null || !currentScene.IsValid )
+				continue;
+
+			count += CountConstraintSpawnedForScene( ownerId, currentScene );
+		}
+
+		return count;
+	}
+
+	private static int CountConstraintSpawnedForScene( Guid ownerId, Scene scene )
+	{
+		var count = 0;
+
+		foreach ( var ownable in scene.GetAllComponents<Ownable>() )
+		{
+			if ( !ownable.IsValid() || !ownable.GameObject.IsValid() )
+				continue;
+
+			if ( !ownable.GameObject.Tags.Contains( ToolConstraintTag ) )
+				continue;
+
 			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) )
 				continue;
 
@@ -92,9 +149,26 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 		return CountSpawnedFor( owner, scene ) + amount <= SpawnLimitPerPlayer;
 	}
 
+	public static bool CanSpawnMoreConstraints( Connection owner, Scene scene = null, int amount = 1 )
+	{
+		if ( owner is null )
+			return false;
+
+		if ( Sandbox.XAdmin.IsDeveloper( owner ) )
+			return true;
+
+		amount = Math.Max( 1, amount );
+		return CountConstraintSpawnedFor( owner, scene ) + amount <= ConstraintSpawnLimitPerPlayer;
+	}
+
 	public static void SendSpawnLimitWarning( Connection owner )
 	{
 		SendLimitNotice( owner, $"Spawn limit reached: maximum {SpawnLimitPerPlayer} items." );
+	}
+
+	public static void SendConstraintSpawnLimitWarning( Connection owner )
+	{
+		SendLimitNotice( owner, $"Spawn limit reached: maximum {ConstraintSpawnLimitPerPlayer} constraint items." );
 	}
 
 	public static void SendCloudSpawnLimitWarning( Connection owner )

@@ -23,6 +23,9 @@ public class BallSocket : BaseConstraintToolMode
 		joint.Friction = 0.0f;
 		joint.EnableCollision = EnableCollision;
 
+		Ownable.MarkAsPlayerToolConstraint( go1, Rpc.Caller );
+		Ownable.MarkAsPlayerToolConstraint( go2, Rpc.Caller );
+
 		go2.NetworkSpawn();
 		go1.NetworkSpawn();
 

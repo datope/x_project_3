@@ -543,6 +543,9 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 			}
 		}
 
+		if ( vehicle is VeloxNeoCar taxiCar )
+			taxiCar.NotifyTaxiPassengerImpact( speed );
+
 		// Только клиент (симулирующий машину) считает и отправляет урон на сервер.
 		if ( !IsProxy )
 		{

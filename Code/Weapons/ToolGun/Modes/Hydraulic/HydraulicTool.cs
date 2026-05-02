@@ -5,6 +5,8 @@
 [Group( "Building" )]
 public class HydraulicTool : BaseConstraintToolMode
 {
+	protected override int ConstraintNetworkedObjectCount => 3;
+
 	protected override void CreateConstraint( SelectionPoint point1, SelectionPoint point2 )
 	{
 		DebugOverlay.Line( point1.WorldPosition(), point2.WorldPosition(), Color.Red, 5.0f );
@@ -57,6 +59,10 @@ public class HydraulicTool : BaseConstraintToolMode
 		var renderer = jointGo.AddComponent<SkinnedModelRenderer>();
 		renderer.Model = Model.Load( "hydraulics/hydraulics_blockout.vmdl" );
 		renderer.CreateBoneObjects = true;
+
+		Ownable.MarkAsPlayerToolConstraint( go1, Rpc.Caller );
+		Ownable.MarkAsPlayerToolConstraint( go2, Rpc.Caller );
+		Ownable.MarkAsPlayerToolConstraint( jointGo, Rpc.Caller );
 
 		go2.NetworkSpawn( true, null );
 		go1.NetworkSpawn( true, null );

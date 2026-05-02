@@ -241,7 +241,7 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		return false;
 	}
 
-	private bool IsSeatActuallyOccupied( Seat seat )
+	protected bool IsSeatActuallyOccupied( Seat seat )
 	{
 		if ( !seat.IsValid() )
 			return false;
