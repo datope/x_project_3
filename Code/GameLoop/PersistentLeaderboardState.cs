@@ -43,7 +43,7 @@ public sealed class PersistentLeaderboardState : Component
 		var merged = BuildMergedRowsFull();
 		var playtimeFull = merged.OrderByDescending( x => x.TotalTime ).ToList();
 		var speedFull = merged.OrderByDescending( x => x.MaxSpeedKmh ).ToList();
-		var moneyFull = merged.OrderByDescending( x => x.Money ).ToList();
+		var moneyFull = merged.Where( x => x.Money > 0 ).OrderByDescending( x => x.Money ).ToList();
 
 		ApplyPlaytimePlaces( playtimeFull );
 		ApplySpeedPlaces( speedFull );

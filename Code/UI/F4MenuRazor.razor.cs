@@ -109,6 +109,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private int _playtimePage;
 	private int _speedPage;
+	private int _moneyPage;
 	private int _speedTrapPage;
 	private int _timeTrialPage;
 	private int _dragstripPage;
@@ -425,6 +426,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 		QueueF4LeaderboardFetch( "playtime", "", _playtimePage );
 		QueueF4LeaderboardFetch( "speed", "", _speedPage );
+		QueueF4LeaderboardFetch( "money", "", _moneyPage );
 		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage );
 		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage );
 		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage );
@@ -508,6 +510,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			"playtime" => FormatPlaytime( row.Value ),
 			"speed" or "speedtrap" => FormatMaxSpeed( (float)row.Value ),
+			"money" => FormatMoney( (long)row.Value ),
 			"timetrial" or "drag" or "dragy" => FormatRaceTime( (float)row.Value ),
 			"cakes" => $"{(int)row.Value}/{CakeCollectionTracker.TotalCakes}",
 			_ => row.Value.ToString( "0.##" )
@@ -935,6 +938,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		return kmh >= 100f ? $"{kmh:0} km/h" : $"{kmh:0} km/h";
 	}
 
+	private static string FormatMoney( long money ) => $"{money}$";
+
 	private static string FormatRaceTime( float seconds )
 	{
 		if ( seconds <= 0f || float.IsNaN( seconds ) )
@@ -1024,6 +1029,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		StateHasChanged();
 	}
 
+	private void GoToMoneyPage( int page ) => GoToPage( ref _moneyPage, page, "money", "" );
 	private void GoToSpeedTrapPage( int page ) => GoToPage( ref _speedTrapPage, page, "speedtrap", _speedTrapTab );
 	private void GoToTimeTrialPage( int page ) => GoToPage( ref _timeTrialPage, page, "timetrial", _timeTrialTab );
 	private void GoToDragstripPage( int page ) => GoToPage( ref _dragstripPage, page, "drag", _dragstripTab );
@@ -1085,6 +1091,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			_playtimePage = 0;
 			_speedPage = 0;
+			_moneyPage = 0;
 			_speedTrapPage = 0;
 			_timeTrialPage = 0;
 			_dragstripPage = 0;
@@ -1277,7 +1284,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 				spHash = HashCode.Combine( _speedTrapTab, _speedTrapPage, _timeTrialTab, _timeTrialPage );
 				extraLbHash = HashCode.Combine(
 					HashCode.Combine( _dragstripTab, _dragstripPage, _dragyTab, _dragyPage ),
-					HashCode.Combine( _cakesPage, SteamPersonaCache.Revision ) );
+					HashCode.Combine( _moneyPage, _cakesPage, SteamPersonaCache.Revision ) );
 			}
 			catch ( Exception e )
 			{
@@ -1318,6 +1325,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string LeaderboardsTitle { get; init; }
 		public string TopPlaytime { get; init; }
 		public string TopMaxSpeed { get; init; }
+		public string TopMoney { get; init; }
 		public string TopSpeedtraps { get; init; }
 		public string TopTimeTrials { get; init; }
 		public string TopDragstrip { get; init; }
@@ -1327,6 +1335,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string ColPlayer { get; init; }
 		public string ColTime { get; init; }
 		public string ColMaxSpeed { get; init; }
+		public string ColMoney { get; init; }
 		public string ColResult { get; init; }
 		public string ColCakes { get; init; }
 		public string ColFirstJoin { get; init; }
@@ -1381,6 +1390,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LeaderboardsTitle = "Лидерборды",
 			TopPlaytime = "Топ по времени",
 			TopMaxSpeed = "Максимальная скорость",
+			TopMoney = "Деньги",
 			TopSpeedtraps = "Спидтрапы",
 			TopTimeTrials = "Таймтриалы",
 			TopDragstrip = "Драгстрип",
@@ -1390,6 +1400,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			ColPlayer = "Игрок",
 			ColTime = "Время",
 			ColMaxSpeed = "Скорость",
+			ColMoney = "Баланс",
 			ColResult = "Результат",
 			ColCakes = "Тортики",
 			ColFirstJoin = "Первый вход",
@@ -1438,6 +1449,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LeaderboardsTitle = "Leaderboards",
 			TopPlaytime = "Top Playtime",
 			TopMaxSpeed = "Max Speed",
+			TopMoney = "Money",
 			TopSpeedtraps = "Speedtraps",
 			TopTimeTrials = "Time Trials",
 			TopDragstrip = "Dragstrip",
@@ -1447,6 +1459,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			ColPlayer = "Player",
 			ColTime = "Time",
 			ColMaxSpeed = "Speed",
+			ColMoney = "Balance",
 			ColResult = "Result",
 			ColCakes = "Cakes",
 			ColFirstJoin = "First join",
@@ -1495,6 +1508,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			LeaderboardsTitle = "Classements",
 			TopPlaytime = "Top temps de jeu",
 			TopMaxSpeed = "Vitesse max",
+			TopMoney = "Argent",
 			TopSpeedtraps = "Speedtraps",
 			TopTimeTrials = "Time trials",
 			TopDragstrip = "Dragstrip",
@@ -1504,6 +1518,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			ColPlayer = "Joueur",
 			ColTime = "Temps",
 			ColMaxSpeed = "Vitesse",
+			ColMoney = "Solde",
 			ColResult = "Resultat",
 			ColCakes = "Gateaux",
 			ColFirstJoin = "Premiere entree",

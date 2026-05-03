@@ -99,6 +99,11 @@
                             var spPages = GetF4LeaderboardTotalPages( "speed", "", _speedPage );
                             var spLoading = IsF4LeaderboardLoading( "speed", "", _speedPage );
 
+                            var moneyPaged = GetF4LeaderboardRows( "money", "", _moneyPage );
+                            var moneyPin   = GetF4LeaderboardPin( "money", "", _moneyPage );
+                            var moneyPages = GetF4LeaderboardTotalPages( "money", "", _moneyPage );
+                            var moneyLoading = IsF4LeaderboardLoading( "money", "", _moneyPage );
+
                             var trapPaged = GetF4LeaderboardRows( "speedtrap", _speedTrapTab, _speedTrapPage );
                             var trapPin   = GetF4LeaderboardPin( "speedtrap", _speedTrapTab, _speedTrapPage );
                             var trapPages = GetF4LeaderboardTotalPages( "speedtrap", _speedTrapTab, _speedTrapPage );
@@ -306,6 +311,72 @@
                                                     {
                                                         var pi = p;
                                                         <div class="f4-lb-page @(p == _speedPage ? "active" : "")" @onclick=@(() => GoToSpeedPage(pi))>@(p + 1)</div>
+                                                    }
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @* ── Money ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
+                                            <span class="f4-lb-ico">💰</span>
+                                            <span class="f4-lb-ttl">@T.TopMoney</span>
+                                        </div>
+                                        <div class="f4-lb-table f4-lb-table--money">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-money">@T.ColMoney</div>
+                                            </div>
+                                            @if ( moneyPin.HasPin && moneyPin.Above )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(moneyPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@moneyPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(moneyPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(moneyPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@moneyPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-money">@moneyPin.Row.Stat</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-money"></div></div>
+                                            }
+                                            @if ( moneyLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-money"><div class="f4-sk f4-sk-stat"></div></div></div>
+                                                }
+                                            }
+                                            else foreach ( var row in moneyPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-money">@row.Stat</div>
+                                                </div>
+                                            }
+                                            @if ( moneyPin.HasPin && !moneyPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep"><div class="f4-lb-td f4-lb-col-place"></div><div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div><div class="f4-lb-td f4-lb-col-money"></div></div>
+                                                <div class="f4-lb-row @PlaceClass(moneyPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@moneyPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(moneyPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(moneyPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@moneyPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-money">@moneyPin.Row.Stat</div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if ( moneyPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @foreach ( var p in GetLbPageButtons( _moneyPage, moneyPages ) )
+                                                {
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _moneyPage ? "active" : "")" @onclick=@(() => GoToMoneyPage(pi))>@(p + 1)</div>
                                                     }
                                                 }
                                             </div>

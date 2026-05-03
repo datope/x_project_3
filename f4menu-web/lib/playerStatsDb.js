@@ -573,16 +573,22 @@ export async function createPlayerStatsStore(options = {}) {
   async function loadLeaderboardPage(kind, key, page, pageSize, selfSteamId) {
     const sourceTable = kind === 'money' ? 'player_wallets' : 'player_stats';
     const sourceSelect = kind === 'money' ? 'steam_id, balance' : leaderboardSelect(kind);
-    const { data, error } = await supabase
+    let query = supabase
       .from(sourceTable)
       .select(sourceSelect);
+
+    if (kind === 'money') {
+      query = query.gt('balance', 0);
+    }
+
+    const { data, error } = await query;
     if (error) throw error;
 
     const rows = [];
     for (const r of data || []) {
       if (!isLeaderboardSteamId(r.steam_id)) continue;
       const entry = kind === 'money'
-        ? { value: readLeaderboardNumber(r.balance), detail: '', vehicleId: '', include: true }
+        ? { value: readLeaderboardNumber(r.balance), detail: '', vehicleId: '', include: readLeaderboardNumber(r.balance) > 0 }
         : getLeaderboardEntryFromDbRow(kind, key, r);
       if (!entry?.include) continue;
       rows.push({

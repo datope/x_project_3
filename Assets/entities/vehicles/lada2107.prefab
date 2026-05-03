@@ -167,6 +167,18 @@
                 "OnComponentFixedUpdate": null,
                 "OnComponentStart": null,
                 "OnComponentUpdate": null
+            },
+            {
+                "__type": "VeloxNeo.Driving.VehicleRescueAssist",
+                "__guid": "e2207000-0000-4000-8000-000000000050",
+                "__enabled": true,
+                "Flags": 0,
+                "OnComponentDestroy": null,
+                "OnComponentDisabled": null,
+                "OnComponentEnabled": null,
+                "OnComponentFixedUpdate": null,
+                "OnComponentStart": null,
+                "OnComponentUpdate": null
             }
         ],
         "Children": [

@@ -1,0 +1,48 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="layout-zone">
+	<div class="chat-hint">
+		<div class="chat_entry row-top">
+			<div class="key">@UseKeyLabel</div>
+			<div class="author">You stuck here?</div>
+		</div>
+		<div class="chat_entry row-sub">
+			<div class="message">Press to unstuck</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private string UseKeyLabel { get; set; } = "T";
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		var key = Input.GetButtonOrigin( "TuneshopTune" );
+		if ( string.IsNullOrWhiteSpace( key ) )
+			key = "T";
+		UseKeyLabel = key;
+
+		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
+		Panel.Style.ZIndex = 115;
+		Panel.Style.Left = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Bottom = 96f * Hud.Scale;
+		Panel.Style.Top = null;
+
+		SetClass( "hide", hideHud );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( UseKeyLabel, Player.FindLocalPlayer()?.WantsHideHud );
+}

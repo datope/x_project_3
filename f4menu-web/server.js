@@ -177,7 +177,7 @@ async function main() {
           value: readNumber(player.Money),
           detail: '',
           vehicleId: '',
-          include: true,
+          include: readNumber(player.Money) > 0,
         };
       case 'speedtrap': {
         const record = player.SpeedtrapRecords?.[key];

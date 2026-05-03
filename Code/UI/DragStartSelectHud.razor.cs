@@ -128,23 +128,6 @@ public sealed partial class DragStartSelectHud : PanelComponent
 			: null;
 	}
 
-	private float? GetWr( DragDistance distance )
-	{
-		var recordId = DragData.GetRecordId( distance );
-		float? best = null;
-
-		foreach ( var kv in PlayerStatsHttp.LastSnapshot )
-		{
-			if ( kv.Value?.DragRecords?.TryGetValue( recordId, out var record ) != true || record is not { TotalSeconds: > 0f } )
-				continue;
-
-			if ( !best.HasValue || record.TotalSeconds < best.Value )
-				best = record.TotalSeconds;
-		}
-
-		return best;
-	}
-
 	private static long GetLocalSteamId()
 	{
 		var player = Player.FindLocalPlayer();

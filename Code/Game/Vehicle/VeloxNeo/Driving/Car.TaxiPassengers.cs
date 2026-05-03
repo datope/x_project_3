@@ -7,6 +7,14 @@ namespace VeloxNeo.Driving;
 
 public sealed partial class VeloxNeoCar
 {
+	private enum TaxiMusicRequestKind
+	{
+		None,
+		VolumeLouder,
+		VolumeQuieter,
+		TurnOn
+	}
+
 	private const float TaxiPassengerImpactWarningSpeed = 500f;
 	private const float TaxiRideImpactLineCooldownSeconds = 4f;
 	private const float InchPerSecondToKmh = 0.0254f * 3.6f;
@@ -58,6 +66,15 @@ public sealed partial class VeloxNeoCar
 		"Mind turning the volume down?",
 		"Could you reduce the music volume, please?",
 		"I would appreciate a quieter ride."
+	];
+
+	private static readonly string[] MusicTurnOnLines =
+	[
+		"Could you turn on some music, please?",
+		"Mind putting some music on for the ride?",
+		"It is quiet in here. Could we have music?",
+		"Please turn the radio on if you can.",
+		"I would enjoy some music on this trip."
 	];
 
 	private static readonly string[] ImpactWarningLines =
@@ -357,18 +374,34 @@ public sealed partial class VeloxNeoCar
 		if ( !radio.IsValid() )
 			return;
 
+		if ( !radio.IsPlaying )
+		{
+			if ( Random.Shared.Float( 0f, 1f ) > 0.5f )
+				return;
+
+			_taxiRideSession.MusicRequestKind = TaxiMusicRequestKind.TurnOn;
+			_taxiRideSession.MusicRequestStartVolume = radio.Volume;
+			_taxiRideSession.MusicRequestActive = true;
+			_taxiRideSession.MusicRequestSatisfied = false;
+
+			var turnOnLine = PickRandom( MusicTurnOnLines );
+			Sandbox.UI.Chat.SendPassengerText( _taxiRideSession.DriverOwner, _taxiRideSession.PassengerName, turnOnLine );
+			return;
+		}
+
 		var volume = radio.Volume;
 		var chance = volume < 20f || volume > 80f ? 0.6f : 0.2f;
 		if ( Random.Shared.Float( 0f, 1f ) > chance )
 			return;
 
 		var wantsLouder = volume < 20f || (volume <= 80f && Random.Shared.Int( 0, 1 ) == 0);
-		_taxiRideSession.MusicRequestDirection = wantsLouder ? 1 : -1;
+		_taxiRideSession.MusicRequestKind = wantsLouder ? TaxiMusicRequestKind.VolumeLouder : TaxiMusicRequestKind.VolumeQuieter;
 		_taxiRideSession.MusicRequestStartVolume = volume;
 		_taxiRideSession.MusicRequestActive = true;
+		_taxiRideSession.MusicRequestSatisfied = false;
 
-		var line = wantsLouder ? PickRandom( MusicLouderLines ) : PickRandom( MusicQuieterLines );
-		Sandbox.UI.Chat.SendPassengerText( _taxiRideSession.DriverOwner, _taxiRideSession.PassengerName, line );
+		var volumeLine = wantsLouder ? PickRandom( MusicLouderLines ) : PickRandom( MusicQuieterLines );
+		Sandbox.UI.Chat.SendPassengerText( _taxiRideSession.DriverOwner, _taxiRideSession.PassengerName, volumeLine );
 	}
 
 	private void UpdateMusicRequestState()
@@ -380,11 +413,29 @@ public sealed partial class VeloxNeoCar
 		if ( !radio.IsValid() )
 			return;
 
-		var volume = radio.Volume;
-		if ( _taxiRideSession.MusicRequestDirection > 0 && volume >= MathF.Max( 20f, _taxiRideSession.MusicRequestStartVolume + 12f ) )
-			_taxiRideSession.MusicRequestSatisfied = true;
-		else if ( _taxiRideSession.MusicRequestDirection < 0 && volume <= MathF.Min( 80f, _taxiRideSession.MusicRequestStartVolume - 12f ) )
-			_taxiRideSession.MusicRequestSatisfied = true;
+		switch ( _taxiRideSession.MusicRequestKind )
+		{
+			case TaxiMusicRequestKind.TurnOn:
+				if ( radio.IsPlaying )
+					_taxiRideSession.MusicRequestSatisfied = true;
+				return;
+
+			case TaxiMusicRequestKind.VolumeLouder:
+			{
+				var volume = radio.Volume;
+				if ( volume >= MathF.Max( 20f, _taxiRideSession.MusicRequestStartVolume + 12f ) )
+					_taxiRideSession.MusicRequestSatisfied = true;
+				return;
+			}
+
+			case TaxiMusicRequestKind.VolumeQuieter:
+			{
+				var volume = radio.Volume;
+				if ( volume <= MathF.Min( 80f, _taxiRideSession.MusicRequestStartVolume - 12f ) )
+					_taxiRideSession.MusicRequestSatisfied = true;
+				return;
+			}
+		}
 	}
 
 	private Sandbox.Driving.VehicleRadio GetTaxiRideRadio()
@@ -563,7 +614,7 @@ public sealed partial class VeloxNeoCar
 		public bool HalfwayChecked { get; set; }
 		public bool MusicRequestActive { get; set; }
 		public bool MusicRequestSatisfied { get; set; }
-		public int MusicRequestDirection { get; set; }
+		public TaxiMusicRequestKind MusicRequestKind { get; set; }
 		public float MusicRequestStartVolume { get; set; }
 		public float ImpactSpeedTotal { get; set; }
 		public int HardImpactCount { get; set; }

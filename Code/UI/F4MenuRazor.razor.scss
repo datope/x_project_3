@@ -996,6 +996,18 @@ F4MenuRazor
 		text-align: center;
 	}
 
+	/* Column: money balance */
+	.f4-lb-col-money
+	{
+		flex-grow: 0;
+		flex-shrink: 0;
+		width: 110px;
+		min-width: 110px;
+		white-space: nowrap;
+		justify-content: center;
+		text-align: center;
+	}
+
 	/* TH */
 	.f4-lb-th
 	{
@@ -1041,7 +1053,8 @@ F4MenuRazor
 	.f4-lb-col-detail.f4-lb-th,
 	.f4-lb-col-time.f4-lb-th,
 	.f4-lb-col-speed.f4-lb-th,
-	.f4-lb-col-cakes.f4-lb-th
+	.f4-lb-col-cakes.f4-lb-th,
+	.f4-lb-col-money.f4-lb-th
 	{
 		justify-content: center;
 		text-align: center;
@@ -1058,6 +1071,15 @@ F4MenuRazor
 	}
 
 	.f4-lb-col-cakes.f4-lb-td
+	{
+		color: #fff;
+		font-weight: 600;
+		font-size: 12px;
+		justify-content: center;
+		text-align: center;
+	}
+
+	.f4-lb-col-money.f4-lb-td
 	{
 		color: #fff;
 		font-weight: 600;

@@ -15,7 +15,6 @@
 					@foreach ( var distance in DragData.AllDistances )
 					{
 						var pb = GetPb( distance );
-						var wr = GetWr( distance );
 
 						<button class="@ButtonClass(distance)"
 							@onclick="@(() => SelectDistance(distance))"
@@ -25,10 +24,6 @@
 								<div class="drag-distance-line">
 									<span>PB</span>
 									<b>@(pb.HasValue ? FormatSeconds( pb.Value ) : "—")</b>
-								</div>
-								<div class="drag-distance-line">
-									<span>WR</span>
-									<b>@(wr.HasValue ? FormatSeconds( wr.Value ) : "—")</b>
 								</div>
 							</div>
 						</button>
