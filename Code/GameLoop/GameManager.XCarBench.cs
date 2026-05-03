@@ -133,6 +133,13 @@ public sealed partial class GameManager
 		Ownable.Set( go, caller );
 		go.NetworkSpawn( true, caller );
 
+		var pd = PlayerData.For( caller );
+		if ( pd is { IsValid: true } && pd.JobTitle == "Taxi Driver" )
+		{
+			var car = go.Components.Get<VeloxNeo.Driving.VeloxNeoCar>();
+			car?.SetTaxiMode( true );
+		}
+
 		var undo = player.Undo.Create();
 		undo.Name = "Spawn Lada 2107";
 		undo.Add( go );

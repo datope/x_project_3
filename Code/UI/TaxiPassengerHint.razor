@@ -42,11 +42,19 @@
 		Panel.Style.ZIndex = 115;
 		Panel.Style.Left = 0;
 		Panel.Style.Width = Length.Percent( 100 );
-		Panel.Style.Bottom = 150f * Hud.Scale;
+		Panel.Style.Bottom = GetBottomOffset() * Hud.Scale;
 		Panel.Style.Top = null;
 
 		SetClass( "hide", !Show );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( Show, UseKeyLabel, Player.FindLocalPlayer()?.WantsHideHud );
+	private static float GetBottomOffset()
+	{
+		if ( OnboardingFlow.IsTaxiNavigationStep )
+			return 280f;
+
+		return 150f;
+	}
+
+	protected override int BuildHash() => HashCode.Combine( Show, UseKeyLabel, Player.FindLocalPlayer()?.WantsHideHud, OnboardingFlow.IsTaxiNavigationStep );
 }

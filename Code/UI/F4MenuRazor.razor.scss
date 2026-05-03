@@ -677,6 +677,50 @@ F4MenuRazor
 		background-color: rgba( 120, 90, 0, 0.28 );
 	}
 
+	.f4-jobs-locked-row
+	{
+		margin-top: 16px;
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		gap: 18px;
+		padding: 16px 18px;
+		min-height: 80px;
+		border-radius: 10px;
+		border: 1px solid #07de20;
+		background-color: rgba( 7, 222, 32, 0.02 );
+	}
+
+	.f4-jobs-locked-icon
+	{
+		font-size: 24px;
+		opacity: 0.6;
+		flex-shrink: 0;
+	}
+
+	.f4-jobs-locked-text
+	{
+		display: flex;
+		flex-direction: column;
+		gap: 5px;
+		min-width: 0;
+	}
+
+	.f4-jobs-locked-title
+	{
+		font-size: 14px;
+		font-weight: 700;
+		color: rgba( 220, 230, 220, 0.9 );
+		letter-spacing: 0.04em;
+	}
+
+	.f4-jobs-locked-sub
+	{
+		font-size: 12px;
+		color: rgba( 200, 210, 200, 0.6 );
+		white-space: normal;
+	}
+
 	/* ── Single-column leaderboard stack ── */
 
 	.f4-lb-grid

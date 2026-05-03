@@ -11,6 +11,8 @@ using VeloxNeo.Driving;
 public sealed class TaxiRidePoint : Component
 {
 	private const string DefaultModelPath = "models/map/cylinder_wide.vmdl";
+	private const float CylinderVisualDropFromAnchor = 20f;
+	private const float CylinderVisualRaiseFromAnchor = 15f;
 	private const float SidewalkProbeDistance = 220f;
 	private const float PassengerExitSideDistance = 75f;
 	private const float PassengerExitBackDistance = 20f;
@@ -19,6 +21,7 @@ public sealed class TaxiRidePoint : Component
 	[Property, Group( "Route" )] public string DestinationPointId { get; set; } = "taxi_finish";
 	[Property, Group( "Route" )] public bool IsPickupPoint { get; set; } = true;
 	[Property, Sync( SyncFlags.FromHost ), Group( "Route" )] public Guid AssignedDriverId { get; set; }
+	[Property, Sync( SyncFlags.FromHost ), Group( "Route" )] public bool DebugOnly { get; set; }
 	[Property, Group( "Passenger" )] public Vector3 PassengerWaitPosition { get; set; }
 	[Property, Group( "Passenger" )] public Rotation PassengerWaitRotation { get; set; } = Rotation.Identity;
 	[Property, Group( "Passenger" )] public Vector3 WalkAwayOffset { get; set; } = new( 420f, 420f, 0f );
@@ -43,6 +46,9 @@ public sealed class TaxiRidePoint : Component
 	private float StationarySpeed => StationarySpeedKmh / 3.6f * 39.3701f;
 	private float PassengerExitSpeed => PassengerExitSpeedKmh / 3.6f * 39.3701f;
 
+	private Vector3 GetCylinderVisualWorldPosition()
+		=> WorldPosition + Vector3.Down * CylinderVisualDropFromAnchor + Vector3.Up * CylinderVisualRaiseFromAnchor;
+
 	protected override void OnStart()
 	{
 		CreateVisual();
@@ -54,6 +60,9 @@ public sealed class TaxiRidePoint : Component
 		UpdateVisual();
 		UpdateMinimapIcon();
 
+		if ( DebugOnly )
+			return;
+
 		if ( !Networking.IsHost || Scene.IsEditor || !Game.IsPlaying )
 			return;
 
@@ -62,15 +71,6 @@ public sealed class TaxiRidePoint : Component
 
 		_lastVehiclePoll = 0;
 		TickVehicles();
-	}
-
-	public Vector3 GetExitPosition( VeloxNeoCar car )
-	{
-		if ( !car.IsValid() )
-			return WorldPosition;
-
-		GetPassengerDropOff( car, out var exitPosition, out _ );
-		return exitPosition;
 	}
 
 	public void GetPassengerDropOff( VeloxNeoCar car, out Vector3 exitPosition, out Vector3 walkAwayDirection )
@@ -90,14 +90,6 @@ public sealed class TaxiRidePoint : Component
 		var exitSide = rightProbe.z >= leftProbe.z ? right : -right;
 		walkAwayDirection = exitSide;
 		exitPosition = TraceGround( car.WorldPosition + exitSide * PassengerExitSideDistance - forward * PassengerExitBackDistance );
-	}
-
-	public Vector3 GetWalkAwayTarget( VeloxNeoCar car )
-	{
-		if ( car.IsValid() )
-			return (car.WorldPosition + car.WorldRotation.Right * 420f - car.WorldRotation.Forward * 420f).WithZ( PassengerWaitPosition.z );
-
-		return WorldPosition + WalkAwayOffset;
 	}
 
 	private Vector3 TraceGround( Vector3 position )
@@ -266,9 +258,15 @@ public sealed class TaxiRidePoint : Component
 
 		foreach ( var car in Scene.GetAllComponents<VeloxNeoCar>() )
 		{
+			if ( !car.IsValid() || !car.TaxiMode )
+				continue;
+
 			var driver = car.Driver;
 			var owner = driver?.Network.Owner;
-			if ( car.IsValid() && car.TaxiMode && owner is not null && owner.Id == driverId )
+			if ( owner is not null && owner.Id == driverId )
+				return true;
+
+			if ( car.HasTaxiPassengerAssignedTo( driverId ) )
 				return true;
 		}
 
@@ -438,7 +436,7 @@ public sealed class TaxiRidePoint : Component
 		_visual = new GameObject( true, "taxi_ride_point_visual" );
 		_visual.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 		_visual.Parent = GameObject;
-		_visual.WorldPosition = WorldPosition + Vector3.Down * 20f;
+		_visual.WorldPosition = GetCylinderVisualWorldPosition();
 		_visual.LocalRotation = Rotation.Identity;
 		_visual.LocalScale = ModelScale;
 
@@ -453,7 +451,7 @@ public sealed class TaxiRidePoint : Component
 		if ( _renderer is not { IsValid: true } )
 			return;
 
-		var show = Scene.IsEditor && !Game.IsPlaying;
+		var show = DebugOnly || Scene.IsEditor && !Game.IsPlaying;
 		var camera = Scene.Camera;
 		if ( !show && IsLocalTargetPoint() && camera.IsValid() )
 		{
@@ -463,7 +461,7 @@ public sealed class TaxiRidePoint : Component
 
 		if ( _visual.IsValid() )
 		{
-			_visual.WorldPosition = WorldPosition + Vector3.Down * 20f;
+			_visual.WorldPosition = GetCylinderVisualWorldPosition();
 			_visual.Enabled = Networking.IsHost || show;
 		}
 
@@ -496,7 +494,7 @@ public sealed class TaxiRidePoint : Component
 		if ( !_minimapIcon.IsValid() )
 			return;
 
-		_minimapIcon.Enabled = IsLocalTargetPoint();
+		_minimapIcon.Enabled = DebugOnly || IsLocalTargetPoint();
 	}
 
 	public bool IsLocalTargetPoint()

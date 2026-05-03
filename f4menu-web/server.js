@@ -446,6 +446,25 @@ async function main() {
     }
   });
 
+  app.post('/api/economy/transactions', requirePlayerStatsWrite, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const result = await playerStatsStore.applyEconomyTransaction({
+        transactionId: body.transactionId,
+        steamId: body.steamId,
+        delta: body.delta,
+        source: body.source,
+        meta: body.meta,
+      });
+      leaderboardPageCache.clear();
+      const stats = await playerStatsStore.loadPlayerStatsBySteamId(result.steamId);
+      res.json({ ok: true, ...result, ...stats });
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ error: String(e.message || e) });
+    }
+  });
+
   app.post('/api/player-stats', requirePlayerStatsWrite, async (req, res) => {
     try {
       const body = req.body || { Players: {} };

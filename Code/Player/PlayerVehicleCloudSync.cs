@@ -180,16 +180,12 @@ public static class PlayerVehicleCloudSync
 			row.FirstJoin             = prev.FirstJoin;
 			row.MaxSpeedKmh           = prev.MaxSpeedKmh;
 			row.MaxSpeedVehicleId     = prev.MaxSpeedVehicleId ?? "";
-			row.Money                 = prev.Money;
 			row.OnboardingStep        = prev.OnboardingStep;
 			row.SoundCloudPlaylistUrl = prev.SoundCloudPlaylistUrl ?? "";
 		}
-		else
-			row.Money = PlayerStatsHttp.DefaultStartingMoney;
 
 		if ( PlayerData.For( steamId ) is { IsValid: true } pd )
 		{
-			row.Money = pd.Money;
 			if ( !string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl ) )
 				row.SoundCloudPlaylistUrl = pd.SoundCloudPlaylistUrl.Trim();
 		}

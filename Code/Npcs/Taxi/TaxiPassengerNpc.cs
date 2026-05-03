@@ -112,6 +112,7 @@ public sealed class TaxiPassengerNpc : Npc
 	private global::TaxiRidePoint _pickupPoint;
 	private Vector3 _waitPosition;
 	private Vector3 _walkAwayTarget;
+	private Vector3 _walkAwayFacingDirection;
 	private TimeSince _timeSinceStartedWalkingAway;
 	private Vector3 _lastWorldPosition;
 	private bool _hasLastWorldPosition;
@@ -184,14 +185,27 @@ public sealed class TaxiPassengerNpc : Npc
 		ApplySeatedAnimation();
 	}
 
-	public void ExitVehicle( Vector3 exitPosition, Vector3 walkAwayDirection )
+	public void ExitVehicle( Vector3 exitPosition, Vector3 walkAwayDirection, VeloxNeoCar carFromWhichWeExit )
 	{
 		if ( !Networking.IsHost )
 			return;
 
+		var lateral = walkAwayDirection.WithZ( 0f );
+		var outward = lateral.LengthSquared > 1f ? lateral.Normal : Vector3.Forward;
+
+		if ( carFromWhichWeExit.IsValid() )
+		{
+			var radial = exitPosition - carFromWhichWeExit.WorldPosition;
+			radial = radial.WithZ( 0f );
+			if ( radial.LengthSquared > 25f )
+				outward = radial.Normal;
+		}
+
+		_walkAwayFacingDirection = outward;
+
 		GameObject.SetParent( null );
 		WorldPosition = exitPosition;
-		WorldRotation = Rotation.Identity;
+		WorldRotation = Rotation.LookAt( _walkAwayFacingDirection, Vector3.Up );
 		_walkAwayTarget = exitPosition + walkAwayDirection.WithZ( 0f ).Normal * 650f;
 		SetCollisionEnabled( true );
 		if ( _agent.IsValid() )
@@ -201,6 +215,23 @@ public sealed class TaxiPassengerNpc : Npc
 		_timeSinceStartedWalkingAway = 0;
 		_targetCar = null;
 		_pickupPoint = null;
+	}
+
+	private void SnapWaitPositionToGround()
+	{
+		if ( !Networking.IsHost || Scene is null || !Scene.IsValid )
+			return;
+
+		_waitPosition = SnapToGround( _waitPosition );
+		WorldPosition = _waitPosition;
+	}
+
+	private void RefreshWaitPositionOnGround()
+	{
+		if ( !Networking.IsHost || Scene is null || !Scene.IsValid )
+			return;
+
+		_waitPosition = SnapToGround( _waitPosition );
 	}
 
 	protected override void OnStart()
@@ -232,6 +263,9 @@ public sealed class TaxiPassengerNpc : Npc
 		base.OnStart();
 		ApplyStateAnimation();
 		UpdateLocalVisibility();
+
+		if ( Networking.IsHost && State == TaxiPassengerState.Waiting )
+			SnapWaitPositionToGround();
 	}
 
 	protected override void OnUpdate()
@@ -312,7 +346,8 @@ public sealed class TaxiPassengerNpc : Npc
 		var newPos = WorldPosition + step;
 		newPos = SnapToGround( newPos );
 		WorldPosition = newPos;
-		WorldRotation = Rotation.Identity;
+		if ( _walkAwayFacingDirection.WithZ( 0f ).LengthSquared > 0.01f )
+			WorldRotation = Rotation.LookAt( _walkAwayFacingDirection.WithZ( 0f ).Normal, Vector3.Up );
 	}
 
 	private void MoveToCar( Vector3 target )
@@ -348,6 +383,7 @@ public sealed class TaxiPassengerNpc : Npc
 		_pickupPoint = null;
 		_boardConfirmed = false;
 		State = TaxiPassengerState.Waiting;
+		RefreshWaitPositionOnGround();
 		WorldRotation = Rotation.FromYaw( 180f );
 		if ( _agent.IsValid() )
 			_agent.Enabled = true;

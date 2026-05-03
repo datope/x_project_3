@@ -20,20 +20,25 @@ public static class OnboardingFlow
 	private const string CompletedCookieKey = "xproj_onboarding_v1_completed";
 	private const float HintDurationSeconds = 8f;
 	private const float FinalHintDurationSeconds = 6f;
-	public const int CompletedStep = 3;
+	public const int DragstripCompletedStep = 3;
+	public const int CompletedStep = 5;
 
 	private static readonly string[] TaskTitles =
 	{
 		"Spawn your first LADA",
 		"Tune your LADA",
-		"Test your LADA speed"
+		"Test your LADA speed",
+		"Become a Taxi Driver",
+		"Complete your first fare"
 	};
 
 	private static readonly string[] HintTitles =
 	{
 		"Welcome, rookie",
 		"Make it yours",
-		"Time to send it"
+		"Time to send it",
+		"Earn some money",
+		"First fare"
 	};
 
 	private static readonly string[][] HintMessages =
@@ -52,6 +57,16 @@ public static class OnboardingFlow
 		{
 			"Build is ready.",
 			"Hit the dragstrip and post any clean time to prove your LADA is alive."
+		},
+		new[]
+		{
+			"Let's earn some money with your first job.",
+			"Press P  ->  Jobs  ->  Taxi Driver"
+		},
+		new[]
+		{
+			"Great, you are on duty.",
+			"Pick up your first passenger and drive them to their destination."
 		}
 	};
 
@@ -72,11 +87,13 @@ public static class OnboardingFlow
 	public static bool IsActive => _active;
 	public static int CurrentTask => _currentTask;
 	public static int CloudProgressStep => _cloudProgressStep;
-	public static bool IsHintVisible => (float)Time.Now < _hintUntil;
+	public static bool IsTaxiNavigationStep => _active && _currentTask == 4;
+	public static bool IsHintVisible => IsPersistentHintStep || (float)Time.Now < _hintUntil;
 	public static bool IsFinishedWaitingForHint => !_active && IsHintVisible;
 	public static string HintTitle => _hintTitle;
 	public static IReadOnlyList<string> HintLines => _hintLines;
 	public static bool ShouldDestroyHud => !_active && !IsHintVisible && _hudObject.IsValid();
+	private static bool IsPersistentHintStep => _active && _currentTask == 3;
 
 	public static IReadOnlyList<OnboardingTaskView> Tasks
 	{
@@ -140,6 +157,40 @@ public static class OnboardingFlow
 	public static void NotifyDragstripFinished( bool cloudProgressAlreadyPushed = false )
 	{
 		CompleteCurrentTask( 2, cloudProgressAlreadyPushed );
+	}
+
+	public static void NotifyTaxiJobSelected( Connection target )
+	{
+		if ( target is null )
+			return;
+
+		using ( Rpc.FilterInclude( target ) )
+		{
+			NotifyTaxiJobSelectedClient();
+		}
+	}
+
+	public static void NotifyTaxiRideCompleted( Connection target )
+	{
+		if ( target is null )
+			return;
+
+		using ( Rpc.FilterInclude( target ) )
+		{
+			NotifyTaxiRideCompletedClient();
+		}
+	}
+
+	[Rpc.Broadcast]
+	private static void NotifyTaxiJobSelectedClient()
+	{
+		CompleteCurrentTask( 3 );
+	}
+
+	[Rpc.Broadcast]
+	private static void NotifyTaxiRideCompletedClient()
+	{
+		CompleteCurrentTask( 4 );
 	}
 
 	public static bool TryGetCurrentTarget( Scene scene, Vector3 fromWorldPosition, out OnboardingTargetView target )
@@ -228,10 +279,11 @@ public static class OnboardingFlow
 				Sandbox.Services.Achievements.Unlock( "racer" );
 			}
 
-			ShowHint( "You are ready", new[]
+			ShowHint( "You're all set", new[]
 			{
 				"Onboarding complete.",
-				"Your LADA has spawned, been tuned, and survived the dragstrip. Welcome to the grid."
+				"You know the basics now: build your car, prove it on the road, and take your first job.",
+				"Here's $5,000 for your first real start. Welcome to the city."
 			}, FinalHintDurationSeconds );
 			if ( !cloudProgressAlreadyPushed )
 				PushCloudProgress();
@@ -264,6 +316,7 @@ public static class OnboardingFlow
 			0 => "LADA BUTTON",
 			1 => "TUNING SHOP",
 			2 => "DRAGSTRIP",
+			4 => "FIRST FARE",
 			_ => ""
 		};
 	}
@@ -283,6 +336,7 @@ public static class OnboardingFlow
 				.FirstOrDefault(),
 			2 => icons.FirstOrDefault( x => x.Components.Get<MinimapTimeTrialIcon>()?.TimeTrialId == DragData.DragId )
 				?? icons.FirstOrDefault( x => IconPathContains( x, "drag" ) ),
+			4 => TaxiRidePoint.TryGetLocalTargetPoint( scene, out var taxiTarget ) ? taxiTarget.Components.Get<MinimapIcon>() : null,
 			_ => null
 		};
 	}

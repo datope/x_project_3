@@ -1,8 +1,34 @@
+using System.Collections.Generic;
 using Sandbox.Rendering;
 
 public static class HudPainterExtensions
 {
 	public static Color HudColor => "#07de20";
+	private const string MoneyGainSoundPath = "sounds/ui/money.sound";
+	private const float MoneyGainEffectSeconds = 2.25f;
+	private const float MoneyGainRiseUnits = 36f;
+	private static readonly Queue<long> MoneyGainQueue = new();
+	private static long _activeMoneyGain;
+	private static float _moneyGainStartedAt;
+
+	public static void NotifyMoneyGain( long amount )
+	{
+		if ( amount <= 0 )
+			return;
+
+		MoneyGainQueue.Enqueue( amount );
+		TryStartNextMoneyGainEffect();
+	}
+
+	private static void TryStartNextMoneyGainEffect()
+	{
+		if ( _activeMoneyGain > 0 || MoneyGainQueue.Count == 0 )
+			return;
+
+		_activeMoneyGain = MoneyGainQueue.Dequeue();
+		_moneyGainStartedAt = (float)Time.Now;
+		Sound.Play( MoneyGainSoundPath );
+	}
 
 	/// <summary> Ширина панели SPEED / правого столбца HUD в «юнитах»: в коде умножается на <see cref="Hud.Scale"/>. </summary>
 	public const float RightHudPanelWidthUnits = 250f;
@@ -204,7 +230,7 @@ public static class HudPainterExtensions
 
 		const float moneyLabelFont = 18f;
 		const float jobLabelFont = 18f;
-		const float professionNameFont = 14f;
+		const float professionNameFont = 18f;
 
 		FormatMoneyHud( money, out var moneyNumber, out var valueFont );
 
@@ -238,6 +264,8 @@ public static class HudPainterExtensions
 		var unitRect = new Rect( moneyRect.Right - 28f * scale, moneyRect.Top + 3f * scale, 20f * scale, panelHalfH );
 		hud.DrawText( unitScope, unitRect, TextFlag.LeftCenter );
 
+		DrawMoneyGainEffect( hud, moneyRect );
+
 		float yJobBottom = yMoneyBottom + gapHud + panelHalfH;
 		var jobRect = new Rect( speedHudBottomRight.x - panelWidth, yJobBottom - panelHalfH, panelWidth, panelHalfH );
 
@@ -259,6 +287,40 @@ public static class HudPainterExtensions
 		float profLeft = jobRect.Left + 16f * scale + 80f * scale;
 		var profValueRect = new Rect( profLeft, jobRect.Top, jobRect.Right - profLeft - 12f * scale, panelHalfH );
 		hud.DrawText( profScope, profValueRect, TextFlag.RightCenter );
+	}
+
+	private static void DrawMoneyGainEffect( HudPainter hud, Rect moneyRect )
+	{
+		if ( _activeMoneyGain <= 0 )
+		{
+			TryStartNextMoneyGainEffect();
+			return;
+		}
+
+		float scale = Hud.Scale;
+		var elapsed = (float)Time.Now - _moneyGainStartedAt;
+		var fraction = Math.Clamp( elapsed / MoneyGainEffectSeconds, 0f, 1f );
+		if ( fraction >= 1f )
+		{
+			_activeMoneyGain = 0;
+			TryStartNextMoneyGainEffect();
+			return;
+		}
+
+		var alpha = 1f - fraction;
+		var yOffset = MoneyGainRiseUnits * scale * fraction;
+		var text = $"+{_activeMoneyGain}$";
+		var scope = new TextRendering.Scope( text, HudColor.WithAlpha( alpha ), 20f * scale );
+		scope.FontName = "Poppins";
+		scope.FontWeight = 800;
+		scope.Shadow = new TextRendering.Shadow { Enabled = true, Color = "#0008", Offset = 0, Size = 2 };
+
+		var rect = new Rect(
+			moneyRect.Left - 120f * scale,
+			moneyRect.Top - yOffset,
+			112f * scale,
+			moneyRect.Height );
+		hud.DrawText( scope, rect, TextFlag.RightCenter );
 	}
 
 	private static void FormatMoneyHud( long amount, out string numberText, out float valueFontSize )

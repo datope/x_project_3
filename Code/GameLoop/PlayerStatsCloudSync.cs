@@ -13,7 +13,8 @@ public sealed class PlayerStatsCloudSync : Component
 {
 	public const float SyncIntervalSeconds = 15f;
 	public const float ImmediateSyncCooldownSeconds = 15f;
-	public const float ClientRefreshIntervalSeconds = 60f;
+	public const float ClientRefreshIntervalSeconds = 30f;
+	public const float HostMoneyRefreshIntervalSeconds = 30f;
 	public const float ClientLeaderboardRefreshCooldownSeconds = 10f;
 
 	[Property] public string ApiBaseUrl { get; set; } = PlayerStatsHttp.DefaultApiBaseUrl;
@@ -23,9 +24,11 @@ public sealed class PlayerStatsCloudSync : Component
 
 	private TimeSince _sinceSync;
 	private TimeSince _sinceClientRefresh;
+	private TimeSince _sinceHostMoneyRefresh;
 	private bool _didInitialSync;
 	private bool _didInitialClientRefresh;
 	private bool _clientRefreshInFlight;
+	private bool _hostMoneyRefreshInFlight;
 	private bool _syncInFlight;
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
@@ -72,7 +75,8 @@ public sealed class PlayerStatsCloudSync : Component
 		if ( pd is null || !pd.IsValid() || row is null )
 			return;
 
-		pd.Money = row.Money;
+		if ( !EconomyService.HasPendingTransactions( pd.SteamId ) )
+			pd.Money = row.Money;
 
 		var ut = pd.Components.Get<UTimeTracker>();
 		if ( ut.IsValid() )
@@ -116,8 +120,16 @@ public sealed class PlayerStatsCloudSync : Component
 		{
 			_didInitialSync = true;
 			_sinceSync = 0;
+			_sinceHostMoneyRefresh = 0;
 			_ = RunSyncAsync();
+			_ = RunHostMoneyRefreshAsync( "initial" );
 			return;
+		}
+
+		if ( _sinceHostMoneyRefresh > HostMoneyRefreshIntervalSeconds )
+		{
+			_sinceHostMoneyRefresh = 0;
+			_ = RunHostMoneyRefreshAsync( "periodic" );
 		}
 
 		if ( _sinceSync > SyncIntervalSeconds )
@@ -125,6 +137,34 @@ public sealed class PlayerStatsCloudSync : Component
 			_sinceSync = 0;
 			_ = RunSyncAsync();
 		}
+	}
+
+	private async Task RunHostMoneyRefreshAsync( string reason )
+	{
+		if ( _hostMoneyRefreshInFlight )
+			return;
+
+		_hostMoneyRefreshInFlight = true;
+		try
+		{
+			foreach ( var pd in PlayerData.All.ToArray() )
+			{
+				if ( pd is not { IsValid: true } || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+					continue;
+				if ( EconomyService.HasPendingTransactions( pd.SteamId ) )
+					continue;
+
+				var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( pd.SteamId );
+				if ( result.Success && result.Row is not null && pd.IsValid() && !EconomyService.HasPendingTransactions( pd.SteamId ) )
+					pd.Money = result.Row.Money;
+			}
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, $"PlayerStatsCloudSync: host money refresh failed ({reason})" );
+		}
+
+		_hostMoneyRefreshInFlight = false;
 	}
 
 	private void UpdateClientRefresh()
@@ -229,7 +269,6 @@ public sealed class PlayerStatsCloudSync : Component
 					TotalTime = t,
 					MaxSpeedKmh = k,
 					MaxSpeedVehicleId = maxSpeedVehicleId ?? "",
-					Money = pd.Money,
 					OnboardingStep = onb,
 					SoundCloudPlaylistUrl = string.IsNullOrWhiteSpace( pd.SoundCloudPlaylistUrl )
 						? SoundCloudPlaylistHelper.DefaultPlaylistUrl

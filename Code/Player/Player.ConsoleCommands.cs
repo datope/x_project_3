@@ -154,6 +154,38 @@ public sealed partial class Player
 			: "carseatdebug: disabled." );
 	}
 
+	[ConCmd( "taxijob_select", ConVarFlags.Server, Help = "Toggle taxi job on your current vehicle." )]
+	public static void TaxiJobSelect( Connection source, int state = 1 )
+	{
+		var enabled = state != 0;
+
+		var pd = PlayerData.For( source );
+		if ( pd is { IsValid: true } )
+			pd.JobTitle = enabled ? "Taxi Driver" : "";
+
+		foreach ( var car in Game.ActiveScene.GetAllComponents<VeloxNeo.Driving.VeloxNeoCar>() )
+		{
+			if ( !car.IsValid() )
+				continue;
+
+			var isDriver = car.Driver?.Network.Owner?.Id == source.Id;
+			var root = car.GameObject.Root;
+			var ownable = root?.Components.Get<Ownable>();
+			var isOwner = ownable?.Owner?.Id == source.Id
+			              || root?.Network.Owner?.Id == source.Id;
+
+			if ( !isDriver && !isOwner )
+				continue;
+
+			car.SetTaxiMode( enabled );
+		}
+
+		GameManager.Current?.SetTaxiNewbieRouting( source, enabled );
+
+		if ( enabled )
+			OnboardingFlow.NotifyTaxiJobSelected( source );
+	}
+
 	[ConCmd( "taximode", ConVarFlags.Server, Help = "Toggle taxi mode on the vehicle you are looking at. Developer only." )]
 	public static void TaxiMode( Connection source, int state = 1 )
 	{

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Sandbox.Npcs.Taxi;
 
@@ -185,6 +186,12 @@ public sealed partial class VeloxNeoCar
 		return _currentTaxiPassenger.IsValid() && _currentTaxiPassenger.DestinationPointId == pointId;
 	}
 
+	public Guid TaxiPassengerOwnerId =>
+		_currentTaxiPassenger.IsValid() ? _currentTaxiPassenger.AssignedDriverId : Guid.Empty;
+
+	public bool HasTaxiPassengerAssignedTo( Guid driverId ) =>
+		driverId != Guid.Empty && TaxiPassengerOwnerId == driverId;
+
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
@@ -270,7 +277,7 @@ public sealed partial class VeloxNeoCar
 			return false;
 
 		dropoffPoint.GetPassengerDropOff( this, out var exitPosition, out var walkAwayDirection );
-		passenger.ExitVehicle( exitPosition, walkAwayDirection );
+		passenger.ExitVehicle( exitPosition, walkAwayDirection, this );
 		FinishTaxiRideSession();
 		_currentTaxiPassenger = null;
 		GameManager.Current?.CompleteTaxiRideForDriver( owner.Id, this );
@@ -424,6 +431,37 @@ public sealed partial class VeloxNeoCar
 		var tipAmount = TaxiBaseTip * tipCoefficient;
 		var totalPayout = finalFare + tipAmount;
 		var review = PickReview( rating );
+		var payoutDollars = Math.Max( 0L, (long)MathF.Round( totalPayout ) );
+
+		var driverData = PlayerData.For( _taxiRideSession.DriverOwner );
+		if ( driverData.IsValid() && payoutDollars > 0 )
+		{
+			EconomyService.AwardMoney(
+				driverData,
+				$"taxi:ride:{_taxiRideSession.RideId:N}",
+				payoutDollars,
+				"taxi_ride",
+				new Dictionary<string, object>
+				{
+					["rating"] = ratingFloat,
+					["distanceKm"] = distanceKm,
+					["passenger"] = _taxiRideSession.PassengerName
+				} );
+
+			if ( PlayerStatsHttp.LastSnapshot.TryGetValue( driverData.SteamId, out var row )
+				&& row.OnboardingStep < OnboardingFlow.CompletedStep )
+			{
+				EconomyService.AwardMoney(
+					driverData,
+					$"onboarding:complete:{driverData.SteamId}",
+					EconomyService.OnboardingCompletionReward,
+					"onboarding_complete",
+					new Dictionary<string, object>
+					{
+						["completedStep"] = OnboardingFlow.CompletedStep
+					} );
+			}
+		}
 
 		Sandbox.UI.Chat.SendPassengerText( _taxiRideSession.DriverOwner, _taxiRideSession.PassengerName, PickFinalLine( rating ) );
 		Sandbox.UI.TaxiRideSummaryHud.ShowForDriver(
@@ -443,6 +481,7 @@ public sealed partial class VeloxNeoCar
 			totalPayout,
 			review );
 
+		OnboardingFlow.NotifyTaxiRideCompleted( _taxiRideSession.DriverOwner );
 		_taxiRideSession = null;
 	}
 
@@ -513,6 +552,7 @@ public sealed partial class VeloxNeoCar
 
 	private sealed class TaxiRideSession
 	{
+		public Guid RideId { get; init; } = Guid.NewGuid();
 		public Connection DriverOwner { get; init; }
 		public string PassengerName { get; init; }
 		public Vector3 StartPosition { get; init; }

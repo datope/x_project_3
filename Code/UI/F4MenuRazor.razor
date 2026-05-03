@@ -58,15 +58,31 @@
                     <div class="f4-main">
                     @if ( ActiveTab == "jobs" )
                     {
-                        <div class="f4-scroll f4-under-dev">
-                            <div class="f4-page f4-page--under-dev">
+                        <div class="f4-scroll">
+                            <div class="f4-page">
                                 <div class="f4-section-title center">@T.JobsTitle</div>
-                                <div class="f4-under-dev-card">
-                                    <div class="f4-under-dev-glow"></div>
-                                    <div class="f4-under-dev-badge">@T.FeatureUnavailableBadge</div>
-                                    <div class="f4-under-dev-icon">💼</div>
-                                    <div class="f4-under-dev-title">@T.FeatureUnavailableTitle</div>
-                                    <div class="f4-under-dev-desc">@T.FeatureUnavailableDescription</div>
+                                <div class="f4-job-grid">
+                                    <div class="f4-job-card job-taxi">
+                                        <div class="f4-job-row">
+                                            <div class="f4-job-main">
+                                                <div class="f4-job-name">
+                                                    <Image class="f4-job-ico-img" Texture=@TexJobTaxi />
+                                                    <span class="f4-job-name-txt">@JobName( Language, "taxi" )</span>
+                                                </div>
+                                                <div class="f4-job-desc">@JobDesc( Language, "taxi" )</div>
+                                            </div>
+                                            <button class="f4-job-select" @onclick=@SelectTaxiJob>
+                                                @(IsTaxiModeActive ? "✕ Stop" : T.SelectJob)
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="f4-jobs-locked-row">
+                                    <div class="f4-jobs-locked-icon">🔒</div>
+                                    <div class="f4-jobs-locked-text">
+                                        <div class="f4-jobs-locked-title">More jobs coming soon</div>
+                                        <div class="f4-jobs-locked-sub">New professions will be added in future updates</div>
+                                    </div>
                                 </div>
                             </div>
                         </div>

@@ -192,7 +192,7 @@ public static class DragSession
 
 		if ( includeOnboardingCompletion )
 		{
-			return (true, PlayerVehicleCloudSync.PushDragRecordWithOnboardingStepAsync( sid, recordId, dto, OnboardingFlow.CompletedStep ));
+			return (true, PlayerVehicleCloudSync.PushDragRecordWithOnboardingStepAsync( sid, recordId, dto, OnboardingFlow.DragstripCompletedStep ));
 		}
 
 		return (false, PlayerVehicleCloudSync.PushDragRecordAsync( sid, recordId, dto ));

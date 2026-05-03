@@ -1,5 +1,5 @@
 -- Run once in Supabase SQL Editor after public.player_stats exists.
--- Stores default SoundCloud playlist URL chosen in F4 menu (same pipeline as time/speed/money).
+-- Stores default SoundCloud playlist URL chosen in F4 menu (same pipeline as time/speed stats).
 
 alter table public.player_stats
   add column if not exists soundcloud_playlist_url text null;

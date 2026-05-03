@@ -89,6 +89,9 @@ namespace Sandbox.UI;
 			return;
 
 		var playerPosition = player.GameObject.WorldPosition;
+		if ( OnboardingFlow.IsTaxiNavigationStep && TaxiRidePoint.TryGetLocalTaxiVehicle( Scene, out var taxiCar ) )
+			playerPosition = taxiCar.WorldPosition;
+
 		if ( !OnboardingFlow.TryGetCurrentTarget( Scene, playerPosition, out var target ) )
 			return;
 

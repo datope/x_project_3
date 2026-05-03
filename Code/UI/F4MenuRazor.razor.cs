@@ -1289,7 +1289,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var core = HashCode.Combine(
 			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
 			extraLbHash,
-			_steamNameRevision );
+			_steamNameRevision,
+			IsTaxiModeActive );
 		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra, GamePreferences.ControlHints ) );
 	}
 
@@ -1568,6 +1569,23 @@ public sealed partial class F4MenuRazor : PanelComponent
 		(_, "taxi") => "Вози пассажиров по городу и успевай к заказам.",
 		_ => ""
 	};
+
+	private static bool IsTaxiModeActive
+	{
+		get
+		{
+			var pd = PlayerData.For( Connection.Local );
+			return pd is { IsValid: true } && pd.JobTitle == "Taxi Driver";
+		}
+	}
+
+	private void SelectTaxiJob()
+	{
+		if ( !Application.IsDedicatedServer )
+			Sound.Play( "sounds/ui/hint-success.sound" );
+		ConsoleSystem.Run( IsTaxiModeActive ? "taxijob_select 0" : "taxijob_select 1" );
+		Close();
+	}
 
 	public string RankLabel( string rank ) => rank?.ToLowerInvariant() switch
 	{

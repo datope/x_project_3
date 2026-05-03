@@ -11,8 +11,8 @@ using System.Threading.Tasks;
 /// </summary>
 public static class PlayerStatsHttp
 {
-	/// <summary> Matches f4menu-web default <c>money</c> for new rows. </summary>
-	public const long DefaultStartingMoney = 5000L;
+	/// <summary> Matches f4menu-web wallet default for new rows. </summary>
+	public const long DefaultStartingMoney = 0L;
 
 	public const string DefaultApiBaseUrl = "https://f4menu-web-production.up.railway.app";
 
@@ -24,6 +24,7 @@ public static class PlayerStatsHttp
 		public long FirstJoin { get; set; }
 		public float MaxSpeedKmh { get; set; }
 		public string MaxSpeedVehicleId { get; set; } = "";
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingDefault )]
 		public long Money { get; set; }
 		/// <summary> Onboarding progress: 0..2 are active steps, 3 means completed. </summary>
 		public int OnboardingStep { get; set; }

@@ -108,6 +108,9 @@ public sealed class UTimeTracker : Component
 			{
 				if ( IsOfflineOrHost )
 				{
+					if ( pd.IsValid() && !EconomyService.HasPendingTransactions( pd.SteamId ) )
+						pd.Money = row.Money;
+
 					TotalTime = Math.Max( TotalTime, row.TotalTime );
 					if ( !string.IsNullOrWhiteSpace( row.SoundCloudPlaylistUrl ) )
 					{

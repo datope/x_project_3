@@ -5,14 +5,12 @@ import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-const DEFAULT_MONEY = 5000;
-const SUPERADMIN_STEAM_ID = '76561198089429852';
-const SUPERADMIN_MONEY = 5001;
+const DEFAULT_MONEY = 0;
 /** s&box bot placeholder (STEAM_0:0:0) — not a real Steam64 id; never persist. */
 const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 /** Default playlist shipped with the game; never overwrite a custom saved URL with this. */
 const DEFAULT_PLAYLIST_URL = 'https://soundcloud.com/slicemane/sets/night-drive-phonk-2';
-const ONBOARDING_COMPLETED = 3;
+const ONBOARDING_COMPLETED = 5;
 const DEFAULT_MAX_SPEED_VEHICLE_ID = 'lada2107';
 
 const DRAGY_KEYS = ['0_60', '0_100', '0_200', '0_300', '0_400', '0_500'];
@@ -305,12 +303,6 @@ export async function createPlayerStatsStore(options = {}) {
     for (const [key, row] of Object.entries(parsed.Players || {})) {
       const sid = String(key);
       if (sid === BOT_STEAM_ID_SENTINEL) continue;
-      const money =
-        sid === SUPERADMIN_STEAM_ID
-          ? SUPERADMIN_MONEY
-          : Number(row.Money) >= 0 && Number.isFinite(Number(row.Money))
-            ? Math.floor(Number(row.Money))
-            : DEFAULT_MONEY;
       rows.push({
         steam_id: sid,
         total_time: {
@@ -321,7 +313,6 @@ export async function createPlayerStatsStore(options = {}) {
           SpeedKmh: Number(row.MaxSpeedKmh) || 0,
           VehicleId: DEFAULT_MAX_SPEED_VEHICLE_ID,
         },
-        money,
         soundcloud_playlist_url: row.SoundCloudPlaylistUrl
           ? String(row.SoundCloudPlaylistUrl)
           : null,
@@ -362,9 +353,26 @@ export async function createPlayerStatsStore(options = {}) {
   }
 
   const FULL_SELECT =
-    'steam_id, total_time, max_speed_kmh, money, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes';
+    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes';
 
-  function rowToPlayer(r) {
+  function createEmptyStatsRow(steamId) {
+    return {
+      steam_id: String(steamId || '').trim(),
+      total_time: 0,
+      max_speed_kmh: 0,
+      onb: 0,
+      soundcloud_playlist_url: null,
+      vehicle_tunes: {},
+      vehicle_tune_presets: [],
+      vehicle_dragy: {},
+      speedtrap_records: {},
+      time_trial_records: {},
+      drag_records: {},
+      collected_cakes: [],
+    };
+  }
+
+  function rowToPlayer(r, money = DEFAULT_MONEY) {
     const now = Math.floor(Date.now() / 1000);
     const totalTime = normalizeTotalTimeValue(r.total_time, now);
     const maxSpeed = normalizeMaxSpeedValue(r.max_speed_kmh);
@@ -374,7 +382,7 @@ export async function createPlayerStatsStore(options = {}) {
       FirstJoin: totalTime.FirstJoin,
       MaxSpeedKmh: maxSpeed.SpeedKmh,
       MaxSpeedVehicleId: maxSpeed.VehicleId,
-      Money: Number(r.money) || DEFAULT_MONEY,
+      Money: Number.isFinite(Number(money)) ? Math.floor(Number(money)) : DEFAULT_MONEY,
       OnboardingStep: normalizeOnboardingStep(r.onb),
       SoundCloudPlaylistUrl: r.soundcloud_playlist_url
         ? String(r.soundcloud_playlist_url)
@@ -389,16 +397,43 @@ export async function createPlayerStatsStore(options = {}) {
     };
   }
 
+  async function loadWalletBalances(steamIds = null) {
+    let q = supabase.from('player_wallets').select('steam_id, balance');
+    const ids = steamIds
+      ? [...new Set(steamIds.map((x) => String(x).trim()).filter(Boolean))]
+          .filter((x) => x !== BOT_STEAM_ID_SENTINEL)
+      : null;
+    if (ids) {
+      if (ids.length === 0) return new Map();
+      q = q.in('steam_id', ids);
+    }
+
+    const { data, error } = await q;
+    if (error) throw error;
+
+    const balances = new Map();
+    for (const r of data || []) {
+      balances.set(String(r.steam_id), Number.isFinite(Number(r.balance)) ? Math.floor(Number(r.balance)) : DEFAULT_MONEY);
+    }
+    return balances;
+  }
+
   async function loadPlayerStats() {
     const { data, error } = await supabase
       .from('player_stats')
       .select(FULL_SELECT)
       .order('steam_id', { ascending: true });
     if (error) throw error;
+    const balances = await loadWalletBalances();
     const Players = {};
     for (const r of data || []) {
       if (r.steam_id === BOT_STEAM_ID_SENTINEL) continue;
-      Players[r.steam_id] = rowToPlayer(r);
+      Players[r.steam_id] = rowToPlayer(r, balances.get(r.steam_id) ?? DEFAULT_MONEY);
+    }
+    for (const [steamId, balance] of balances) {
+      if (!Players[steamId] && steamId !== BOT_STEAM_ID_SENTINEL) {
+        Players[steamId] = rowToPlayer(createEmptyStatsRow(steamId), balance);
+      }
     }
     return { Players };
   }
@@ -414,10 +449,18 @@ export async function createPlayerStatsStore(options = {}) {
       .in('steam_id', ids);
     if (error) throw error;
 
-    const Players = {};
+    const balances = await loadWalletBalances(ids);
+    const bySteam = new Map();
     for (const r of data || []) {
-      if (r.steam_id === BOT_STEAM_ID_SENTINEL) continue;
-      Players[r.steam_id] = rowToPlayer(r);
+      if (r.steam_id !== BOT_STEAM_ID_SENTINEL) {
+        bySteam.set(r.steam_id, r);
+      }
+    }
+
+    const Players = {};
+    for (const steamId of ids) {
+      const row = bySteam.get(steamId) || createEmptyStatsRow(steamId);
+      Players[steamId] = rowToPlayer(row, balances.get(steamId) ?? DEFAULT_MONEY);
     }
     return { Players };
   }
@@ -459,7 +502,6 @@ export async function createPlayerStatsStore(options = {}) {
     switch (kind) {
       case 'playtime': return 'steam_id, total_time';
       case 'speed': return 'steam_id, max_speed_kmh';
-      case 'money': return 'steam_id, money';
       case 'speedtrap': return 'steam_id, speedtrap_records';
       case 'timetrial': return 'steam_id, time_trial_records';
       case 'drag': return 'steam_id, drag_records';
@@ -479,8 +521,6 @@ export async function createPlayerStatsStore(options = {}) {
         const speed = normalizeMaxSpeedValue(r.max_speed_kmh);
         return { value: speed.SpeedKmh, detail: speed.VehicleId, vehicleId: speed.VehicleId, include: true };
       }
-      case 'money':
-        return { value: readLeaderboardNumber(r.money), detail: '', vehicleId: '', include: true };
       case 'speedtrap': {
         const record = normalizeSpeedtrapMap(r.speedtrap_records)[key];
         return record?.SpeedKmh > 0
@@ -531,15 +571,19 @@ export async function createPlayerStatsStore(options = {}) {
   }
 
   async function loadLeaderboardPage(kind, key, page, pageSize, selfSteamId) {
+    const sourceTable = kind === 'money' ? 'player_wallets' : 'player_stats';
+    const sourceSelect = kind === 'money' ? 'steam_id, balance' : leaderboardSelect(kind);
     const { data, error } = await supabase
-      .from('player_stats')
-      .select(leaderboardSelect(kind));
+      .from(sourceTable)
+      .select(sourceSelect);
     if (error) throw error;
 
     const rows = [];
     for (const r of data || []) {
       if (!isLeaderboardSteamId(r.steam_id)) continue;
-      const entry = getLeaderboardEntryFromDbRow(kind, key, r);
+      const entry = kind === 'money'
+        ? { value: readLeaderboardNumber(r.balance), detail: '', vehicleId: '', include: true }
+        : getLeaderboardEntryFromDbRow(kind, key, r);
       if (!entry?.include) continue;
       rows.push({
         steamId: r.steam_id,
@@ -611,7 +655,7 @@ export async function createPlayerStatsStore(options = {}) {
     const { data: existingRows, error: selErr } = await supabase
       .from('player_stats')
       .select(
-        'steam_id, total_time, max_speed_kmh, money, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes'
+        FULL_SELECT
       )
       .in('steam_id', keys);
     if (selErr) throw selErr;
@@ -631,7 +675,6 @@ export async function createPlayerStatsStore(options = {}) {
       const prev = prevMap.get(sidStr) || {
         total_time: 0,
         max_speed_kmh: 0,
-        money: DEFAULT_MONEY,
         onb: 0,
         soundcloud_playlist_url: null,
         vehicle_tunes: {},
@@ -669,16 +712,6 @@ export async function createPlayerStatsStore(options = {}) {
       const incFirstJoin = Number(row.FirstJoin ?? row.firstJoin) || 0;
       const firstJoinCandidates = [prevFirstJoin, incFirstJoin].filter((x) => x > 0);
       const firstJoin = firstJoinCandidates.length > 0 ? Math.min(...firstJoinCandidates) : now;
-      let incM = Number(row.Money);
-      if (!Number.isFinite(incM)) incM = DEFAULT_MONEY;
-      incM = Math.floor(incM);
-      let mergedM = Math.max(
-        prev.money != null && Number.isFinite(Number(prev.money))
-          ? Math.floor(Number(prev.money))
-          : DEFAULT_MONEY,
-        incM
-      );
-      if (sidStr === SUPERADMIN_STEAM_ID) mergedM = SUPERADMIN_MONEY;
       const mergedOnb = Math.max(
         normalizeOnboardingStep(prev.onb),
         normalizeOnboardingStep(row.OnboardingStep ?? row.onboardingStep ?? row.onb)
@@ -748,7 +781,6 @@ export async function createPlayerStatsStore(options = {}) {
           SpeedKmh: spd,
           VehicleId: mergedMaxSpeedVehicleId,
         },
-        money: mergedM,
         onb: mergedOnb,
         soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
         vehicle_tunes: mergedTunes,
@@ -768,6 +800,34 @@ export async function createPlayerStatsStore(options = {}) {
     if (upErr) throw upErr;
   }
 
+  async function applyEconomyTransaction({ transactionId, steamId, delta, source, meta }) {
+    const txId = String(transactionId || '').trim();
+    const sid = String(steamId || '').trim();
+    const change = Number(delta);
+    const src = String(source || '').trim();
+    if (!txId) throw new Error('Missing transactionId');
+    if (!sid || sid === BOT_STEAM_ID_SENTINEL) throw new Error('Invalid steamId');
+    if (!Number.isSafeInteger(change) || change === 0) throw new Error('Invalid delta');
+    if (!src) throw new Error('Missing source');
+
+    const { data, error } = await supabase.rpc('apply_economy_transaction', {
+      p_transaction_id: txId,
+      p_steam_id: sid,
+      p_delta: change,
+      p_source: src,
+      p_meta: meta && typeof meta === 'object' && !Array.isArray(meta) ? meta : {},
+    });
+    if (error) throw error;
+
+    const row = Array.isArray(data) ? data[0] : data;
+    return {
+      steamId: row?.steam_id ?? sid,
+      balance: Number.isFinite(Number(row?.balance)) ? Math.floor(Number(row.balance)) : DEFAULT_MONEY,
+      transactionId: row?.transaction_id ?? txId,
+      applied: Boolean(row?.applied),
+    };
+  }
+
   return {
     loadPlayerStats,
     loadPlayerStatsFor,
@@ -775,5 +835,6 @@ export async function createPlayerStatsStore(options = {}) {
     loadLeaderboardPage,
     resetOnboardingStep,
     mergePlayerStats,
+    applyEconomyTransaction,
   };
 }

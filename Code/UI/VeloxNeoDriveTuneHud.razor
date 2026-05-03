@@ -163,6 +163,26 @@
 							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleStability NumberFormat="0" />
 						</div>
 
+						<div class="th-switch-row" @onclick=@(() => { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">ABS</div>
+								<div class="th-param-desc">Anti-lock braking: releases brakes on a locking wheel so you can steer while stopping.</div>
+							</div>
+							<div class="th-switch-track @(SwitchABSEnabled ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row" @onclick=@(() => { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Traction Control</div>
+								<div class="th-param-desc">Brakes spinning wheels to reduce wheelspin. Disable for drag launches or drifting.</div>
+							</div>
+							<div class="th-switch-track @(SwitchTCSEnabled ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Drift Angle</span>
@@ -435,6 +455,26 @@
 								<div class="th-param-desc">Softens curb launches by limiting sudden upward velocity after wheel contact.</div>
 							</div>
 							<div class="th-switch-track @(SwitchAntiRollBarEnabled && SwitchCurbAssistEnabled ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row" @onclick=@(() => { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">ABS</div>
+								<div class="th-param-desc">Anti-lock braking: releases brakes on a locking wheel so you can steer while stopping.</div>
+							</div>
+							<div class="th-switch-track @(SwitchABSEnabled ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row" @onclick=@(() => { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Traction Control</div>
+								<div class="th-param-desc">Brakes spinning wheels to reduce wheelspin. Disable for drag launches or drifting.</div>
+							</div>
+							<div class="th-switch-track @(SwitchTCSEnabled ? "active" : "")">
 								<div class="th-switch-thumb"></div>
 							</div>
 						</div>
