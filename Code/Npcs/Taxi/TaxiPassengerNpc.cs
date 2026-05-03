@@ -261,6 +261,7 @@ public sealed class TaxiPassengerNpc : Npc
 
 		EnsureTerryVisual();
 		base.OnStart();
+		ApplyPhysicalState();
 		ApplyStateAnimation();
 		UpdateLocalVisibility();
 
@@ -274,6 +275,7 @@ public sealed class TaxiPassengerNpc : Npc
 
 		if ( State == TaxiPassengerState.Riding )
 		{
+			ApplyPhysicalState();
 			ApplySeatedAnimation();
 			return;
 		}
@@ -486,7 +488,13 @@ public sealed class TaxiPassengerNpc : Npc
 
 	private void OnStateChanged( TaxiPassengerState oldValue, TaxiPassengerState newValue )
 	{
+		ApplyPhysicalState();
 		ApplyStateAnimation();
+	}
+
+	private void ApplyPhysicalState()
+	{
+		SetCollisionEnabled( State != TaxiPassengerState.Riding );
 	}
 
 	private void ApplyStateAnimation()

@@ -29,7 +29,8 @@ namespace Sandbox.UI;
 		&& OnboardingFlow.IsActive
 		&& !HideHud
 		&& !DragSession.IsActive
-		&& !IsAnyZoneHintVisible;
+		&& !IsAnyZoneHintVisible
+		&& !TaxiPassengerHint.IsPanelVisible;
 
 	protected override void OnStart()
 	{
@@ -81,7 +82,7 @@ namespace Sandbox.UI;
 		_navArrowStyle = "";
 		_navHash = 0;
 
-		if ( IsAnyZoneHintVisible )
+		if ( IsAnyZoneHintVisible || TaxiPassengerHint.IsPanelVisible )
 			return;
 
 		var player = Player.FindLocalPlayer();
@@ -142,14 +143,18 @@ namespace Sandbox.UI;
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine(
+		var flowHash = HashCode.Combine(
 			OnboardingFlow.Revision,
 			OnboardingFlow.IsHintVisible,
-			OnboardingFlow.IsActive,
+			OnboardingFlow.IsActive );
+
+		return HashCode.Combine(
+			flowHash,
 			DragSession.IsActive,
 			DragyHud.IsOpen,
 			HideHud,
 			IsAnyZoneHintVisible,
+			TaxiPassengerHint.IsPanelVisible,
 			_navHash );
 	}
 }

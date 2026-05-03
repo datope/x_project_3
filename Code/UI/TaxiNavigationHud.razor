@@ -32,7 +32,7 @@
 	private static GameObject _hudObject;
 
 	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
-	private bool ShowNavigation => _visible && !HideHud && !TaxiPassengerHint.IsPanelVisible;
+	private bool ShowNavigation => _visible && !HideHud && !TaxiPassengerHint.IsPanelVisible && !OnboardingFlow.IsActive && !OnboardingFlow.IsFinishedWaitingForHint;
 
 	public static void UpdateRuntime( Scene scene )
 	{
@@ -41,6 +41,8 @@
 
 		var shouldExist = TaxiRidePoint.TryGetLocalTargetPoint( scene, out _ )
 			&& !TaxiPassengerHint.IsPanelVisible
+			&& !OnboardingFlow.IsActive
+			&& !OnboardingFlow.IsFinishedWaitingForHint
 			&& !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
 
 		if ( shouldExist )
@@ -112,7 +114,7 @@
 		_arrowStyle = "";
 		_navHash = 0;
 
-		if ( HideHud || TaxiPassengerHint.IsPanelVisible )
+		if ( HideHud || TaxiPassengerHint.IsPanelVisible || OnboardingFlow.IsActive || OnboardingFlow.IsFinishedWaitingForHint )
 			return;
 
 		var player = Player.FindLocalPlayer();
@@ -173,6 +175,8 @@
 			_visible,
 			HideHud,
 			TaxiPassengerHint.IsPanelVisible,
+			OnboardingFlow.IsActive,
+			OnboardingFlow.IsFinishedWaitingForHint,
 			_navHash );
 	}
 }
