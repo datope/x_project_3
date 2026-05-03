@@ -51,7 +51,8 @@ public sealed class TaxiPassengerNpc : Npc
 		"Oliver",
 		"Patrick",
 		"Richard",
-		"Peter"
+		"Peter",
+		"Terry"
 	];
 
 	private static readonly Clothing.ClothingCategory[] TopCategories =
@@ -99,7 +100,8 @@ public sealed class TaxiPassengerNpc : Npc
 	[Sync( SyncFlags.FromHost )] public Guid AssignedDriverId { get; private set; }
 	[Sync( SyncFlags.FromHost )] public string PickupPointId { get; private set; } = "";
 	[Sync( SyncFlags.FromHost )] public string DestinationPointId { get; private set; } = "";
-	[Sync( SyncFlags.FromHost )] public string PassengerName { get; private set; } = "Passenger";
+	[Sync( SyncFlags.FromHost ), Change( nameof( OnPassengerNameChanged ) )]
+	public string PassengerName { get; private set; } = "Passenger";
 	[Sync( SyncFlags.FromHost )] private int SeatedPose { get; set; } = (int)BaseChair.AnimatorSitPose.ChairForward;
 
 	[Property] public float MinimumBoardingDistance { get; set; } = 12f;
@@ -108,6 +110,7 @@ public sealed class TaxiPassengerNpc : Npc
 	private NavMeshAgent _agent;
 	private BoxCollider _collider;
 	private SkinnedModelRenderer _renderer;
+	private Dresser _dresser;
 	private VeloxNeoCar _targetCar;
 	private global::TaxiRidePoint _pickupPoint;
 	private Vector3 _waitPosition;
@@ -207,10 +210,6 @@ public sealed class TaxiPassengerNpc : Npc
 		WorldPosition = exitPosition;
 		WorldRotation = Rotation.LookAt( _walkAwayFacingDirection, Vector3.Up );
 		_walkAwayTarget = exitPosition + walkAwayDirection.WithZ( 0f ).Normal * 650f;
-		SetCollisionEnabled( true );
-		if ( _agent.IsValid() )
-			_agent.Enabled = false;
-
 		State = TaxiPassengerState.WalkingAway;
 		_timeSinceStartedWalkingAway = 0;
 		_targetCar = null;
@@ -443,9 +442,29 @@ public sealed class TaxiPassengerNpc : Npc
 		_renderer.Model = Model.Load( TerryModelPath );
 		_renderer.UseAnimGraph = true;
 
-		var dresser = visual.Components.Create<Dresser>();
-		dresser.BodyTarget = _renderer;
-		ApplyRandomOutfit( dresser );
+		_dresser = visual.Components.Create<Dresser>();
+		_dresser.BodyTarget = _renderer;
+		ApplyPassengerOutfit();
+	}
+
+	private void ApplyPassengerOutfit()
+	{
+		if ( !_dresser.IsValid() || !_renderer.IsValid() )
+			return;
+
+		_dresser.Clear();
+		if ( string.Equals( PassengerName, "Terry", StringComparison.OrdinalIgnoreCase ) )
+		{
+			new ClothingContainer
+			{
+				Height = 0.5f,
+				Age = 0.3f,
+				Tint = 0.45f
+			}.Apply( _renderer );
+			return;
+		}
+
+		ApplyRandomOutfit( _dresser );
 	}
 
 	private void ApplyRandomOutfit( Dresser dresser )
@@ -492,9 +511,14 @@ public sealed class TaxiPassengerNpc : Npc
 		ApplyStateAnimation();
 	}
 
+	private void OnPassengerNameChanged( string oldValue, string newValue )
+	{
+		ApplyPassengerOutfit();
+	}
+
 	private void ApplyPhysicalState()
 	{
-		SetCollisionEnabled( State != TaxiPassengerState.Riding );
+		SetCollisionEnabled( State == TaxiPassengerState.Waiting );
 	}
 
 	private void ApplyStateAnimation()
