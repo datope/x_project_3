@@ -9,12 +9,42 @@
 	@if ( TuneHud != 0 )
 	{
 		<div class="th-hud-row">
+		<div class="th-left-col">
+
+		@if ( TuneStageHud != 0 )
+		{
+		<div class="th-stage-strip">
+			<div class="th-stage-strip-head">
+				<div class="th-stage-strip-title">Tune Stage</div>
+				<div class="th-stage-owned-label">@GetOwnedStageLabel()</div>
+			</div>
+			<div class="th-stage-pills">
+				@for ( var s = 1; s <= MaxTuneStage; s++ )
+				{
+					var stageNum = s;
+					var isOwned   = GetOwnedStage() >= stageNum;
+					var isBuyable = GetOwnedStage() == stageNum - 1;
+					<div class="th-stage-pill th-stage-pill--@(stageNum) @(isOwned ? "owned" : isBuyable ? "next" : "locked")"
+					     @onclick=@(() => { if ( isBuyable && !_isBuyingStage ) BuyStage( stageNum ); })>
+						<div class="th-stage-pill-label">Stage @(stageNum)</div>
+						<div class="th-stage-pill-price">@(isOwned ? "✓" : $"${GetStagePrice(stageNum):N0}")</div>
+					</div>
+				}
+			</div>
+		</div>
+		}
+
 		<div class="th-presets-panel">
-			<div class="th-presets-head">
+			<div class="th-presets-head th-presets-head--toggle" @onclick=@(() => { _presetsOpen = !_presetsOpen; StateHasChanged(); })>
 				<div class="th-presets-title">Presets</div>
-				<div class="th-presets-count">@($"{PresetSlotsUsed}/{PresetSlotLimit}")</div>
+				<div class="th-presets-head-right">
+					<div class="th-presets-count">@($"{PresetSlotsUsed}/{PresetSlotLimit}")</div>
+					<div class="th-presets-chevron @(_presetsOpen ? "open" : "")">▼</div>
+				</div>
 			</div>
 
+			@if ( _presetsOpen )
+			{
 			<div class="th-presets-actions">
 				<div class="th-preset-btn @( _presetMode == 1 ? "active" : "" )" @onclick=@OpenSavePresetPanel>Save settings</div>
 				<div class="th-preset-btn @( _presetMode == 2 ? "active" : "" )" @onclick=@OpenLoadPresetPanel>Load settings</div>
@@ -86,6 +116,9 @@
 					<div class="th-preset-btn th-default-preset-btn @( _selectedDefaultPreset == DefaultTunePreset.MonsterTruck ? "active" : "" )" @onclick=@(() => ApplyDefaultPreset( DefaultTunePreset.MonsterTruck ))>monstertruck</div>
 				</div>
 			</div>
+			}
+		</div>
+
 		</div>
 
 		<div class="th-panel">

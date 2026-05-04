@@ -394,6 +394,22 @@ async function main() {
     }
   });
 
+  app.post('/api/player-stats/:steamId/taxi-ride', requirePlayerStatsWrite, async (req, res) => {
+    try {
+      const steamId = String(req.params.steamId || '').trim();
+      if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+        return res.status(400).json({ error: 'Invalid steamId' });
+      }
+      await playerStatsStore.recordTaxiRideDelta(steamId, req.body || {});
+      leaderboardPageCache.clear();
+      const merged = await playerStatsStore.loadPlayerStatsFor([steamId]);
+      res.json({ ok: true, ...merged });
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ error: String(e.message || e) });
+    }
+  });
+
   app.post('/api/player-stats/:steamId/onboarding-reset', requirePlayerStatsWrite, async (req, res) => {
     try {
       const steamId = String(req.params.steamId || '').trim();

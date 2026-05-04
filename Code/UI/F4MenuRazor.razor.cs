@@ -1293,11 +1293,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 		}
 
 		var lb = GetLeaderboardState();
+		var statsHash = ActiveTab == "stats"
+			? HashCode.Combine( _statsTrapTab, _statsTimeTrialTab, _statsDragTab, _statsDragyTab, PlayerStatsHttp.Revision, (int)RealTime.Now )
+			: 0;
 		var core = HashCode.Combine(
 			HashCode.Combine( IsOpen, ActiveTab, Language, user.Name, user.Rank, user.SteamId, ptHash, spHash ),
 			extraLbHash,
 			_steamNameRevision,
-			IsTaxiModeActive );
+			IsTaxiModeActive,
+			statsHash );
 		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra, GamePreferences.ControlHints ) );
 	}
 
@@ -1317,11 +1321,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 	public readonly struct F4Strings
 	{
 		public string NavJobs { get; init; }
+		public string NavStats { get; init; }
 		public string NavLeaderboards { get; init; }
 		public string NavSettings { get; init; }
 		public string NavDonate { get; init; }
 		public string NavSocials { get; init; }
 		public string JobsTitle { get; init; }
+		public string StatsTitle { get; init; }
+		public string StatsRecordsTitle { get; init; }
+		public string StatsTaxiTitle { get; init; }
+		public string StatsTaxiSoonHint { get; init; }
+		public string StatsAccelerations { get; init; }
+		public string StatPlaytime { get; init; }
+		public string StatMoney { get; init; }
+		public string StatFavoriteCar { get; init; }
+		public string StatCakes { get; init; }
+		public string StatTaxiTrips { get; init; }
+		public string StatTaxiEarned { get; init; }
+		public string StatTaxiRating { get; init; }
 		public string LeaderboardsTitle { get; init; }
 		public string TopPlaytime { get; init; }
 		public string TopMaxSpeed { get; init; }
@@ -1382,11 +1399,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 		private static readonly F4Strings Ru = new()
 		{
 			NavJobs = "Работы",
+			NavStats = "Статистика",
 			NavLeaderboards = "Лидеры",
 			NavSettings = "Настройки",
 			NavDonate = "Премиум",
 			NavSocials = "Discord Server",
 			JobsTitle = "Доступные работы",
+			StatsTitle = "Моя статистика",
+			StatsRecordsTitle = "Личные рекорды",
+			StatsTaxiTitle = "Таксопарк",
+			StatsTaxiSoonHint = "Скоро здесь появится твоя реальная такси-статистика.",
+			StatsAccelerations = "Acceleration records",
+			StatPlaytime = "Время в игре",
+			StatMoney = "Баланс",
+			StatFavoriteCar = "Любимая машина",
+			StatCakes = "Тортики",
+			StatTaxiTrips = "Поездок завершено",
+			StatTaxiEarned = "Заработано",
+			StatTaxiRating = "Средняя оценка",
 			LeaderboardsTitle = "Лидерборды",
 			TopPlaytime = "Топ по времени",
 			TopMaxSpeed = "Максимальная скорость",
@@ -1441,11 +1471,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 		private static readonly F4Strings En = new()
 		{
 			NavJobs = "Jobs",
+			NavStats = "Player Stats",
 			NavLeaderboards = "Leaderboards",
 			NavSettings = "Settings",
 			NavDonate = "Premium",
 			NavSocials = "Discord Server",
 			JobsTitle = "Available Jobs",
+			StatsTitle = "My Stats",
+			StatsRecordsTitle = "Personal Records",
+			StatsTaxiTitle = "Taxi Stats",
+			StatsTaxiSoonHint = "Real taxi stats will appear here soon.",
+			StatsAccelerations = "Acceleration records",
+			StatPlaytime = "Playtime",
+			StatMoney = "Balance",
+			StatFavoriteCar = "Favorite Car",
+			StatCakes = "Cakes",
+			StatTaxiTrips = "Rides completed",
+			StatTaxiEarned = "Total earned",
+			StatTaxiRating = "Average rating",
 			LeaderboardsTitle = "Leaderboards",
 			TopPlaytime = "Top Playtime",
 			TopMaxSpeed = "Max Speed",
@@ -1500,11 +1543,24 @@ public sealed partial class F4MenuRazor : PanelComponent
 		private static readonly F4Strings Fr = new()
 		{
 			NavJobs = "Metiers",
+			NavStats = "Statistiques",
 			NavLeaderboards = "Classements",
 			NavSettings = "Parametres",
 			NavDonate = "Premium",
 			NavSocials = "Discord Server",
 			JobsTitle = "Metiers disponibles",
+			StatsTitle = "Mes statistiques",
+			StatsRecordsTitle = "Records personnels",
+			StatsTaxiTitle = "Stats taxi",
+			StatsTaxiSoonHint = "Tes vraies stats de taxi arriveront bientot ici.",
+			StatsAccelerations = "Acceleration records",
+			StatPlaytime = "Temps de jeu",
+			StatMoney = "Solde",
+			StatFavoriteCar = "Voiture preferee",
+			StatCakes = "Gateaux",
+			StatTaxiTrips = "Courses terminees",
+			StatTaxiEarned = "Total gagne",
+			StatTaxiRating = "Note moyenne",
 			LeaderboardsTitle = "Classements",
 			TopPlaytime = "Top temps de jeu",
 			TopMaxSpeed = "Vitesse max",

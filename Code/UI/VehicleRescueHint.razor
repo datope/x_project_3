@@ -1,5 +1,6 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using VeloxNeo.Driving;
 @namespace Sandbox.UI
 @inherits PanelComponent
 
@@ -29,19 +30,18 @@
 	{
 		Panel.AcceptsFocus = false;
 
-		var key = Input.GetButtonOrigin( "TuneshopTune" );
-		if ( string.IsNullOrWhiteSpace( key ) )
-			key = "T";
-		UseKeyLabel = key;
+		UseKeyLabel = VeloxNeo.Driving.VehicleRescueAssist.GetRescueButtonLabel();
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
+		var shouldShow = VeloxNeo.Driving.VehicleRescueAssist.IsRescueHintVisible && !hideHud;
+
 		Panel.Style.ZIndex = 115;
 		Panel.Style.Left = 0;
 		Panel.Style.Width = Length.Percent( 100 );
 		Panel.Style.Bottom = 96f * Hud.Scale;
 		Panel.Style.Top = null;
 
-		SetClass( "hide", hideHud );
+		SetClass( "hide", !shouldShow );
 	}
 
 	protected override int BuildHash() => HashCode.Combine( UseKeyLabel, Player.FindLocalPlayer()?.WantsHideHud );

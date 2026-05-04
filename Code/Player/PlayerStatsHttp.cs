@@ -2,6 +2,7 @@ using Sandbox;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -59,6 +60,14 @@ public static class PlayerStatsHttp
 		/// <summary> Sorted list of collected cake IDs (1–33). POST on each pickup. </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public List<int> CollectedCakes { get; set; }
+
+		/// <summary> Accumulated taxi stats (trips, earnings, rating). POST after each ride. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public TaxiStatsCloudDto TaxiStats { get; set; }
+
+		/// <summary> Per-vehicle highest owned tune stage (1–5). { "lada2107": 2 } = stages 1+2 owned. POST when player buys a stage. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public Dictionary<string, int> VehicleTuneStages { get; set; }
 	}
 
 	private sealed class VaultDto
@@ -141,6 +150,51 @@ public static class PlayerStatsHttp
 		return dict;
 	}
 
+	private static Dictionary<string, string> BuildWriteHeaders()
+	{
+		var secret = SharedSecret?.Trim() ?? "";
+		if ( string.IsNullOrEmpty( secret ) )
+			return null;
+
+		return new Dictionary<string, string>( StringComparer.Ordinal )
+		{
+			["X-Player-Stats-Secret"] = secret
+		};
+	}
+
+	/// <summary> POST one taxi ride; server merges into <c>taxi_stats</c> and returns refreshed <c>Players</c> slice. </summary>
+	public static async Task<Dictionary<long, PlayerLocalStatsData>> PostTaxiRideAsync( long steamId, float averageRating, long payout )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return null;
+
+		var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats/{steamId}/taxi-ride";
+		var payload = new
+		{
+			averageRating = Math.Round( averageRating, 2, MidpointRounding.AwayFromZero ),
+			payout
+		};
+		var body = JsonSerializer.Serialize( payload );
+		try
+		{
+			var response = await Http.RequestAsync( url, "POST", new StringContent( body, Encoding.UTF8, "application/json" ), BuildWriteHeaders() );
+			var json = await response.Content.ReadAsStringAsync();
+			var rows = ParseVaultRows( json );
+			ApplyPlayerStats( rows );
+			return rows;
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: taxi-ride POST canceled" );
+			return null;
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: taxi-ride POST failed" );
+			return null;
+		}
+	}
+
 	public static async Task<PlayerLocalStatsData> ResetOnboardingAsync( long steamId )
 	{
 		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
@@ -149,7 +203,7 @@ public static class PlayerStatsHttp
 		try
 		{
 			var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats/{steamId}/onboarding-reset";
-			var response = await Http.RequestAsync( url, "POST", new StringContent( "{}", System.Text.Encoding.UTF8, "application/json" ) );
+			var response = await Http.RequestAsync( url, "POST", new StringContent( "{}", Encoding.UTF8, "application/json" ), BuildWriteHeaders() );
 			var rows = ParseVaultRows( await response.Content.ReadAsStringAsync() );
 			ApplyPlayerStats( rows );
 			return rows.TryGetValue( steamId, out var row ) ? row : null;
@@ -184,7 +238,7 @@ public static class PlayerStatsHttp
 		} );
 		try
 		{
-			var response = await Http.RequestAsync( url, "POST", new StringContent( body, System.Text.Encoding.UTF8, "application/json" ) );
+			var response = await Http.RequestAsync( url, "POST", new StringContent( body, Encoding.UTF8, "application/json" ), BuildWriteHeaders() );
 			var json = await response.Content.ReadAsStringAsync();
 			var rows = ParseVaultRows( json );
 			ApplyPlayerStats( rows );

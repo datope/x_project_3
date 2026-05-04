@@ -141,6 +141,32 @@ public static class PlayerVehicleCloudSync
 		await MergeRowAsync( steamId, row );
 	}
 
+	/// <summary> POST one taxi ride to f4menu-web (server recomputes <c>taxi_stats</c>). Call after each completed ride. </summary>
+	public static async Task PushTaxiStatsAsync( long steamId, float averageRating, long payout )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return;
+		if ( float.IsNaN( averageRating ) || float.IsInfinity( averageRating ) || averageRating < 1f || averageRating > 5f )
+			return;
+
+		await PlayerStatsHttp.PostTaxiRideAsync( steamId, averageRating, payout );
+	}
+
+	/// <summary> Save owned tune stage for a vehicle (always takes max on server). </summary>
+	public static async Task PushTuneStageAsync( long steamId, string vehicleId, int stage )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( vehicleId ) )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.VehicleTuneStages = new Dictionary<string, int>( StringComparer.Ordinal )
+		{
+			[vehicleId] = Math.Clamp( stage, 0, 5 )
+		};
+
+		await MergeRowAsync( steamId, row );
+	}
+
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
 	public static async Task PushVehicleTunePresetAsync( long steamId, VehicleTunePresetCloudDto preset )
 	{

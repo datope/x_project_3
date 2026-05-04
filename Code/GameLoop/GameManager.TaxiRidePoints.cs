@@ -1,5 +1,6 @@
 using Sandbox;
 using Sandbox.Network;
+using Sandbox.Npcs.Taxi;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -109,25 +110,59 @@ public sealed partial class GameManager
 	private void SyncTaxiRidePointsForActiveDrivers()
 	{
 		var activeDrivers = new HashSet<Guid>();
+		var positionHintByDriver = new Dictionary<Guid, Vector3>();
 
 		foreach ( var car in Scene.GetAllComponents<VeloxNeoCar>() )
 		{
 			if ( !car.IsValid() || !car.TaxiMode )
 				continue;
 
-			Guid driverKey = Guid.Empty;
-			var owner = car.Driver?.Network.Owner;
-			if ( owner is not null )
-				driverKey = owner.Id;
-			else if ( car.HasTaxiPassenger )
-				driverKey = car.TaxiPassengerOwnerId;
-
-			if ( driverKey == Guid.Empty )
+			if ( !TryGetTaxiDriverId( car, out var driverKey ) )
 				continue;
 
 			activeDrivers.Add( driverKey );
+			positionHintByDriver[driverKey] = car.WorldPosition;
 			if ( !_taxiRidePointsByDriver.ContainsKey( driverKey ) )
 				_taxiRidePointsByDriver[driverKey] = CreateTaxiRidePointSet( driverKey, car.WorldPosition );
+		}
+
+		foreach ( var passenger in Scene.GetAllComponents<TaxiPassengerNpc>() )
+		{
+			if ( !passenger.IsValid() )
+				continue;
+
+			var st = passenger.State;
+			if ( st != TaxiPassengerState.Waiting
+				&& st != TaxiPassengerState.WalkingToCar
+				&& st != TaxiPassengerState.Riding )
+				continue;
+
+			var id = passenger.AssignedDriverId;
+			if ( id == Guid.Empty )
+				continue;
+
+			if ( !HasActiveTaxiForDriver( id ) )
+				continue;
+
+			activeDrivers.Add( id );
+			if ( positionHintByDriver.ContainsKey( id ) )
+				continue;
+
+			if ( st == TaxiPassengerState.Riding
+				&& passenger.GameObject.Components.TryGet<VeloxNeoCar>( out var riderCar, FindMode.EverythingInSelfAndAncestors )
+				&& riderCar.IsValid() )
+				positionHintByDriver[id] = riderCar.WorldPosition;
+			else
+				positionHintByDriver[id] = passenger.WorldPosition;
+		}
+
+		foreach ( var driverId in activeDrivers )
+		{
+			if ( _taxiRidePointsByDriver.ContainsKey( driverId ) )
+				continue;
+
+			if ( positionHintByDriver.TryGetValue( driverId, out var pos ) )
+				_taxiRidePointsByDriver[driverId] = CreateTaxiRidePointSet( driverId, pos );
 		}
 
 		foreach ( var driverId in _taxiRidePointsByDriver.Keys.ToArray() )
@@ -163,6 +198,71 @@ public sealed partial class GameManager
 		}
 
 		_taxiNewbieRoutingDrivers.Remove( source.Id );
+	}
+
+	public void ClearTaxiRideForDriver( Guid driverId )
+	{
+		if ( !Networking.IsHost || driverId == Guid.Empty )
+			return;
+
+		_taxiNewbieRoutingDrivers.Remove( driverId );
+		DestroyTaxiRidePointSet( driverId );
+		DestroyTaxiRidePointsForDriver( driverId );
+		DestroyTaxiPassengersForDriver( driverId );
+		DestroyTaxiRuntimeRootIfUnused();
+	}
+
+	private bool HasActiveTaxiForDriver( Guid driverId )
+	{
+		if ( driverId == Guid.Empty )
+			return false;
+
+		foreach ( var car in Scene.GetAllComponents<VeloxNeoCar>() )
+		{
+			if ( !car.IsValid() || !car.TaxiMode )
+				continue;
+
+			if ( TryGetTaxiDriverId( car, out var carDriverId ) && carDriverId == driverId )
+				return true;
+		}
+
+		return false;
+	}
+
+	private static bool TryGetTaxiDriverId( VeloxNeoCar car, out Guid driverId )
+	{
+		driverId = Guid.Empty;
+		if ( !car.IsValid() )
+			return false;
+
+		var owner = car.Driver?.Network.Owner;
+		if ( owner is not null )
+		{
+			driverId = owner.Id;
+			return driverId != Guid.Empty;
+		}
+
+		var root = car.GameObject.Root;
+		var ownable = root?.Components.Get<Ownable>();
+		if ( ownable?.Owner is not null )
+		{
+			driverId = ownable.Owner.Id;
+			return driverId != Guid.Empty;
+		}
+
+		if ( root?.Network.Owner is not null )
+		{
+			driverId = root.Network.Owner.Id;
+			return driverId != Guid.Empty;
+		}
+
+		if ( car.HasTaxiPassenger )
+		{
+			driverId = car.TaxiPassengerOwnerId;
+			return driverId != Guid.Empty;
+		}
+
+		return false;
 	}
 
 	private static bool IsLikelyOnboardingNewbie( Connection source )
@@ -395,14 +495,31 @@ public sealed partial class GameManager
 			set.Finish.Destroy();
 
 		if ( destroyPassengers )
-		{
-			foreach ( var passenger in Scene.GetAllComponents<Sandbox.Npcs.Taxi.TaxiPassengerNpc>() )
-			{
-				if ( passenger.IsValid() && passenger.AssignedDriverId == driverId )
-					passenger.GameObject.Destroy();
-			}
-		}
+			DestroyTaxiPassengersForDriver( driverId );
 
+		DestroyTaxiRuntimeRootIfUnused();
+	}
+
+	private void DestroyTaxiPassengersForDriver( Guid driverId )
+	{
+		foreach ( var passenger in Scene.GetAllComponents<Sandbox.Npcs.Taxi.TaxiPassengerNpc>() )
+		{
+			if ( passenger.IsValid() && passenger.AssignedDriverId == driverId )
+				passenger.GameObject.Destroy();
+		}
+	}
+
+	private void DestroyTaxiRidePointsForDriver( Guid driverId )
+	{
+		foreach ( var point in Scene.GetAllComponents<TaxiRidePoint>() )
+		{
+			if ( point.IsValid() && point.AssignedDriverId == driverId && !point.DebugOnly )
+				point.GameObject.Destroy();
+		}
+	}
+
+	private void DestroyTaxiRuntimeRootIfUnused()
+	{
 		if ( _taxiRidePointsByDriver.Count == 0 && _taxiRideRuntimeRoot.IsValid() )
 		{
 			_taxiRideRuntimeRoot.Destroy();

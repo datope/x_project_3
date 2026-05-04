@@ -33,11 +33,42 @@ public sealed class VehicleRescueAssist : Component
 	private VehicleRescueHint _hint;
 	private RescueReason _currentReason;
 
+	public static bool IsRescueHintVisible { get; private set; }
+
 	public enum RescueReason
 	{
 		None = 0,
 		Water = 1,
 		Stack = 2
+	}
+
+	public static bool IsEventRescueActive()
+	{
+		return DragSession.IsActive
+			|| TimeTrial1Session.IsActive
+			|| TimeTrial2Session.IsActive
+			|| TimeTrial3Session.IsActive;
+	}
+
+	public static bool IsEventRescueCountdownActive()
+	{
+		return RaceStartCountdown.IsActive
+			&& RaceStartCountdown.Mode is RaceStartCountdown.CountdownMode.Drag
+				or RaceStartCountdown.CountdownMode.TimeTrial1
+				or RaceStartCountdown.CountdownMode.TimeTrial2
+				or RaceStartCountdown.CountdownMode.TimeTrial3;
+	}
+
+	public static string GetRescueButtonLabel()
+	{
+		if ( IsEventRescueActive() )
+		{
+			var key = Input.GetButtonOrigin( "Horn" );
+			return string.IsNullOrWhiteSpace( key ) ? "F" : key;
+		}
+
+		var fallback = Input.GetButtonOrigin( "TuneshopTune" );
+		return string.IsNullOrWhiteSpace( fallback ) ? "T" : fallback;
 	}
 
 	protected override void OnStart()
@@ -64,6 +95,7 @@ public sealed class VehicleRescueAssist : Component
 		}
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
+		var countdownBlocksRescue = IsEventRescueCountdownActive();
 
 		if ( _waterRescueLatched && !waterUnsafe )
 		{
@@ -95,12 +127,14 @@ public sealed class VehicleRescueAssist : Component
 
 		_currentReason = _waterRescueLatched ? RescueReason.Water : _stackRescueLatched ? RescueReason.Stack : RescueReason.None;
 
-		bool showHint = !hideHud && _currentReason switch
+		bool showHint = !hideHud && !countdownBlocksRescue && _currentReason switch
 		{
 			RescueReason.Water => true,
 			RescueReason.Stack => true,
 			_ => false
 		};
+
+		IsRescueHintVisible = showHint;
 
 		if ( showHint )
 		{
@@ -111,7 +145,7 @@ public sealed class VehicleRescueAssist : Component
 			DestroyHint();
 		}
 
-		if ( showHint && Input.Pressed( "TuneshopTune" ) )
+		if ( showHint && IsRescueButtonPressed() )
 		{
 			if ( Networking.IsHost )
 				TryRescue( _currentReason );
@@ -339,6 +373,13 @@ public sealed class VehicleRescueAssist : Component
 	private static Transform MakeUpright( Transform transform )
 	{
 		return new Transform( transform.Position, Rotation.FromYaw( transform.Rotation.Angles().yaw ), transform.Scale );
+	}
+
+	private static bool IsRescueButtonPressed()
+	{
+		return IsEventRescueActive()
+			? Sandbox.Input.Keyboard.Pressed( "f" )
+			: Sandbox.Input.Pressed( "TuneshopTune" );
 	}
 
 	private bool AreAllFourWheelsOnGround()

@@ -142,6 +142,21 @@ public sealed class TaxiRidePoint : Component
 		return true;
 	}
 
+	public static bool TryGetLocalConnectionOwnerId( Scene scene, out Guid ownerId )
+	{
+		ownerId = Guid.Empty;
+
+		if ( scene is null || !scene.IsValid || SceneIsEditorOrNotPlaying( scene ) )
+			return false;
+
+		var player = Player.FindLocalPlayer();
+		if ( player?.Network.Owner is not { } owner )
+			return false;
+
+		ownerId = owner.Id;
+		return ownerId != Guid.Empty;
+	}
+
 	private static bool SceneIsEditorOrNotPlaying( Scene scene ) => scene.IsEditor || !Game.IsPlaying;
 
 	public static bool IsLocalCallPassengerAvailable()
@@ -264,6 +279,11 @@ public sealed class TaxiRidePoint : Component
 			var driver = car.Driver;
 			var owner = driver?.Network.Owner;
 			if ( owner is not null && owner.Id == driverId )
+				return true;
+
+			var root = car.GameObject.Root;
+			var ownable = root?.Components.Get<Ownable>();
+			if ( ownable?.Owner?.Id == driverId || root?.Network.Owner?.Id == driverId )
 				return true;
 
 			if ( car.HasTaxiPassengerAssignedTo( driverId ) )
@@ -499,7 +519,7 @@ public sealed class TaxiRidePoint : Component
 
 	public bool IsLocalTargetPoint()
 	{
-		if ( !TryGetLocalTaxiDriverId( Scene, out var driverId ) )
+		if ( !TryGetLocalConnectionOwnerId( Scene, out var driverId ) )
 			return false;
 
 		if ( IsPickupPoint )

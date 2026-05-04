@@ -31,6 +31,151 @@ VeloxNeoDriveTuneHud
 		gap: 12px;
 	}
 
+	// ── Left column (stage strip + presets) ──────────────────────────────────
+	.th-left-col
+	{
+		flex-direction: column;
+		gap: 8px;
+		flex-shrink: 0;
+		align-items: flex-start;
+	}
+
+	// ── Stage purchase strip ──────────────────────────────────────────────────
+	.th-stage-strip
+	{
+		width: 400px;
+		flex-direction: column;
+		gap: 8px;
+		border-radius: 10px;
+		background-color: rgba( 8, 10, 14, 0.93 );
+		backdrop-filter: blur( 18px );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		box-shadow: 0 16px 48px rgba( 0, 0, 0, 0.82 );
+		pointer-events: all;
+		padding: 12px;
+	}
+
+	.th-stage-strip-head
+	{
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.th-stage-strip-title
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+		color: rgba( 255, 255, 255, 0.76 );
+	}
+
+	.th-stage-owned-label
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 12px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.45 );
+	}
+
+	.th-stage-pills
+	{
+		flex-direction: row;
+		gap: 4px;
+	}
+
+	.th-stage-pill
+	{
+		flex-grow: 1;
+		flex-basis: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		padding: 11px 4px 10px 4px;
+		border-radius: 8px;
+		border: 1px solid transparent;
+		cursor: pointer;
+		pointer-events: all;
+		transition: filter 0.13s ease, opacity 0.13s ease;
+	}
+
+	.th-stage-pill-label
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 12px;
+		font-weight: 800;
+		letter-spacing: 0.2px;
+		color: #ffffff;
+		text-align: center;
+		text-shadow: 0 1px 4px rgba( 0, 0, 0, 0.55 );
+	}
+
+	.th-stage-pill-price
+	{
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 11px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.8 );
+		text-align: center;
+		margin-top: 4px;
+	}
+
+	// Stage colours: dark base + very subtle tint + colored outline
+	// owned = vivid border + slightly stronger tint
+	// next  = buyable, normal border + light tint
+	// locked = dimmed
+	.th-stage-pill--1
+	{
+		background-color: rgba( 245, 197, 24, 0.06 );
+		border-color: rgba( 245, 197, 24, 0.28 );
+		&.owned  { background-color: rgba( 245, 197, 24, 0.14 ); border-color: rgba( 245, 197, 24, 0.85 ); }
+		&.next   { background-color: rgba( 245, 197, 24, 0.08 ); border-color: rgba( 245, 197, 24, 0.55 ); cursor: pointer; }
+		&.next:hover { background-color: rgba( 245, 197, 24, 0.14 ); border-color: #f5c518; }
+		&.locked { background-color: rgba( 245, 197, 24, 0.03 ); border-color: rgba( 245, 197, 24, 0.14 ); opacity: 0.45; cursor: default; pointer-events: none; }
+	}
+
+	.th-stage-pill--2
+	{
+		background-color: rgba( 245, 124, 0, 0.06 );
+		border-color: rgba( 245, 124, 0, 0.28 );
+		&.owned  { background-color: rgba( 245, 124, 0, 0.14 ); border-color: rgba( 245, 124, 0, 0.85 ); }
+		&.next   { background-color: rgba( 245, 124, 0, 0.08 ); border-color: rgba( 245, 124, 0, 0.55 ); cursor: pointer; }
+		&.next:hover { background-color: rgba( 245, 124, 0, 0.14 ); border-color: #f57c00; }
+		&.locked { background-color: rgba( 245, 124, 0, 0.03 ); border-color: rgba( 245, 124, 0, 0.14 ); opacity: 0.45; cursor: default; pointer-events: none; }
+	}
+
+	.th-stage-pill--3
+	{
+		background-color: rgba( 229, 57, 53, 0.06 );
+		border-color: rgba( 229, 57, 53, 0.28 );
+		&.owned  { background-color: rgba( 229, 57, 53, 0.14 ); border-color: rgba( 229, 57, 53, 0.85 ); }
+		&.next   { background-color: rgba( 229, 57, 53, 0.08 ); border-color: rgba( 229, 57, 53, 0.55 ); cursor: pointer; }
+		&.next:hover { background-color: rgba( 229, 57, 53, 0.14 ); border-color: #e53935; }
+		&.locked { background-color: rgba( 229, 57, 53, 0.03 ); border-color: rgba( 229, 57, 53, 0.14 ); opacity: 0.45; cursor: default; pointer-events: none; }
+	}
+
+	.th-stage-pill--4
+	{
+		background-color: rgba( 156, 39, 176, 0.06 );
+		border-color: rgba( 156, 39, 176, 0.28 );
+		&.owned  { background-color: rgba( 156, 39, 176, 0.14 ); border-color: rgba( 156, 39, 176, 0.85 ); }
+		&.next   { background-color: rgba( 156, 39, 176, 0.08 ); border-color: rgba( 156, 39, 176, 0.55 ); cursor: pointer; }
+		&.next:hover { background-color: rgba( 156, 39, 176, 0.14 ); border-color: #9c27b0; }
+		&.locked { background-color: rgba( 156, 39, 176, 0.03 ); border-color: rgba( 156, 39, 176, 0.14 ); opacity: 0.45; cursor: default; pointer-events: none; }
+	}
+
+	.th-stage-pill--5
+	{
+		background-color: rgba( 21, 101, 192, 0.06 );
+		border-color: rgba( 21, 101, 192, 0.28 );
+		&.owned  { background-color: rgba( 21, 101, 192, 0.14 ); border-color: rgba( 21, 101, 192, 0.85 ); }
+		&.next   { background-color: rgba( 21, 101, 192, 0.08 ); border-color: rgba( 21, 101, 192, 0.55 ); cursor: pointer; }
+		&.next:hover { background-color: rgba( 21, 101, 192, 0.14 ); border-color: #1565c0; }
+		&.locked { background-color: rgba( 21, 101, 192, 0.03 ); border-color: rgba( 21, 101, 192, 0.14 ); opacity: 0.45; cursor: default; pointer-events: none; }
+	}
+
 	.th-presets-panel
 	{
 		width: 250px;
@@ -53,6 +198,56 @@ VeloxNeoDriveTuneHud
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
+
+		&.th-presets-head--toggle
+		{
+			cursor: pointer;
+			pointer-events: all;
+			border-radius: 6px;
+			padding: 4px 6px;
+			margin: -4px -6px;
+			transition: background-color 0.13s ease;
+
+			&:hover
+			{
+				background-color: rgba( 255, 255, 255, 0.07 );
+
+				.th-presets-title
+				{
+					color: rgba( 255, 255, 255, 0.95 );
+				}
+
+				.th-presets-chevron
+				{
+					opacity: 1;
+				}
+			}
+		}
+	}
+
+	.th-presets-head-right
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 8px;
+		flex-shrink: 0;
+	}
+
+	.th-presets-chevron
+	{
+		flex-shrink: 0;
+		font-size: 15px;
+		font-weight: 700;
+		opacity: 0.65;
+		color: rgba( 255, 255, 255, 0.9 );
+		transition: transform 0.18s ease, opacity 0.13s ease;
+		margin-left: 2px;
+
+		&.open
+		{
+			transform: rotate( 180deg );
+			opacity: 0.85;
+		}
 	}
 
 	.th-presets-title

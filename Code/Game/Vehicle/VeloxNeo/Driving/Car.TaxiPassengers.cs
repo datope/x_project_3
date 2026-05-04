@@ -514,6 +514,12 @@ public sealed partial class VeloxNeoCar
 			}
 		}
 
+		// Push taxi stats to cloud (rating 1-5, payout). Server will merge (sum trips/earnings, weighted avg rating).
+		if ( driverData.IsValid() && SteamIdRules.IsUsableSteam64Id( driverData.SteamId ) )
+		{
+			_ = PlayerVehicleCloudSync.PushTaxiStatsAsync( driverData.SteamId, ratingFloat, payoutDollars );
+		}
+
 		Sandbox.UI.Chat.SendPassengerText( _taxiRideSession.DriverOwner, _taxiRideSession.PassengerName, PickFinalLine( rating ) );
 		Sandbox.UI.TaxiRideSummaryHud.ShowForDriver(
 			_taxiRideSession.DriverOwner,

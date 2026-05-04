@@ -13,16 +13,19 @@ UTime {
     }
 
     .utime-row {
+        position: relative;
         flex-direction: row;
         align-items: flex-start;
-        gap: 10px;
     }
 
     .utime-container {
         background-color: rgba(30, 30, 30, 0.85);
         border: 2px solid rgba(255, 255, 255, 0.05);
         padding: 6px 10px;
+        width: 160px;
         min-width: 160px;
+        flex-grow: 0;
+        flex-shrink: 0;
         flex-direction: column;
         gap: 2px;
         border-radius: 4px;
@@ -73,6 +76,9 @@ UTime {
 
     // Time trial cancel hint (same DNA as TimeTrialZoneHint / speedtrap chip)
     .tt-cancel-hint.chat-hint {
+        position: absolute;
+        left: 170px;
+        top: 0;
         font-size: 18px;
         font-family: Poppins, sans-serif;
         font-weight: 500;

@@ -199,10 +199,24 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public static int TuneHudTab { get; set; }
 
+	/// <summary> Controls visibility of the stage purchase strip. 0 = hidden (default/prod), 1 = visible. Toggle with 'tunestage 1'. </summary>
+	public static int TuneStageHud { get; set; }
+
+	[ConCmd( "tunestage", Help = "Dev: show/hide tune stage purchase strip. Usage: tunestage 1 | tunestage 0" )]
+	public static void CmdTuneStage( int value = 1 )
+	{
+		TuneStageHud = value == 0 ? 0 : 1;
+		Log.Info( $"TuneStageHud = {TuneStageHud}" );
+	}
+
 	private const int PresetSlotLimit = 10;
 	private const int PresetModeNone = 0;
 	private const int PresetModeSave = 1;
 	private const int PresetModeLoad = 2;
+
+	public const int MaxTuneStage = 5;
+	/// <summary> Prices per stage (index 1–5). Index 0 unused. </summary>
+	public static readonly int[] StagePrices = { 0, 2000, 5000, 10000, 25000, 50000 };
 
 	private enum DefaultTunePreset
 	{
@@ -231,8 +245,10 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	private int _presetMode;
 	private bool _presetLoadDropdownOpen;
+	private bool _presetsOpen;
 	private bool _presetSlotsSynced;
 	private bool _presetSlotsFetchInFlight;
+	private bool _isBuyingStage;
 	private string _presetNameDraft = "";
 	private readonly string[] _presetSlotNames = new string[PresetSlotLimit];
 	private readonly VehicleTunePresetCloudDto[] _presetSlotData = new VehicleTunePresetCloudDto[PresetSlotLimit];
@@ -553,6 +569,63 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			return "";
 
 		return VehicleCloudId.Resolve( vehicle.GameObject );
+	}
+
+	// ─── Tune stage methods ──────────────────────────────────────────────────
+
+	public int GetOwnedStage()
+	{
+		if ( FindLocalPlayerData() is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return 0;
+		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) || row?.VehicleTuneStages is null )
+			return 0;
+		var vid = GetCurrentVehicleId();
+		if ( string.IsNullOrEmpty( vid ) )
+			return 0;
+		return row.VehicleTuneStages.TryGetValue( vid, out var stage ) ? Math.Clamp( stage, 0, MaxTuneStage ) : 0;
+	}
+
+	public static int GetStagePrice( int stage ) => stage >= 1 && stage <= MaxTuneStage ? StagePrices[stage] : 0;
+
+	public string GetOwnedStageLabel() => GetOwnedStage() == 0 ? "Now: Stock" : $"Now: Stage {GetOwnedStage()}";
+
+	public async void BuyStage( int stage )
+	{
+		if ( _isBuyingStage || stage < 1 || stage > MaxTuneStage )
+			return;
+		if ( stage != GetOwnedStage() + 1 )
+			return;
+
+		if ( FindLocalPlayerData() is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return;
+		var vid = GetCurrentVehicleId();
+		if ( string.IsNullOrEmpty( vid ) )
+			return;
+
+		_isBuyingStage = true;
+		StateHasChanged();
+
+		// Optimistic local update so UI responds immediately
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
+		{
+			row.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
+			row.VehicleTuneStages[vid] = stage;
+		}
+
+		// DEBUG: purchase is free — no balance check. Wire real economy here later.
+		await PlayerVehicleCloudSync.PushTuneStageAsync( pd.SteamId, vid, stage );
+
+		// Re-apply optimistic update in case server response overwrote it
+		// (happens when SQL migration hasn't been applied yet and server returns empty stages).
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var rowAfter ) && rowAfter is not null )
+		{
+			rowAfter.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
+			if ( !rowAfter.VehicleTuneStages.TryGetValue( vid, out var confirmed ) || confirmed < stage )
+				rowAfter.VehicleTuneStages[vid] = stage;
+		}
+
+		_isBuyingStage = false;
+		StateHasChanged();
 	}
 
 	private void SyncPresetSlotsFromCloud()
@@ -2036,9 +2109,13 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		HashCode.Combine(
 			HashCode.Combine(
 				TuneHud,
+				TuneStageHud,
 				ActiveTab,
 				_presetMode,
-				_presetLoadDropdownOpen
+				_presetLoadDropdownOpen,
+				_presetsOpen,
+				_isBuyingStage,
+				GetOwnedStage()
 			),
 			HashCode.Combine(
 				_selectedPresetSlot,

@@ -180,7 +180,10 @@ public sealed partial class Player
 			car.SetTaxiMode( enabled );
 		}
 
-		GameManager.Current?.SetTaxiNewbieRouting( source, enabled );
+		if ( enabled )
+			GameManager.Current?.SetTaxiNewbieRouting( source, true );
+		else
+			GameManager.Current?.ClearTaxiRideForDriver( source.Id );
 
 		if ( enabled )
 			OnboardingFlow.NotifyTaxiJobSelected( source );

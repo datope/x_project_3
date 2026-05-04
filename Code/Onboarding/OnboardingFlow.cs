@@ -261,6 +261,7 @@ public static class OnboardingFlow
 		if ( pushCloud )
 			PushCloudProgress();
 		Revision++;
+		CompleteAlreadySatisfiedCurrentTask();
 	}
 
 	private static void CompleteCurrentTask( int taskIndex, bool cloudProgressAlreadyPushed = false )
@@ -295,6 +296,43 @@ public static class OnboardingFlow
 		if ( !cloudProgressAlreadyPushed )
 			PushCloudProgress();
 		Revision++;
+		CompleteAlreadySatisfiedCurrentTask();
+	}
+
+	private static void CompleteAlreadySatisfiedCurrentTask()
+	{
+		if ( _active && _currentTask == 3 && IsLocalTaxiJobActive() )
+			CompleteCurrentTask( 3 );
+	}
+
+	private static bool IsLocalTaxiJobActive()
+	{
+		var pd = FindLocalPlayerData();
+		if ( pd is { IsValid: true } && pd.JobTitle == "Taxi Driver" )
+			return true;
+
+		var local = Connection.Local;
+		if ( local is null )
+			return false;
+
+		foreach ( var scene in Sandbox.Scene.All.Where( x => x is { IsValid: true } ) )
+		{
+			foreach ( var car in scene.GetAllComponents<VeloxNeo.Driving.VeloxNeoCar>() )
+			{
+				if ( !car.IsValid() || !car.TaxiMode )
+					continue;
+
+				if ( car.Driver?.Network.Owner == local )
+					return true;
+
+				var root = car.GameObject.Root;
+				var ownable = root?.Components.Get<Ownable>();
+				if ( ownable?.Owner == local || root?.Network.Owner == local )
+					return true;
+			}
+		}
+
+		return false;
 	}
 
 	private static void ShowStepHint( int taskIndex )

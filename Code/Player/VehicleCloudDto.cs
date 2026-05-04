@@ -150,3 +150,16 @@ public sealed class DragRecordCloudDto
 	/// <summary> Car that set this PB (<see cref="VehicleCloudId.Resolve"/>). </summary>
 	public string VehicleId { get; set; } = "";
 }
+
+/// <summary> Serialized JSON under taxi_stats — accumulated taxi statistics per player. </summary>
+public sealed class TaxiStatsCloudDto
+{
+	/// <summary> Total completed taxi rides. </summary>
+	public int Trips { get; set; }
+
+	/// <summary> Total money earned from taxi (sum of all payouts). </summary>
+	public long TotalEarned { get; set; }
+
+	/// <summary> Average passenger rating (1-5). </summary>
+	public float AverageRating { get; set; }
+}

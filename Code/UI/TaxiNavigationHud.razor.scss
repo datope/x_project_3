@@ -14,6 +14,11 @@ TaxiNavigationHud
 		bottom: 96px;
 		justify-content: center;
 		align-items: center;
+
+		&.no-control-hints
+		{
+			bottom: 42px;
+		}
 	}
 
 	.taxi-nav-card

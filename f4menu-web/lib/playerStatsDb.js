@@ -71,6 +71,44 @@ function normalizeMaxSpeedValue(raw) {
   return { SpeedKmh: 0, VehicleId: DEFAULT_MAX_SPEED_VEHICLE_ID };
 }
 
+/** Taxi aggregate: trips, sum of payouts, weighted average rating (1–5). */
+function normalizeTaxiStats(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { Trips: 0, TotalEarned: 0, AverageRating: 0 };
+  }
+  const trips = Number(raw.Trips ?? raw.trips ?? 0);
+  const totalEarned = Number(raw.TotalEarned ?? raw.totalEarned ?? 0);
+  const avg = Number(raw.AverageRating ?? raw.averageRating ?? 0);
+  const av = Number.isFinite(avg) && avg >= 0 ? avg : 0;
+  return {
+    Trips: Number.isFinite(trips) && trips >= 0 ? Math.floor(trips) : 0,
+    TotalEarned: Number.isFinite(totalEarned) && totalEarned >= 0 ? Math.floor(totalEarned) : 0,
+    AverageRating: Math.round(av * 100) / 100,
+  };
+}
+
+/**
+ * Incoming = one ride: Trips (usually 1), TotalEarned = this payout, AverageRating = this ride average.
+ */
+function mergeTaxiStats(prevJ, incomingJ) {
+  const prev = normalizeTaxiStats(prevJ);
+  if (!incomingJ || typeof incomingJ !== 'object' || Array.isArray(incomingJ)) {
+    return prev;
+  }
+  const inc = normalizeTaxiStats(incomingJ);
+  const newTrips = prev.Trips + inc.Trips;
+  const newTotalEarned = prev.TotalEarned + inc.TotalEarned;
+  let newAvg = prev.AverageRating;
+  if (inc.Trips > 0 && newTrips > 0) {
+    newAvg = (prev.AverageRating * prev.Trips + inc.AverageRating * inc.Trips) / newTrips;
+  }
+  return {
+    Trips: newTrips,
+    TotalEarned: newTotalEarned,
+    AverageRating: Math.round(newAvg * 100) / 100,
+  };
+}
+
 /**
  * Per-player preset slots, merged by vehicle id + slot.
  */
@@ -353,7 +391,7 @@ export async function createPlayerStatsStore(options = {}) {
   }
 
   const FULL_SELECT =
-    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes';
+    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes, taxi_stats';
 
   function createEmptyStatsRow(steamId) {
     return {
@@ -369,6 +407,7 @@ export async function createPlayerStatsStore(options = {}) {
       time_trial_records: {},
       drag_records: {},
       collected_cakes: [],
+      taxi_stats: {},
     };
   }
 
@@ -394,6 +433,7 @@ export async function createPlayerStatsStore(options = {}) {
       TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
       DragRecords: normalizeDragMap(r.drag_records),
       CollectedCakes: Array.isArray(r.collected_cakes) ? r.collected_cakes.filter(Number.isInteger) : [],
+      TaxiStats: normalizeTaxiStats(r.taxi_stats),
     };
   }
 
@@ -627,6 +667,58 @@ export async function createPlayerStatsStore(options = {}) {
     };
   }
 
+  /**
+   * One completed ride: read taxi_stats, merge, update (or insert row).
+   * Body: { averageRating, payout } or camelCase / TotalEarned aliases.
+   */
+  async function recordTaxiRideDelta(steamId, delta) {
+    const sid = String(steamId || '').trim();
+    if (!sid || sid === BOT_STEAM_ID_SENTINEL) {
+      throw new Error('Invalid steamId');
+    }
+    const ar = Number(delta?.averageRating ?? delta?.AverageRating);
+    const payoutRaw = Number(delta?.payout ?? delta?.payoutDollars ?? delta?.TotalEarned);
+    if (!Number.isFinite(ar) || ar < 1 || ar > 5) {
+      throw new Error('Invalid averageRating');
+    }
+    if (!Number.isFinite(payoutRaw) || payoutRaw < 0) {
+      throw new Error('Invalid payout');
+    }
+    const ratingRounded = Math.round(ar * 100) / 100;
+    const earned = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(payoutRaw));
+
+    const { data: existing, error: selErr } = await supabase
+      .from('player_stats')
+      .select('taxi_stats')
+      .eq('steam_id', sid)
+      .maybeSingle();
+    if (selErr) throw selErr;
+
+    const prevTaxi = existing?.taxi_stats || {};
+    const merged = mergeTaxiStats(prevTaxi, {
+      Trips: 1,
+      TotalEarned: earned,
+      AverageRating: ratingRounded,
+    });
+
+    const now = Math.floor(Date.now() / 1000);
+    const { data: updated, error: upErr } = await supabase
+      .from('player_stats')
+      .update({ taxi_stats: merged, updated_at: now })
+      .eq('steam_id', sid)
+      .select('steam_id');
+    if (upErr) throw upErr;
+
+    if (!updated || updated.length === 0) {
+      const { error: insErr } = await supabase.from('player_stats').insert({
+        steam_id: sid,
+        taxi_stats: merged,
+        updated_at: now,
+      });
+      if (insErr) throw insErr;
+    }
+  }
+
   async function resetOnboardingStep(steamId) {
     const sid = String(steamId || '').trim();
     if (!sid || sid === BOT_STEAM_ID_SENTINEL) return { Players: {} };
@@ -690,6 +782,7 @@ export async function createPlayerStatsStore(options = {}) {
         time_trial_records: {},
         drag_records: {},
         collected_cakes: [],
+        taxi_stats: {},
       };
 
       const prevTotalTime = normalizeTotalTimeValue(prev.total_time, now);
@@ -741,6 +834,7 @@ export async function createPlayerStatsStore(options = {}) {
       const prevTimeTrials = prev.time_trial_records || {};
       const prevDragRecords = prev.drag_records || {};
       const prevCollectedCakes = prev.collected_cakes || [];
+      const prevTaxiStats = prev.taxi_stats || {};
       const incTunes = row.VehicleTunes;
       const incPresetSlots = row.VehicleTunePresets;
       const incDragy = row.VehicleDragy;
@@ -748,6 +842,7 @@ export async function createPlayerStatsStore(options = {}) {
       const incTimeTrials = row.TimeTrialRecords;
       const incDragRecords = row.DragRecords;
       const incCollectedCakes = row.CollectedCakes;
+      const incTaxiStats = row.TaxiStats;
       const mergedTunes =
         incTunes != null && typeof incTunes === 'object'
           ? mergeVehicleTunes(prevTunes, incTunes)
@@ -776,6 +871,10 @@ export async function createPlayerStatsStore(options = {}) {
         Array.isArray(incCollectedCakes)
           ? mergeCollectedCakes(prevCollectedCakes, incCollectedCakes)
           : prevCollectedCakes;
+      const mergedTaxiStats =
+        incTaxiStats != null && typeof incTaxiStats === 'object'
+          ? mergeTaxiStats(prevTaxiStats, incTaxiStats)
+          : normalizeTaxiStats(prevTaxiStats);
 
       rows.push({
         steam_id: sidStr,
@@ -796,6 +895,7 @@ export async function createPlayerStatsStore(options = {}) {
         time_trial_records: mergedTimeTrials,
         drag_records: mergedDragRecords,
         collected_cakes: mergedCollectedCakes,
+        taxi_stats: mergedTaxiStats,
         updated_at: now,
       });
     }
@@ -840,6 +940,7 @@ export async function createPlayerStatsStore(options = {}) {
     loadPlayerStatsBySteamId,
     loadLeaderboardPage,
     resetOnboardingStep,
+    recordTaxiRideDelta,
     mergePlayerStats,
     applyEconomyTransaction,
   };

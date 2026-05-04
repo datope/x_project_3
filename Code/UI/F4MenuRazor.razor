@@ -18,6 +18,9 @@
                         <div class="f4-nav-item @(ActiveTab == "jobs" ? "active" : "")" @onclick=@(() => SetTab("jobs"))>
                             <span class="f4-nav-ico">💼</span><span class="f4-nav-label">@T.NavJobs</span>
                         </div>
+                        <div class="f4-nav-item @(ActiveTab == "stats" ? "active" : "")" @onclick=@(() => SetTab("stats"))>
+                            <span class="f4-nav-ico">📊</span><span class="f4-nav-label">@T.NavStats</span>
+                        </div>
                         <div class="f4-nav-item @(ActiveTab == "leaderboards" ? "active" : "")" @onclick=@(() => SetTab("leaderboards"))>
                             <span class="f4-nav-ico">🏆</span><span class="f4-nav-label">@T.NavLeaderboards</span>
                         </div>
@@ -84,6 +87,198 @@
                                         <div class="f4-jobs-locked-sub">New professions will be added in future updates</div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    }
+                    else if ( ActiveTab == "stats" )
+                    {
+                        var statsUser = GetLocalUser();
+                        var statsTrap = GetLocalSpeedtrapPb( _statsTrapTab );
+                        var statsTt   = GetLocalTimeTrialPb( _statsTimeTrialTab );
+                        var statsDrag = GetLocalDragPb( _statsDragTab );
+                        var statsAcc  = GetLocalDragyPb( _statsDragyTab );
+                        <div class="f4-scroll">
+                            <div class="f4-page">
+                                <div class="f4-section-title center">@T.StatsTitle</div>
+
+                                @* ── Top dashboard ── *@
+                                <div class="f4-stats-top">
+                                    <div class="f4-stats-top-row1">
+                                        <div class="f4-stats-top-profile">
+                                            @if ( statsUser.SteamId > 0 )
+                                            {
+                                                <img class="f4-stats-top-avatar" src="@AvatarSrc(statsUser.SteamId)" alt="" />
+                                            }
+                                            else
+                                            {
+                                                <div class="f4-stats-top-avatar f4-stats-top-avatar--empty"></div>
+                                            }
+                                            @{
+                                                var statsJob = GetLocalUserJob();
+                                            }
+                                            <div class="f4-stats-top-text">
+                                                <div class="f4-stats-top-name">@statsUser.Name</div>
+                                                <div class="f4-stats-top-sub f4-stats-top-job @statsJob.ClassName">@statsJob.Label</div>
+                                                @if ( statsUser.SteamId > 0 )
+                                                {
+                                                    <div class="f4-stats-top-id">@statsUser.SteamId</div>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="f4-stat-card f4-stat-card--cakes f4-stat-card--cakes-top">
+                                            <div class="f4-stat-card-head">
+                                                <span class="f4-stat-card-ico">🍰</span>
+                                                <span class="f4-stat-card-label">@T.StatCakes</span>
+                                            </div>
+                                            <div class="f4-stat-card-value">@GetLocalCakesDisplay()</div>
+                                        </div>
+                                    </div>
+                                    <div class="f4-stats-dash">
+                                        <div class="f4-stat-card">
+                                            <div class="f4-stat-card-head">
+                                                <span class="f4-stat-card-ico">🕐</span>
+                                                <span class="f4-stat-card-label">@T.StatPlaytime</span>
+                                            </div>
+                                            <div class="f4-stat-card-value">@GetLocalPlaytimeDisplay()</div>
+                                        </div>
+                                        <div class="f4-stat-card f4-stat-card--money">
+                                            <div class="f4-stat-card-head">
+                                                <span class="f4-stat-card-ico">💰</span>
+                                                <span class="f4-stat-card-label">@T.StatMoney</span>
+                                            </div>
+                                            <div class="f4-stat-card-value">@GetLocalMoneyDisplay()</div>
+                                        </div>
+                                        <div class="f4-stat-card">
+                                            <div class="f4-stat-card-head">
+                                                <span class="f4-stat-card-ico">🚗</span>
+                                                <span class="f4-stat-card-label">@T.StatFavoriteCar</span>
+                                            </div>
+                                            <div class="f4-stat-card-value">@GetLocalFavoriteVehicleDisplay()</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                @* ── Records section ── *@
+                                <div class="f4-stats-section-title">@T.StatsRecordsTitle</div>
+                                <div class="f4-stats-records">
+
+                                    @* Max Speed PB *@
+                                    <div class="f4-lb-panel f4-stats-record-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
+                                            <span class="f4-lb-ico">🏎</span>
+                                            <span class="f4-lb-ttl">@T.TopMaxSpeed</span>
+                                        </div>
+                                        <div class="f4-stats-record-body">
+                                            <div class="f4-stats-record-value">@GetLocalMaxSpeedDisplay()</div>
+                                            <div class="f4-stats-record-detail">@(string.IsNullOrWhiteSpace(GetLocalMaxSpeedVehicle()) ? "—" : GetLocalMaxSpeedVehicle())</div>
+                                        </div>
+                                    </div>
+
+                                    @* Speedtraps *@
+                                    <div class="f4-lb-panel f4-stats-record-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
+                                            <span class="f4-lb-ico">⚡</span>
+                                            <span class="f4-lb-ttl">@T.TopSpeedtraps</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in SpeedTrapTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _statsTrapTab ? "active" : "")" @onclick=@(() => SetStatsTrapTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-stats-record-body">
+                                            <div class="f4-stats-record-value">@statsTrap.Value</div>
+                                            <div class="f4-stats-record-detail">@(string.IsNullOrWhiteSpace(statsTrap.Vehicle) ? "—" : statsTrap.Vehicle)</div>
+                                        </div>
+                                    </div>
+
+                                    @* Time Trials *@
+                                    <div class="f4-lb-panel f4-stats-record-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
+                                            <span class="f4-lb-ico">⏱</span>
+                                            <span class="f4-lb-ttl">@T.TopTimeTrials</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in TimeTrialTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _statsTimeTrialTab ? "active" : "")" @onclick=@(() => SetStatsTimeTrialTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-stats-record-body">
+                                            <div class="f4-stats-record-value">@statsTt.Value</div>
+                                            <div class="f4-stats-record-detail">@(string.IsNullOrWhiteSpace(statsTt.Vehicle) ? "—" : statsTt.Vehicle)</div>
+                                        </div>
+                                    </div>
+
+                                    @* Dragstrip *@
+                                    <div class="f4-lb-panel f4-stats-record-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--speed"></div>
+                                            <span class="f4-lb-ico">🏁</span>
+                                            <span class="f4-lb-ttl">@T.TopDragstrip</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in DragstripTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _statsDragTab ? "active" : "")" @onclick=@(() => SetStatsDragTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-stats-record-body">
+                                            <div class="f4-stats-record-value">@statsDrag.Value</div>
+                                            <div class="f4-stats-record-detail">@(string.IsNullOrWhiteSpace(statsDrag.Vehicle) ? "—" : statsDrag.Vehicle)</div>
+                                        </div>
+                                    </div>
+
+                                    @* Acceleration records *@
+                                    <div class="f4-lb-panel f4-stats-record-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar"></div>
+                                            <span class="f4-lb-ico">📈</span>
+                                            <span class="f4-lb-ttl">@T.StatsAccelerations</span>
+                                        </div>
+                                        <div class="f4-lb-tabs">
+                                            @foreach ( var tab in DragyTabs )
+                                            {
+                                                <div class="f4-lb-tab @(tab.Id == _statsDragyTab ? "active" : "")" @onclick=@(() => SetStatsDragyTab(tab.Id))>@tab.Label</div>
+                                            }
+                                        </div>
+                                        <div class="f4-stats-record-body">
+                                            <div class="f4-stats-record-value">@statsAcc.Value</div>
+                                            <div class="f4-stats-record-detail">@(string.IsNullOrWhiteSpace(statsAcc.Vehicle) ? "—" : statsAcc.Vehicle)</div>
+                                        </div>
+                                    </div>
+
+                                </div>
+
+                                @* ── Taxi stats (stub) ── *@
+                                <div class="f4-stats-section-title">@T.StatsTaxiTitle</div>
+                                <div class="f4-stats-taxi">
+                                    <div class="f4-stat-card f4-stat-card--taxi">
+                                        <div class="f4-stat-card-head">
+                                            <span class="f4-stat-card-ico">🛣</span>
+                                            <span class="f4-stat-card-label">@T.StatTaxiTrips</span>
+                                        </div>
+                                        <div class="f4-stat-card-value">@TaxiTripsCompletedDisplay</div>
+                                    </div>
+                                    <div class="f4-stat-card f4-stat-card--taxi">
+                                        <div class="f4-stat-card-head">
+                                            <span class="f4-stat-card-ico">💵</span>
+                                            <span class="f4-stat-card-label">@T.StatTaxiEarned</span>
+                                        </div>
+                                        <div class="f4-stat-card-value">@TaxiMoneyEarnedDisplay</div>
+                                    </div>
+                                    <div class="f4-stat-card f4-stat-card--taxi">
+                                        <div class="f4-stat-card-head">
+                                            <span class="f4-stat-card-ico">⭐</span>
+                                            <span class="f4-stat-card-label">@T.StatTaxiRating</span>
+                                        </div>
+                                        <div class="f4-stat-card-value">@TaxiAverageRatingDisplay</div>
+                                    </div>
+                                </div>
+
                             </div>
                         </div>
                     }
