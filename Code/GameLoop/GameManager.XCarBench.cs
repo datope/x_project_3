@@ -140,10 +140,6 @@ public sealed partial class GameManager
 			car?.SetTaxiMode( true );
 		}
 
-		var undo = player.Undo.Create();
-		undo.Name = "Spawn Lada 2107";
-		undo.Add( go );
-
 		if ( logSpawn )
 			Log.Info( $"[{player.DisplayName}] xcarbb {slot}" );
 	}
