@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sandbox;
 
 namespace Sandbox.UI;
@@ -8,11 +9,14 @@ namespace Sandbox.UI;
 public sealed partial class DragStartSelectHud : PanelComponent
 {
 	private static DragStartSelectHud _instance;
+	private const int LeaderboardPageSize = 15;
 
 	public static bool IsOpen { get; private set; }
 
 	private int _statsRevision = -1;
+	private int _leaderboardRevision = -1;
 	private DragDistance _hoverDistance = DragDistance.OneQuarter;
+	private readonly HashSet<string> _requestedLeaderboardKeys = new( StringComparer.Ordinal );
 
 	public static void Open()
 	{
@@ -55,7 +59,7 @@ public sealed partial class DragStartSelectHud : PanelComponent
 		if ( IsOpen && !canShow )
 			Close();
 
-		if ( IsOpen && PlayerStatsHttp.Revision != _statsRevision )
+		if ( IsOpen && (PlayerStatsHttp.Revision != _statsRevision || LeaderboardsHttp.Revision != _leaderboardRevision) )
 			RefreshRecords();
 
 		Panel.AcceptsFocus = IsOpen;
@@ -84,13 +88,37 @@ public sealed partial class DragStartSelectHud : PanelComponent
 		InputFocus.Clear();
 		Mouse.Visibility = MouseVisibility.Auto;
 		Panel.AcceptsFocus = false;
+		_requestedLeaderboardKeys.Clear();
 		_uiRev++;
 	}
 
 	private void RefreshRecords()
 	{
 		_statsRevision = PlayerStatsHttp.Revision;
+		_leaderboardRevision = LeaderboardsHttp.Revision;
+		EnsureLeaderboardPages();
 		_uiRev++;
+	}
+
+	private void EnsureLeaderboardPages()
+	{
+		var localSteamId = GetLocalSteamId();
+		if ( localSteamId == 0L )
+			return;
+
+		foreach ( var distance in DragData.AllDistances )
+		{
+			var recordId = DragData.GetRecordId( distance );
+			var cacheKey = LeaderboardsHttp.MakeCacheKey( "drag", recordId, 0, LeaderboardPageSize, localSteamId );
+			if ( _requestedLeaderboardKeys.Contains( cacheKey ) )
+				continue;
+
+			if ( LeaderboardsHttp.TryGetCachedPage( "drag", recordId, 0, LeaderboardPageSize, localSteamId, out _ ) )
+				continue;
+
+			_requestedLeaderboardKeys.Add( cacheKey );
+			_ = LeaderboardsHttp.GetPageAsync( "drag", recordId, 0, LeaderboardPageSize, localSteamId );
+		}
 	}
 
 	private string ButtonClass( DragDistance distance )
@@ -128,6 +156,20 @@ public sealed partial class DragStartSelectHud : PanelComponent
 			: null;
 	}
 
+	private float? GetWr( DragDistance distance )
+	{
+		var steamId = GetLocalSteamId();
+		if ( steamId == 0L )
+			return null;
+
+		var recordId = DragData.GetRecordId( distance );
+		return LeaderboardsHttp.TryGetCachedPage( "drag", recordId, 0, LeaderboardPageSize, steamId, out var page )
+		       && page.Rows.Count > 0
+		       && page.Rows[0].Value > 0d
+			? (float)page.Rows[0].Value
+			: null;
+	}
+
 	private static long GetLocalSteamId()
 	{
 		var player = Player.FindLocalPlayer();
@@ -143,6 +185,7 @@ public sealed partial class DragStartSelectHud : PanelComponent
 		hash.Add( IsOpen );
 		hash.Add( _uiRev );
 		hash.Add( _statsRevision );
+		hash.Add( _leaderboardRevision );
 		hash.Add( _hoverDistance );
 		return hash.ToHashCode();
 	}

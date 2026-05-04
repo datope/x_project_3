@@ -161,7 +161,7 @@ public sealed partial class Player
 
 		var pd = PlayerData.For( source );
 		if ( pd is { IsValid: true } )
-			pd.JobTitle = enabled ? "Taxi Driver" : "";
+			pd.JobTitle = enabled ? "Taxi Driver" : "Racer";
 
 		foreach ( var car in Game.ActiveScene.GetAllComponents<VeloxNeo.Driving.VeloxNeoCar>() )
 		{

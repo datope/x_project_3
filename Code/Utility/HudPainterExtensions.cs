@@ -227,6 +227,10 @@ public static class HudPainterExtensions
 		float panelWidth = RightHudPanelWidthUnits * scale;
 		float panelHalfH = 40f * scale;
 		float gapHud = 4f * scale;
+		const float moneyValueRightInsetUnits = 36f;
+		const float moneySymbolRightInsetUnits = 30f;
+		const float moneySymbolSizeUnits = 20f;
+		const float jobValueRightInsetUnits = 48f;
 
 		const float moneyLabelFont = 18f;
 		const float jobLabelFont = 18f;
@@ -234,7 +238,7 @@ public static class HudPainterExtensions
 
 		FormatMoneyHud( money, out var moneyNumber, out var valueFont );
 
-		profession = string.IsNullOrWhiteSpace( profession ) ? "Unemployed" : profession.Trim();
+		profession = string.IsNullOrWhiteSpace( profession ) ? "Racer" : profession.Trim();
 
 		float yMoneyBottom = speedHudBottomRight.y + gapHud + panelHalfH;
 		var moneyRect = new Rect( speedHudBottomRight.x - panelWidth, yMoneyBottom - panelHalfH, panelWidth, panelHalfH );
@@ -255,13 +259,13 @@ public static class HudPainterExtensions
 		valueScope.FontWeight = 700;
 
 		float moneyValueLeft = moneyRect.Left + 16f * scale + 80f * scale;
-		var valueRect = new Rect( moneyValueLeft, moneyRect.Top, moneyRect.Right - moneyValueLeft - 30f * scale, panelHalfH );
+		var valueRect = new Rect( moneyValueLeft, moneyRect.Top, moneyRect.Right - moneyValueLeft - moneyValueRightInsetUnits * scale, panelHalfH );
 		hud.DrawText( valueScope, valueRect, TextFlag.RightCenter );
 
-		var unitScope = new TextRendering.Scope( "$", hudColor.WithAlpha( 0.4f ), 14f * scale );
+		var unitScope = new TextRendering.Scope( "$", hudColor.WithAlpha( 0.4f ), moneySymbolSizeUnits * scale );
 		unitScope.FontName = "Poppins";
 		unitScope.FontWeight = 700;
-		var unitRect = new Rect( moneyRect.Right - 28f * scale, moneyRect.Top + 3f * scale, 20f * scale, panelHalfH );
+		var unitRect = new Rect( moneyRect.Right - moneySymbolRightInsetUnits * scale, moneyRect.Top + 2f * scale, moneySymbolSizeUnits * scale, panelHalfH );
 		hud.DrawText( unitScope, unitRect, TextFlag.LeftCenter );
 
 		DrawMoneyGainEffect( hud, moneyRect );
@@ -285,7 +289,7 @@ public static class HudPainterExtensions
 		profScope.FontWeight = 600;
 
 		float profLeft = jobRect.Left + 16f * scale + 80f * scale;
-		var profValueRect = new Rect( profLeft, jobRect.Top, jobRect.Right - profLeft - 12f * scale, panelHalfH );
+		var profValueRect = new Rect( profLeft, jobRect.Top, jobRect.Right - profLeft - jobValueRightInsetUnits * scale, panelHalfH );
 		hud.DrawText( profScope, profValueRect, TextFlag.RightCenter );
 	}
 

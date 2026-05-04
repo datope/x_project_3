@@ -397,7 +397,7 @@ public sealed partial class ScoreboardRazor : PanelComponent
 					Ping = (int)p.Ping,
 					IsMe = p.IsMe,
 					Money = p.Money,
-					JobTitle = string.IsNullOrWhiteSpace( p.JobTitle ) ? "Unemployed" : p.JobTitle,
+					JobTitle = string.IsNullOrWhiteSpace( p.JobTitle ) ? "Racer" : p.JobTitle,
 					SpeedKmh = GetSpeedKmhForPlayerData( p )
 				};
 			} )
@@ -420,7 +420,7 @@ public sealed partial class ScoreboardRazor : PanelComponent
 					Ping = GetDebugDummySimulatedPingMs( i ),
 					IsMe = false,
 					Money = 10_000 + i * 100,
-					JobTitle = "Unemployed",
+					JobTitle = "Racer",
 					SpeedKmh = GetDebugDummySimulatedSpeedKmh( i )
 				} );
 			}

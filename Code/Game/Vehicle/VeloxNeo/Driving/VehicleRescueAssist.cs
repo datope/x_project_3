@@ -8,6 +8,10 @@ namespace VeloxNeo.Driving;
 [Title( "Vehicle Rescue Assist" )]
 public sealed class VehicleRescueAssist : Component
 {
+	private const float WaterUnsafeHintDelaySeconds = 3f;
+	private const float StackUnsafeHintDelaySeconds = 0.5f;
+	private const float StackSpinThresholdKmh = 10f;
+
 	[Property, Group( "Water" )]
 	public float WaterLevelZ { get; set; } = -393.2f;
 
@@ -17,26 +21,24 @@ public sealed class VehicleRescueAssist : Component
 	[Property, Group( "Hint" )]
 	public float UnsafeHintDelaySeconds { get; set; } = 3f;
 
-	[Property, Group( "Safe" )]
-	public float SafeSampleSeconds { get; set; } = 0.35f;
-
-	[Property, Group( "Suspension" )]
-	public float SafeCompressionRatio { get; set; } = 0.8f;
-
-	[Property, Group( "Suspension" )]
-	public float StuckCompressionRatio { get; set; } = 0.9f;
-
-	[Property, Group( "Stuck" )]
-	public float StuckSpeedKmh { get; set; } = 3f;
-
 	private VeloxNeoVehicle _vehicle;
 	private VeloxNeoChassis _chassis;
-	private Transform _lastSafeTransform;
-	private bool _hasLastSafeTransform;
-	private float _safeSeconds;
-	private float _unsafeSeconds;
+	private Transform _lastWaterSafeTransform;
+	private bool _hasLastWaterSafeTransform;
+	private float _waterUnsafeSeconds;
+	private float _stackUnsafeSeconds;
+	private bool _waterRescueLatched;
+	private bool _stackRescueLatched;
 	private GameObject _hintGo;
 	private VehicleRescueHint _hint;
+	private RescueReason _currentReason;
+
+	public enum RescueReason
+	{
+		None = 0,
+		Water = 1,
+		Stack = 2
+	}
 
 	protected override void OnStart()
 	{
@@ -55,35 +57,66 @@ public sealed class VehicleRescueAssist : Component
 			return;
 		}
 
-		if ( !TryEvaluateState( out _, out _, out _, out _, out _, out var unsafeNow ) )
+		if ( !TryEvaluateState( out var waterUnsafe, out var stackUnsafe, out var speedKmh ) )
 		{
 			DestroyHint();
 			return;
 		}
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
-		bool showHint = unsafeNow && !hideHud;
+
+		if ( _waterRescueLatched && !waterUnsafe )
+		{
+			_waterRescueLatched = false;
+			_waterUnsafeSeconds = 0f;
+		}
+
+		if ( _stackRescueLatched && speedKmh > 1f )
+		{
+			_stackRescueLatched = false;
+			_stackUnsafeSeconds = 0f;
+		}
+
+		if ( waterUnsafe )
+			_waterUnsafeSeconds += Time.Delta;
+		else
+			_waterUnsafeSeconds = _waterRescueLatched ? _waterUnsafeSeconds : 0f;
+
+		if ( !_waterRescueLatched && _waterUnsafeSeconds >= WaterUnsafeHintDelaySeconds )
+			_waterRescueLatched = true;
+
+		if ( stackUnsafe )
+			_stackUnsafeSeconds += Time.Delta;
+		else
+			_stackUnsafeSeconds = _stackRescueLatched ? _stackUnsafeSeconds : 0f;
+
+		if ( !_stackRescueLatched && _stackUnsafeSeconds >= StackUnsafeHintDelaySeconds )
+			_stackRescueLatched = true;
+
+		_currentReason = _waterRescueLatched ? RescueReason.Water : _stackRescueLatched ? RescueReason.Stack : RescueReason.None;
+
+		bool showHint = !hideHud && _currentReason switch
+		{
+			RescueReason.Water => true,
+			RescueReason.Stack => true,
+			_ => false
+		};
 
 		if ( showHint )
 		{
-			_unsafeSeconds += Time.Delta;
-			if ( _unsafeSeconds >= UnsafeHintDelaySeconds )
-				EnsureHint();
-			else
-				DestroyHint();
+			EnsureHint();
 		}
 		else
 		{
-			_unsafeSeconds = 0f;
 			DestroyHint();
 		}
 
 		if ( showHint && Input.Pressed( "TuneshopTune" ) )
 		{
 			if ( Networking.IsHost )
-				TryRescue();
+				TryRescue( _currentReason );
 			else
-				RequestRescue();
+				RequestRescue( _currentReason );
 		}
 	}
 
@@ -92,55 +125,55 @@ public sealed class VehicleRescueAssist : Component
 		if ( !Networking.IsHost )
 			return;
 
-		if ( !TryEvaluateState( out var validWheelCount, out var allWheelsGrounded, out var averageCompressionRatio, out _, out _, out var unsafeNow ) )
+		if ( !TryEvaluateState( out var waterUnsafe, out var stackUnsafe, out _ ) )
 			return;
 
 		var root = GameObject.Root;
 		if ( !root.IsValid() )
 			return;
 
-		bool safeNow = validWheelCount >= 4
-			&& allWheelsGrounded
-			&& !unsafeNow
-			&& averageCompressionRatio <= SafeCompressionRatio;
-
-		if ( safeNow )
+		if ( !waterUnsafe )
 		{
-			_safeSeconds += Time.Delta;
-			if ( _safeSeconds >= SafeSampleSeconds )
+			if ( AreAllFourWheelsOnGround() )
 			{
-				_lastSafeTransform = root.WorldTransform;
-				_hasLastSafeTransform = true;
+				_lastWaterSafeTransform = root.WorldTransform;
+				_hasLastWaterSafeTransform = true;
 			}
-		}
-		else
-		{
-			_safeSeconds = 0f;
 		}
 	}
 
 	[Rpc.Host]
-	public void RequestRescue()
+	public void RequestRescue( RescueReason reason )
 	{
 		if ( Rpc.Caller != GetLocalDriverConnection() )
 			return;
 
-		TryRescue();
+		TryRescue( reason );
 	}
 
-	private void TryRescue()
+	private void TryRescue( RescueReason reason )
 	{
-		if ( !TryEvaluateState( out _, out _, out _, out _, out _, out var unsafeNow ) )
-			return;
-
-		if ( !_hasLastSafeTransform || !unsafeNow )
-			return;
-
 		var root = GameObject.Root;
 		if ( !root.IsValid() )
 			return;
 
-		root.WorldTransform = _lastSafeTransform;
+		Transform rescueTransform;
+		switch ( reason )
+		{
+			case RescueReason.Water:
+				if ( !_hasLastWaterSafeTransform )
+					return;
+				rescueTransform = _lastWaterSafeTransform;
+				break;
+			case RescueReason.Stack:
+				if ( !TryFindNearbyStackRescueTransform( out rescueTransform ) )
+					return;
+				break;
+			default:
+				return;
+		}
+
+		root.WorldTransform = MakeUpright( rescueTransform );
 
 		if ( _chassis.IsValid() )
 		{
@@ -156,8 +189,10 @@ public sealed class VehicleRescueAssist : Component
 			_chassis.TotalSpeed = 0f;
 		}
 
-		_safeSeconds = 0f;
-		_unsafeSeconds = 0f;
+		_waterUnsafeSeconds = 0f;
+		_stackUnsafeSeconds = 0f;
+		_waterRescueLatched = false;
+		_stackRescueLatched = false;
 		DestroyHint();
 	}
 
@@ -203,67 +238,131 @@ public sealed class VehicleRescueAssist : Component
 		_hint = null;
 	}
 
-	private bool TryEvaluateState(
-		out int validWheelCount,
-		out bool allWheelsGrounded,
-		out float averageCompressionRatio,
-		out float maxCompressionRatio,
-		out float maxWheelRadiusMeters,
-		out bool unsafeNow )
+	private bool TryEvaluateState( out bool waterUnsafe, out bool stackUnsafe, out float speedKmh )
 	{
-		validWheelCount = 0;
-		allWheelsGrounded = true;
-		averageCompressionRatio = 0f;
-		maxCompressionRatio = 0f;
-		maxWheelRadiusMeters = 0f;
-		unsafeNow = false;
+		waterUnsafe = false;
+		stackUnsafe = false;
+		speedKmh = 0f;
 
 		if ( !_chassis.IsValid() || _chassis.Wheels is null || _chassis.Wheels.Count == 0 )
 			return false;
 
-		float compressionSum = 0f;
+		var root = GameObject.Root;
+		if ( !root.IsValid() )
+			return false;
+
+		float maxWheelRadiusMeters = 0f;
+		float maxWheelSpinKmh = 0f;
 
 		foreach ( var wheel in _chassis.Wheels )
 		{
 			if ( !wheel.IsValid() )
 				continue;
 
-			validWheelCount++;
-			allWheelsGrounded &= wheel.IsOnGround;
 			maxWheelRadiusMeters = MathF.Max( maxWheelRadiusMeters, wheel.Radius );
-
-			float compressionRatio = 0f;
-			if ( wheel.RestLength > 0f )
-			{
-				// Доля сжатия считается от текущего тюна колеса.
-				// 0 = полностью разжато, 1 = сжато в упор.
-				compressionRatio = 1f - Math.Clamp( wheel.LastLength / wheel.RestLength, 0f, 1f );
-			}
-
-			compressionSum += compressionRatio;
-			maxCompressionRatio = MathF.Max( maxCompressionRatio, compressionRatio );
+			maxWheelSpinKmh = MathF.Max( maxWheelSpinKmh, MathF.Abs( wheel.AngularVelocity ) * wheel.Radius * 3.6f );
 		}
 
-		if ( validWheelCount == 0 )
-			return false;
+		speedKmh = _chassis.TotalSpeed.InchToMeter() * 3.6f;
+		float waterMargin = maxWheelRadiusMeters.MeterToInch() + WaterMarginExtra;
+		float lowestZ = root.GetBounds().Mins.z;
+		waterUnsafe = lowestZ <= WaterLevelZ + waterMargin;
+		stackUnsafe = speedKmh <= 0.5f && maxWheelSpinKmh >= StackSpinThresholdKmh;
 
-		averageCompressionRatio = compressionSum / validWheelCount;
+		return true;
+	}
+
+	private bool TryFindNearbyStackRescueTransform( out Transform rescueTransform )
+	{
+		rescueTransform = default;
 
 		var root = GameObject.Root;
 		if ( !root.IsValid() )
 			return false;
 
-		float waterMargin = maxWheelRadiusMeters.MeterToInch() + WaterMarginExtra;
-		float lowestZ = root.GetBounds().Mins.z;
-		bool waterUnsafe = lowestZ <= WaterLevelZ + waterMargin;
-		float speedKmh = _chassis.TotalSpeed.InchToMeter() * 3.6f;
-		bool stuckUnsafe = validWheelCount >= 4
-			&& allWheelsGrounded
-			&& _chassis.AnyInput
-			&& speedKmh <= StuckSpeedKmh
-			&& averageCompressionRatio >= StuckCompressionRatio;
+		var currentTransform = root.WorldTransform;
+		var bounds = root.GetBounds();
+		var basePos = currentTransform.Position;
+		var horizontalRadius = MathF.Max( bounds.Extents.x, bounds.Extents.y );
+		var searchRadii = new[]
+		{
+			horizontalRadius * 0.75f,
+			horizontalRadius * 1.25f,
+			horizontalRadius * 1.75f,
+			horizontalRadius * 2.25f,
+			horizontalRadius * 3.0f
+		};
+		var directions = new[]
+		{
+			Vector3.Forward,
+			( Vector3.Forward + Vector3.Right ).Normal,
+			Vector3.Right,
+			( Vector3.Backward + Vector3.Right ).Normal,
+			Vector3.Backward,
+			( Vector3.Backward + Vector3.Left ).Normal,
+			Vector3.Left,
+			( Vector3.Forward + Vector3.Left ).Normal
+		};
+		var candidateRotation = Rotation.FromYaw( currentTransform.Rotation.Angles().yaw );
+		Transform bestTransform = default;
+		float bestHorizontalDistanceSq = float.MaxValue;
 
-		unsafeNow = waterUnsafe || stuckUnsafe;
+		foreach ( var radius in searchRadii )
+		{
+			foreach ( var dir in directions )
+			{
+				var offset = dir.WithZ( 0f ).Normal * radius;
+				var candidatePos = new Vector3( basePos.x + offset.x, basePos.y + offset.y, basePos.z );
+				var candidateTransform = new Transform( candidatePos, candidateRotation, currentTransform.Scale );
+				float horizontalDistanceSq = offset.LengthSquared;
+
+				if ( horizontalDistanceSq >= bestHorizontalDistanceSq )
+					continue;
+
+				if ( IsTransformFree( root, bounds, candidateTransform ) )
+				{
+					bestHorizontalDistanceSq = horizontalDistanceSq;
+					bestTransform = candidateTransform;
+				}
+			}
+		}
+
+		if ( bestHorizontalDistanceSq < float.MaxValue )
+		{
+			rescueTransform = bestTransform;
+			return true;
+		}
+
+		return false;
+	}
+
+	private static Transform MakeUpright( Transform transform )
+	{
+		return new Transform( transform.Position, Rotation.FromYaw( transform.Rotation.Angles().yaw ), transform.Scale );
+	}
+
+	private bool AreAllFourWheelsOnGround()
+	{
+		if ( !_chassis.IsValid() || _chassis.Wheels is null || _chassis.Wheels.Count < 4 )
+			return false;
+
+		foreach ( var wheel in _chassis.Wheels )
+		{
+			if ( !wheel.IsValid() || !wheel.IsOnGround )
+				return false;
+		}
+
 		return true;
+	}
+
+	private bool IsTransformFree( GameObject root, BBox bounds, Transform candidateTransform )
+	{
+		var trace = Scene.Trace
+			.Box( bounds, candidateTransform.Position, candidateTransform.Position )
+			.Rotated( candidateTransform.Rotation )
+			.IgnoreGameObjectHierarchy( root )
+			.Run();
+
+		return !trace.Hit && !trace.StartedSolid;
 	}
 }

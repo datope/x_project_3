@@ -15,6 +15,10 @@ public static class LeaderboardsHttp
 		PropertyNameCaseInsensitive = true
 	};
 
+	private static readonly object CacheLock = new();
+	private static readonly Dictionary<string, LeaderboardPage> PageCache = new( StringComparer.Ordinal );
+	private static readonly Dictionary<string, Task<LeaderboardPage>> PageRequests = new( StringComparer.Ordinal );
+
 	public sealed class LeaderboardPage
 	{
 		public string Kind { get; set; } = "";
@@ -41,7 +45,45 @@ public static class LeaderboardsHttp
 		public string VehicleId { get; set; } = "";
 	}
 
-	public static async Task<LeaderboardPage> GetPageAsync( string kind, string key, int page, int pageSize, long selfSteamId = 0 )
+	public static int Revision { get; private set; }
+
+	public static string MakeCacheKey( string kind, string key, int page, int pageSize, long selfSteamId = 0 )
+	{
+		return $"{kind ?? ""}|{key ?? ""}|{Math.Max( 0, page )}|{Math.Clamp( pageSize, 1, 50 )}|{Math.Max( 0, selfSteamId )}";
+	}
+
+	public static bool TryGetCachedPage( string kind, string key, int page, int pageSize, long selfSteamId, out LeaderboardPage leaderboardPage )
+	{
+		var cacheKey = MakeCacheKey( kind, key, page, pageSize, selfSteamId );
+		lock ( CacheLock )
+		{
+			return PageCache.TryGetValue( cacheKey, out leaderboardPage );
+		}
+	}
+
+	public static Task<LeaderboardPage> GetPageAsync( string kind, string key, int page, int pageSize, long selfSteamId = 0 )
+	{
+		var cacheKey = MakeCacheKey( kind, key, page, pageSize, selfSteamId );
+		Task<LeaderboardPage> requestTask;
+
+		lock ( CacheLock )
+		{
+			if ( PageCache.TryGetValue( cacheKey, out var cachedPage ) )
+				return Task.FromResult( cachedPage );
+
+			if ( PageRequests.TryGetValue( cacheKey, out var inFlightRequest ) )
+				requestTask = inFlightRequest;
+			else
+			{
+				requestTask = FetchPageAsync( cacheKey, kind, key, page, pageSize, selfSteamId );
+				PageRequests[cacheKey] = requestTask;
+			}
+		}
+
+		return requestTask;
+	}
+
+	private static async Task<LeaderboardPage> FetchPageAsync( string cacheKey, string kind, string key, int page, int pageSize, long selfSteamId )
 	{
 		try
 		{
@@ -50,7 +92,17 @@ public static class LeaderboardsHttp
 			if ( string.IsNullOrWhiteSpace( json ) )
 				return null;
 
-			return JsonSerializer.Deserialize<LeaderboardPage>( json, JsonOptions );
+			var leaderboardPage = JsonSerializer.Deserialize<LeaderboardPage>( json, JsonOptions );
+			if ( leaderboardPage is not null )
+			{
+				lock ( CacheLock )
+				{
+					PageCache[cacheKey] = leaderboardPage;
+					Revision++;
+				}
+			}
+
+			return leaderboardPage;
 		}
 		catch ( OperationCanceledException e )
 		{
@@ -61,6 +113,13 @@ public static class LeaderboardsHttp
 		{
 			Log.Warning( e, $"LeaderboardsHttp: {kind}/{key} failed" );
 			return null;
+		}
+		finally
+		{
+			lock ( CacheLock )
+			{
+				PageRequests.Remove( cacheKey );
+			}
 		}
 	}
 

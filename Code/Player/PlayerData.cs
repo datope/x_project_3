@@ -63,8 +63,8 @@ public sealed partial class PlayerData : Component
 
 	/// <summary> HUD / economy; host + sync from cloud (<see cref="PlayerStatsHttp"/>); default matches DB. </summary>
 	[Sync( SyncFlags.FromHost )] public long Money { get; set; } = PlayerStatsHttp.DefaultStartingMoney;
-	/// <summary> Shown next to JOB on HUD; empty → Unemployed. </summary>
-	[Sync] public string JobTitle { get; set; } = "";
+	/// <summary> Shown next to JOB on HUD; empty → Racer. </summary>
+	[Sync] public string JobTitle { get; set; } = "Racer";
 
 	[Sync] public int LeaderboardPlaytimePlace { get; set; }
 	[Sync] public int LeaderboardSpeedPlace { get; set; }
