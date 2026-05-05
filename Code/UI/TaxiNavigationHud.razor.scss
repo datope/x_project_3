@@ -36,20 +36,14 @@ TaxiNavigationHud
 
 	.taxi-nav-arrow
 	{
-		width: 38px;
-		height: 38px;
-		border-radius: 20px;
-		align-items: center;
-		justify-content: center;
-		color: #171100;
-		background-color: #ffd43b;
-		font-size: 26px;
-		font-weight: 900;
-		line-height: 38px;
-		text-align: center;
-		text-shadow: none;
+		flex-shrink: 0;
+		width: 28px;
+		height: 28px;
+		background-image: url( "/ui/nav_hud_arrow_taxi.png" );
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: contain;
 		transform-origin: 50% 50%;
-		box-shadow: 0 0 18px rgba( 255, 212, 59, 0.26 );
 	}
 
 	.taxi-nav-text

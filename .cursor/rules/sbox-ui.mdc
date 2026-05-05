@@ -1,6 +1,6 @@
 ---
 description: Comprehensive rules for s&box Razor UI development (Razor, SCSS, Reactivity, Best Practices)
-globs: **/*.{razor,scss,css,cs}
+globs: **/*.{razor,scss,css}
 alwaysApply: false
 ---
 

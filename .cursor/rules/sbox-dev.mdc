@@ -1,345 +1,89 @@
 ---
-description: s&box game development - API patterns, component system, lifecycle, networking, racing/system scenes
+description: s&box C# development — component patterns, scenes, networking, UI deployment
 globs: **/*.cs
-alwaysApply: true
+alwaysApply: false
 ---
 
 # s&box Development Guide
 
-**This project is a multiplayer racing game.**
+s&box uses C# with a component-based scene system (similar to Unity), sandboxed .NET.
 
-**CRITICAL RULE:** All code, components, networking, UI/HUDs (including Razor panels in `system.scene`), physics, leaderboards, minimaps, speed traps, racing logic, and game systems **MUST work correctly for BOTH the host (server) AND all connected clients.** 
-
-Always consider:
-- Host vs Client responsibilities (`Networking.IsHost`, `IsClient`)
-- Proper network synchronization with `[Sync]`, RPCs (`[Authority]`, `[Broadcast]`), `NetworkSpawn()`
-- Late-joining clients and replication
-- UI/HUD elements that must function identically across all players
-- Scene loading behavior in multiplayer (`racing.scene` + `system.scene`)
-
-s&box uses C# with a **component-based scene system** (similar to Unity). Code runs in a sandboxed .NET environment.
-
-## Reference Files
-
-### Steam install (C# source & samples)
-- `E:\Steam\steamapps\common\sbox\addons\base\code\` — base library source (best API reference)
-- `E:\Steam\steamapps\common\sbox\samples\` — official sample projects
-
-### Developer documentation (concepts, systems, guides)
-- **Official source:** [Facepunch/sbox-docs](https://github.com/Facepunch/sbox-docs) — Markdown in `docs/` is what ships to [sbox.game/dev/doc](https://sbox.game/dev/doc).
-- **RULE:** For anything that is *not* a specific API type/member (scene system, networking guides, UI, input, etc.) — consult **sbox-docs on GitHub** (or the rendered site). Do not rely on training data alone.
-
-### API reference (`Sandbox.*`, `Editor.*`) — **local only in this repo**
-- **`docs/sbox-api/`** in the workspace — cached `.txt` pages from [sbox.game/api](https://sbox.game/api) (classes, structs, enums, members).
-- Examples: `Sandbox.GameObject.txt`, `Sandbox.Component.txt`, `Sandbox.Scene.txt`, `Sandbox.Vector3.txt`
-- **RULE:** For unknown classes, members, signatures, or API behavior — **always read the matching file under `docs/sbox-api/` first** before answering or writing code.
-
-### Online (mirrors)
-- Docs site: https://sbox.game/dev/doc
-- API site: https://sbox.game/api
-
-> **Summary:** API → local `docs/sbox-api/`. Everything else → [sbox-docs](https://github.com/Facepunch/sbox-docs) or https://sbox.game/dev/doc.
-
----
-
-## Component System
-
-All gameplay logic lives in `Component` subclasses attached to `GameObject`s.
+## Component Skeleton
 
 ```csharp
-// Basic component skeleton
-[Title( "My Component" )]
-[Category( "Gameplay" )]
-[Icon( "sports_esports" )]
+[Title("My Component")]
+[Category("Gameplay")]
 public sealed class MyComponent : Component
 {
     [Property] public float Speed { get; set; } = 200f;
-    [Property] public GameObject Target { get; set; }
 
     protected override void OnStart() { }
-    protected override void OnUpdate() { }          // every frame, client+host
-    protected override void OnFixedUpdate() { }     // physics tick
+    protected override void OnUpdate() { }        // every frame
+    protected override void OnFixedUpdate() { }   // physics tick (~60Hz)
     protected override void OnDestroy() { }
-    protected override async Task OnLoad() { }      // async scene load
+    protected override async Task OnLoad() { }    // async, scene load
 }
 ```
 
-### Key Lifecycle Methods
-| Method | When |
-|--------|------|
-| `OnStart()` | First frame after spawn |
-| `OnUpdate()` | Every frame |
-| `OnFixedUpdate()` | Physics tick (~60Hz) |
-| `OnPreRender()` | Before rendering (client only) |
-| `OnDestroy()` | When component/object is destroyed |
-| `OnLoad()` | Async, during scene load |
+## Key Rules
 
----
+- Always call `IsValid()` before using any `GameObject` or `Component` reference.
+- `Time.Delta` in `OnUpdate()`. Do NOT use `Time.Delta` in `OnFixedUpdate()` (fixed timestep).
+- `Scene.IsEditor` — skip game logic in editor preview.
+- Use `Log.Info/Warning/Error()`, not `Console.WriteLine`.
 
-## GameObject API
+## Networking Quick Ref
 
 ```csharp
-// Hierarchy
-GameObject parent = GameObject.Parent;
-var children = GameObject.Children;          // IEnumerable<GameObject>
+[Sync] public bool IsAlive { get; set; }   // host → clients
+[Authority] public void OwnerOnly() { }    // only owner can call
+[Broadcast] public void AllClients() { }   // host calls, runs on all
 
-// Position / Rotation
-WorldPosition = new Vector3( 0, 0, 100 );
-WorldRotation = Rotation.FromYaw( 90 );
-LocalPosition = new Vector3( 0, 0, 0 );
+// Spawn networked object for a connection
+var obj = prefab.Clone(transform);
+obj.NetworkSpawn(connection);
 
-// Finding objects
-var obj = Scene.GetAllObjects( true ).FirstOrDefault( x => x.Name == "Player" );
-var comp = Scene.GetAllComponents<MyComponent>().First();
-
-// Validity check — ALWAYS check before using
-if ( someObject.IsValid() ) { ... }
-
-// Clone a prefab
-var spawned = prefabRef.Clone( worldTransform );
-spawned.NetworkSpawn( connection );    // for networked objects
-```
-
----
-
-## Input
-
-```csharp
-protected override void OnUpdate()
-{
-    var moveDir = Input.AnalogMove;           // WASD/stick as Vector3
-    var lookDir = Input.AnalogLook;           // mouse/stick as Angles
-    bool jumped  = Input.Pressed( "Jump" );   // single-frame press
-    bool firing  = Input.Down( "attack1" );   // held down
-}
-```
-
----
-
-## Networking
-
-```csharp
-// Mark component as networked
-[Group( "Network" )]
-public sealed class MyComponent : Component, Component.INetworkListener
-{
-    // Synced property — changes on host propagate to clients
-    [Sync] public Vector3 NetworkedPosition { get; set; }
-    [Sync] public bool IsAlive { get; set; } = true;
-
-    // Called on host when a client fully connects
-    public void OnActive( Connection channel )
-    {
-        var player = PlayerPrefab.Clone( spawnTransform );
-        player.NetworkSpawn( channel );
-    }
-}
-
-// RPCs
-[Authority]          // only the owner can call
-[Broadcast]          // call on host, runs on all clients
-public void DoSomething() { ... }
-```
-
-### Networking.CreateLobby
-```csharp
+// Create lobby on scene load
 protected override async Task OnLoad()
 {
-    if ( Scene.IsEditor ) return;
-    if ( !Networking.IsActive )
+    if (Scene.IsEditor) return;
+    if (!Networking.IsActive)
     {
-        await Task.DelayRealtimeSeconds( 0.1f );
-        Networking.CreateLobby( new() );
+        await Task.DelayRealtimeSeconds(0.1f);
+        Networking.CreateLobby(new());
     }
 }
 ```
-
----
-
-## Physics & CharacterController
-
-```csharp
-// CharacterController component usage
-var cc = Components.Get<CharacterController>();
-cc.Velocity = cc.Velocity.WithZ( jumpForce );
-cc.Accelerate( wishVelocity );
-cc.ApplyFriction( 4f );
-cc.Move();                        // actually moves the character
-
-bool onGround = cc.IsOnGround;
-```
-
----
-
-## CitizenAnimationHelper
-
-```csharp
-var anim = Components.Get<CitizenAnimationHelper>();
-anim.WithVelocity( cc.Velocity );
-anim.WithWishVelocity( wishVelocity );
-anim.IsGrounded = cc.IsOnGround;
-anim.DuckLevel  = isCrouching ? 1f : 0f;
-anim.HoldType   = CitizenAnimationHelper.HoldTypes.Rifle;
-anim.TriggerJump();
-```
-
----
-
-## SkinnedModelRenderer
-
-```csharp
-var renderer = Components.Get<SkinnedModelRenderer>();
-renderer.Set( "move_speed", velocity.Length );   // set anim parameter
-renderer.Set( "b_grounded", true );
-renderer.SetIk( "hand_left", transform );
-renderer.ClearIk( "hand_left" );
-```
-
----
-
-## Scene Queries / Raycasts
-
-```csharp
-var tr = Scene.Trace
-    .Ray( WorldPosition, WorldPosition + forward * 1000f )
-    .WithoutTags( "player" )
-    .Run();
-
-if ( tr.Hit )
-{
-    Log.Info( $"Hit {tr.GameObject.Name} at {tr.HitPosition}" );
-    tr.GameObject.Destroy();
-}
-```
-
----
 
 ## Common Attributes
 
 | Attribute | Effect |
 |-----------|--------|
-| `[Property]` | Expose field in editor |
-| `[Sync]` | Sync property over network |
-| `[Authority]` | RPC callable only by owner |
-| `[Broadcast]` | RPC that runs on all clients |
+| `[Property]` | Expose in editor |
+| `[Sync]` | Sync over network |
+| `[Authority]` | RPC — owner only |
+| `[Broadcast]` | RPC — runs on all clients |
 | `[Range(min,max)]` | Slider in editor |
-| `[Group("name")]` | Group in inspector |
-| `[Title("name")]` | Display name in editor |
-| `[Category("name")]` | Component picker category |
 | `[RequireComponent]` | Auto-add dependency |
 
----
+## Scene Placement
 
-## Tips & Gotchas
+| What | Scene | Parent |
+|------|-------|--------|
+| Map terrain, baked content | `racing.scene` | `Map` |
+| 3D objects, triggers, props | `racing.scene` | `MapObjects` |
+| Player spawns | `racing.scene` | `SpawnPoints` |
+| HUD, permanent UI | `system.scene` | `Hud` |
+| Minimap icons (world POIs) | `system.scene` | `Hud → Minimap icons` |
 
-- Always call `IsValid()` before using a `GameObject` or `Component` reference — they can be destroyed.
-- `Time.Delta` for frame-independent movement in `OnUpdate()`.
-- `OnFixedUpdate()` for physics — do NOT use `Time.Delta` here (fixed timestep).
-- `Scene.IsEditor` — skip game logic in editor preview.
-- Prefabs are `GameObject` assets; clone them with `.Clone(transform)`.
-- Use `Log.Info()`, `Log.Warning()`, `Log.Error()` (not `Console.WriteLine`).
+## UI Components Deployment (system.scene)
 
----
+When adding global UI (HUD, panels, hints) — **NEVER** ask the user to add them manually.
 
-## Project scenes (racing vs system)
+- **ALWAYS** add to the `Hud` object in `Assets/scenes/system.scene` directly.
+- Match `__type` to the component's full namespace + class name.
+- Add `@namespace Sandbox.UI` to `.razor` if needed.
 
-This game uses **two scene files** wired in `xproject.sbproj` → `Metadata`:
+## Web Subproject
 
-| Key | Asset | Role |
-|-----|-------|------|
-| `StartupScene`, `MapStartupScene`, `DedicatedServerStartupScene` | `scenes/racing.scene` | **Game / map scene** — world content, map instance, spawns. |
-| `SystemScene` | `scenes/system.scene` | **System scene** — always-loaded overlay: global HUD, persistent UI, and project-wide services. |
-
-Both load together: **racing** is the playable level; **system** sits on top and does not replace the map. Scene assets live under `Assets/scenes/`; each `.scene` may have a sibling `*.scene_d` (editor/cache data) — commit both when the scene changes.
-
-### `Assets/scenes/racing.scene` — what goes here
-
-Use for **anything tied to the current map / world space**.
-
-| Root object | Purpose |
-|-------------|---------|
-| **`Map`** | `MapInstance` — loads the `.vmap` (`MapName`). Geometry, lighting, and collision from the packaged map. |
-| **`MapObjects`** | Children are **in-world** objects (props, markers, map-specific components). Use **world** positions. Example: decorative logic under `mapobject` tag on the parent. |
-| **`SpawnPoints`** | Player spawns: child objects named `info_player_start` (position + rotation). |
-
-Do **not** put persistent screen HUD or global Razor panels here — use `system.scene`.
-
-### `Assets/scenes/system.scene` — what goes here
-
-Use for **global UI and long-lived systems** that should survive regardless of map-specific layout.
-
-| Root object | Purpose |
-|-------------|---------|
-| **`Hud`** | Tags `ui`, `hud`. Holds `ScreenPanel` and children: inventory, spawn menu, chat, minimap, Razor HUDs, hints, etc. Add new **global** UI components under this hierarchy (see **UI Components Deployment** below). |
-| **`Minimap icons`** (under `Hud`) | World-space `MinimapIcon` children — positions must match **world** coordinates on the racing map. |
-| **`Camera`** | Editor / system camera for the system scene. |
-| Other root `GameObject`s | Optional hosts for networked or global services (radio, sync, etc.) — follow existing patterns in the scene. |
-
-### Quick placement rule
-
-| Need | Scene | Typical parent |
-|------|--------|----------------|
-| Loaded map / terrain / baked map content | `racing.scene` | `Map` |
-| 3D objects, triggers, map props in world space | `racing.scene` | `MapObjects` |
-| Player spawn points | `racing.scene` | `SpawnPoints` |
-| HUD, menus, permanent UI | `system.scene` | `Hud` |
-| Minimap icons for fixed world POIs | `system.scene` | `Hud` → `Minimap icons` |
-
----
-
-## UI Components Deployment
-
-When adding new global UI components (like HUD elements, hints, or permanent panels), **NEVER** ask the user to manually add them to the scene. 
-
-- **ALWAYS** check if `Assets/scenes/system.scene` exists.
-- **ALWAYS** add new global UI components to the `Hud` object (or appropriate parent) within `Assets/scenes/system.scene`.
-- Use a unique `__guid` (e.g., deterministic or following the pattern of existing ones).
-- Ensure the component's namespace and class name match the `__type` field.
-- If the component needs a specific namespace, add `@namespace Sandbox.UI` (or relevant) to the `.razor` file.
-
----
-
-## Git Repositories
-
-This project has **two separate git repositories**:
-
-| Repo | Path | Remote | Purpose |
-|------|------|--------|---------|
-| **x_project_3** | `c:\xproj\` | `https://github.com/datope/x_project_3` | s&box game code, assets, scenes |
-| **f4menu-web** | `c:\xproj\f4menu-web\` | `https://github.com/datope/f4menu-web` | Web panels (React/Vite) — Railway auto-deploys from this repo |
-
-**CRITICAL rules:**
-- When committing/pushing changes to **f4menu-web** files (`.tsx`, `.ts`, `.js`, `package.json`, etc.) → **always `cd c:\xproj\f4menu-web` and push to `f4menu-web` repo**
-- When committing/pushing changes to **game files** (`.cs`, `.scene`, `.prefab`, etc.) → **push to `x_project_3` repo from `c:\xproj`**
-- **NEVER** push f4menu-web source changes via the xproject3 repo — Railway won't pick them up
-- `f4menu-web` has its own `.git` folder — always verify you're in the right repo before committing
-
----
-
-## Web UI & Git Deployment
-
-If you add a separate web subproject (e.g. React/Vite) inside the repo, avoid `git add -A` in that folder; stage only source files; keep `node_modules`, `dist`, and `.env` in `.gitignore`.
-
----
-
-## Code Quality & Minimalism
-
-- **Readability Over Brevity**: Code is read more often than written. Avoid cramming logic into single lines (e.g., chained ternaries) if it hurts readability.
-- **KISS & YAGNI**: Keep It Simple, Stupid. You Aren't Gonna Need It. Do not over-engineer or build massive abstractions for future use cases. Write only what is needed to solve the current problem.
-- **Single Responsibility**: Keep files and classes focused. Separate UI layout (`.razor`) from complex logic (`.razor.cs`). If a component grows too large (300+ lines), split it into smaller sub-components.
-- **Less Nesting (Early Return)**: Avoid deep `if-else` nesting ("arrow code"). Use early returns and guard clauses at the top of functions.
-- **DRY (Don't Repeat Yourself)**: Extract duplicated code into separate methods, but follow the "Rule of Three" to avoid premature or awkward abstractions.
-- **Self-Documenting Code**: Choose clear, descriptive names for variables and methods (e.g., `CalculateSpeed()`) instead of writing comments explaining *what* the code does. Use comments only to explain *why* something is done (e.g., engine bugs, specific workarounds).
-
----
-
-## User Preferences
-
-- **Strict Instruction Following**: Follow the USER'S instructions exactly as stated.
-- **No Unsolicited Changes**: Do NOT make changes that were not explicitly requested, even if they seem beneficial or "best practice".
-- **Ask Before Proactive Fixes**: If you identify an issue that wasn't mentioned by the USER, ask for permission before fixing it.
-- **Minimalism**: Keep changes to the absolute minimum required to satisfy the request.
-- **No Fallbacks Without Permission**: NEVER add fallback logic, fallback values, fallback states, or any "plan B" handling unless explicitly approved by the USER. Adding unapproved fallbacks causes layering issues that break things. Always ask first.
-- **Russian Language**: The USER communicates in Russian, respond in a similar style (informal "брат").
-- **Simple Explanations**: When explaining changes, code, or proposing fixes, explain how it works in simple, human-readable language ("on the fingers"). The user is a beginner and wants to learn gradually, so avoid overly complex jargon without clear, basic explanations.
-- **Concise Answers**: Keep responses short and to the point. No filler, no padding — deliver only the information that was explicitly requested.
+`f4menu-web/` is a separate git repo. Stage only source files. Keep `node_modules`, `dist`, `.env` in `.gitignore`.

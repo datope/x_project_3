@@ -1,0 +1,57 @@
+---
+description: Core project rules — critical invariants, repos, user preferences
+alwaysApply: true
+---
+
+**Multiplayer racing game. ALL code MUST work for BOTH host AND clients.**
+
+Always consider: `Networking.IsHost`, `[Sync]`, RPCs `[Authority]`/`[Broadcast]`, `NetworkSpawn()`, late-joining, and scene loading (`racing.scene` + `system.scene`).
+
+## API & Docs
+
+- **API** (`Sandbox.*`, `Editor.*`) → `docs/sbox-api/<ClassName>.txt` — **always read before writing or answering about API**
+- **Guides** (networking, UI, scene system) → https://github.com/Facepunch/sbox-docs or https://sbox.game/dev/doc
+
+## Git Repos
+
+| Repo | Path | For |
+|------|------|-----|
+| x_project_3 | `c:\xproj\` | game files: `.cs`, `.scene`, `.prefab` |
+| f4menu-web | `c:\xproj\f4menu-web\` | web files: `.tsx`, `.ts`, `.js`, `package.json` |
+
+**NEVER push f4menu-web changes via xproject3 repo** — Railway won't pick them up.
+
+## User Preferences
+
+- Follow instructions **exactly**. No unsolicited changes. Ask before fixing unrequested issues.
+- **No fallback logic/values** unless explicitly approved — always ask first.
+- Minimal changes. Short, direct answers. No filler.
+- Explain changes simply ("on the fingers") — user is a beginner learning gradually.
+
+## Code Quality
+
+- Readability over brevity. KISS & YAGNI. Early returns > deep nesting. DRY (rule of three).
+- No narrating comments — only explain *why*, never *what*.
+
+## Token Discipline
+
+**Hard limits:**
+- **50K per request** — if context will exceed 50K tokens, STOP and output: `⚠️ 50K limit. Specify files and lines.`
+- **200K per session** — when exceeded, PAUSE and output:
+  ```
+  ⛔ TOKEN LIMIT EXCEEDED (~Xk tokens used)
+  Reason: [brief, e.g. "read 15 files × 300 lines"]
+  Options: start a new session, OR reply "continue" to override.
+  ```
+  Wait for user response. If user says to continue — proceed without further warnings.
+
+**Forbidden patterns:**
+- Re-reading a file that hasn't changed (even with different offset)
+- `ctx_tree` without an explicit path from the user
+- Semantic/hybrid search when the exact file path is already known
+- Loading test results or logs longer than 100 lines
+
+**Output discipline:**
+- No preamble or postamble. No restating the question.
+- Show only changed code hunks; use `...` for unchanged sections.
+- After edits: max 6 bullet summary, user-facing only.

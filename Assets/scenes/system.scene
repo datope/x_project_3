@@ -6,7 +6,7 @@
       "__version": 2,
       "Flags": 0,
       "Name": "Hud",
-      "Position": "-92.4604034,-88.5966873,125.781502",
+      "Position": "0,0,0",
       "Rotation": "0,0,0,1",
       "Scale": "1,1,1",
       "Tags": "ui,hud",
@@ -353,13 +353,13 @@
                   "__guid": "e1e2e3e4-5555-6666-7777-888899990003",
                   "__enabled": true,
                   "Flags": 0,
-                  "TimeTrialId": "tt_1",
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,
                   "OnComponentEnabled": null,
                   "OnComponentFixedUpdate": null,
                   "OnComponentStart": null,
-                  "OnComponentUpdate": null
+                  "OnComponentUpdate": null,
+                  "TimeTrialId": "tt_1"
                 }
               ],
               "Children": []
@@ -399,13 +399,13 @@
                   "__guid": "f0f1f2f3-5555-6666-7777-8888999900ac",
                   "__enabled": true,
                   "Flags": 0,
-                  "TimeTrialId": "tt_2",
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,
                   "OnComponentEnabled": null,
                   "OnComponentFixedUpdate": null,
                   "OnComponentStart": null,
-                  "OnComponentUpdate": null
+                  "OnComponentUpdate": null,
+                  "TimeTrialId": "tt_2"
                 }
               ],
               "Children": []
@@ -445,13 +445,13 @@
                   "__guid": "f0f1f2f3-5555-6666-7777-8888999900bc",
                   "__enabled": true,
                   "Flags": 0,
-                  "TimeTrialId": "tt_3",
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,
                   "OnComponentEnabled": null,
                   "OnComponentFixedUpdate": null,
                   "OnComponentStart": null,
-                  "OnComponentUpdate": null
+                  "OnComponentUpdate": null,
+                  "TimeTrialId": "tt_3"
                 }
               ],
               "Children": []
@@ -491,13 +491,13 @@
                   "__guid": "da7a0003-1111-4444-8888-000000000003",
                   "__enabled": true,
                   "Flags": 0,
-                  "TimeTrialId": "drag_main",
                   "OnComponentDestroy": null,
                   "OnComponentDisabled": null,
                   "OnComponentEnabled": null,
                   "OnComponentFixedUpdate": null,
                   "OnComponentStart": null,
-                  "OnComponentUpdate": null
+                  "OnComponentUpdate": null,
+                  "TimeTrialId": "drag_main"
                 }
               ],
               "Children": []
@@ -507,7 +507,7 @@
               "__version": 2,
               "Flags": 0,
               "Name": "Minimap Icon - Lada spawner",
-              "Position": "-19135.082,95859.5312,900",
+              "Position": "-19135.082,95859.5312,175.072098",
               "Rotation": "0,0,0,1",
               "Scale": "1,1,1",
               "Tags": "",
@@ -872,7 +872,8 @@
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "ServerDisplayName": "XRacing"
             }
           ],
           "Children": []
@@ -1164,19 +1165,21 @@
               "__guid": "e2f2b3c4-f5a6-4781-b234-5c6d7e8f9013",
               "__enabled": true,
               "Flags": 0,
-              "ShowSeconds": 3.4,
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "ShowSeconds": 3.4
             },
             {
               "__type": "Sandbox.UI.SpeedTrapLeaderboardHud",
               "__guid": "e2f2b3c4-f5a6-4781-b234-5c6d7e8f9014",
               "__enabled": true,
               "Flags": 0,
+              "DebugDummyData": false,
+              "DebugTrapLabel": "Speed Trap #1",
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,
@@ -1689,10 +1692,6 @@
               "__guid": "d4b5a2e1-74cc-4d75-9f32-615a2060759c",
               "__enabled": true,
               "Flags": 0,
-              "BoundsBottomX": -60000,
-              "BoundsLeftY": 50000,
-              "BoundsRightY": -80000,
-              "BoundsTopX": 50000,
               "CameraHeight": 12000,
               "DefaultZoom": 10000,
               "MapYawLerpSpeed": 12,
@@ -1842,7 +1841,6 @@
           "__enabled": true,
           "Flags": 0,
           "__version": 1,
-          "DenoiseMode": "Spatial",
           "FalloffRange": 1,
           "Intensity": 1,
           "OnComponentDestroy": null,
@@ -7885,13 +7883,18 @@
       "CustomBounds": false
     },
     "GameObjectSystems": {
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
+      },
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
           "$blob": "ddbc3c60-18af-4565-ab50-735a55b3b7ec"
         }
       },
-      "Sandbox.MovieMaker.MovieRecorderSystem": {
-        "DisableClientRecording": false
+      "Sandbox.SelectionSetsSystem": {
+        "Data": {
+          "SelectionSets": []
+        }
       }
     }
   },
