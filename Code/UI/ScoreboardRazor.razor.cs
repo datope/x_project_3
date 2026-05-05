@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox;
+using VeloxNeo.Driving;
 
 namespace Sandbox.UI;
 
@@ -351,6 +352,12 @@ public sealed partial class ScoreboardRazor : PanelComponent
 		return (int)MathF.Floor( rec.LastSampledSpeedKmh );
 	}
 
+	private static string GetCarDisplayName( string cloudId ) => cloudId switch
+	{
+		"lada2107" => "Lada 2107",
+		_ => cloudId
+	};
+
 	private static string FormatMoneyCompact( long money )
 	{
 		if ( money >= 1_000_000 )
@@ -392,8 +399,8 @@ public sealed partial class ScoreboardRazor : PanelComponent
 					Name = p.DisplayName ?? "Player",
 					Rank = GetPlayerRank( sid, p ),
 					Playtime = FormatPlaytimeRow( p ),
-					Kills = p.Kills,
-					Deaths = p.Deaths,
+					CarName = string.IsNullOrWhiteSpace( p.ActiveVehicleId ) ? "—" : GetCarDisplayName( p.ActiveVehicleId ),
+					ActiveStage = string.IsNullOrWhiteSpace( p.ActiveVehicleId ) ? -1 : Math.Clamp( p.ActiveTuneStage, 0, VeloxNeoDriveTuneHud.MaxTuneStage ),
 					Ping = (int)p.Ping,
 					IsMe = p.IsMe,
 					Money = p.Money,
@@ -415,8 +422,8 @@ public sealed partial class ScoreboardRazor : PanelComponent
 					Name = $"Debug Player {i:00} (Dummy)",
 					Rank = "player",
 					Playtime = "99d:12:34:56",
-					Kills = 42 - i,
-					Deaths = i,
+					CarName = "Lada 2107",
+					ActiveStage = i % 6,
 					Ping = GetDebugDummySimulatedPingMs( i ),
 					IsMe = false,
 					Money = 10_000 + i * 100,
@@ -429,7 +436,7 @@ public sealed partial class ScoreboardRazor : PanelComponent
 		return rows
 			.OrderByDescending( r => r.IsMe )
 			.ThenByDescending( r => r.IsDummy )
-			.ThenByDescending( r => r.Kills );
+			.ThenByDescending( r => r.Money );
 	}
 
 	private readonly struct SbRow
@@ -440,8 +447,9 @@ public sealed partial class ScoreboardRazor : PanelComponent
 		public string Name { get; init; }
 		public string Rank { get; init; }
 		public string Playtime { get; init; }
-		public int Kills { get; init; }
-		public int Deaths { get; init; }
+		public string CarName { get; init; }
+		/// <summary> -1 = нет данных (другой игрок), 0 = Stock, 1-5 = Stage N. </summary>
+		public int ActiveStage { get; init; }
 		public int Ping { get; init; }
 		public bool IsMe { get; init; }
 		public long Money { get; init; }
@@ -468,8 +476,8 @@ public sealed partial class ScoreboardRazor : PanelComponent
 			if ( !p.IsValid() )
 				continue;
 			var spd = GetSpeedKmhForPlayerData( p );
-			var part = HashCode.Combine( h, p.SteamId, p.Kills, p.Deaths, p.Money, p.RatingLove, p.RatingFunny, p.RatingCool );
-			h = HashCode.Combine( part, p.RatingShitty, p.RatingGay, p.Voters?.Count ?? 0, spd );
+			var part = HashCode.Combine( h, p.SteamId, p.Money, p.RatingLove, p.RatingFunny, p.RatingCool, p.RatingShitty );
+			h = HashCode.Combine( part, p.RatingGay, p.Voters?.Count ?? 0, spd, p.ActiveVehicleId, p.ActiveTuneStage );
 		}
 
 		foreach ( var kv in _pendingRatings )

@@ -26,13 +26,13 @@
 							<div class="sb-player-block sb-head-player sb-col-label">PLAYER</div>
 						</div>
 						<div class="sb-stats-strip">
-							<div class="sb-stat money sb-col-label">MONEY</div>
-							<div class="sb-stat job sb-col-label">JOB</div>
-							<div class="sb-stat time sb-col-label">TIME</div>
-							<div class="sb-stat speed sb-col-label">SPEED</div>
-							<div class="sb-stat sm sb-col-label">KILLS</div>
-							<div class="sb-stat sm sb-col-label">DEATHS</div>
-							<div class="sb-stat sm sb-col-label">PING</div>
+						<div class="sb-stat money sb-col-label">MONEY</div>
+						<div class="sb-stat job sb-col-label">JOB</div>
+						<div class="sb-stat time sb-col-label">TIME</div>
+						<div class="sb-stat speed sb-col-label">SPEED</div>
+						<div class="sb-stat car sb-col-label">CAR</div>
+						<div class="sb-stat stage sb-col-label">STAGE</div>
+						<div class="sb-stat sm sb-col-label">PING</div>
 						</div>
 					</div>
 				</div>
@@ -65,13 +65,24 @@
 											</div>
 										</div>
 										<div class="sb-stats-strip">
-											<div class="sb-stat money">@FormatMoneyCompact( row.Money )</div>
-											<div class="sb-stat job">@row.JobTitle</div>
-											<div class="sb-stat time">@row.Playtime</div>
-											<div class="sb-stat speed">@row.SpeedKmh</div>
-											<div class="sb-stat sm">@row.Kills</div>
-											<div class="sb-stat sm">@row.Deaths</div>
-											<div class="sb-stat sm">@row.Ping</div>
+									<div class="sb-stat money">@FormatMoneyCompact( row.Money )</div>
+										<div class="sb-stat job">@row.JobTitle</div>
+										<div class="sb-stat time">@row.Playtime</div>
+										<div class="sb-stat speed">@row.SpeedKmh</div>
+										<div class="sb-stat car">@row.CarName</div>
+										<div class="sb-stat stage">
+											@if ( row.ActiveStage >= 0 )
+											{
+												<div class="sb-stage-badge sb-stage-badge--@row.ActiveStage">
+													@( row.ActiveStage == 0 ? "STOCK" : $"S{row.ActiveStage}" )
+												</div>
+											}
+											else
+											{
+												<span class="sb-stage-unknown">—</span>
+											}
+										</div>
+										<div class="sb-stat sm">@row.Ping</div>
 										</div>
 									</div>
 								</div>

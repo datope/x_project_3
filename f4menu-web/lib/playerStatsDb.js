@@ -12,6 +12,8 @@ const BOT_STEAM_ID_SENTINEL = '90071996842377216';
 const DEFAULT_PLAYLIST_URL = 'https://soundcloud.com/slicemane/sets/night-drive-phonk-2';
 const ONBOARDING_COMPLETED = 5;
 const DEFAULT_MAX_SPEED_VEHICLE_ID = 'lada2107';
+const MAX_TUNE_STAGE = 5;
+const TUNE_STAGE_PRICES = [0, 2000, 5000, 10000, 25000, 50000];
 
 const DRAGY_KEYS = ['0_60', '0_100', '0_200', '0_300', '0_400', '0_500'];
 
@@ -27,6 +29,22 @@ function mergeVehicleTunes(prevJ, incomingJ) {
     }
   }
   return a;
+}
+
+function mergeVehicleTuneStages(prevJ, incomingJ) {
+  const out = prevJ && typeof prevJ === 'object' && !Array.isArray(prevJ) ? { ...prevJ } : {};
+  if (!incomingJ || typeof incomingJ !== 'object' || Array.isArray(incomingJ)) return out;
+
+  for (const [vehicleIdRaw, stageRaw] of Object.entries(incomingJ)) {
+    const vehicleId = String(vehicleIdRaw || '').trim();
+    const stageNum = Number(stageRaw);
+    if (!vehicleId || !Number.isFinite(stageNum)) continue;
+    const stage = Math.max(0, Math.min(MAX_TUNE_STAGE, Math.floor(stageNum)));
+    const prevStage = Number(out[vehicleId]);
+    out[vehicleId] = Math.max(Number.isFinite(prevStage) ? prevStage : 0, stage);
+  }
+
+  return out;
 }
 
 function normalizeOnboardingStep(value) {
@@ -124,12 +142,17 @@ function mergeVehicleTunePresets(prevJ, incomingJ) {
     const slot = Number(preset.slot ?? preset.Slot);
     const name = String(preset.name || preset.Name || '').trim();
     const tune = preset.tune || preset.Tune;
+    const stageRaw = preset.tuneStage ?? preset.TuneStage;
+    const tuneStage = stageRaw == null || stageRaw === ''
+      ? null
+      : Math.max(0, Math.min(MAX_TUNE_STAGE, Math.floor(Number(stageRaw))));
     if (!vehicleId || !Number.isInteger(slot) || slot < 1 || slot > 10) continue;
     if (!name || !tune || typeof tune !== 'object') continue;
     byKey.set(`${vehicleId}:${slot}`, {
       vehicleId,
       slot,
       name,
+      tuneStage: Number.isFinite(tuneStage) ? tuneStage : null,
       tune: { ...tune },
     });
   }
@@ -391,7 +414,7 @@ export async function createPlayerStatsStore(options = {}) {
   }
 
   const FULL_SELECT =
-    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes, taxi_stats';
+    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_tune_stages, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes, taxi_stats';
 
   function createEmptyStatsRow(steamId) {
     return {
@@ -402,6 +425,7 @@ export async function createPlayerStatsStore(options = {}) {
       soundcloud_playlist_url: null,
       vehicle_tunes: {},
       vehicle_tune_presets: [],
+      vehicle_tune_stages: {},
       vehicle_dragy: {},
       speedtrap_records: {},
       time_trial_records: {},
@@ -428,6 +452,7 @@ export async function createPlayerStatsStore(options = {}) {
         : '',
       VehicleTunes: r.vehicle_tunes && typeof r.vehicle_tunes === 'object' ? r.vehicle_tunes : {},
       VehicleTunePresets: Array.isArray(r.vehicle_tune_presets) ? r.vehicle_tune_presets : [],
+      VehicleTuneStages: r.vehicle_tune_stages && typeof r.vehicle_tune_stages === 'object' ? r.vehicle_tune_stages : {},
       VehicleDragy: r.vehicle_dragy && typeof r.vehicle_dragy === 'object' ? r.vehicle_dragy : {},
       SpeedtrapRecords: normalizeSpeedtrapMap(r.speedtrap_records),
       TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
@@ -777,6 +802,7 @@ export async function createPlayerStatsStore(options = {}) {
         soundcloud_playlist_url: null,
         vehicle_tunes: {},
         vehicle_tune_presets: [],
+        vehicle_tune_stages: {},
         vehicle_dragy: {},
         speedtrap_records: {},
         time_trial_records: {},
@@ -829,6 +855,7 @@ export async function createPlayerStatsStore(options = {}) {
 
       const prevTunes = prev.vehicle_tunes || {};
       const prevPresetSlots = prev.vehicle_tune_presets || [];
+      const prevTuneStages = prev.vehicle_tune_stages || {};
       const prevDragy = prev.vehicle_dragy || {};
       const prevSpeedtraps = prev.speedtrap_records || {};
       const prevTimeTrials = prev.time_trial_records || {};
@@ -837,6 +864,7 @@ export async function createPlayerStatsStore(options = {}) {
       const prevTaxiStats = prev.taxi_stats || {};
       const incTunes = row.VehicleTunes;
       const incPresetSlots = row.VehicleTunePresets;
+      const incTuneStages = row.VehicleTuneStages;
       const incDragy = row.VehicleDragy;
       const incSpeedtraps = row.SpeedtrapRecords;
       const incTimeTrials = row.TimeTrialRecords;
@@ -851,6 +879,10 @@ export async function createPlayerStatsStore(options = {}) {
         incPresetSlots != null
           ? mergeVehicleTunePresets(prevPresetSlots, incPresetSlots)
           : prevPresetSlots;
+      const mergedTuneStages =
+        incTuneStages != null && typeof incTuneStages === 'object'
+          ? mergeVehicleTuneStages(prevTuneStages, incTuneStages)
+          : prevTuneStages;
       const mergedDragy =
         incDragy != null && typeof incDragy === 'object'
           ? mergeVehicleDragy(prevDragy, incDragy)
@@ -890,6 +922,7 @@ export async function createPlayerStatsStore(options = {}) {
         soundcloud_playlist_url: mergedUrl.length > 0 ? mergedUrl : null,
         vehicle_tunes: mergedTunes,
         vehicle_tune_presets: mergedPresetSlots,
+        vehicle_tune_stages: mergedTuneStages,
         vehicle_dragy: mergedDragy,
         speedtrap_records: mergedSpeedtraps,
         time_trial_records: mergedTimeTrials,
@@ -934,6 +967,57 @@ export async function createPlayerStatsStore(options = {}) {
     };
   }
 
+  async function purchaseTuneStage({ steamId, vehicleId, stage }) {
+    const sid = String(steamId || '').trim();
+    const vid = String(vehicleId || '').trim();
+    const targetStage = Number(stage);
+    if (!sid || sid === BOT_STEAM_ID_SENTINEL) throw new Error('Invalid steamId');
+    if (!vid) throw new Error('Missing vehicleId');
+    if (!Number.isInteger(targetStage) || targetStage < 1 || targetStage > MAX_TUNE_STAGE) {
+      throw new Error('Invalid stage');
+    }
+
+    const { data: existing, error: selErr } = await supabase
+      .from('player_stats')
+      .select('vehicle_tune_stages')
+      .eq('steam_id', sid)
+      .maybeSingle();
+    if (selErr) throw selErr;
+
+    const prevStages = existing?.vehicle_tune_stages && typeof existing.vehicle_tune_stages === 'object'
+      ? existing.vehicle_tune_stages
+      : {};
+    const ownedStage = Math.max(0, Math.min(MAX_TUNE_STAGE, Math.floor(Number(prevStages[vid]) || 0)));
+    if (targetStage <= ownedStage) {
+      return { applied: false };
+    }
+    if (targetStage !== ownedStage + 1) {
+      throw new Error('Stage must be bought in order');
+    }
+
+    const price = TUNE_STAGE_PRICES[targetStage];
+    const tx = await applyEconomyTransaction({
+      transactionId: `tune-stage:${sid}:${vid}:${targetStage}`,
+      steamId: sid,
+      delta: -price,
+      source: 'tune_stage_purchase',
+      meta: { vehicleId: vid, stage: targetStage },
+    });
+
+    const mergedStages = mergeVehicleTuneStages(prevStages, { [vid]: targetStage });
+    const now = Math.floor(Date.now() / 1000);
+    const { error: upErr } = await supabase.from('player_stats').upsert({
+      steam_id: sid,
+      vehicle_tune_stages: mergedStages,
+      updated_at: now,
+    }, {
+      onConflict: 'steam_id',
+    });
+    if (upErr) throw upErr;
+
+    return tx;
+  }
+
   return {
     loadPlayerStats,
     loadPlayerStatsFor,
@@ -943,5 +1027,6 @@ export async function createPlayerStatsStore(options = {}) {
     recordTaxiRideDelta,
     mergePlayerStats,
     applyEconomyTransaction,
+    purchaseTuneStage,
   };
 }

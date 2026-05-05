@@ -398,14 +398,15 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		if ( Scene.Camera.RenderExcludeTags.Contains( "ui" ) )
 			return;
 
-		if ( !WantsHideHud && !TuneshopTuneSession.IsActive )
+		if ( !WantsHideHud )
 		{
 			var hud = Scene.Camera.Hud;
 			// Здоровье теперь в самом низу (над отступом)
 			var hudX = 300f * Hud.Scale;
 			var healthY = Screen.Size.y - 32f * Hud.Scale;
 
-			DrawVitals( hud, new Vector2( hudX, healthY ) );
+			if ( !TuneshopTuneSession.IsActive )
+				DrawVitals( hud, new Vector2( hudX, healthY ) );
 
 			// Скорость / деньги / работа: нижний край JOB на одной линии с нижним краем HEALTH
 			DrawSpeed( hud, healthY );
@@ -762,14 +763,16 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 		// Если знаем передачу/RPM — сдвигаем SPEED вверх на высоту строки GEAR/RPM
 		float gearRpmRowH = vehicleGear != null ? (40f * scale + 4f * scale) : 0f;
 
-		hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake, gearRpmRowH );
+		var tuneShopOpen = TuneshopTuneSession.IsActive;
+		if ( !tuneShopOpen )
+			hud.DrawSpeed( speedKmh.FloorToInt(), bottomright, throttle, brake, gearRpmRowH );
 
 		var money = PlayerData?.Money ?? 0;
 		var job = PlayerData?.JobTitle ?? "";
 		hud.DrawMoneyAndProfession( money, job, bottomright );
 
 		// Передача и RPM — между SPEED и GAS
-		if ( vehicleGear != null )
+		if ( vehicleGear != null && !tuneShopOpen )
 		{
 			float gapHud = 4f * scale;
 			float panelHalfH = 40f * scale;

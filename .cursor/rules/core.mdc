@@ -35,16 +35,6 @@ Always consider: `Networking.IsHost`, `[Sync]`, RPCs `[Authority]`/`[Broadcast]`
 
 ## Token Discipline
 
-**Hard limits:**
-- **50K per request** — if context will exceed 50K tokens, STOP and output: `⚠️ 50K limit. Specify files and lines.`
-- **200K per session** — when exceeded, PAUSE and output:
-  ```
-  ⛔ TOKEN LIMIT EXCEEDED (~Xk tokens used)
-  Reason: [brief, e.g. "read 15 files × 300 lines"]
-  Options: start a new session, OR reply "continue" to override.
-  ```
-  Wait for user response. If user says to continue — proceed without further warnings.
-
 **Forbidden patterns:**
 - Re-reading a file that hasn't changed (even with different offset)
 - `ctx_tree` without an explicit path from the user

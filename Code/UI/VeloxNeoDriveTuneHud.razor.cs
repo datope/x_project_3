@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Components;
 using Sandbox;
 using VeloxNeo;
 using VeloxNeo.Driving;
@@ -120,7 +121,7 @@ public static class VeloxNeoTuneHudPowertrainRanges
 {
 	// Engine
 	public const float MaxPowerKwMin = 50f;
-	public const float MaxPowerKwMax = 1500f;
+	public const float MaxPowerKwMax = 1000f;
 	public const float MaxPowerKwStep = 10f;
 
 	public const float RevLimiterRpmMin = 3000f;
@@ -199,16 +200,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public static int TuneHudTab { get; set; }
 
-	/// <summary> Controls visibility of the stage purchase strip. 0 = hidden (default/prod), 1 = visible. Toggle with 'tunestage 1'. </summary>
-	public static int TuneStageHud { get; set; }
-
-	[ConCmd( "tunestage", Help = "Dev: show/hide tune stage purchase strip. Usage: tunestage 1 | tunestage 0" )]
-	public static void CmdTuneStage( int value = 1 )
-	{
-		TuneStageHud = value == 0 ? 0 : 1;
-		Log.Info( $"TuneStageHud = {TuneStageHud}" );
-	}
-
 	private const int PresetSlotLimit = 10;
 	private const int PresetModeNone = 0;
 	private const int PresetModeSave = 1;
@@ -248,12 +239,166 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private bool _presetsOpen;
 	private bool _presetSlotsSynced;
 	private bool _presetSlotsFetchInFlight;
+	private bool _legacyCloudTunePresetMigrationAttempted;
 	private bool _isBuyingStage;
+	private int _activeTuneStage = 1;
+	private string _lastSubmittedVehicleId = "";
+	private int _lastSubmittedTuneStage = -1;
 	private string _presetNameDraft = "";
 	private readonly string[] _presetSlotNames = new string[PresetSlotLimit];
 	private readonly VehicleTunePresetCloudDto[] _presetSlotData = new VehicleTunePresetCloudDto[PresetSlotLimit];
 	private int _selectedPresetSlot = -1;
 	private DefaultTunePreset? _selectedDefaultPreset;
+
+	private enum TuneStageProfile
+	{
+		StageFree,
+		StageOneFull,
+		ProgressiveMax,
+		ProgressiveMin
+	}
+
+	private readonly record struct TuneStageRange( float Min, float Max );
+
+	private readonly record struct TuneStageRow( string Label, string CssClass, string Range );
+
+	private static readonly string[] TuneStageLabels = { "Stock", "Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5" };
+	private static readonly string[] TuneStageCssClasses = { "th-psd-stock", "th-psd-s1", "th-psd-s2", "th-psd-s3", "th-psd-s4", "th-psd-s5" };
+
+	private TuneStageRange GetTuneStageRange( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax )
+	{
+		return GetTuneStageRangeForStage( fullMin, fullMax, profile, stockMin, stockMax, GetActiveTuneStage() );
+	}
+
+	private TuneStageRange GetTuneStageRangeForStage( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax, int stage )
+	{
+		stage = Math.Clamp( stage, 0, MaxTuneStage );
+		stockMin = Math.Clamp( stockMin, fullMin, fullMax );
+		stockMax = Math.Clamp( stockMax, fullMin, fullMax );
+
+		return profile switch
+		{
+			TuneStageProfile.StageFree => new TuneStageRange( fullMin, fullMax ),
+			TuneStageProfile.StageOneFull => stage >= 1
+				? new TuneStageRange( fullMin, fullMax )
+				: new TuneStageRange( stockMin, stockMax ),
+			TuneStageProfile.ProgressiveMax => new TuneStageRange( fullMin, Lerp( stockMax, fullMax, stage / (float)MaxTuneStage ) ),
+			TuneStageProfile.ProgressiveMin => new TuneStageRange( Lerp( stockMin, fullMin, stage / (float)MaxTuneStage ), fullMax ),
+			_ => new TuneStageRange( fullMin, fullMax )
+		};
+	}
+
+	private float TuneStageMin( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax )
+		=> GetTuneStageRange( fullMin, fullMax, profile, stockMin, stockMax ).Min;
+
+	private float TuneStageMax( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax )
+		=> GetTuneStageRange( fullMin, fullMax, profile, stockMin, stockMax ).Max;
+
+	private float ClampTuneStageValue( float value, float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax )
+	{
+		var range = GetTuneStageRange( fullMin, fullMax, profile, stockMin, stockMax );
+		return Math.Clamp( value, range.Min, range.Max );
+	}
+
+	private TuneStageRow[] GetTuneStageRows( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax, string format, string suffix = "", float displayMultiplier = 1f )
+	{
+		var rows = new System.Collections.Generic.List<TuneStageRow>( MaxTuneStage + 1 );
+		string previousRange = null;
+		for ( var stage = 0; stage <= MaxTuneStage; stage++ )
+		{
+			var range = GetTuneStageRangeForStage( fullMin, fullMax, profile, stockMin, stockMax, stage );
+			var min = FormatTuneStageValue( range.Min * displayMultiplier, format, suffix );
+			var max = FormatTuneStageValue( range.Max * displayMultiplier, format, suffix );
+			var rangeText = $"{min} - {max}";
+			if ( rangeText == previousRange )
+				continue;
+
+			rows.Add( new TuneStageRow( TuneStageLabels[stage], TuneStageCssClasses[stage], rangeText ) );
+			previousRange = rangeText;
+		}
+
+		return rows.ToArray();
+	}
+
+	private static float GetMaxPowerStageMaxForStage( int stage ) => Math.Clamp( stage, 0, MaxTuneStage ) switch
+	{
+		0 => 120f,
+		1 => 220f,
+		2 => 380f,
+		3 => 560f,
+		4 => 750f,
+		_ => VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMax
+	};
+
+	private float GetMaxPowerStageMax() => GetMaxPowerStageMaxForStage( GetActiveTuneStage() );
+
+	private static string GetStageShortLabel( int stage ) => stage <= 0 ? "stock" : $"s{Math.Clamp( stage, 1, MaxTuneStage )}";
+
+	private static string GetVehiclePresetShortLabel( string vehicleId ) => (vehicleId ?? "").Trim() switch
+	{
+		"lada2107" => "2107",
+		"VeloxNeo" => "2108",
+		"" => "car",
+		var id => id
+	};
+
+	private TuneStageRow[] GetMaxPowerStageRows()
+	{
+		var rows = new TuneStageRow[MaxTuneStage + 1];
+		for ( var stage = 0; stage <= MaxTuneStage; stage++ )
+		{
+			rows[stage] = new TuneStageRow( TuneStageLabels[stage], TuneStageCssClasses[stage], $"{VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin.ToString( "0" )} - {GetMaxPowerStageMaxForStage( stage ).ToString( "0" )} kW" );
+		}
+
+		return rows;
+	}
+
+	private RenderFragment TuneStageInfo( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax, string format, string suffix = "", float displayMultiplier = 1f )
+	{
+		return TuneStageInfoFromRows( GetTuneStageRows( fullMin, fullMax, profile, stockMin, stockMax, format, suffix, displayMultiplier ) );
+	}
+
+	private RenderFragment MaxPowerStageInfo()
+	{
+		return TuneStageInfoFromRows( GetMaxPowerStageRows() );
+	}
+
+	private RenderFragment TuneStageInfoFromRows( TuneStageRow[] rows )
+	{
+		return builder =>
+		{
+			var seq = 0;
+			builder.OpenElement( seq++, "div" );
+			builder.AddAttribute( seq++, "class", "th-psd-wrap" );
+			builder.OpenElement( seq++, "span" );
+			builder.AddAttribute( seq++, "class", "th-psd-trigger" );
+			builder.AddContent( seq++, "Show stages" );
+			builder.CloseElement();
+			builder.OpenElement( seq++, "div" );
+			builder.AddAttribute( seq++, "class", "th-psd-dropdown" );
+
+			foreach ( var row in rows )
+			{
+				builder.OpenElement( seq++, "div" );
+				builder.AddAttribute( seq++, "class", $"th-psd-row {row.CssClass}" );
+				builder.OpenElement( seq++, "span" );
+				builder.AddAttribute( seq++, "class", "th-psd-name" );
+				builder.AddContent( seq++, row.Label );
+				builder.CloseElement();
+				builder.OpenElement( seq++, "span" );
+				builder.AddAttribute( seq++, "class", "th-psd-range" );
+				builder.AddContent( seq++, row.Range );
+				builder.CloseElement();
+				builder.CloseElement();
+			}
+
+			builder.CloseElement();
+			builder.CloseElement();
+		};
+	}
+
+	private static string FormatTuneStageValue( float value, string format, string suffix )
+		=> $"{value.ToString( format )}{suffix}";
 
 	// ─── Suspension sliders (two-way bound via :bind in razor) ───────────────
 	// Теперь по умолчанию используем индивидуальный тюн Лады 2107
@@ -333,13 +478,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		get => _sliderMaxPowerKw;
 		set
 		{
-			var ownedStage = GetOwnedStage();
-			float maxAllowed = 118f; // Stage 0
-			if ( ownedStage >= 1 ) maxAllowed = 220f;
-			if ( ownedStage >= 2 ) maxAllowed = 400f;
-			if ( ownedStage >= 3 ) maxAllowed = 700f;
-			if ( ownedStage >= 4 ) maxAllowed = 1000f;
-			if ( ownedStage >= 5 ) maxAllowed = 1500f;
+			var maxAllowed = GetMaxPowerStageMax();
 
 			var clamped = Math.Clamp( value, VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin, maxAllowed );
 			if ( _sliderMaxPowerKw != clamped )
@@ -443,20 +582,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		}
 	}
 
-	public float SimplePower
-	{
-		get => PercentFromRange( SliderMaxPowerKw, 80f, 900f );
-		set
-		{
-			var t = PercentToT( value );
-			SliderMaxPowerKw = Lerp( 80f, 900f, t );
-			SliderRevLimiter = Lerp( 5000f, 9500f, t );
-			SliderEngineInertia = Lerp( 0.35f, 0.15f, t );
-			SliderEngineLoss = Lerp( 0.90f, 0.45f, t );
-			SliderLossTorqueMult = Lerp( 1.20f, 0.35f, t );
-		}
-	}
-
 	public float SimpleGearing
 	{
 		get => PercentFromRange( SliderFinalGear, 2.4f, 5.8f );
@@ -527,7 +652,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private float _prevLayerHolostie, _prevLayerLowRev, _prevLayerMidRev, _prevLayerHighRev;
 	private float _prevExteriorVolume;
 
-	private int PresetSlotsUsed => _presetSlotNames.Count( x => !string.IsNullOrWhiteSpace( x ) );
+	private int PresetSlotsUsed => _presetSlotData.Count( x => x is not null );
 
 	// ─── Helpers ─────────────────────────────────────────────────────────────
 
@@ -597,6 +722,87 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		return VehicleCloudId.Resolve( vehicle.GameObject );
 	}
 
+	private static bool ValueFitsTuneStage( float value, float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax, int stage )
+	{
+		var range = GetTuneStageRangeForStageStatic( fullMin, fullMax, profile, stockMin, stockMax, stage );
+		return value >= range.Min - 0.001f && value <= range.Max + 0.001f;
+	}
+
+	private static TuneStageRange GetTuneStageRangeForStageStatic( float fullMin, float fullMax, TuneStageProfile profile, float stockMin, float stockMax, int stage )
+	{
+		stage = Math.Clamp( stage, 0, MaxTuneStage );
+		stockMin = Math.Clamp( stockMin, fullMin, fullMax );
+		stockMax = Math.Clamp( stockMax, fullMin, fullMax );
+
+		return profile switch
+		{
+			TuneStageProfile.StageFree => new TuneStageRange( fullMin, fullMax ),
+			TuneStageProfile.StageOneFull => stage >= 1
+				? new TuneStageRange( fullMin, fullMax )
+				: new TuneStageRange( stockMin, stockMax ),
+			TuneStageProfile.ProgressiveMax => new TuneStageRange( fullMin, Lerp( stockMax, fullMax, stage / (float)MaxTuneStage ) ),
+			TuneStageProfile.ProgressiveMin => new TuneStageRange( Lerp( stockMin, fullMin, stage / (float)MaxTuneStage ), fullMax ),
+			_ => new TuneStageRange( fullMin, fullMax )
+		};
+	}
+
+	private static int ComputeRequiredTuneStage( VehicleWheelTuneCloudDto tune )
+	{
+		if ( tune is null )
+			return 0;
+
+		for ( var stage = 0; stage <= MaxTuneStage; stage++ )
+		{
+			if ( !ValueFitsTuneStage( tune.ChassisMassKg ?? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, stage ) )
+				continue;
+			if ( !ValueFitsTuneStage( tune.GripMult, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeoTuneHudSuspensionRanges.GripMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult, stage ) )
+				continue;
+			if ( !ValueFitsTuneStage( tune.PeakForwardFriction, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeoTuneHudSuspensionRanges.PeakForwardMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction, stage ) )
+				continue;
+			if ( !ValueFitsTuneStage( tune.PeakSideFriction, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeoTuneHudSuspensionRanges.PeakSideMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction, stage ) )
+				continue;
+			if ( !ValueFitsTuneStage( tune.Downforce ?? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength, stage ) )
+				continue;
+			if ( !ValueFitsTuneStage( tune.MaxPowerKw ?? VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw, VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin, GetMaxPowerStageMaxForStage( stage ), TuneStageProfile.StageFree, VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin, GetMaxPowerStageMaxForStage( stage ), stage ) )
+				continue;
+
+			if ( tune.DifferentialType == Differential.DifferentialType.LimitedSlip && stage < 3 )
+				continue;
+			if ( tune.DifferentialType == Differential.DifferentialType.Locked && stage < 1 )
+				continue;
+
+			return stage;
+		}
+
+		return MaxTuneStage;
+	}
+
+	private void SubmitTuneStatus()
+	{
+		if ( FindLocalPlayerData() is not { IsValid: true } pd )
+			return;
+
+		var vehicleId = GetCurrentVehicleId();
+		if ( string.IsNullOrWhiteSpace( vehicleId ) )
+			return;
+
+		var stage = GetActiveTuneStage();
+		if ( _lastSubmittedVehicleId == vehicleId && _lastSubmittedTuneStage == stage )
+			return;
+
+		_lastSubmittedVehicleId = vehicleId;
+		_lastSubmittedTuneStage = stage;
+
+		if ( !Networking.IsActive || Networking.IsHost )
+		{
+			pd.ActiveVehicleId = vehicleId;
+			pd.ActiveTuneStage = stage;
+			return;
+		}
+
+		pd.RpcSubmitTuneStatus( vehicleId, stage );
+	}
+
 	// ─── Tune stage methods ──────────────────────────────────────────────────
 
 	public int GetOwnedStage()
@@ -611,11 +817,158 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		return row.VehicleTuneStages.TryGetValue( vid, out var stage ) ? Math.Clamp( stage, 0, MaxTuneStage ) : 0;
 	}
 
+	public int GetActiveTuneStage()
+	{
+		var ownedStage = GetOwnedStage();
+		if ( _activeTuneStage < 0 || _activeTuneStage > ownedStage )
+			_activeTuneStage = ownedStage;
+
+		return Math.Clamp( _activeTuneStage, 0, ownedStage );
+	}
+
+	public void SelectActiveTuneStage( int stage )
+	{
+		stage = Math.Clamp( stage, 0, GetOwnedStage() );
+		if ( _activeTuneStage == stage )
+			return;
+
+		_activeTuneStage = stage;
+		ClampSlidersToActiveTuneStage();
+		ApplyToVehicle();
+		SubmitTuneStatus();
+		StateHasChanged();
+	}
+
 	public static int GetStagePrice( int stage ) => stage >= 1 && stage <= MaxTuneStage ? StagePrices[stage] : 0;
 
-	public string GetOwnedStageLabel() => GetOwnedStage() == 0 ? "Now: Stock" : $"Now: Stage {GetOwnedStage()}";
+	public string GetOwnedStageLabel()
+	{
+		var ownedStage = GetOwnedStage();
+		var activeStage = GetActiveTuneStage();
+		var ownedLabel = ownedStage == 0 ? "Stock" : $"Stage {ownedStage}";
+		var activeLabel = activeStage == 0 ? "Stock" : $"Stage {activeStage}";
+		return $"Owned: {ownedLabel} · Active: {activeLabel}";
+	}
 
-	public void BuyStage( int stage )
+	private string GetStagePillState( int stage )
+	{
+		var ownedStage = GetOwnedStage();
+		if ( GetActiveTuneStage() == stage )
+			return "active";
+		if ( stage <= ownedStage )
+			return "owned";
+		if ( stage == ownedStage + 1 )
+			return "next";
+		return "locked";
+	}
+
+	private string GetStagePillPriceLabel( int stage )
+	{
+		if ( stage == 0 )
+			return GetActiveTuneStage() == 0 ? "Active" : "Free";
+		if ( GetActiveTuneStage() == stage )
+			return "Active";
+		if ( GetOwnedStage() >= stage )
+			return "Owned";
+		return $"${GetStagePrice( stage ):N0}";
+	}
+
+	private void OnStagePillClicked( int stage )
+	{
+		if ( stage <= GetOwnedStage() )
+		{
+			SelectActiveTuneStage( stage );
+			return;
+		}
+
+		if ( stage == GetOwnedStage() + 1 && !_isBuyingStage )
+			BuyStage( stage );
+	}
+
+	private bool IsTuneStageUnlocked( int requiredStage ) => GetActiveTuneStage() >= requiredStage;
+
+	private string GetStageUnlockLabel( int requiredStage ) => requiredStage <= 0 ? "Stock" : $"Stage {requiredStage}";
+
+	private string StageLockedClass( int requiredStage ) => IsTuneStageUnlocked( requiredStage ) ? "" : "stage-locked";
+
+	private string StageLockedSwitchClass( int requiredStage, bool enabled = true )
+	{
+		if ( !enabled )
+			return "th-switch-row--disabled";
+		return IsTuneStageUnlocked( requiredStage ) ? "" : "stage-locked";
+	}
+
+	private string StageLockedButtonClass( int requiredStage, bool isActive )
+	{
+		var activeClass = isActive ? "active" : "";
+		var lockedClass = IsTuneStageUnlocked( requiredStage ) ? "" : "stage-locked";
+		return $"{activeClass} {lockedClass}";
+	}
+
+	private Differential.DifferentialType GetEffectiveDiffType()
+	{
+		if ( SliderDiffType == Differential.DifferentialType.LimitedSlip && !IsTuneStageUnlocked( 3 ) )
+			return Differential.DifferentialType.Open;
+		if ( SliderDiffType == Differential.DifferentialType.Locked && !IsTuneStageUnlocked( 1 ) )
+			return Differential.DifferentialType.Open;
+
+		return SliderDiffType;
+	}
+
+	private string GetEffectiveDrivetrain()
+	{
+		if ( SliderDrivetrain == "AWD" && !IsTuneStageUnlocked( 3 ) )
+			return "RWD";
+		if ( SliderDrivetrain == "FWD" && !IsTuneStageUnlocked( 1 ) )
+			return "RWD";
+
+		return SliderDrivetrain;
+	}
+
+	private void ClampSlidersToActiveTuneStage()
+	{
+		SliderDrivetrain = GetEffectiveDrivetrain();
+		SliderDiffType = GetEffectiveDiffType();
+		if ( !SwitchIsManualGearbox )
+			SwitchIsSequential = false;
+
+		SliderChassisMass = ClampTuneStageValue( SliderChassisMass, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
+		SliderRebound = ClampTuneStageValue( SliderRebound, VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeoTuneHudSuspensionRanges.ReboundMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness );
+		SliderCompression = ClampTuneStageValue( SliderCompression, VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeoTuneHudSuspensionRanges.CompressionMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness );
+		SliderHubDrop = ClampTuneStageValue( SliderHubDrop, VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeoTuneHudSuspensionRanges.HubDropMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.TraceHubDropMeters );
+		SliderStiffnessOffset = ClampTuneStageValue( SliderStiffnessOffset, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset );
+		SliderGrip = ClampTuneStageValue( SliderGrip, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeoTuneHudSuspensionRanges.GripMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult );
+		SliderPeakF = ClampTuneStageValue( SliderPeakF, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeoTuneHudSuspensionRanges.PeakForwardMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction );
+		SliderPeakS = ClampTuneStageValue( SliderPeakS, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeoTuneHudSuspensionRanges.PeakSideMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction );
+		SliderRollingResistanceTorque = ClampTuneStageValue( SliderRollingResistanceTorque, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque );
+		SliderBrakeForce = ClampTuneStageValue( SliderBrakeForce, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeoTuneHudSuspensionRanges.BrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce );
+		SliderHandbrakeForce = ClampTuneStageValue( SliderHandbrakeForce, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce );
+		SliderDiffStiffness = ClampTuneStageValue( SliderDiffStiffness, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, 0.5f );
+		SliderDiffPowerRamp = ClampTuneStageValue( SliderDiffPowerRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 1f );
+		SliderDiffCoastRamp = ClampTuneStageValue( SliderDiffCoastRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 0.5f );
+		SliderDiffSlipTorque = ClampTuneStageValue( SliderDiffSlipTorque, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, 400f );
+		SliderDownforce = ClampTuneStageValue( SliderDownforce, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength );
+		SliderMaxRollDegrees = ClampTuneStageValue( SliderMaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		SliderMaxPitchDegrees = ClampTuneStageValue( SliderMaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+
+		SliderMaxPowerKw = Math.Clamp( SliderMaxPowerKw, VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin, GetMaxPowerStageMax() );
+		SliderRevLimiter = ClampTuneStageValue( SliderRevLimiter, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm );
+		SliderEngineInertia = ClampTuneStageValue( SliderEngineInertia, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax );
+		SliderEngineLoss = ClampTuneStageValue( SliderEngineLoss, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax );
+		SliderLossTorqueMult = ClampTuneStageValue( SliderLossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax );
+		SliderIdleRpm = ClampTuneStageValue( SliderIdleRpm, VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeoTuneHudPowertrainRanges.IdleRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm );
+		SliderFinalGear = ClampTuneStageValue( SliderFinalGear, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio );
+		SliderShiftDuration = ClampTuneStageValue( SliderShiftDuration, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMin, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax );
+		SliderEngagementRpm = ClampTuneStageValue( SliderEngagementRpm, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm );
+		SliderEngagementRange = ClampTuneStageValue( SliderEngagementRange, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange );
+		SliderThrottleOffset = ClampTuneStageValue( SliderThrottleOffset, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm );
+		SliderCreepTorque = ClampTuneStageValue( SliderCreepTorque, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm );
+		SliderFrontalCd = ClampTuneStageValue( SliderFrontalCd, VeloxNeoTuneHudPowertrainRanges.FrontalCdMin, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax );
+		SliderSideCd = ClampTuneStageValue( SliderSideCd, VeloxNeoTuneHudPowertrainRanges.SideCdMin, VeloxNeoTuneHudPowertrainRanges.SideCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd, VeloxNeoTuneHudPowertrainRanges.SideCdMax );
+		SliderMaxDownforceSpeed = ClampTuneStageValue( SliderMaxDownforceSpeed, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMin, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax );
+	}
+
+	public async void BuyStage( int stage )
 	{
 		if ( _isBuyingStage || stage < 1 || stage > MaxTuneStage )
 			return;
@@ -631,14 +984,26 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_isBuyingStage = true;
 		StateHasChanged();
 
-		// Local update only for now
+		var purchased = await PlayerVehicleCloudSync.PurchaseTuneStageAsync( pd.SteamId, vid, stage );
+		await GameTask.MainThread();
+
+		_isBuyingStage = false;
+		if ( !purchased )
+		{
+			StateHasChanged();
+			return;
+		}
+
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
 		{
 			row.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
-			row.VehicleTuneStages[vid] = stage;
+			row.VehicleTuneStages[vid] = Math.Max( row.VehicleTuneStages.TryGetValue( vid, out var owned ) ? owned : 0, stage );
 		}
 
-		_isBuyingStage = false;
+		_activeTuneStage = stage;
+		ClampSlidersToActiveTuneStage();
+		ApplyToVehicle();
+		SubmitTuneStatus();
 		StateHasChanged();
 	}
 
@@ -654,10 +1019,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			FetchPresetSlotsFromCloud( pd.SteamId );
 			return;
 		}
-		if ( row.VehicleTunePresets is null || row.VehicleTunePresets.Count == 0 )
-			return;
-
-		foreach ( var preset in row.VehicleTunePresets
+		foreach ( var preset in (row.VehicleTunePresets ?? Enumerable.Empty<VehicleTunePresetCloudDto>())
 			.Where( p => p is not null && p.Slot >= 1 && p.Slot <= PresetSlotLimit )
 			.OrderBy( p => p.Slot )
 			.ThenBy( p => p.VehicleId, StringComparer.Ordinal )
@@ -667,6 +1029,49 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			_presetSlotData[slotIndex] = preset;
 			_presetSlotNames[slotIndex] = preset.Name ?? "";
 		}
+
+		TryMigrateLegacyActiveTuneToPreset( pd.SteamId, row );
+	}
+
+	private void TryMigrateLegacyActiveTuneToPreset( long steamId, PlayerStatsHttp.PlayerLocalStatsData row )
+	{
+		if ( _legacyCloudTunePresetMigrationAttempted || row is null )
+			return;
+
+		_legacyCloudTunePresetMigrationAttempted = true;
+
+		var vehicleId = GetCurrentVehicleId();
+		if ( string.IsNullOrWhiteSpace( vehicleId ) )
+			return;
+		if ( row.VehicleTunes is null || !row.VehicleTunes.TryGetValue( vehicleId, out var activeTune ) || activeTune is null )
+			return;
+		if ( activeTune.TuneStage.HasValue )
+			return;
+		if ( _presetSlotData.Any( p => p is not null
+			&& string.Equals( p.VehicleId, vehicleId, StringComparison.Ordinal )
+			&& string.Equals( p.Name, "saved_tune", StringComparison.OrdinalIgnoreCase ) ) )
+			return;
+
+		var emptyIndex = Array.FindIndex( _presetSlotData, x => x is null );
+		if ( emptyIndex < 0 )
+			return;
+
+		var preset = new VehicleTunePresetCloudDto
+		{
+			VehicleId = vehicleId,
+			Slot = emptyIndex + 1,
+			Name = "saved_tune",
+			TuneStage = null,
+			Tune = activeTune
+		};
+
+		_presetSlotData[emptyIndex] = preset;
+		_presetSlotNames[emptyIndex] = preset.Name;
+
+		_ = PlayerVehicleCloudSync.PushVehicleTunePresetsAsync(
+			steamId,
+			_presetSlotData.Where( x => x is not null )
+		);
 	}
 
 	private void FetchPresetSlotsFromCloud( long steamId )
@@ -706,7 +1111,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	{
 		for ( var i = 0; i < PresetSlotLimit; i++ )
 		{
-			if ( !string.IsNullOrWhiteSpace( _presetSlotNames[i] ) )
+			if ( _presetSlotData[i] is not null )
 				return i;
 		}
 
@@ -783,12 +1188,17 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		c.Components.TryGet<VeloxNeoCar>( out var presetCar, FindMode.EverythingInSelfAndAncestors );
 		c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var presetRadio, FindMode.EverythingInSelfAndAncestors );
 
+		var tune = VehicleWheelTuneCloudApply.FromVehicle( c.WheelTuneAll, c.PowertrainTune, c.VehicleSoundTune, presetCar, presetRadio, c );
+		tune.TuneStage = GetActiveTuneStage();
+		var computedStage = ComputeRequiredTuneStage( tune );
+
 		var preset = new VehicleTunePresetCloudDto
 		{
 			VehicleId = VehicleCloudId.Resolve( vehicle.GameObject ),
 			Slot = slotIndex + 1,
 			Name = name,
-			Tune = VehicleWheelTuneCloudApply.FromVehicle( c.WheelTuneAll, c.PowertrainTune, c.VehicleSoundTune, presetCar, presetRadio, c )
+			TuneStage = computedStage,
+			Tune = tune
 		};
 
 		_presetSlotData[slotIndex] = preset;
@@ -810,7 +1220,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	{
 		if ( slotIndex < 0 || slotIndex >= PresetSlotLimit )
 			return;
-		if ( string.IsNullOrWhiteSpace( _presetSlotNames[slotIndex] ) )
+		if ( _presetSlotData[slotIndex] is null )
 			return;
 
 		_selectedPresetSlot = slotIndex;
@@ -825,6 +1235,13 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var preset = _presetSlotData[_selectedPresetSlot];
 		if ( preset is not { } p || string.IsNullOrWhiteSpace( p.Name ) || p.Tune is null )
 			return;
+		if ( p.TuneStage.HasValue )
+		{
+			var presetStage = Math.Clamp( p.TuneStage.Value, 0, MaxTuneStage );
+			if ( presetStage > GetOwnedStage() )
+				return;
+			_activeTuneStage = presetStage;
+		}
 
 		var c = ResolveChassis();
 		if ( c is not { IsValid: true } )
@@ -861,7 +1278,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		if ( preset is null )
 			return "Select preset";
 
-		return string.IsNullOrWhiteSpace( preset.Name ) ? $"Slot {preset.Slot}" : preset.Name.Trim();
+		return string.IsNullOrWhiteSpace( preset.Name ) ? "Unnamed preset" : preset.Name.Trim();
 	}
 
 	private void DeleteSelectedPreset()
@@ -894,8 +1311,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		if ( preset is null )
 			return $"Slot {slotIndex + 1}";
 
-		var vehicleId = string.IsNullOrWhiteSpace( preset.VehicleId ) ? "unknown" : preset.VehicleId.Trim();
-		return $"Slot {preset.Slot} В· {vehicleId}";
+		var vehicleId = GetVehiclePresetShortLabel( preset.VehicleId );
+		var stage = preset.TuneStage ?? preset.Tune?.TuneStage;
+		return stage.HasValue ? $"{vehicleId} · {GetStageShortLabel( stage.Value )}" : $"{vehicleId} · legacy";
 	}
 
 	private void UpdateScrollbarThumb()
@@ -1303,65 +1721,66 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		if ( c is not { IsValid: true } || c.IsProxy )
 			return;
 
-		c.Mass = Math.Clamp( SliderChassisMass, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
-		c.Downforce = Math.Clamp( SliderDownforce, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax );
+		c.Mass = ClampTuneStageValue( SliderChassisMass, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
+		c.Downforce = ClampTuneStageValue( SliderDownforce, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength );
 		c.AntiRollBarEnabled = SwitchAntiRollBarEnabled;
 		c.CurbAssistEnabled = SwitchAntiRollBarEnabled && SwitchCurbAssistEnabled;
-		VeloxNeoChassis.UseABS = SwitchABSEnabled;
-		VeloxNeoChassis.UseTCS = SwitchTCSEnabled;
-		c.MaxRollDegrees = Math.Clamp( SliderMaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
-		c.MaxPitchDegrees = Math.Clamp( SliderMaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		VeloxNeoChassis.UseABS = IsTuneStageUnlocked( 1 ) && SwitchABSEnabled;
+		VeloxNeoChassis.UseTCS = IsTuneStageUnlocked( 1 ) && SwitchTCSEnabled;
+		c.MaxRollDegrees = ClampTuneStageValue( SliderMaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		c.MaxPitchDegrees = ClampTuneStageValue( SliderMaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
 		c.MaxSteerAngle = Math.Clamp( SliderMaxSteerAngle, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMin, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMax );
 		c.Caster = Math.Clamp( SliderCaster, VeloxNeoTuneHudSuspensionRanges.CasterMin, VeloxNeoTuneHudSuspensionRanges.CasterMax );
 		c.GripOffset = Math.Clamp( -SliderGripBalance, VeloxNeoTuneHudSuspensionRanges.GripBalanceMin, VeloxNeoTuneHudSuspensionRanges.GripBalanceMax );
-		c.BrakeForce = Math.Clamp( SliderBrakeForce, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeoTuneHudSuspensionRanges.BrakeForceMax );
-		c.HandbrakeForce = Math.Clamp( SliderHandbrakeForce, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax );
+		c.BrakeForce = ClampTuneStageValue( SliderBrakeForce, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeoTuneHudSuspensionRanges.BrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce );
+		c.HandbrakeForce = ClampTuneStageValue( SliderHandbrakeForce, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce );
 
 		c.WheelTuneAll ??= new VeloxNeoWheelTuneData();
 		var w = c.WheelTuneAll;
 
 		w.SpringStiffness      = SliderSpring;
-		w.ReboundStiffness     = SliderRebound;
-		w.CompressionStiffness = SliderCompression;
+		w.ReboundStiffness     = ClampTuneStageValue( SliderRebound, VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeoTuneHudSuspensionRanges.ReboundMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness );
+		w.CompressionStiffness = ClampTuneStageValue( SliderCompression, VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeoTuneHudSuspensionRanges.CompressionMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness );
 		w.RestLength           = SliderRideHeight;
-		w.GripMult             = SliderGrip;
-		w.PeakForwardFriction  = SliderPeakF;
-		w.PeakSideFriction     = SliderPeakS;
-		w.TraceHubDropMeters   = SliderHubDrop;
-		w.StiffnessOffset      = SliderStiffnessOffset;
+		w.GripMult             = ClampTuneStageValue( SliderGrip, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeoTuneHudSuspensionRanges.GripMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult );
+		w.PeakForwardFriction  = ClampTuneStageValue( SliderPeakF, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeoTuneHudSuspensionRanges.PeakForwardMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction );
+		w.PeakSideFriction     = ClampTuneStageValue( SliderPeakS, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeoTuneHudSuspensionRanges.PeakSideMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction );
+		w.TraceHubDropMeters   = ClampTuneStageValue( SliderHubDrop, VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeoTuneHudSuspensionRanges.HubDropMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.TraceHubDropMeters );
+		w.StiffnessOffset      = ClampTuneStageValue( SliderStiffnessOffset, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset );
 		w.Radius               = SliderRadius;
 		w.Width                = SliderWidth;
-		w.RollingResistanceTorque = Math.Clamp( SliderRollingResistanceTorque, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax );
+		w.RollingResistanceTorque = ClampTuneStageValue( SliderRollingResistanceTorque, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque );
 
 		c.PowertrainTune ??= new VeloxNeoPowertrainTuneData();
 		var pt = c.PowertrainTune;
 
 		pt.TransmissionType = SwitchIsManualGearbox ? Transmission.TransmissionShiftType.Manual : Transmission.TransmissionShiftType.Automatic;
-		pt.IsSequential = SwitchIsSequential;
-		pt.MaxPowerKw = SliderMaxPowerKw;
-		pt.RevLimiterRpm = SliderRevLimiter;
-		pt.EngineInertia = SliderEngineInertia;
-		pt.EngineLossPercent = SliderEngineLoss;
-		pt.IdleRpm = SliderIdleRpm;
-		pt.LossTorqueMult = Math.Clamp( SliderLossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax );
+		pt.IsSequential = SwitchIsManualGearbox && SwitchIsSequential;
+		pt.MaxPowerKw = Math.Clamp( SliderMaxPowerKw, VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin, GetMaxPowerStageMax() );
+		pt.RevLimiterRpm = ClampTuneStageValue( SliderRevLimiter, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm );
+		pt.EngineInertia = ClampTuneStageValue( SliderEngineInertia, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax );
+		pt.EngineLossPercent = ClampTuneStageValue( SliderEngineLoss, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax );
+		pt.IdleRpm = ClampTuneStageValue( SliderIdleRpm, VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeoTuneHudPowertrainRanges.IdleRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm );
+		pt.LossTorqueMult = ClampTuneStageValue( SliderLossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax );
 		
-		pt.FinalGearRatio = SliderFinalGear;
-		pt.ShiftDuration = SliderShiftDuration;
+		pt.FinalGearRatio = ClampTuneStageValue( SliderFinalGear, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio );
+		pt.ShiftDuration = ClampTuneStageValue( SliderShiftDuration, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMin, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax );
 		pt.UpshiftRpm = SliderUpshiftRpm;
 		pt.DownshiftRpm = SliderDownshiftRpm;
 		
-		pt.EngagementRpm = SliderEngagementRpm;
-		pt.EngagementRange = SliderEngagementRange;
-		pt.ThrottleEngagementOffsetRpm = SliderThrottleOffset;
-		pt.CreepTorqueNm = SliderCreepTorque;
+		pt.EngagementRpm = ClampTuneStageValue( SliderEngagementRpm, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm );
+		pt.EngagementRange = ClampTuneStageValue( SliderEngagementRange, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange );
+		pt.ThrottleEngagementOffsetRpm = ClampTuneStageValue( SliderThrottleOffset, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm );
+		pt.CreepTorqueNm = ClampTuneStageValue( SliderCreepTorque, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm );
 
-		pt.FrontalCd = SliderFrontalCd;
-		pt.SideCd = SliderSideCd;
-		pt.MaxDownforceSpeed = SliderMaxDownforceSpeed;
+		pt.FrontalCd = ClampTuneStageValue( SliderFrontalCd, VeloxNeoTuneHudPowertrainRanges.FrontalCdMin, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax );
+		pt.SideCd = ClampTuneStageValue( SliderSideCd, VeloxNeoTuneHudPowertrainRanges.SideCdMin, VeloxNeoTuneHudPowertrainRanges.SideCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd, VeloxNeoTuneHudPowertrainRanges.SideCdMax );
+		pt.MaxDownforceSpeed = ClampTuneStageValue( SliderMaxDownforceSpeed, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMin, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax );
 
-		if ( SliderDrivetrain == "RWD" )
+		var effectiveDrivetrain = GetEffectiveDrivetrain();
+		if ( effectiveDrivetrain == "RWD" )
 			c.MotorWheels = c.Wheels.Where( w => !w.IsFront ).ToList();
-		else if ( SliderDrivetrain == "FWD" )
+		else if ( effectiveDrivetrain == "FWD" )
 			c.MotorWheels = c.Wheels.Where( w => w.IsFront ).ToList();
 		else // AWD
 			c.MotorWheels = new List<VeloxNeoWheel>( c.Wheels );
@@ -1370,12 +1789,12 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		if ( c.Differential is { IsValid: true } )
 		{
-			c.Differential.Type = SliderDiffType;
+			c.Differential.Type = GetEffectiveDiffType();
 			c.Differential.BiasAB = Math.Clamp( SliderDiffBiasAB, VeloxNeoTuneHudSuspensionRanges.DiffBiasMin, VeloxNeoTuneHudSuspensionRanges.DiffBiasMax );
-			c.Differential.Stiffness = Math.Clamp( SliderDiffStiffness, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax );
-			c.Differential.PowerRamp = Math.Clamp( SliderDiffPowerRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax );
-			c.Differential.CoastRamp = Math.Clamp( SliderDiffCoastRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax );
-			c.Differential.SlipTorque = Math.Clamp( SliderDiffSlipTorque, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax );
+			c.Differential.Stiffness = ClampTuneStageValue( SliderDiffStiffness, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, 0.5f );
+			c.Differential.PowerRamp = ClampTuneStageValue( SliderDiffPowerRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 1f );
+			c.Differential.CoastRamp = ClampTuneStageValue( SliderDiffCoastRamp, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 0.5f );
+			c.Differential.SlipTorque = ClampTuneStageValue( SliderDiffSlipTorque, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, 400f );
 		}
 
 		if ( c.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var radio, FindMode.EverythingInSelfAndAncestors ) )
@@ -1413,6 +1832,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		c.ApplyWheelTuneFromInspector();
 		StorePrev();
+		SubmitTuneStatus();
 	}
 
 	private void ApplyDefaultPreset( DefaultTunePreset preset )
@@ -1439,6 +1859,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 				break;
 		}
 
+		ClampSlidersToActiveTuneStage();
 		ApplyToVehicle();
 		_selectedDefaultPreset = preset;
 		var ch = ResolveChassis();
@@ -1974,7 +2395,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	}
 
 	/// <summary> Owner client → Railway: save <see cref="VeloxNeoWheelTuneData"/> for this car. </summary>
-	private static void TryPushVehicleTuneToCloud( VeloxNeoChassis chassis )
+	private void TryPushVehicleTuneToCloud( VeloxNeoChassis chassis )
 	{
 		if ( chassis is not { IsValid: true } || chassis.IsProxy )
 			return;
@@ -1990,8 +2411,10 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		chassis.Components.TryGet<VeloxNeoCar>( out var pushCar, FindMode.EverythingInSelfAndAncestors );
 		chassis.Components.TryGet<Sandbox.Driving.VehicleRadio>( out var pushRadio, FindMode.EverythingInSelfAndAncestors );
 		var dto = VehicleWheelTuneCloudApply.FromVehicle( chassis.WheelTuneAll, chassis.PowertrainTune, chassis.VehicleSoundTune, pushCar, pushRadio, chassis );
+		dto.TuneStage = GetActiveTuneStage();
 		var vid = VehicleCloudId.Resolve( v.GameObject );
 		_ = PlayerVehicleCloudSync.PushVehicleTuneAsync( pd.SteamId, vid, dto );
+		SubmitTuneStatus();
 	}
 
 	public void ApplyAndClose()
@@ -2123,7 +2546,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		HashCode.Combine(
 			HashCode.Combine(
 				TuneHud,
-				TuneStageHud,
 				ActiveTab,
 				_presetMode,
 				_presetLoadDropdownOpen,

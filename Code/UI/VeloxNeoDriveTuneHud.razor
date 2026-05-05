@@ -11,28 +11,23 @@
 		<div class="th-hud-row">
 		<div class="th-left-col">
 
-		@if ( TuneStageHud != 0 )
-		{
 		<div class="th-stage-strip">
 			<div class="th-stage-strip-head">
 				<div class="th-stage-strip-title">Tune Stage</div>
 				<div class="th-stage-owned-label">@GetOwnedStageLabel()</div>
 			</div>
 			<div class="th-stage-pills">
-				@for ( var s = 1; s <= MaxTuneStage; s++ )
+				@for ( var s = 0; s <= MaxTuneStage; s++ )
 				{
 					var stageNum = s;
-					var isOwned   = GetOwnedStage() >= stageNum;
-					var isBuyable = GetOwnedStage() == stageNum - 1;
-					<div class="th-stage-pill th-stage-pill--@(stageNum) @(isOwned ? "owned" : isBuyable ? "next" : "locked")"
-					     @onclick=@(() => { if ( isBuyable && !_isBuyingStage ) BuyStage( stageNum ); })>
-						<div class="th-stage-pill-label">Stage @(stageNum)</div>
-						<div class="th-stage-pill-price">@(isOwned ? "✓" : $"${GetStagePrice(stageNum):N0}")</div>
+					<div class="th-stage-pill th-stage-pill--@(stageNum) @GetStagePillState( stageNum )"
+					     @onclick=@(() => OnStagePillClicked( stageNum ))>
+						<div class="th-stage-pill-label">@(stageNum == 0 ? "Stock" : $"Stage {stageNum}")</div>
+						<div class="th-stage-pill-price">@GetStagePillPriceLabel( stageNum )</div>
 					</div>
 				}
 			</div>
 		</div>
-		}
 
 		<div class="th-presets-panel">
 			<div class="th-presets-head th-presets-head--toggle" @onclick=@(() => { _presetsOpen = !_presetsOpen; StateHasChanged(); })>
@@ -79,12 +74,12 @@
 						{
 							@for ( var i = 0; i < PresetSlotLimit; i++ )
 							{
-								if ( string.IsNullOrWhiteSpace( _presetSlotNames[i] ) )
+								if ( _presetSlotData[i] is null )
 									continue;
 
 								var slotIndex = i;
 								<div class="th-presets-option @( _selectedPresetSlot == slotIndex ? "active" : "" )" @onclick=@(() => SelectPresetSlot( slotIndex ))>
-									<div class="th-presets-option-name">@_presetSlotNames[slotIndex]</div>
+									<div class="th-presets-option-name">@GetPresetDisplayName( slotIndex )</div>
 									<div class="th-presets-option-slot">@GetPresetSlotTag( slotIndex )</div>
 								</div>
 							}
@@ -154,15 +149,17 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Vehicle Mass</span>
 								<span class="th-param-val">@SliderChassisMass.ToString( "0" ) kg</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, "0", " kg" )
 							</div>
 							<div class="th-param-desc">Lighter turns sharper. Heavier feels calmer and more stable.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMin)" max="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassStep)" Value:bind=@SliderChassisMass NumberFormat="0" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax ))" max="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassStep)" Value:bind=@SliderChassisMass NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Suspension Stiffness</span>
 								<span class="th-param-val">@SimpleSuspensionStiffness.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageFree, 0f, 100f, "0", "%" )
 							</div>
 							<div class="th-param-desc">Less is softer and smoother. More is stiffer, flatter, and sportier.</div>
 							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleSuspensionStiffness NumberFormat="0" />
@@ -172,6 +169,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Ride Height</span>
 								<span class="th-param-val">@SimpleRideHeight.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageFree, 0f, 100f, "0", "%" )
 							</div>
 							<div class="th-param-desc">Lower feels sportier. Higher handles curbs and rough ground more easily.</div>
 							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleRideHeight NumberFormat="0" />
@@ -182,36 +180,40 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Grip / Slide</span>
 								<span class="th-param-val">@SimpleGrip.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, 65f, "0", "%" )
 							</div>
 							<div class="th-param-desc">Less makes slides easier. More gives extra grip and stronger braking.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleGrip NumberFormat="0" />
+							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, 65f ))" step="1" Value:bind=@SimpleGrip NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Body Stability</span>
 								<span class="th-param-val">@SimpleStability.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, 65f, "0", "%" )
 							</div>
 							<div class="th-param-desc">More adds downforce, reduces roll, and helps prevent flips.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleStability NumberFormat="0" />
+							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, 65f ))" step="1" Value:bind=@SimpleStability NumberFormat="0" />
 						</div>
 
-						<div class="th-switch-row" @onclick=@(() => { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); })>
+						<div class="th-switch-row @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
 							<div class="th-switch-text">
 								<div class="th-param-name">ABS</div>
 								<div class="th-param-desc">Anti-lock braking: releases brakes on a locking wheel so you can steer while stopping.</div>
 							</div>
-							<div class="th-switch-track @(SwitchABSEnabled ? "active" : "")">
+							<div class="th-stage-unlock-label th-stage-unlock-label--1">@GetStageUnlockLabel( 1 )</div>
+							<div class="th-switch-track @(SwitchABSEnabled && IsTuneStageUnlocked( 1 ) ? "active" : "")">
 								<div class="th-switch-thumb"></div>
 							</div>
 						</div>
 
-						<div class="th-switch-row" @onclick=@(() => { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); })>
+						<div class="th-switch-row @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
 							<div class="th-switch-text">
 								<div class="th-param-name">Traction Control</div>
 								<div class="th-param-desc">Brakes spinning wheels to reduce wheelspin. Disable for drag launches or drifting.</div>
 							</div>
-							<div class="th-switch-track @(SwitchTCSEnabled ? "active" : "")">
+							<div class="th-stage-unlock-label th-stage-unlock-label--1">@GetStageUnlockLabel( 1 )</div>
+							<div class="th-switch-track @(SwitchTCSEnabled && IsTuneStageUnlocked( 1 ) ? "active" : "")">
 								<div class="th-switch-thumb"></div>
 							</div>
 						</div>
@@ -220,6 +222,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Drift Angle</span>
 								<span class="th-param-val">@SimpleDriftAngle.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageFree, 0f, 100f, "0", "%" )
 							</div>
 							<div class="th-param-desc">More gives extra steering lock and makes sideways control easier.</div>
 							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleDriftAngle NumberFormat="0" />
@@ -229,9 +232,10 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Handbrake / Initiation</span>
 								<span class="th-param-val">@SimpleHandbrake.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f, "0", "%" )
 							</div>
 							<div class="th-param-desc">More gives stronger brakes and handbrake for sharper drift entries.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleHandbrake NumberFormat="0" />
+							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f ))" step="1" Value:bind=@SimpleHandbrake NumberFormat="0" />
 						</div>
 						}
 
@@ -242,9 +246,10 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Vehicle mass</span>
 								<span class="th-param-val">@SliderChassisMass.ToString( "0" ) kg</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, "0", " kg" )
 							</div>
 							<div class="th-param-desc">Total body mass — lighter feels more agile; heavier improves stability</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMin)" max="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassStep)" Value:bind=@SliderChassisMass NumberFormat="0" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Chassis.MassKg, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax ))" max="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ChassisMassStep)" Value:bind=@SliderChassisMass NumberFormat="0" />
 						</div>
 
 						<div class="th-group-title">Springs & Dampers</div>
@@ -252,6 +257,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Spring Stiffness</span>
 								<span class="th-param-val">@SliderSpring.ToString( "0" ) N/m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.SpringMin, VeloxNeoTuneHudSuspensionRanges.SpringMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.SpringMin, VeloxNeoTuneHudSuspensionRanges.SpringMax, "0", " N/m" )
 							</div>
 							<div class="th-param-desc">How stiff the springs are — stiffer means less body roll but a bumpier ride</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.SpringMin)" max="@(VeloxNeoTuneHudSuspensionRanges.SpringMax)" step="@(VeloxNeoTuneHudSuspensionRanges.SpringStep)" Value:bind=@SliderSpring NumberFormat="0" />
@@ -261,18 +267,20 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Rebound Damper</span>
 								<span class="th-param-val">@SliderRebound.ToString( "0" ) Ns/m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeoTuneHudSuspensionRanges.ReboundMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness, "0", " Ns/m" )
 							</div>
 							<div class="th-param-desc">How fast the suspension bounces back up after a hit — slower means more stability</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ReboundMin)" max="@(VeloxNeoTuneHudSuspensionRanges.ReboundMax)" step="@(VeloxNeoTuneHudSuspensionRanges.ReboundStep)" Value:bind=@SliderRebound NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.ReboundMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeoTuneHudSuspensionRanges.ReboundMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.ReboundMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.ReboundStiffness ))" step="@(VeloxNeoTuneHudSuspensionRanges.ReboundStep)" Value:bind=@SliderRebound NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Compression Damper</span>
 								<span class="th-param-val">@SliderCompression.ToString( "0" ) Ns/m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeoTuneHudSuspensionRanges.CompressionMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness, "0", " Ns/m" )
 							</div>
 							<div class="th-param-desc">How fast the suspension squishes down over bumps — slower means a softer landing</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.CompressionMin)" max="@(VeloxNeoTuneHudSuspensionRanges.CompressionMax)" step="@(VeloxNeoTuneHudSuspensionRanges.CompressionStep)" Value:bind=@SliderCompression NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.CompressionMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeoTuneHudSuspensionRanges.CompressionMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.CompressionMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.CompressionStiffness ))" step="@(VeloxNeoTuneHudSuspensionRanges.CompressionStep)" Value:bind=@SliderCompression NumberFormat="0" />
 						</div>
 
 						<div class="th-group-title">Geometry</div>
@@ -280,6 +288,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Ride Height</span>
 								<span class="th-param-val">@SliderRideHeight.ToString( "0.00" ) m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.RideHeightMin, VeloxNeoTuneHudSuspensionRanges.RideHeightMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.RideHeightMin, VeloxNeoTuneHudSuspensionRanges.RideHeightMax, "0.00", " m" )
 							</div>
 							<div class="th-param-desc">How far the wheel can travel down — lower is sportier but risks scraping the ground</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RideHeightMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RideHeightMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RideHeightStep)" Value:bind=@SliderRideHeight NumberFormat="0.00" />
@@ -289,18 +298,20 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Hub Drop</span>
 								<span class="th-param-val">@SliderHubDrop.ToString( "0.000" ) m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeoTuneHudSuspensionRanges.HubDropMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.TraceHubDropMeters, "0.000", " m" )
 							</div>
 							<div class="th-param-desc">Moves the trace start down along the body — use with ride height to get solid ground contact</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.HubDropMin)" max="@(VeloxNeoTuneHudSuspensionRanges.HubDropMax)" step="@(VeloxNeoTuneHudSuspensionRanges.HubDropStep)" Value:bind=@SliderHubDrop NumberFormat="0.000" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.HubDropMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeoTuneHudSuspensionRanges.HubDropMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HubDropMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.TraceHubDropMeters ))" step="@(VeloxNeoTuneHudSuspensionRanges.HubDropStep)" Value:bind=@SliderHubDrop NumberFormat="0.000" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Spring Stiffness Offset</span>
 								<span class="th-param-val">@SliderStiffnessOffset.ToString( "0.000" )×</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset, "0.000", "x" )
 							</div>
 							<div class="th-param-desc">Fine-tunes spring rate without changing the big stiffness number — 1.0 is neutral</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin)" max="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMax)" step="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetStep)" Value:bind=@SliderStiffnessOffset NumberFormat="0.000" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.StiffnessOffset ))" step="@(VeloxNeoTuneHudSuspensionRanges.StiffnessOffsetStep)" Value:bind=@SliderStiffnessOffset NumberFormat="0.000" />
 						</div>
 
 						<div class="th-group-title">Tires & Friction</div>
@@ -308,6 +319,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Wheel Radius</span>
 								<span class="th-param-val">@SliderRadius.ToString( "0.000" ) m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.RadiusMin, VeloxNeoTuneHudSuspensionRanges.RadiusMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.RadiusMin, VeloxNeoTuneHudSuspensionRanges.RadiusMax, "0.000", " m" )
 							</div>
 							<div class="th-param-desc">Physical wheel radius — affects trace cylinder and how the tire meets the road</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RadiusMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RadiusMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RadiusStep)" Value:bind=@SliderRadius NumberFormat="0.000" />
@@ -317,6 +329,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Contact Width</span>
 								<span class="th-param-val">@SliderWidth.ToString( "0.000" ) m</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.WidthMin, VeloxNeoTuneHudSuspensionRanges.WidthMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.WidthMin, VeloxNeoTuneHudSuspensionRanges.WidthMax, "0.000", " m" )
 							</div>
 							<div class="th-param-desc">Width of the contact patch / trace — wider patch changes how the wheel samples the ground</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.WidthMin)" max="@(VeloxNeoTuneHudSuspensionRanges.WidthMax)" step="@(VeloxNeoTuneHudSuspensionRanges.WidthStep)" Value:bind=@SliderWidth NumberFormat="0.000" />
@@ -326,18 +339,20 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Grip</span>
 								<span class="th-param-val">@SliderGrip.ToString( "0.00" )×</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeoTuneHudSuspensionRanges.GripMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Overall tire grip multiplier — higher sticks better to the road, lower makes slides easier</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.GripMin)" max="@(VeloxNeoTuneHudSuspensionRanges.GripMax)" step="@(VeloxNeoTuneHudSuspensionRanges.GripStep)" Value:bind=@SliderGrip NumberFormat="0.00" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.GripMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeoTuneHudSuspensionRanges.GripMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.GripMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.GripMult ))" step="@(VeloxNeoTuneHudSuspensionRanges.GripStep)" Value:bind=@SliderGrip NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
 								<span class="th-param-name">Rolling resistance torque</span>
 								<span class="th-param-val">@SliderRollingResistanceTorque.ToString( "0" ) Nm</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque, "0", " Nm" )
 							</div>
 							<div class="th-param-desc">Constant resistive torque per wheel (same units as engine/brake torque in the drivetrain) — higher hurts acceleration and coasting</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin)" max="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax)" step="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueStep)" Value:bind=@SliderRollingResistanceTorque NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.RollingResistanceTorque ))" step="@(VeloxNeoTuneHudSuspensionRanges.RollingResistanceTorqueStep)" Value:bind=@SliderRollingResistanceTorque NumberFormat="0" />
 						</div>
 
 						<div class="th-group-title">Drift</div>
@@ -345,6 +360,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Max steer angle</span>
 								<span class="th-param-val">@SliderMaxSteerAngle.ToString( "0" )°</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMin, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMin, VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMax, "0", " deg" )
 							</div>
 							<div class="th-param-desc">Maximum front wheel lock. Higher lets the car hold bigger angles before the tires run out of steering.</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMin)" max="@(VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleMax)" step="@(VeloxNeoTuneHudSuspensionRanges.MaxSteerAngleStep)" Value:bind=@SliderMaxSteerAngle NumberFormat="0" />
@@ -354,6 +370,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Caster</span>
 								<span class="th-param-val">@SliderCaster.ToString( "0" )°</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.CasterMin, VeloxNeoTuneHudSuspensionRanges.CasterMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.CasterMin, VeloxNeoTuneHudSuspensionRanges.CasterMax, "0", " deg" )
 							</div>
 							<div class="th-param-desc">Steering axis tilt. More caster helps the wheels self-center and makes the car steadier while sideways.</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.CasterMin)" max="@(VeloxNeoTuneHudSuspensionRanges.CasterMax)" step="@(VeloxNeoTuneHudSuspensionRanges.CasterStep)" Value:bind=@SliderCaster NumberFormat="0" />
@@ -363,6 +380,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Rear grip balance</span>
 								<span class="th-param-val">@SliderGripBalance.ToString( "0.00" )</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.GripBalanceMin, VeloxNeoTuneHudSuspensionRanges.GripBalanceMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.GripBalanceMin, VeloxNeoTuneHudSuspensionRanges.GripBalanceMax, "0.00" )
 							</div>
 							<div class="th-param-desc">Move right for more rear grip and less front grip. Move left for the opposite.</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.GripBalanceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.GripBalanceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.GripBalanceStep)" Value:bind=@SliderGripBalance NumberFormat="0.00" />
@@ -372,18 +390,20 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Brake force</span>
 								<span class="th-param-val">@SliderBrakeForce.ToString( "0" ) Nm</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeoTuneHudSuspensionRanges.BrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce, "0", " Nm" )
 							</div>
 							<div class="th-param-desc">Base brake torque. Lower makes the car freer on entry, higher helps stop and rotate harder under braking.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceStep)" Value:bind=@SliderBrakeForce NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeoTuneHudSuspensionRanges.BrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.BrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.BrakeForce ))" step="@(VeloxNeoTuneHudSuspensionRanges.BrakeForceStep)" Value:bind=@SliderBrakeForce NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Handbrake force</span>
 								<span class="th-param-val">@SliderHandbrakeForce.ToString( "0" ) Nm</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce, "0", " Nm" )
 							</div>
 							<div class="th-param-desc">Extra rear brake torque from the handbrake. Higher makes snap initiations much easier.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceStep)" Value:bind=@SliderHandbrakeForce NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.HandbrakeForceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Brakes.HandbrakeForce ))" step="@(VeloxNeoTuneHudSuspensionRanges.HandbrakeForceStep)" Value:bind=@SliderHandbrakeForce NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -394,8 +414,8 @@
 							<div class="th-param-desc">Open is loose, locked is harsh, LSD is the middle ground for drift control.</div>
 							<div class="th-presets-actions" style="margin-top: 10px;">
 								<div class="th-preset-btn @(SliderDiffType == Differential.DifferentialType.Open ? "active" : "")" @onclick=@(() => { SliderDiffType = Differential.DifferentialType.Open; ApplyToVehicle(); StateHasChanged(); })>Open</div>
-								<div class="th-preset-btn @(SliderDiffType == Differential.DifferentialType.Locked ? "active" : "")" @onclick=@(() => { SliderDiffType = Differential.DifferentialType.Locked; ApplyToVehicle(); StateHasChanged(); })>Locked</div>
-								<div class="th-preset-btn @(SliderDiffType == Differential.DifferentialType.LimitedSlip ? "active" : "")" @onclick=@(() => { SliderDiffType = Differential.DifferentialType.LimitedSlip; ApplyToVehicle(); StateHasChanged(); })>LSD</div>
+								<div class="th-preset-btn @StageLockedButtonClass( 1, SliderDiffType == Differential.DifferentialType.Locked )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SliderDiffType = Differential.DifferentialType.Locked; ApplyToVehicle(); StateHasChanged(); } })>Locked<span class="th-option-stage-label th-option-stage-label--1">@GetStageUnlockLabel( 1 )</span></div>
+								<div class="th-preset-btn @StageLockedButtonClass( 3, SliderDiffType == Differential.DifferentialType.LimitedSlip )" @onclick=@(() => { if ( IsTuneStageUnlocked( 3 ) ) { SliderDiffType = Differential.DifferentialType.LimitedSlip; ApplyToVehicle(); StateHasChanged(); } })>LSD<span class="th-option-stage-label th-option-stage-label--3">@GetStageUnlockLabel( 3 )</span></div>
 							</div>
 						</div>
 
@@ -403,6 +423,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Diff balance</span>
 								<span class="th-param-val">@SliderDiffBiasAB.ToString( "0.00" )</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.DiffBiasMin, VeloxNeoTuneHudSuspensionRanges.DiffBiasMax, TuneStageProfile.StageFree, VeloxNeoTuneHudSuspensionRanges.DiffBiasMin, VeloxNeoTuneHudSuspensionRanges.DiffBiasMax, "0.00" )
 							</div>
 							<div class="th-param-desc">How much torque goes to side B instead of side A. 0.5 is even.</div>
 							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffBiasMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffBiasMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffBiasStep)" Value:bind=@SliderDiffBiasAB NumberFormat="0.00" />
@@ -412,64 +433,93 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Diff stiffness</span>
 								<span class="th-param-val">@SliderDiffStiffness.ToString( "0.00" )</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, 0.5f, "0.00" )
 							</div>
 							<div class="th-param-desc">How hard the diff tries to stop left/right wheel speed difference. Higher keeps both wheels closer together.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessStep)" Value:bind=@SliderDiffStiffness NumberFormat="0.00" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffStiffnessMin, 0.5f ))" step="@(VeloxNeoTuneHudSuspensionRanges.DiffStiffnessStep)" Value:bind=@SliderDiffStiffness NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Power ramp</span>
 								<span class="th-param-val">@SliderDiffPowerRamp.ToString( "0.00" )</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 1f, "0.00" )
 							</div>
 							<div class="th-param-desc">LSD lock under throttle. Higher locks harder when you press the gas.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffRampStep)" Value:bind=@SliderDiffPowerRamp NumberFormat="0.00" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 1f ))" step="@(VeloxNeoTuneHudSuspensionRanges.DiffRampStep)" Value:bind=@SliderDiffPowerRamp NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Coast ramp</span>
 								<span class="th-param-val">@SliderDiffCoastRamp.ToString( "0.00" )</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 0.5f, "0.00" )
 							</div>
 							<div class="th-param-desc">LSD lock when off-throttle or braking. Higher helps the car stay planted on entry.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffRampStep)" Value:bind=@SliderDiffCoastRamp NumberFormat="0.00" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffRampMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.DiffRampMin, VeloxNeoTuneHudSuspensionRanges.DiffRampMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffRampMin, 0.5f ))" step="@(VeloxNeoTuneHudSuspensionRanges.DiffRampStep)" Value:bind=@SliderDiffCoastRamp NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Slip torque</span>
 								<span class="th-param-val">@SliderDiffSlipTorque.ToString( "0" ) Nm</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, 400f, "0", " Nm" )
 							</div>
 							<div class="th-param-desc">How much torque the LSD can transfer when the wheels are spinning at different speeds. Higher = stronger lock.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueStep)" Value:bind=@SliderDiffSlipTorque NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueMin, 400f ))" step="@(VeloxNeoTuneHudSuspensionRanges.DiffSlipTorqueStep)" Value:bind=@SliderDiffSlipTorque NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Forward friction</span>
 								<span class="th-param-val">@SliderPeakF.ToString( "0" ) N</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeoTuneHudSuspensionRanges.PeakForwardMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction, "0", " N" )
 							</div>
 							<div class="th-param-desc">Max force before the wheels spin — lower makes burnouts easier, higher improves braking</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeoTuneHudSuspensionRanges.PeakForwardMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakForwardMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakForwardFriction ))" step="@(VeloxNeoTuneHudSuspensionRanges.PeakForwardStep)" Value:bind=@SliderPeakF NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
 								<span class="th-param-name">Side friction</span>
 								<span class="th-param-val">@SliderPeakS.ToString( "0" ) N</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeoTuneHudSuspensionRanges.PeakSideMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction, "0", " N" )
 							</div>
 							<div class="th-param-desc">Max cornering force — lower means more drift, higher means tighter turns before sliding</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMin)" max="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMax)" step="@(VeloxNeoTuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.PeakSideMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeoTuneHudSuspensionRanges.PeakSideMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.PeakSideMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Wheel.PeakSideFriction ))" step="@(VeloxNeoTuneHudSuspensionRanges.PeakSideStep)" Value:bind=@SliderPeakS NumberFormat="0" />
 						</div>
 
 						<div class="th-group-title">Stability</div>
+						<div class="th-switch-row @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
+							<div class="th-switch-text">
+								<div class="th-param-name">ABS</div>
+								<div class="th-param-desc">Anti-lock braking: releases brakes on a locking wheel so you can steer while stopping.</div>
+							</div>
+							<div class="th-stage-unlock-label th-stage-unlock-label--1">@GetStageUnlockLabel( 1 )</div>
+							<div class="th-switch-track @(SwitchABSEnabled && IsTuneStageUnlocked( 1 ) ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
+						<div class="th-switch-row @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
+							<div class="th-switch-text">
+								<div class="th-param-name">Traction Control</div>
+								<div class="th-param-desc">Brakes spinning wheels to reduce wheelspin. Disable for drag launches or drifting.</div>
+							</div>
+							<div class="th-stage-unlock-label th-stage-unlock-label--1">@GetStageUnlockLabel( 1 )</div>
+							<div class="th-switch-track @(SwitchTCSEnabled && IsTuneStageUnlocked( 1 ) ? "active" : "")">
+								<div class="th-switch-thumb"></div>
+							</div>
+						</div>
+
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Downforce</span>
 								<span class="th-param-val">@SliderDownforce.ToString( "0" )%</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength, "0", "%" )
 							</div>
 							<div class="th-param-desc">Pushes the car into the road while grounded. Higher values make it feel more glued down at speed.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DownforceMin)" max="@(VeloxNeoTuneHudSuspensionRanges.DownforceMax)" step="@(VeloxNeoTuneHudSuspensionRanges.DownforceStep)" Value:bind=@SliderDownforce NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.DownforceMin)" max="@(TuneStageMax( VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.Strength ))" step="@(VeloxNeoTuneHudSuspensionRanges.DownforceStep)" Value:bind=@SliderDownforce NumberFormat="0" />
 						</div>
 
 						<div class="th-switch-row" @onclick=@(() => { SwitchAntiRollBarEnabled = !SwitchAntiRollBarEnabled; ApplyToVehicle(); StateHasChanged(); })>
@@ -492,42 +542,24 @@
 							</div>
 						</div>
 
-						<div class="th-switch-row" @onclick=@(() => { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); })>
-							<div class="th-switch-text">
-								<div class="th-param-name">ABS</div>
-								<div class="th-param-desc">Anti-lock braking: releases brakes on a locking wheel so you can steer while stopping.</div>
-							</div>
-							<div class="th-switch-track @(SwitchABSEnabled ? "active" : "")">
-								<div class="th-switch-thumb"></div>
-							</div>
-						</div>
-
-						<div class="th-switch-row" @onclick=@(() => { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); })>
-							<div class="th-switch-text">
-								<div class="th-param-name">Traction Control</div>
-								<div class="th-param-desc">Brakes spinning wheels to reduce wheelspin. Disable for drag launches or drifting.</div>
-							</div>
-							<div class="th-switch-track @(SwitchTCSEnabled ? "active" : "")">
-								<div class="th-switch-thumb"></div>
-							</div>
-						</div>
-
 						<div class="th-slider-row @(SwitchAntiRollBarEnabled ? "" : "th-slider-row--disabled")">
 							<div class="th-slider-head">
 								<span class="th-param-name">Max Roll</span>
 								<span class="th-param-val">@SliderMaxRollDegrees.ToString( "0" )°</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, "0", " deg" )
 							</div>
 							<div class="th-param-desc">Maximum side tilt before code starts pushing the body back.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin)" max="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitStep)" Value:bind=@SliderMaxRollDegrees NumberFormat="0" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxRollDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax ))" max="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitStep)" Value:bind=@SliderMaxRollDegrees NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row th-slider-row--last @(SwitchAntiRollBarEnabled ? "" : "th-slider-row--disabled")">
 							<div class="th-slider-head">
 								<span class="th-param-name">Max Pitch</span>
 								<span class="th-param-val">@SliderMaxPitchDegrees.ToString( "0" )°</span>
+								@TuneStageInfo( VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, "0", " deg" )
 							</div>
 							<div class="th-param-desc">Maximum nose-up or nose-down tilt before code starts pushing the body back.</div>
-							<SliderControl min="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin)" max="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitStep)" Value:bind=@SliderMaxPitchDegrees NumberFormat="0" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Downforce.MaxPitchDegrees, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax ))" max="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax)" step="@(VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitStep)" Value:bind=@SliderMaxPitchDegrees NumberFormat="0" />
 						</div>
 						}
 						
@@ -542,8 +574,8 @@
 							<div class="th-param-desc">Choose which wheels receive power from the engine.</div>
 							<div class="th-presets-actions" style="margin-top: 10px;">
 								<div class="th-preset-btn @(SliderDrivetrain == "RWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "RWD"; ApplyToVehicle(); StateHasChanged(); })>RWD</div>
-								<div class="th-preset-btn @(SliderDrivetrain == "FWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "FWD"; ApplyToVehicle(); StateHasChanged(); })>FWD</div>
-								<div class="th-preset-btn @(SliderDrivetrain == "AWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "AWD"; ApplyToVehicle(); StateHasChanged(); })>AWD</div>
+								<div class='th-preset-btn @StageLockedButtonClass( 1, SliderDrivetrain == "FWD" )' @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SliderDrivetrain = "FWD"; ApplyToVehicle(); StateHasChanged(); } })>FWD<span class="th-option-stage-label th-option-stage-label--1">@GetStageUnlockLabel( 1 )</span></div>
+								<div class='th-preset-btn @StageLockedButtonClass( 3, SliderDrivetrain == "AWD" )' @onclick=@(() => { if ( IsTuneStageUnlocked( 3 ) ) { SliderDrivetrain = "AWD"; ApplyToVehicle(); StateHasChanged(); } })>AWD<span class="th-option-stage-label th-option-stage-label--3">@GetStageUnlockLabel( 3 )</span></div>
 							</div>
 						</div>
 
@@ -552,18 +584,20 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Power</span>
 								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
+								@MaxPowerStageInfo()
 							</div>
 							<div class="th-param-desc">More gives a stronger engine and a higher useful rev range.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimplePower NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin)" max="@(GetMaxPowerStageMax())" step="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Acceleration / Top Speed</span>
 								<span class="th-param-val">@SimpleGearing.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f, "0", "%" )
 							</div>
 							<div class="th-param-desc">Less is longer gearing and more top speed. More is shorter gearing and faster acceleration.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleGearing NumberFormat="0" />
+							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f ))" step="1" Value:bind=@SimpleGearing NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -573,7 +607,7 @@
 							</div>
 							<div class="th-param-desc">Auto is easier for new players; manual stays as a quick toggle.</div>
 							<div class="th-presets-actions" style="margin-top: 10px;">
-								<div class="th-preset-btn @(!SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = false; SwitchIsSequential = true; ApplyToVehicle(); StateHasChanged(); })>Auto</div>
+								<div class="th-preset-btn @(!SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = false; SwitchIsSequential = false; ApplyToVehicle(); StateHasChanged(); })>Auto</div>
 								<div class="th-preset-btn @(SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = true; SwitchIsSequential = true; ApplyToVehicle(); StateHasChanged(); })>Manual</div>
 							</div>
 						</div>
@@ -583,9 +617,10 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Differential Lock</span>
 								<span class="th-param-val">@SimpleDifferentialLock.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f, "0", "%" )
 							</div>
 							<div class="th-param-desc">Less turns more freely. More locks harder and makes both drive wheels bite.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleDifferentialLock NumberFormat="0" />
+							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f ))" step="1" Value:bind=@SimpleDifferentialLock NumberFormat="0" />
 						</div>
 						}
 
@@ -600,8 +635,8 @@
 							<div class="th-param-desc">Choose which wheels get power from the engine.</div>
 							<div class="th-presets-actions" style="margin-top: 10px;">
 								<div class="th-preset-btn @(SliderDrivetrain == "RWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "RWD"; ApplyToVehicle(); StateHasChanged(); })>RWD</div>
-								<div class="th-preset-btn @(SliderDrivetrain == "FWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "FWD"; ApplyToVehicle(); StateHasChanged(); })>FWD</div>
-								<div class="th-preset-btn @(SliderDrivetrain == "AWD" ? "active" : "")" @onclick=@(() => { SliderDrivetrain = "AWD"; ApplyToVehicle(); StateHasChanged(); })>AWD</div>
+								<div class='th-preset-btn @StageLockedButtonClass( 1, SliderDrivetrain == "FWD" )' @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SliderDrivetrain = "FWD"; ApplyToVehicle(); StateHasChanged(); } })>FWD<span class="th-option-stage-label th-option-stage-label--1">@GetStageUnlockLabel( 1 )</span></div>
+								<div class='th-preset-btn @StageLockedButtonClass( 3, SliderDrivetrain == "AWD" )' @onclick=@(() => { if ( IsTuneStageUnlocked( 3 ) ) { SliderDrivetrain = "AWD"; ApplyToVehicle(); StateHasChanged(); } })>AWD<span class="th-option-stage-label th-option-stage-label--3">@GetStageUnlockLabel( 3 )</span></div>
 							</div>
 						</div>
 
@@ -611,90 +646,65 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Max Power</span>
 								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
+								@MaxPowerStageInfo()
 							</div>
 							<div class="th-param-desc">Peak power output. Higher means more top speed and acceleration</div>
-							<div class="th-slider-track-wrap">
-								<div class="th-fake-track"></div>
-								@{
-									float minPwr = VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin;
-									float maxPwr = VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMax;
-									float rangePwr = maxPwr - minPwr;
-									float GetPwrPct(float val) => Math.Clamp(((val - minPwr) / rangePwr) * 100f, 0, 100);
-
-									var ownedStage = GetOwnedStage();
-									float maxAllowed = 118f;
-									if ( ownedStage >= 1 ) maxAllowed = 220f;
-									if ( ownedStage >= 2 ) maxAllowed = 400f;
-									if ( ownedStage >= 3 ) maxAllowed = 700f;
-									if ( ownedStage >= 4 ) maxAllowed = 1000f;
-									if ( ownedStage >= 5 ) maxAllowed = 1500f;
-									
-									// Prevent 0 width if maxAllowed == minPwr
-									float sliderWidthPct = Math.Max(GetPwrPct(maxAllowed), 0.1f);
-								}
-								<SliderControl min="@(minPwr)" max="@(maxAllowed)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" style="width: @(sliderWidthPct)%;" />
-								@if ( maxAllowed < maxPwr )
-								{
-									<div class="th-slider-locked-zone" style="left: @(GetPwrPct(maxAllowed))%; width: @(100 - GetPwrPct(maxAllowed))%;"></div>
-								}
-								<div class="th-stage-markers">
-									<div class="th-stage-marker s1" style="left: @(GetPwrPct(118f))%;"><div class="th-stage-tick"></div><span>S1</span></div>
-									<div class="th-stage-marker s2" style="left: @(GetPwrPct(220f))%;"><div class="th-stage-tick"></div><span>S2</span></div>
-									<div class="th-stage-marker s3" style="left: @(GetPwrPct(400f))%;"><div class="th-stage-tick"></div><span>S3</span></div>
-									<div class="th-stage-marker s4" style="left: @(GetPwrPct(700f))%;"><div class="th-stage-tick"></div><span>S4</span></div>
-									<div class="th-stage-marker s5" style="left: @(GetPwrPct(1000f))%;"><div class="th-stage-tick"></div><span>S5</span></div>
-								</div>
-							</div>
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin)" max="@(GetMaxPowerStageMax())" step="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Rev Limiter</span>
 								<span class="th-param-val">@SliderRevLimiter.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">Maximum engine RPM before cutoff. Higher allows holding gears longer, lower forces early shifts.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmStep)" Value:bind=@SliderRevLimiter NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm ))" step="@(VeloxNeoTuneHudPowertrainRanges.RevLimiterRpmStep)" Value:bind=@SliderRevLimiter NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Idle RPM</span>
 								<span class="th-param-val">@SliderIdleRpm.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeoTuneHudPowertrainRanges.IdleRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">Engine RPM when off-throttle. Higher prevents stalling, lower saves fuel but risks stalling.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmStep)" Value:bind=@SliderIdleRpm NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeoTuneHudPowertrainRanges.IdleRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.IdleRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.IdleRpm ))" step="@(VeloxNeoTuneHudPowertrainRanges.IdleRpmStep)" Value:bind=@SliderIdleRpm NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Engine Inertia</span>
 								<span class="th-param-val">@SliderEngineInertia.ToString( "0.00" ) kg*m2</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax, "0.00", " kg*m2" )
 							</div>
 							<div class="th-param-desc">Flywheel / crank equivalent inertia in the sim (SI). Lower — revs change faster; higher — smoother, lazier throttle response.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaStep)" Value:bind=@SliderEngineInertia NumberFormat="0.00" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.EngineInertiaMin, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia, VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineInertiaStep)" Value:bind=@SliderEngineInertia NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Engine Loss</span>
 								<span class="th-param-val">@((SliderEngineLoss * 100f).ToString( "0" )) %</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax, "0", "%", 100f )
 							</div>
 							<div class="th-param-desc">Parasitic power loss as a fraction of peak power (pumping + friction term on the power curve). Lower — more power left for the wheels.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentStep)" Value:bind=@SliderEngineLoss NumberFormat="0.00" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMin, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent, VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngineLossPercentStep)" Value:bind=@SliderEngineLoss NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Loss torque</span>
 								<span class="th-param-val">@SliderLossTorqueMult.ToString( "0.00" )×</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Scales internal pumping/friction torque from the loss model. 0 = none, 1 = default, higher = more parasitic drag on the crank.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin)" max="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax)" step="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultStep)" Value:bind=@SliderLossTorqueMult NumberFormat="0.00" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMin, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.LossTorqueMult, VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultMax)" step="@(VeloxNeoTuneHudPowertrainRanges.LossTorqueMultStep)" Value:bind=@SliderLossTorqueMult NumberFormat="0.00" />
 						</div>
 
 						<div class="th-group-title">Gearbox</div>
 						
-						<div class="th-switch-row" @onclick=@(() => { SwitchIsManualGearbox = !SwitchIsManualGearbox; ApplyToVehicle(); StateHasChanged(); })>
+						<div class="th-switch-row" @onclick=@(() => { SwitchIsManualGearbox = !SwitchIsManualGearbox; if ( !SwitchIsManualGearbox ) SwitchIsSequential = false; ApplyToVehicle(); StateHasChanged(); })>
 							<div class="th-switch-text">
 								<div class="th-param-name">Manual Gearbox</div>
 								<div class="th-param-desc">Shifts one gear at a time with mouse buttons: LMB upshift, RMB downshift</div>
@@ -704,12 +714,12 @@
 							</div>
 						</div>
 
-						<div class="th-switch-row" @onclick=@(() => { SwitchIsSequential = !SwitchIsSequential; ApplyToVehicle(); StateHasChanged(); })>
+						<div class="th-switch-row @StageLockedSwitchClass( 0, SwitchIsManualGearbox )" @onclick=@(() => { if ( SwitchIsManualGearbox ) { SwitchIsSequential = !SwitchIsSequential; ApplyToVehicle(); StateHasChanged(); } })>
 							<div class="th-switch-text">
 								<div class="th-param-name">Sequential Mode</div>
 								<div class="th-param-desc">Shifts one gear at a time without skipping</div>
 							</div>
-							<div class="th-switch-track @(SwitchIsSequential ? "active" : "")">
+							<div class="th-switch-track @(SwitchIsManualGearbox && SwitchIsSequential ? "active" : "")">
 								<div class="th-switch-thumb"></div>
 							</div>
 						</div>
@@ -718,24 +728,27 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Final Gear Ratio</span>
 								<span class="th-param-val">@SliderFinalGear.ToString( "0.00" )</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio, "0.00" )
 							</div>
 							<div class="th-param-desc">Overall gear multiplier. Higher means shorter gears (faster accel), lower means longer gears (higher top speed).</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin)" max="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMax)" step="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioStep)" Value:bind=@SliderFinalGear NumberFormat="0.00" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.FinalGearRatioMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.FinalGearRatio ))" step="@(VeloxNeoTuneHudPowertrainRanges.FinalGearRatioStep)" Value:bind=@SliderFinalGear NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Shift Duration</span>
 								<span class="th-param-val">@SliderShiftDuration.ToString( "0.00" ) s</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.ShiftDurationMin, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax, "0.00", " s" )
 							</div>
 							<div class="th-param-desc">Time to switch gears. Lower means faster, sportier shifts, higher means smoother, slower shifts.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationMin)" max="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax)" step="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationStep)" Value:bind=@SliderShiftDuration NumberFormat="0.00" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.ShiftDurationMin, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Gearbox.ShiftDuration, VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationMax)" step="@(VeloxNeoTuneHudPowertrainRanges.ShiftDurationStep)" Value:bind=@SliderShiftDuration NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Upshift RPM</span>
 								<span class="th-param-val">@SliderUpshiftRpm.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMin, VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMax, TuneStageProfile.StageFree, VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMin, VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMax, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">RPM at which the automatic gearbox shifts up. Higher holds gears longer for better acceleration.</div>
 							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.UpshiftRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.UpshiftRpmStep)" Value:bind=@SliderUpshiftRpm NumberFormat="0" />
@@ -745,6 +758,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Downshift RPM</span>
 								<span class="th-param-val">@SliderDownshiftRpm.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMin, VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMax, TuneStageProfile.StageFree, VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMin, VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMax, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">RPM at which the automatic gearbox shifts down. Higher keeps the engine in the powerband.</div>
 							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.DownshiftRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.DownshiftRpmStep)" Value:bind=@SliderDownshiftRpm NumberFormat="0" />
@@ -756,36 +770,40 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Engagement RPM</span>
 								<span class="th-param-val">@SliderEngagementRpm.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">RPM at which the clutch starts biting. Higher gives a more aggressive launch, lower gives an earlier, smooth start.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmStep)" Value:bind=@SliderEngagementRpm NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRpm ))" step="@(VeloxNeoTuneHudPowertrainRanges.EngagementRpmStep)" Value:bind=@SliderEngagementRpm NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Engagement Range</span>
 								<span class="th-param-val">@SliderEngagementRange.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">RPM band for clutch to fully bite. Lower means a sharper, sudden start, higher means a smooth, slipping engagement.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin)" max="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeMax)" step="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeStep)" Value:bind=@SliderEngagementRange NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.EngagementRangeMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.EngagementRange ))" step="@(VeloxNeoTuneHudPowertrainRanges.EngagementRangeStep)" Value:bind=@SliderEngagementRange NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Throttle Offset</span>
 								<span class="th-param-val">@SliderThrottleOffset.ToString( "0" ) RPM</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm, "0", " RPM" )
 							</div>
 							<div class="th-param-desc">Extra RPM added to Engagement RPM at full throttle. Higher gives a more aggressive launch control effect.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmStep)" Value:bind=@SliderThrottleOffset NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.ThrottleEngagementOffsetRpm ))" step="@(VeloxNeoTuneHudPowertrainRanges.ThrottleEngagementOffsetRpmStep)" Value:bind=@SliderThrottleOffset NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Creep Torque</span>
 								<span class="th-param-val">@SliderCreepTorque.ToString( "0" ) N</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm, "0", " N" )
 							</div>
 							<div class="th-param-desc">How much the car creeps forward without gas. Higher means stronger pull at idle, lower means the car stays still.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin)" max="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMax)" step="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmStep)" Value:bind=@SliderCreepTorque NumberFormat="0" />
+							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin)" max="@(TuneStageMax( VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMax, TuneStageProfile.StageOneFull, VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Coupling.CreepTorqueNm ))" step="@(VeloxNeoTuneHudPowertrainRanges.CreepTorqueNmStep)" Value:bind=@SliderCreepTorque NumberFormat="0" />
 						</div>
 
 						<div class="th-group-title">Aerodynamics</div>
@@ -794,27 +812,30 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Frontal Drag</span>
 								<span class="th-param-val">@SliderFrontalCd.ToString( "0.00" ) Cd</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.FrontalCdMin, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax, "0.00", " Cd" )
 							</div>
 							<div class="th-param-desc">How easily the car cuts through the air. Lower means higher top speed, higher means more drag.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdMin)" max="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdMax)" step="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdStep)" Value:bind=@SliderFrontalCd NumberFormat="0.00" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.FrontalCdMin, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.FrontalCd, VeloxNeoTuneHudPowertrainRanges.FrontalCdMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdMax)" step="@(VeloxNeoTuneHudPowertrainRanges.FrontalCdStep)" Value:bind=@SliderFrontalCd NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Side Drag</span>
 								<span class="th-param-val">@SliderSideCd.ToString( "0.00" ) Cd</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.SideCdMin, VeloxNeoTuneHudPowertrainRanges.SideCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd, VeloxNeoTuneHudPowertrainRanges.SideCdMax, "0.00", " Cd" )
 							</div>
 							<div class="th-param-desc">Air resistance when drifting sideways. Lower means longer, faster drifts.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.SideCdMin)" max="@(VeloxNeoTuneHudPowertrainRanges.SideCdMax)" step="@(VeloxNeoTuneHudPowertrainRanges.SideCdStep)" Value:bind=@SliderSideCd NumberFormat="0.00" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.SideCdMin, VeloxNeoTuneHudPowertrainRanges.SideCdMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.SideCd, VeloxNeoTuneHudPowertrainRanges.SideCdMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.SideCdMax)" step="@(VeloxNeoTuneHudPowertrainRanges.SideCdStep)" Value:bind=@SliderSideCd NumberFormat="0.00" />
 						</div>
 
 						<div class="th-slider-row th-slider-row--last">
 							<div class="th-slider-head">
 								<span class="th-param-name">Downforce Divisor</span>
 								<span class="th-param-val">@SliderMaxDownforceSpeed.ToString( "0" ) units</span>
+								@TuneStageInfo( VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMin, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax, "0", " units" )
 							</div>
 							<div class="th-param-desc">Arbitrary divisor for aero downforce. Lower means exponentially more grip at speed.</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMin)" max="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedStep)" Value:bind=@SliderMaxDownforceSpeed NumberFormat="0" />
+							<SliderControl min="@(TuneStageMin( VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMin, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax, TuneStageProfile.ProgressiveMin, VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Aero.MaxDownforceSpeed, VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax ))" max="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedMax)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxDownforceSpeedStep)" Value:bind=@SliderMaxDownforceSpeed NumberFormat="0" />
 						</div>
 						}
 
@@ -845,6 +866,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Glossiness</span>
 								<span class="th-param-val">@SliderBodyRoughness.ToString( "0.00" )</span>
+								@TuneStageInfo( 0f, 2f, TuneStageProfile.StageFree, 0f, 2f, "0.00" )
 							</div>
 							<div class="th-param-desc">Paint glossiness. Higher is glossy, lower is matte.</div>
 							<SliderControl min="0.0" max="2.0" step="0.05" Value:bind=@SliderBodyRoughness NumberFormat="0.00" />
@@ -854,6 +876,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Metalness</span>
 								<span class="th-param-val">@SliderBodyMetalness.ToString( "0.00" )</span>
+								@TuneStageInfo( 0f, 1f, TuneStageProfile.StageFree, 0f, 1f, "0.00" )
 							</div>
 							<div class="th-param-desc">Metallic reflection strength. Higher makes it look like bare metal.</div>
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderBodyMetalness NumberFormat="0.00" />
@@ -863,6 +886,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Paint Fade / Wear</span>
 								<span class="th-param-val">@SliderBodyPaintFade.ToString( "0.00" )</span>
+								@TuneStageInfo( 0f, 1f, TuneStageProfile.StageFree, 0f, 1f, "0.00" )
 							</div>
 							<div class="th-param-desc">Simulates sun-faded and worn out paint surface by desaturating color and increasing roughness.</div>
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderBodyPaintFade NumberFormat="0.00" />
@@ -887,6 +911,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Window & Lights Tint</span>
 								<span class="th-param-val">@SliderTintSteclo.ToString( "0.00" )</span>
+								@TuneStageInfo( 0f, 1f, TuneStageProfile.StageFree, 0f, 1f, "0.00" )
 							</div>
 							<div class="th-param-desc">Darkness of windows and light covers. Higher is darker, lower is clear.</div>
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderTintSteclo NumberFormat="0.00" />
@@ -908,6 +933,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Wheel Glossiness</span>
 								<span class="th-param-val">@SliderWheelsRoughness.ToString( "0.00" )</span>
+								@TuneStageInfo( 0f, 2f, TuneStageProfile.StageFree, 0f, 2f, "0.00" )
 							</div>
 							<div class="th-param-desc">Rim glossiness. Higher is glossy, lower is matte.</div>
 							<SliderControl min="0.0" max="2.0" step="0.05" Value:bind=@SliderWheelsRoughness NumberFormat="0.00" />
@@ -917,6 +943,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Wheel Metalness</span>
 								<span class="th-param-val">@SliderWheelsMetalness.ToString( "0.00" )</span>
+								@TuneStageInfo( 0f, 1f, TuneStageProfile.StageFree, 0f, 1f, "0.00" )
 							</div>
 							<div class="th-param-desc">Rim metallic reflection. Higher makes it look like bare metal.</div>
 							<SliderControl min="0.0" max="1.0" step="0.05" Value:bind=@SliderWheelsMetalness NumberFormat="0.00" />
@@ -947,6 +974,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Horn Loudness</span>
 								<span class="th-param-val">@SliderHornVolume.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">How loud the horn is. 1.0× is neutral — turn it up for city traffic, down if it hurts your ears.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderHornVolume NumberFormat="0.00" />
@@ -956,6 +984,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Engine Loudness</span>
 								<span class="th-param-val">@SliderEngineSfxVolume.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Overall volume of the engine sound. Higher is more rumble and exhaust in your face — does not change power.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderEngineSfxVolume NumberFormat="0.00" />
@@ -965,6 +994,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Engine Tone</span>
 								<span class="th-param-val">@SliderEngineSfxPitch.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0.1f, 5f, TuneStageProfile.StageFree, 0.1f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Shifts the engine note up or down. Higher sounds younger and buzzier, lower sounds deeper — real RPM stays the same.</div>
 							<SliderControl min="0.1" max="5.0" step="0.05" Value:bind=@SliderEngineSfxPitch NumberFormat="0.00" />
@@ -974,6 +1004,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Rev Limiter Flutter</span>
 								<span class="th-param-val">@SliderRedlineMult.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">How much the volume pulses at the rev limit. More feels angrier at redline, less is smoother.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderRedlineMult NumberFormat="0.00" />
@@ -985,6 +1016,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Wobble Speed</span>
 								<span class="th-param-val">@SliderWobbleFrequencyMult.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">How fast the pitch shakes right after a gear change. Higher is a quicker flutter, lower is a slow wobble.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderWobbleFrequencyMult NumberFormat="0.00" />
@@ -994,6 +1026,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Wobble Depth</span>
 								<span class="th-param-val">@SliderWobbleStrengthMult.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">How strong that post-shift pitch wobble is. Zero turns it off, high values feel more mechanical.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderWobbleStrengthMult NumberFormat="0.00" />
@@ -1005,6 +1038,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Idle / Coast</span>
 								<span class="th-param-val">@SliderLayerHolostie.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Loudness of the low-RPM, off-throttle layer. Use it to balance idle rumble vs. the higher-rev layers.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerHolostie NumberFormat="0.00" />
@@ -1014,6 +1048,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Low Revs</span>
 								<span class="th-param-val">@SliderLayerLowRev.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">First rev band when you get on the gas — turn up for more growl at low speed.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerLowRev NumberFormat="0.00" />
@@ -1023,6 +1058,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Mid Revs</span>
 								<span class="th-param-val">@SliderLayerMidRev.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Middle of the rev range — where most daily driving sits. Good for balancing pull vs. scream.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerMidRev NumberFormat="0.00" />
@@ -1032,6 +1068,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">High Revs</span>
 								<span class="th-param-val">@SliderLayerHighRev.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">Top-end layer near redline — crank it for more scream, drop it if high-RPM is too loud.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderLayerHighRev NumberFormat="0.00" />
@@ -1043,6 +1080,7 @@
 							<div class="th-slider-head">
 								<span class="th-param-name">Outside Radio Boost</span>
 								<span class="th-param-val">@SliderExteriorVolume.ToString( "0.00" )×</span>
+								@TuneStageInfo( 0f, 5f, TuneStageProfile.StageFree, 0f, 5f, "0.00", "x" )
 							</div>
 							<div class="th-param-desc">How loud the playlist is for people outside the car (3D radio). 1.0× is neutral — higher carries farther in the world.</div>
 							<SliderControl min="0" max="5.0" step="0.05" Value:bind=@SliderExteriorVolume NumberFormat="0.00" />

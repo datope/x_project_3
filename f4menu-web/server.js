@@ -424,6 +424,27 @@ async function main() {
     }
   });
 
+  app.post('/api/player-stats/:steamId/tune-stage-purchase', requirePlayerStatsWrite, async (req, res) => {
+    try {
+      const steamId = String(req.params.steamId || '').trim();
+      if (!steamId || steamId === BOT_STEAM_ID_SENTINEL) {
+        return res.status(400).json({ error: 'Invalid steamId' });
+      }
+
+      const result = await playerStatsStore.purchaseTuneStage({
+        steamId,
+        vehicleId: req.body?.vehicleId,
+        stage: req.body?.stage,
+      });
+      leaderboardPageCache.clear();
+      const stats = await playerStatsStore.loadPlayerStatsBySteamId(steamId);
+      res.json({ ok: true, ...result, ...stats });
+    } catch (e) {
+      console.error(e);
+      res.status(400).json({ error: String(e.message || e) });
+    }
+  });
+
   app.get('/api/player-stats', async (req, res) => {
     res.status(410).json({ error: 'Full player stats snapshot is disabled. Use /api/player-stats/:steamId.' });
   });

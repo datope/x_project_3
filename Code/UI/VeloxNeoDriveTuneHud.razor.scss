@@ -101,6 +101,13 @@ VeloxNeoDriveTuneHud
 		transition: filter 0.13s ease, opacity 0.13s ease;
 	}
 
+	.th-stage-pill.active
+	{
+		filter: brightness( 1.35 );
+		border-color: #07de20;
+		box-shadow: 0 0 14px rgba( 7, 222, 32, 0.28 );
+	}
+
 	.th-stage-pill-label
 	{
 		font-family: Poppins, sans-serif;
@@ -126,6 +133,13 @@ VeloxNeoDriveTuneHud
 	// owned = vivid border + slightly stronger tint
 	// next  = buyable, normal border + light tint
 	// locked = dimmed
+	.th-stage-pill--0
+	{
+		background-color: rgba( 255, 255, 255, 0.05 );
+		border-color: rgba( 255, 255, 255, 0.18 );
+		&.owned, &.active { background-color: rgba( 255, 255, 255, 0.10 ); }
+	}
+
 	.th-stage-pill--1
 	{
 		background-color: rgba( 245, 197, 24, 0.06 );
@@ -299,6 +313,7 @@ VeloxNeoDriveTuneHud
 		border: 1px solid rgba( 255, 255, 255, 0.08 );
 		cursor: pointer;
 		pointer-events: all;
+		position: relative;
 		transition: all 0.14s ease;
 
 		&:hover
@@ -312,6 +327,12 @@ VeloxNeoDriveTuneHud
 			background-color: rgba( 7, 222, 32, 0.14 );
 			border-color: rgba( 7, 222, 32, 0.55 );
 			color: #07de20;
+		}
+
+		&.stage-locked
+		{
+			opacity: 0.38;
+			pointer-events: none;
 		}
 
 		&.th-preset-btn--confirm
@@ -349,6 +370,29 @@ VeloxNeoDriveTuneHud
 				filter: brightness( 0.88 );
 			}
 		}
+	}
+
+	.th-option-stage-label
+	{
+		position: absolute;
+		top: 2px;
+		right: 5px;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 9px;
+		font-weight: 700;
+		text-transform: none;
+		letter-spacing: 0;
+		color: rgba( 255, 255, 255, 0.55 );
+	}
+
+	.th-option-stage-label--1
+	{
+		color: #f5c518;
+	}
+
+	.th-option-stage-label--3
+	{
+		color: #e53935;
 	}
 
 	.th-presets-card
@@ -465,7 +509,7 @@ VeloxNeoDriveTuneHud
 	{
 		flex-direction: column;
 		max-height: 186px;
-		overflow: hidden;
+		overflow: scroll;
 		border-radius: 7px;
 		background-color: rgba( 0, 0, 0, 0.3 );
 		border: 1px solid rgba( 255, 255, 255, 0.06 );
@@ -478,7 +522,7 @@ VeloxNeoDriveTuneHud
 		flex-direction: row;
 		align-items: center;
 		justify-content: space-between;
-		gap: 10px;
+		gap: 8px;
 		padding: 7px 9px;
 		border-radius: 6px;
 		cursor: pointer;
@@ -501,7 +545,7 @@ VeloxNeoDriveTuneHud
 	{
 		flex-grow: 1;
 		min-width: 0;
-		font-family: Poppins, sans-serif;
+		font-family: sans-serif;
 		font-size: 12px;
 		font-weight: 600;
 		color: rgba( 255, 255, 255, 0.9 );
@@ -513,10 +557,15 @@ VeloxNeoDriveTuneHud
 	.th-presets-option-slot
 	{
 		flex-shrink: 0;
+		width: 70px;
 		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
 		font-size: 11px;
 		font-weight: 700;
 		color: rgba( 7, 222, 32, 0.88 );
+		text-align: right;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.th-presets-empty
@@ -738,6 +787,7 @@ VeloxNeoDriveTuneHud
 		flex-shrink: 0;
 		pointer-events: all;
 		cursor: pointer;
+		position: relative;
 
 		.th-switch-text
 		{
@@ -794,6 +844,33 @@ VeloxNeoDriveTuneHud
 			opacity: 0.36;
 			pointer-events: none;
 		}
+
+		&.stage-locked
+		{
+			opacity: 0.38;
+			pointer-events: none;
+		}
+	}
+
+	.th-stage-unlock-label
+	{
+		position: absolute;
+		top: -2px;
+		right: 0;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		font-size: 11px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.48 );
+	}
+
+	.th-stage-unlock-label--1
+	{
+		color: #f5c518;
+	}
+
+	.th-stage-unlock-label--3
+	{
+		color: #e53935;
 	}
 
 	// ── Individual slider row ─────────────────────────────────────────────────
@@ -843,6 +920,7 @@ VeloxNeoDriveTuneHud
 		color: #07de20;
 		font-variant-numeric: tabular-nums;
 		text-align: right;
+		margin-left: 10px;
 	}
 
 	.th-param-desc
@@ -856,87 +934,97 @@ VeloxNeoDriveTuneHud
 	}
 
 	// ── SliderControl (native) ────────────────────────────────────────────────
-	.th-slider-track-wrap
+	// ── Power stage info dropdown ─────────────────────────────────────────────
+	.th-psd-wrap
 	{
 		position: relative;
-		width: 100%;
-		flex-direction: column;
-		margin-top: 4px;
-		margin-bottom: 12px;
-	}
-
-	.th-stage-markers
-	{
-		position: absolute;
-		top: 14px;
-		left: 0;
-		right: 0;
-		height: 20px;
-		pointer-events: none;
-		flex-direction: row;
-	}
-
-	.th-stage-marker
-	{
-		position: absolute;
-		top: 0;
-		transform: translateX(-50%);
-		flex-direction: column;
+		margin-left: auto;
 		align-items: center;
+		pointer-events: all;
+	}
 
-		.th-stage-tick
-		{
-			width: 2px;
-			height: 5px;
-			background-color: rgba( 255, 255, 255, 0.3 );
-			margin-bottom: 2px;
-		}
+	.th-psd-trigger
+	{
+		font-family: Poppins, sans-serif;
+		font-size: 10px;
+		font-weight: 600;
+		color: rgba( 255, 255, 255, 0.4 );
+		letter-spacing: 0.3px;
+		cursor: default;
+		transition: color 0.15s ease;
+	}
 
-		span
+	.th-psd-dropdown
+	{
+		position: absolute;
+		top: 100%;
+		right: 0;
+		margin-top: 5px;
+		background-color: rgb( 20, 20, 28 );
+		border: 1px solid rgba( 255, 255, 255, 0.1 );
+		border-radius: 8px;
+		padding: 6px 4px;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 190px;
+		z-index: 100;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 0.15s ease;
+	}
+
+	.th-psd-wrap:hover
+	{
+		.th-psd-trigger { color: rgba( 255, 255, 255, 0.8 ); }
+		.th-psd-dropdown { opacity: 1; pointer-events: all; }
+	}
+
+	.th-slider-row--last .th-psd-dropdown
+	{
+		top: auto;
+		bottom: 100%;
+		margin-top: 0;
+		margin-bottom: 5px;
+	}
+
+	.th-psd-row
+	{
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 5px 10px;
+		border-radius: 5px;
+		border: 1px solid transparent;
+
+		.th-psd-name
 		{
 			font-family: Poppins, sans-serif;
-			font-size: 10px;
+			font-size: 11px;
 			font-weight: 700;
-			color: rgba( 255, 255, 255, 0.3 );
+			color: #ffffff;
 		}
 
-		&.s1 { .th-stage-tick { background-color: #f5c518; } span { color: #f5c518; } }
-		&.s2 { .th-stage-tick { background-color: #f57c00; } span { color: #f57c00; } }
-		&.s3 { .th-stage-tick { background-color: #e53935; } span { color: #e53935; } }
-		&.s4 { .th-stage-tick { background-color: #9c27b0; } span { color: #9c27b0; } }
-		&.s5 { .th-stage-tick { background-color: #1565c0; } span { color: #1565c0; } }
+		.th-psd-range
+		{
+			font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+			font-size: 11px;
+			font-weight: 600;
+			color: rgba( 255, 255, 255, 0.65 );
+		}
 	}
 
-	.th-slider-locked-zone
+	.th-psd-stock
 	{
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		background: repeating-linear-gradient(
-			-45deg,
-			rgba(0, 0, 0, 0.2),
-			rgba(0, 0, 0, 0.2) 6px,
-			rgba(0, 0, 0, 0.4) 6px,
-			rgba(0, 0, 0, 0.4) 12px
-		);
-		border-radius: 4px;
-		pointer-events: all;
-		z-index: 5;
+		background-color: rgba( 255, 255, 255, 0.04 );
+		border-color: rgba( 255, 255, 255, 0.1 );
+		.th-psd-name { color: rgba( 255, 255, 255, 0.7 ); }
 	}
 
-	.th-fake-track
-	{
-		position: absolute;
-		top: 50%;
-		left: 0;
-		right: 0;
-		height: 5px;
-		margin-top: -2.5px;
-		background-color: rgba( 255, 255, 255, 0.11 );
-		border-radius: 4px;
-		pointer-events: none;
-		z-index: 1;
-	}
+	.th-psd-s1 { background-color: rgba( 245, 197, 24, 0.07 ); border-color: rgba( 245, 197, 24, 0.35 ); .th-psd-name { color: #f5c518; } }
+	.th-psd-s2 { background-color: rgba( 245, 124, 0, 0.07 ); border-color: rgba( 245, 124, 0, 0.35 ); .th-psd-name { color: #f57c00; } }
+	.th-psd-s3 { background-color: rgba( 229, 57, 53, 0.07 ); border-color: rgba( 229, 57, 53, 0.35 ); .th-psd-name { color: #e53935; } }
+	.th-psd-s4 { background-color: rgba( 156, 39, 176, 0.07 ); border-color: rgba( 156, 39, 176, 0.35 ); .th-psd-name { color: #9c27b0; } }
+	.th-psd-s5 { background-color: rgba( 21, 101, 192, 0.07 ); border-color: rgba( 21, 101, 192, 0.35 ); .th-psd-name { color: #1565c0; } }
 
 	SliderControl
 	{

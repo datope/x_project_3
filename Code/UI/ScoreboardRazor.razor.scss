@@ -373,6 +373,88 @@ ScoreboardRazor
 		{
 			width: 70px;
 		}
+
+		&.car
+		{
+			width: 100px;
+			font-size: 14px;
+			font-weight: 600;
+			color: rgba( 255, 255, 255, 0.7 );
+		}
+
+		&.stage
+		{
+			width: 82px;
+			justify-content: center;
+		}
+	}
+
+	.sb-stage-badge
+	{
+		display: flex;
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		padding: 3px 9px;
+		border-radius: 5px;
+		border: 1px solid transparent;
+		font-family: Poppins, sans-serif;
+		font-size: 11px;
+		font-weight: 900;
+		letter-spacing: 0.6px;
+
+		&.sb-stage-badge--0
+		{
+			background-color: rgba( 255, 255, 255, 0.05 );
+			border-color: rgba( 255, 255, 255, 0.18 );
+			color: rgba( 255, 255, 255, 0.55 );
+		}
+
+		&.sb-stage-badge--1
+		{
+			background-color: rgba( 245, 197, 24, 0.14 );
+			border-color: rgba( 245, 197, 24, 0.55 );
+			color: #f5c518;
+		}
+
+		&.sb-stage-badge--2
+		{
+			background-color: rgba( 245, 124, 0, 0.14 );
+			border-color: rgba( 245, 124, 0, 0.55 );
+			color: #f57c00;
+		}
+
+		&.sb-stage-badge--3
+		{
+			background-color: rgba( 229, 57, 53, 0.14 );
+			border-color: rgba( 229, 57, 53, 0.55 );
+			color: #e53935;
+		}
+
+		&.sb-stage-badge--4
+		{
+			background-color: rgba( 156, 39, 176, 0.14 );
+			border-color: rgba( 156, 39, 176, 0.55 );
+			color: #9c27b0;
+		}
+
+		&.sb-stage-badge--5
+		{
+			background-color: rgba( 21, 101, 192, 0.14 );
+			border-color: rgba( 21, 101, 192, 0.55 );
+			color: #4d8fd6;
+		}
+	}
+
+	.sb-stage-unknown
+	{
+		color: rgba( 255, 255, 255, 0.2 );
+		font-size: 14px;
+	}
+
+	.sb-stat-dummy
+	{
+		width: 0;
 	}
 
 	.sb-player-wrap

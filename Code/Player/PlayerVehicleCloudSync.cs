@@ -1,12 +1,24 @@
 using Sandbox;
+using Sandbox.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 /// <summary> POST vehicle tune / Dragy PB to Railway; periodic <see cref="PlayerStatsCloudSync"/> does not send these fields. </summary>
 public static class PlayerVehicleCloudSync
 {
+	private sealed class TuneStagePurchaseResponse
+	{
+		public bool Ok { get; set; }
+		public bool Applied { get; set; }
+		public long Balance { get; set; }
+		public Dictionary<string, PlayerStatsHttp.PlayerLocalStatsData> Players { get; set; }
+	}
+
 	/// <summary> Save suspension after Tune HUD apply (owner client). </summary>
 	public static async Task PushVehicleTuneAsync( long steamId, string vehicleId, VehicleWheelTuneCloudDto tune )
 	{
@@ -152,12 +164,74 @@ public static class PlayerVehicleCloudSync
 		await PlayerStatsHttp.PostTaxiRideAsync( steamId, averageRating, payout );
 	}
 
-	/// <summary> Save owned tune stage for a vehicle (always takes max on server). </summary>
-	public static async Task PushTuneStageAsync( long steamId, string vehicleId, int stage )
+	/// <summary> Save owned tune stage for a vehicle (server keeps max). </summary>
+	public static async Task<bool> PushTuneStageAsync( long steamId, string vehicleId, int stage )
 	{
-		// Cloud sync for stages is temporarily disabled.
-		// Economy and stage persistence will be wired up later.
-		await Task.CompletedTask;
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrWhiteSpace( vehicleId ) )
+			return false;
+
+		var normalizedStage = Math.Clamp( stage, 0, VeloxNeoDriveTuneHud.MaxTuneStage );
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.VehicleTuneStages = new Dictionary<string, int>( StringComparer.Ordinal )
+		{
+			[vehicleId] = normalizedStage
+		};
+
+		return await MergeRowAsync( steamId, row );
+	}
+
+	public static async Task<bool> PurchaseTuneStageAsync( long steamId, string vehicleId, int stage )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrWhiteSpace( vehicleId ) )
+			return false;
+
+		var normalizedStage = Math.Clamp( stage, 1, VeloxNeoDriveTuneHud.MaxTuneStage );
+		var url = $"{PlayerStatsHttp.ApiBaseUrl.TrimEnd( '/' )}/api/player-stats/{steamId}/tune-stage-purchase";
+		var body = JsonSerializer.Serialize( new
+		{
+			vehicleId,
+			stage = normalizedStage
+		} );
+
+		try
+		{
+			var response = await Http.RequestAsync(
+				url,
+				"POST",
+				new StringContent( body, Encoding.UTF8, "application/json" ),
+				BuildWriteHeaders() );
+			if ( !response.IsSuccessStatusCode )
+				return false;
+
+			var json = await response.Content.ReadAsStringAsync();
+			var dto = JsonSerializer.Deserialize<TuneStagePurchaseResponse>( json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true } );
+			if ( dto is null || !dto.Ok )
+				return false;
+
+			var rows = new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData>();
+			foreach ( var kv in dto.Players ?? new Dictionary<string, PlayerStatsHttp.PlayerLocalStatsData>() )
+			{
+				if ( long.TryParse( kv.Key, out var sid ) && SteamIdRules.IsUsableSteam64Id( sid ) && kv.Value is not null )
+				{
+					kv.Value.SteamId = sid;
+					rows[sid] = kv.Value;
+				}
+			}
+			if ( rows.Count > 0 )
+				PlayerStatsHttp.ApplyPlayerStats( rows );
+
+			return true;
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerVehicleCloudSync: tune stage purchase canceled" );
+			return false;
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerVehicleCloudSync: tune stage purchase failed" );
+			return false;
+		}
 	}
 
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>
@@ -179,9 +253,6 @@ public static class PlayerVehicleCloudSync
 				&& !string.IsNullOrWhiteSpace( p.Name )
 				&& p.Tune is not null )
 			.ToList();
-
-		if ( normalizedPresets.Count == 0 )
-			return;
 
 		var row = BuildRowWithExistingEconomy( steamId );
 		row.VehicleTunePresets = normalizedPresets;
@@ -212,19 +283,34 @@ public static class PlayerVehicleCloudSync
 		return row;
 	}
 
-	private static async Task MergeRowAsync( long steamId, PlayerStatsHttp.PlayerLocalStatsData row )
+	private static Dictionary<string, string> BuildWriteHeaders()
+	{
+		var secret = PlayerStatsHttp.SharedSecret?.Trim() ?? "";
+		if ( string.IsNullOrEmpty( secret ) )
+			return null;
+
+		return new Dictionary<string, string>( StringComparer.Ordinal )
+		{
+			["X-Player-Stats-Secret"] = secret
+		};
+	}
+
+	private static async Task<bool> MergeRowAsync( long steamId, PlayerStatsHttp.PlayerLocalStatsData row )
 	{
 		try
 		{
 			await PlayerStatsHttp.PostMergeAsync( new Dictionary<long, PlayerStatsHttp.PlayerLocalStatsData> { [steamId] = row } );
+			return true;
 		}
 		catch ( OperationCanceledException e )
 		{
 			Log.Warning( e, "PlayerVehicleCloudSync: cloud push canceled" );
+			return false;
 		}
 		catch ( Exception e )
 		{
 			Log.Warning( e, "PlayerVehicleCloudSync: cloud push failed" );
+			return false;
 		}
 	}
 }

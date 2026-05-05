@@ -4,6 +4,9 @@ using System.Text.Json.Serialization;
 /// <summary> Serialized JSON under vehicle_tunes[vehicleId] — mirrors Tune HUD sliders / <see cref="VeloxNeo.VeloxNeoWheelTuneData"/> subset. </summary>
 public sealed class VehicleWheelTuneCloudDto
 {
+	/// <summary> Null = legacy tune saved before stage limits. 0 = Stock, 1-5 = active stage at save time. </summary>
+	public int? TuneStage { get; set; }
+
 	public float SpringStiffness { get; set; }
 	public float ReboundStiffness { get; set; }
 	public float CompressionStiffness { get; set; }
@@ -104,6 +107,8 @@ public sealed class VehicleTunePresetCloudDto
 	public string VehicleId { get; set; } = "";
 	public int Slot { get; set; }
 	public string Name { get; set; } = "";
+	/// <summary> Null = legacy/out-of-stage preset. 0 = Stock, 1-5 = computed stage needed by the saved values. </summary>
+	public int? TuneStage { get; set; }
 	public VehicleWheelTuneCloudDto Tune { get; set; } = new();
 }
 

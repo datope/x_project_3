@@ -414,7 +414,9 @@ public sealed class VehicleMusicPanel : Component
 		float gapPx = HudPainterExtensions.HudStackGapUnits * hudScale;
 		float extraPx = ExtraVerticalOffsetHudUnits * hudScale;
 
-		float musicBottomY = speedTopY - gapPx - extraPx;
+		float musicBottomY = VeloxNeoDriveTuneHud.TuneHud != 0
+			? bottomRight.y - gapPx
+			: speedTopY - gapPx - extraPx;
 		float topPx = musicBottomY - heightPx;
 
 		var sz = Screen.Size;

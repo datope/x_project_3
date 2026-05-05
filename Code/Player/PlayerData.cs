@@ -72,6 +72,8 @@ public sealed partial class PlayerData : Component
 	/// <summary> Written on host with <see cref="UMaxSpeedTracker"/>; same owner/client overwrite issue as that property. </summary>
 	[Sync( SyncFlags.FromHost )] public float MaxSpeedKmhRecord { get; set; }
 	[Sync( SyncFlags.FromHost )] public string MaxSpeedVehicleIdRecord { get; set; } = "";
+	[Sync( SyncFlags.FromHost )] public string ActiveVehicleId { get; set; } = "";
+	[Sync( SyncFlags.FromHost )] public int ActiveTuneStage { get; set; }
 
 	public Connection Connection => Connection.Find( PlayerId );
 
@@ -138,6 +140,18 @@ public sealed partial class PlayerData : Component
 			return;
 
 		mx.ApplySpeedFromTrustedOwner( speedKmh, vehicleId );
+	}
+
+	[Rpc.Broadcast( NetFlags.HostOnly )]
+	public void RpcSubmitTuneStatus( string vehicleId, int activeStage )
+	{
+		if ( !Networking.IsHost )
+			return;
+		if ( Rpc.Caller is null || (long)Rpc.Caller.SteamId != SteamId )
+			return;
+
+		ActiveVehicleId = vehicleId ?? "";
+		ActiveTuneStage = Math.Clamp( activeStage, 0, Sandbox.UI.VeloxNeoDriveTuneHud.MaxTuneStage );
 	}
 
 	public async Task LoadRatingsAsync()
