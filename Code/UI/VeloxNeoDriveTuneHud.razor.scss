@@ -856,18 +856,100 @@ VeloxNeoDriveTuneHud
 	}
 
 	// ── SliderControl (native) ────────────────────────────────────────────────
+	.th-slider-track-wrap
+	{
+		position: relative;
+		width: 100%;
+		flex-direction: column;
+		margin-top: 4px;
+		margin-bottom: 12px;
+	}
+
+	.th-stage-markers
+	{
+		position: absolute;
+		top: 14px;
+		left: 0;
+		right: 0;
+		height: 20px;
+		pointer-events: none;
+		flex-direction: row;
+	}
+
+	.th-stage-marker
+	{
+		position: absolute;
+		top: 0;
+		transform: translateX(-50%);
+		flex-direction: column;
+		align-items: center;
+
+		.th-stage-tick
+		{
+			width: 2px;
+			height: 5px;
+			background-color: rgba( 255, 255, 255, 0.3 );
+			margin-bottom: 2px;
+		}
+
+		span
+		{
+			font-family: Poppins, sans-serif;
+			font-size: 10px;
+			font-weight: 700;
+			color: rgba( 255, 255, 255, 0.3 );
+		}
+
+		&.s1 { .th-stage-tick { background-color: #f5c518; } span { color: #f5c518; } }
+		&.s2 { .th-stage-tick { background-color: #f57c00; } span { color: #f57c00; } }
+		&.s3 { .th-stage-tick { background-color: #e53935; } span { color: #e53935; } }
+		&.s4 { .th-stage-tick { background-color: #9c27b0; } span { color: #9c27b0; } }
+		&.s5 { .th-stage-tick { background-color: #1565c0; } span { color: #1565c0; } }
+	}
+
+	.th-slider-locked-zone
+	{
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		background: repeating-linear-gradient(
+			-45deg,
+			rgba(0, 0, 0, 0.2),
+			rgba(0, 0, 0, 0.2) 6px,
+			rgba(0, 0, 0, 0.4) 6px,
+			rgba(0, 0, 0, 0.4) 12px
+		);
+		border-radius: 4px;
+		pointer-events: all;
+		z-index: 5;
+	}
+
+	.th-fake-track
+	{
+		position: absolute;
+		top: 50%;
+		left: 0;
+		right: 0;
+		height: 5px;
+		margin-top: -2.5px;
+		background-color: rgba( 255, 255, 255, 0.11 );
+		border-radius: 4px;
+		pointer-events: none;
+		z-index: 1;
+	}
+
 	SliderControl
 	{
-		width: 100%;
 		pointer-events: all;
 		flex-direction: row;
 		align-items: center;
 		min-height: 20px;
+		z-index: 2;
 
 		// Track background
 		.track, .slider-bar, .bar
 		{
-			background-color: rgba( 255, 255, 255, 0.11 );
+			background-color: transparent;
 			border-radius: 4px;
 			height: 5px;
 		}

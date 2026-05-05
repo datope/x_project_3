@@ -155,16 +155,9 @@ public static class PlayerVehicleCloudSync
 	/// <summary> Save owned tune stage for a vehicle (always takes max on server). </summary>
 	public static async Task PushTuneStageAsync( long steamId, string vehicleId, int stage )
 	{
-		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || string.IsNullOrEmpty( vehicleId ) )
-			return;
-
-		var row = BuildRowWithExistingEconomy( steamId );
-		row.VehicleTuneStages = new Dictionary<string, int>( StringComparer.Ordinal )
-		{
-			[vehicleId] = Math.Clamp( stage, 0, 5 )
-		};
-
-		await MergeRowAsync( steamId, row );
+		// Cloud sync for stages is temporarily disabled.
+		// Economy and stage persistence will be wired up later.
+		await Task.CompletedTask;
 	}
 
 	/// <summary> Save one tune preset slot for a vehicle (owner client). </summary>

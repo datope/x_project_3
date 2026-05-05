@@ -327,7 +327,33 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public bool SwitchIsManualGearbox  { get; set; } = false;
 	public bool SwitchIsSequential     { get; set; } = true;
 
-	public float SliderMaxPowerKw      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw;
+	private float _sliderMaxPowerKw = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.MaxPowerKw;
+	public float SliderMaxPowerKw
+	{
+		get => _sliderMaxPowerKw;
+		set
+		{
+			var ownedStage = GetOwnedStage();
+			float maxAllowed = 118f; // Stage 0
+			if ( ownedStage >= 1 ) maxAllowed = 220f;
+			if ( ownedStage >= 2 ) maxAllowed = 400f;
+			if ( ownedStage >= 3 ) maxAllowed = 700f;
+			if ( ownedStage >= 4 ) maxAllowed = 1000f;
+			if ( ownedStage >= 5 ) maxAllowed = 1500f;
+
+			var clamped = Math.Clamp( value, VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin, maxAllowed );
+			if ( _sliderMaxPowerKw != clamped )
+			{
+				_sliderMaxPowerKw = clamped;
+				StateHasChanged();
+			}
+			else if ( value != clamped )
+			{
+				// Force UI update if native slider tried to go out of bounds
+				StateHasChanged();
+			}
+		}
+	}
 	public float SliderRevLimiter      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
 	public float SliderEngineInertia   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
 	public float SliderEngineLoss      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
@@ -589,7 +615,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public string GetOwnedStageLabel() => GetOwnedStage() == 0 ? "Now: Stock" : $"Now: Stage {GetOwnedStage()}";
 
-	public async void BuyStage( int stage )
+	public void BuyStage( int stage )
 	{
 		if ( _isBuyingStage || stage < 1 || stage > MaxTuneStage )
 			return;
@@ -605,23 +631,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_isBuyingStage = true;
 		StateHasChanged();
 
-		// Optimistic local update so UI responds immediately
+		// Local update only for now
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
 		{
 			row.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
 			row.VehicleTuneStages[vid] = stage;
-		}
-
-		// DEBUG: purchase is free — no balance check. Wire real economy here later.
-		await PlayerVehicleCloudSync.PushTuneStageAsync( pd.SteamId, vid, stage );
-
-		// Re-apply optimistic update in case server response overwrote it
-		// (happens when SQL migration hasn't been applied yet and server returns empty stages).
-		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var rowAfter ) && rowAfter is not null )
-		{
-			rowAfter.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
-			if ( !rowAfter.VehicleTuneStages.TryGetValue( vid, out var confirmed ) || confirmed < stage )
-				rowAfter.VehicleTuneStages[vid] = stage;
 		}
 
 		_isBuyingStage = false;

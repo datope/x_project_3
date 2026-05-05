@@ -613,7 +613,38 @@
 								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
 							</div>
 							<div class="th-param-desc">Peak power output. Higher means more top speed and acceleration</div>
-							<SliderControl min="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin)" max="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMax)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
+							<div class="th-slider-track-wrap">
+								<div class="th-fake-track"></div>
+								@{
+									float minPwr = VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMin;
+									float maxPwr = VeloxNeoTuneHudPowertrainRanges.MaxPowerKwMax;
+									float rangePwr = maxPwr - minPwr;
+									float GetPwrPct(float val) => Math.Clamp(((val - minPwr) / rangePwr) * 100f, 0, 100);
+
+									var ownedStage = GetOwnedStage();
+									float maxAllowed = 118f;
+									if ( ownedStage >= 1 ) maxAllowed = 220f;
+									if ( ownedStage >= 2 ) maxAllowed = 400f;
+									if ( ownedStage >= 3 ) maxAllowed = 700f;
+									if ( ownedStage >= 4 ) maxAllowed = 1000f;
+									if ( ownedStage >= 5 ) maxAllowed = 1500f;
+									
+									// Prevent 0 width if maxAllowed == minPwr
+									float sliderWidthPct = Math.Max(GetPwrPct(maxAllowed), 0.1f);
+								}
+								<SliderControl min="@(minPwr)" max="@(maxAllowed)" step="@(VeloxNeoTuneHudPowertrainRanges.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" style="width: @(sliderWidthPct)%;" />
+								@if ( maxAllowed < maxPwr )
+								{
+									<div class="th-slider-locked-zone" style="left: @(GetPwrPct(maxAllowed))%; width: @(100 - GetPwrPct(maxAllowed))%;"></div>
+								}
+								<div class="th-stage-markers">
+									<div class="th-stage-marker s1" style="left: @(GetPwrPct(118f))%;"><div class="th-stage-tick"></div><span>S1</span></div>
+									<div class="th-stage-marker s2" style="left: @(GetPwrPct(220f))%;"><div class="th-stage-tick"></div><span>S2</span></div>
+									<div class="th-stage-marker s3" style="left: @(GetPwrPct(400f))%;"><div class="th-stage-tick"></div><span>S3</span></div>
+									<div class="th-stage-marker s4" style="left: @(GetPwrPct(700f))%;"><div class="th-stage-tick"></div><span>S4</span></div>
+									<div class="th-stage-marker s5" style="left: @(GetPwrPct(1000f))%;"><div class="th-stage-tick"></div><span>S5</span></div>
+								</div>
+							</div>
 						</div>
 
 						<div class="th-slider-row">

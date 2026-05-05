@@ -92,6 +92,23 @@ public static class PlayerStatsHttp
 		{
 			if ( !SteamIdRules.IsUsableSteam64Id( kv.Key ) )
 				continue;
+				
+			// Preserve local tune stages if they are higher (since we disabled cloud sync for stages temporarily)
+			if ( LastSnapshot.TryGetValue( kv.Key, out var existing ) && existing is not null )
+			{
+				if ( existing.VehicleTuneStages is not null )
+				{
+					kv.Value.VehicleTuneStages ??= new Dictionary<string, int>( StringComparer.Ordinal );
+					foreach ( var stageKv in existing.VehicleTuneStages )
+					{
+						if ( !kv.Value.VehicleTuneStages.TryGetValue( stageKv.Key, out var newStage ) || newStage < stageKv.Value )
+						{
+							kv.Value.VehicleTuneStages[stageKv.Key] = stageKv.Value;
+						}
+					}
+				}
+			}
+
 			LastSnapshot[kv.Key] = kv.Value;
 		}
 		Revision++;
