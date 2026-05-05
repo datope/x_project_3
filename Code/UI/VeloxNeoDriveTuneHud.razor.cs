@@ -1035,7 +1035,21 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_stagePurchaseMessage = "";
 		_stagePurchaseMessageIsError = false;
 		_pendingStagePurchasePreviousMoney = pd.Money;
+		var previousActiveStage = _activeTuneStage;
+		var hadSnapshotRow = PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var snapshotRow ) && snapshotRow is not null;
+		var previousOwnedStage = 0;
+		var hadPreviousStage = hadSnapshotRow
+			&& snapshotRow.VehicleTuneStages is not null
+			&& snapshotRow.VehicleTuneStages.TryGetValue( vid, out previousOwnedStage );
+
 		ApplyLocalMoney( pd, pd.Money - price );
+		SetLocalOwnedStage( pd.SteamId, vid, stage );
+		HudPainterExtensions.NotifyMoneySpent( price );
+		ClearStagePurchaseMessage();
+		_activeTuneStage = stage;
+		ClampSlidersToActiveTuneStage();
+		ApplyToVehicle();
+		SubmitTuneStatus();
 		StateHasChanged();
 
 		var purchased = await PlayerVehicleCloudSync.PurchaseTuneStageAsync( pd.SteamId, vid, stage );
@@ -1045,6 +1059,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		if ( !purchased )
 		{
 			ApplyLocalMoney( pd, _pendingStagePurchasePreviousMoney );
+			RestoreLocalOwnedStage( pd.SteamId, vid, hadSnapshotRow, hadPreviousStage, previousOwnedStage );
+			_activeTuneStage = previousActiveStage;
+			ClampSlidersToActiveTuneStage();
+			ApplyToVehicle();
+			SubmitTuneStatus();
 			ShowStagePurchaseError( $"Stage {stage} purchase failed" );
 			StateHasChanged();
 			return;
@@ -1052,21 +1071,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var purchasedRow ) && purchasedRow is not null )
 			ApplyLocalMoney( pd, purchasedRow.Money );
-		HudPainterExtensions.NotifyMoneySpent( price );
 		if ( Networking.IsActive && !Networking.IsHost )
 			pd.RpcRefreshMoneyFromCloud();
 
-		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
-		{
-			row.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
-			row.VehicleTuneStages[vid] = Math.Max( row.VehicleTuneStages.TryGetValue( vid, out var owned ) ? owned : 0, stage );
-		}
-
-		ClearStagePurchaseMessage();
-		_activeTuneStage = stage;
-		ClampSlidersToActiveTuneStage();
-		ApplyToVehicle();
-		SubmitTuneStatus();
 		StateHasChanged();
 	}
 
@@ -1078,6 +1085,39 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		pd.Money = Math.Max( 0, money );
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
 			row.Money = pd.Money;
+	}
+
+	private static void SetLocalOwnedStage( long steamId, string vehicleId, int stage )
+	{
+		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var row ) || row is null )
+		{
+			row = new PlayerStatsHttp.PlayerLocalStatsData { SteamId = steamId };
+			PlayerStatsHttp.LastSnapshot[steamId] = row;
+		}
+
+		row.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
+		row.VehicleTuneStages[vehicleId] = Math.Max( row.VehicleTuneStages.TryGetValue( vehicleId, out var owned ) ? owned : 0, stage );
+	}
+
+	private static void RestoreLocalOwnedStage( long steamId, string vehicleId, bool hadSnapshotRow, bool hadPreviousStage, int previousOwnedStage )
+	{
+		if ( !hadSnapshotRow )
+		{
+			PlayerStatsHttp.LastSnapshot.Remove( steamId );
+			return;
+		}
+
+		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( steamId, out var row ) || row is null )
+			return;
+
+		if ( hadPreviousStage )
+		{
+			row.VehicleTuneStages ??= new System.Collections.Generic.Dictionary<string, int>( StringComparer.Ordinal );
+			row.VehicleTuneStages[vehicleId] = previousOwnedStage;
+			return;
+		}
+
+		row.VehicleTuneStages?.Remove( vehicleId );
 	}
 
 	private void ShowStagePurchaseError( string message )
