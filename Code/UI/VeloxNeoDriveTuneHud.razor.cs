@@ -246,6 +246,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private string _stagePurchaseMessage = "";
 	private long _pendingStagePurchasePreviousMoney;
 	private int _activeTuneStage = 1;
+	private string _activeTuneStageVehicleId = "";
+	private bool _savedTuneStageAppliedForVehicle;
 	private string _lastSubmittedVehicleId = "";
 	private int _lastSubmittedTuneStage = -1;
 	private string _presetNameDraft = "";
@@ -824,26 +826,60 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		return row.VehicleTuneStages.TryGetValue( vid, out var stage ) ? Math.Clamp( stage, 0, MaxTuneStage ) : 0;
 	}
 
+	private int? GetSavedTuneStage( string vehicleId )
+	{
+		if ( string.IsNullOrEmpty( vehicleId ) )
+			return null;
+		if ( FindLocalPlayerData() is not { IsValid: true } pd || !SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+			return null;
+		if ( !PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) || row?.VehicleTunes is null )
+			return null;
+		if ( !row.VehicleTunes.TryGetValue( vehicleId, out var tune ) || tune?.TuneStage is null )
+			return null;
+
+		return Math.Clamp( tune.TuneStage.Value, 0, MaxTuneStage );
+	}
+
 	public int GetActiveTuneStage()
 	{
+		var vehicleId = GetCurrentVehicleId();
 		var ownedStage = GetOwnedStage();
+		var savedTuneStage = GetSavedTuneStage( vehicleId );
+		if ( _activeTuneStageVehicleId != vehicleId )
+		{
+			_activeTuneStageVehicleId = vehicleId;
+			_savedTuneStageAppliedForVehicle = false;
+			_activeTuneStage = ownedStage;
+		}
+
+		if ( !_savedTuneStageAppliedForVehicle && savedTuneStage.HasValue )
+		{
+			_activeTuneStage = savedTuneStage.Value;
+			_savedTuneStageAppliedForVehicle = true;
+		}
+
 		if ( _activeTuneStage < 0 || _activeTuneStage > ownedStage )
 			_activeTuneStage = ownedStage;
 
 		return Math.Clamp( _activeTuneStage, 0, ownedStage );
 	}
 
-	public void SelectActiveTuneStage( int stage )
+	public async void SelectActiveTuneStage( int stage )
 	{
 		stage = Math.Clamp( stage, 0, GetOwnedStage() );
 		if ( _activeTuneStage == stage )
 			return;
 
 		_activeTuneStage = stage;
+		_savedTuneStageAppliedForVehicle = true;
 		ClampSlidersToActiveTuneStage();
 		ApplyToVehicle();
 		SubmitTuneStatus();
 		StateHasChanged();
+		var ch = ResolveChassis();
+		if ( ch is { IsValid: true } )
+			await PushVehicleTuneToCloudAsync( ch );
+		_tuneDirtyForCloud = false;
 	}
 
 	public static int GetStagePrice( int stage ) => stage >= 1 && stage <= MaxTuneStage ? StagePrices[stage] : 0;
@@ -1000,7 +1036,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_stagePurchaseMessageIsError = false;
 		_pendingStagePurchasePreviousMoney = pd.Money;
 		ApplyLocalMoney( pd, pd.Money - price );
-		HudPainterExtensions.NotifyMoneySpent( price );
 		StateHasChanged();
 
 		var purchased = await PlayerVehicleCloudSync.PurchaseTuneStageAsync( pd.SteamId, vid, stage );
@@ -1017,6 +1052,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var purchasedRow ) && purchasedRow is not null )
 			ApplyLocalMoney( pd, purchasedRow.Money );
+		HudPainterExtensions.NotifyMoneySpent( price );
+		if ( Networking.IsActive && !Networking.IsHost )
+			pd.RpcRefreshMoneyFromCloud();
 
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
 		{
@@ -2446,6 +2484,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	/// <summary> Owner client → Railway: save <see cref="VeloxNeoWheelTuneData"/> for this car. </summary>
 	private void TryPushVehicleTuneToCloud( VeloxNeoChassis chassis )
 	{
+		_ = PushVehicleTuneToCloudAsync( chassis );
+	}
+
+	private async Task PushVehicleTuneToCloudAsync( VeloxNeoChassis chassis )
+	{
 		if ( chassis is not { IsValid: true } || chassis.IsProxy )
 			return;
 		if ( FindLocalPlayerData() is not { IsValid: true } pd )
@@ -2462,7 +2505,13 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var dto = VehicleWheelTuneCloudApply.FromVehicle( chassis.WheelTuneAll, chassis.PowertrainTune, chassis.VehicleSoundTune, pushCar, pushRadio, chassis );
 		dto.TuneStage = GetActiveTuneStage();
 		var vid = VehicleCloudId.Resolve( v.GameObject );
-		_ = PlayerVehicleCloudSync.PushVehicleTuneAsync( pd.SteamId, vid, dto );
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
+		{
+			row.VehicleTunes ??= new System.Collections.Generic.Dictionary<string, VehicleWheelTuneCloudDto>( StringComparer.Ordinal );
+			row.VehicleTunes[vid] = dto;
+		}
+
+		await PlayerVehicleCloudSync.PushVehicleTuneAsync( pd.SteamId, vid, dto );
 		SubmitTuneStatus();
 	}
 
@@ -2569,7 +2618,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 					Panel.AcceptsFocus = false;
 					Panel.Style.Position = PositionMode.Absolute;
 					Panel.Style.Left = 24f * Hud.Scale;
-					Panel.Style.Top  = 136f * Hud.Scale;
+					Panel.Style.Top  = 112f * Hud.Scale;
 					Panel.Style.ZIndex = 116;
 
 				if ( tab == 0 || tab == 1 || tab == 2 || tab == 3 )

@@ -93,7 +93,7 @@ public sealed partial class PlayerData : Component
 		get
 		{
 			var scene = Game.ActiveScene;
-			if ( scene is null || !scene.IsValid() )
+			if ( scene is null || !scene.IsValid )
 				return Enumerable.Empty<PlayerData>();
 			return scene.GetAll<PlayerData>();
 		}
@@ -136,22 +136,46 @@ public sealed partial class PlayerData : Component
 			return;
 
 		var mx = GameObject.Components.Get<UMaxSpeedTracker>();
-		if ( !mx.IsValid() )
+		if ( !mx.IsValid )
 			return;
 
 		mx.ApplySpeedFromTrustedOwner( speedKmh, vehicleId );
 	}
 
-	[Rpc.Broadcast( NetFlags.HostOnly )]
+	[Rpc.Host]
 	public void RpcSubmitTuneStatus( string vehicleId, int activeStage )
 	{
-		if ( !Networking.IsHost )
-			return;
 		if ( Rpc.Caller is null || (long)Rpc.Caller.SteamId != SteamId )
 			return;
 
 		ActiveVehicleId = vehicleId ?? "";
 		ActiveTuneStage = Math.Clamp( activeStage, 0, Sandbox.UI.VeloxNeoDriveTuneHud.MaxTuneStage );
+	}
+
+	[Rpc.Host]
+	public void RpcRefreshMoneyFromCloud()
+	{
+		if ( Rpc.Caller is null || (long)Rpc.Caller.SteamId != SteamId )
+			return;
+
+		_ = RefreshMoneyFromCloudAsync();
+	}
+
+	private async Task RefreshMoneyFromCloudAsync()
+	{
+		var steamId = SteamId;
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return;
+
+		var result = await PlayerStatsHttp.TryGetPlayerStatsAsync( steamId );
+		await GameTask.MainThread();
+
+		if ( !IsValid || SteamId != steamId || !result.Success || result.Row is null )
+			return;
+		if ( EconomyService.HasPendingTransactions( steamId ) )
+			return;
+
+		Money = result.Row.Money;
 	}
 
 	public async Task LoadRatingsAsync()

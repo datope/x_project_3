@@ -34,7 +34,6 @@ public static class HudPainterExtensions
 			return;
 
 		MoneyChangeQueue.Enqueue( delta );
-		TryStartNextMoneyGainEffect();
 	}
 
 	private static void TryStartNextMoneyGainEffect()

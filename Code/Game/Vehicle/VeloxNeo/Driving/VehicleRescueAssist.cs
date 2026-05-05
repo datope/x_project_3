@@ -156,7 +156,7 @@ public sealed class VehicleRescueAssist : Component
 
 	protected override void OnFixedUpdate()
 	{
-		if ( !Networking.IsHost )
+		if ( Networking.IsActive && !Networking.IsHost && !IsLocalDriver() )
 			return;
 
 		if ( !TryEvaluateState( out var waterUnsafe, out var stackUnsafe, out _ ) )
@@ -179,9 +179,15 @@ public sealed class VehicleRescueAssist : Component
 	[Rpc.Host]
 	public void RequestRescue( RescueReason reason )
 	{
-		if ( Rpc.Caller != GetLocalDriverConnection() )
+		if ( Rpc.Caller != GetDriverConnection() )
 			return;
 
+		ApplyRescueOnOwner( reason );
+	}
+
+	[Rpc.Owner]
+	private void ApplyRescueOnOwner( RescueReason reason )
+	{
 		TryRescue( reason );
 	}
 
@@ -239,7 +245,7 @@ public sealed class VehicleRescueAssist : Component
 		return driver.Network?.Owner == Connection.Local;
 	}
 
-	private Connection GetLocalDriverConnection()
+	private Connection GetDriverConnection()
 	{
 		var driver = _vehicle?.Driver;
 		if ( !driver.IsValid() )

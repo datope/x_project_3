@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 public sealed class VehicleWheelTuneCloudDto
 {
 	/// <summary> Null = legacy tune saved before stage limits. 0 = Stock, 1-5 = active stage at save time. </summary>
+	[JsonPropertyName( "tuneStage" )]
 	public int? TuneStage { get; set; }
 
 	public float SpringStiffness { get; set; }

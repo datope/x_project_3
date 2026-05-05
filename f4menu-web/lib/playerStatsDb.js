@@ -25,7 +25,16 @@ function mergeVehicleTunes(prevJ, incomingJ) {
   if (!incomingJ || typeof incomingJ !== 'object') return a;
   for (const [vid, tune] of Object.entries(incomingJ)) {
     if (tune && typeof tune === 'object') {
-      a[vid] = { ...(a[vid] || {}), ...tune };
+      const merged = { ...(a[vid] || {}), ...tune };
+      const stageRaw = tune.tuneStage ?? tune.TuneStage;
+      delete merged.TuneStage;
+      if (stageRaw == null || stageRaw === '') {
+        delete merged.tuneStage;
+      } else {
+        const stage = Math.max(0, Math.min(MAX_TUNE_STAGE, Math.floor(Number(stageRaw))));
+        if (Number.isFinite(stage)) merged.tuneStage = stage;
+      }
+      a[vid] = merged;
     }
   }
   return a;

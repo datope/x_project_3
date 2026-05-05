@@ -19,9 +19,9 @@ public sealed partial class VeloxNeoCar
 	private const float TaxiRideImpactLineCooldownSeconds = 4f;
 	private const float InchPerSecondToKmh = 0.0254f * 3.6f;
 	private const float WorldUnitToKilometer = 0.0254f / 1000f;
-	private const float TaxiBaseFare = 50f;
-	private const float TaxiFarePerKilometer = 20f;
-	private const float TaxiBaseTip = 10f;
+	private const float TaxiBaseFare = 30f;
+	private const float TaxiFarePerKilometer = 40f;
+	private const float TaxiTipFractionOfBaseFare = 0.15f;
 
 	private static readonly string[] PickupLines =
 	[
@@ -479,7 +479,7 @@ public sealed partial class VeloxNeoCar
 		var distanceKm = _taxiRideSession.RouteDistance * WorldUnitToKilometer;
 		var baseFare = TaxiBaseFare + distanceKm * TaxiFarePerKilometer;
 		var finalFare = baseFare * paymentCoefficient;
-		var tipAmount = TaxiBaseTip * tipCoefficient;
+		var tipAmount = baseFare * TaxiTipFractionOfBaseFare * tipCoefficient;
 		var totalPayout = finalFare + tipAmount;
 		var review = PickReview( rating );
 		var payoutDollars = Math.Max( 0L, (long)MathF.Round( totalPayout ) );

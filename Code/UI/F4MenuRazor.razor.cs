@@ -22,6 +22,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	}
 
 	private WebPanel _discordWeb;
+	private Panel _discordWebCloseHost;
 	private bool _discordWebOpen;
 
 	[ConCmd( "fmenu" )]
@@ -1158,6 +1159,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			_discordWeb.Style.ZIndex = 1100;
 		}
 
+		EnsureDiscordCloseChrome( screenPanel );
+
 		_discordWeb.Url = DiscordInviteUrl;
 		_discordWeb.Style.Display = DisplayMode.Flex;
 		_discordWebOpen = true;
@@ -1165,12 +1168,35 @@ public sealed partial class F4MenuRazor : PanelComponent
 		Close();
 	}
 
-	private void CloseDiscordWebPanel()
+	private void EnsureDiscordCloseChrome( ScreenPanel screenPanel )
 	{
-		if ( _discordWeb == null || !_discordWeb.IsValid )
+		if ( _discordWebCloseHost != null && _discordWebCloseHost.IsValid )
 			return;
 
-		_discordWeb.Style.Display = DisplayMode.None;
+		_discordWebCloseHost = new Panel();
+		_discordWebCloseHost.Parent = screenPanel.GetPanel();
+		_discordWebCloseHost.Style.Position = PositionMode.Absolute;
+		_discordWebCloseHost.Style.Top = Length.Pixels( 12 );
+		_discordWebCloseHost.Style.Right = Length.Pixels( 12 );
+		_discordWebCloseHost.Style.ZIndex = 1101;
+		_discordWebCloseHost.Style.PointerEvents = PointerEvents.All;
+
+		var closeBtn = new DiscordWebCloseButton( CloseDiscordWebPanel );
+		closeBtn.Parent = _discordWebCloseHost;
+	}
+
+	private void CloseDiscordWebPanel()
+	{
+		if ( _discordWebCloseHost != null && _discordWebCloseHost.IsValid )
+		{
+			_discordWebCloseHost.Delete();
+			_discordWebCloseHost = null;
+		}
+
+		if ( _discordWeb != null && _discordWeb.IsValid )
+			_discordWeb.Delete();
+		_discordWeb = null;
+
 		_discordWebOpen = false;
 		InputFocus.Clear();
 		Mouse.Visibility = MouseVisibility.Auto;
@@ -1178,6 +1204,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	protected override void OnDestroy()
 	{
+		_discordWebCloseHost?.Delete();
+		_discordWebCloseHost = null;
 		_discordWeb?.Delete();
 		_discordWeb = null;
 		_discordWebOpen = false;
@@ -1666,4 +1694,29 @@ public sealed partial class F4MenuRazor : PanelComponent
 	};
 
 	public static string AvatarSrc( long steamId ) => steamId > 0 ? $"avatar:{(ulong)steamId}" : "";
+
+	private sealed class DiscordWebCloseButton : Button
+	{
+		private readonly Action _onClose;
+
+		public DiscordWebCloseButton( Action onClose )
+		{
+			_onClose = onClose;
+			Text = "\u2715";
+			AddClass( "f4-discord-web-close" );
+			Style.Width = Length.Pixels( 48 );
+			Style.Height = Length.Pixels( 48 );
+			Style.FontSize = Length.Pixels( 26 );
+			Style.FontColor = Color.White;
+			Style.BackgroundColor = new Color( 0.12f, 0.12f, 0.14f, 0.92f );
+			Style.JustifyContent = Justify.Center;
+			Style.AlignItems = Align.Center;
+		}
+
+		protected override void OnClick( MousePanelEvent e )
+		{
+			_onClose?.Invoke();
+			e.StopPropagation();
+		}
+	}
 }
