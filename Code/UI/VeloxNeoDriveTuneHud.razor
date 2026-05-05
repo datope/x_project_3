@@ -27,6 +27,10 @@
 					</div>
 				}
 			</div>
+			@if ( !string.IsNullOrWhiteSpace( _stagePurchaseMessage ) )
+			{
+				<div class="th-stage-message @(_stagePurchaseMessageIsError ? "error" : "ok")">@_stagePurchaseMessage</div>
+			}
 		</div>
 
 		<div class="th-presets-panel">

@@ -24,10 +24,6 @@ public sealed class PlayerMaxSpeedRecord : Component
 	private float _rpcWindowMaxKmh;
 	private float _rpcWindowElapsed;
 	private string _rpcWindowVehicleId = "";
-	private string _lastTuneStatusVehicleId = "";
-	private int _lastTuneStatusStage = -1;
-	private TimeSince _sinceTuneStatusSubmit;
-	private const float TuneStatusSubmitIntervalSeconds = 1f;
 
 	/// <summary> Sample every frame so peaks between physics ticks are not missed. </summary>
 	protected override void OnUpdate()
@@ -72,7 +68,6 @@ public sealed class PlayerMaxSpeedRecord : Component
 		}
 
 		LastSampledSpeedKmh = speedKmh;
-		SubmitTuneStatus( pd, vehicleId );
 
 		var offlineOrHost = !Networking.IsActive || Networking.IsHost;
 		if ( offlineOrHost )
@@ -115,46 +110,5 @@ public sealed class PlayerMaxSpeedRecord : Component
 		return root.Components.TryGet<VeloxNeoVehicle>( out var vehicle ) && vehicle.IsValid()
 			? VehicleCloudId.Resolve( vehicle.GameObject )
 			: "";
-	}
-
-	private void SubmitTuneStatus( PlayerData pd, string vehicleId )
-	{
-		if ( pd is not { IsValid: true } || string.IsNullOrWhiteSpace( vehicleId ) )
-			return;
-
-		var stage = 0;
-		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
-		{
-			if ( row.VehicleTunes is not null
-				&& row.VehicleTunes.TryGetValue( vehicleId, out var tune )
-				&& tune?.TuneStage is int tuneStage )
-			{
-				stage = Math.Clamp( tuneStage, 0, Sandbox.UI.VeloxNeoDriveTuneHud.MaxTuneStage );
-			}
-			else if ( row.VehicleTuneStages is not null
-				&& row.VehicleTuneStages.TryGetValue( vehicleId, out var ownedStage ) )
-			{
-				stage = Math.Clamp( ownedStage, 0, Sandbox.UI.VeloxNeoDriveTuneHud.MaxTuneStage );
-			}
-		}
-
-		if ( _lastTuneStatusVehicleId == vehicleId && _lastTuneStatusStage == stage && _sinceTuneStatusSubmit < TuneStatusSubmitIntervalSeconds )
-			return;
-
-		_lastTuneStatusVehicleId = vehicleId;
-		_lastTuneStatusStage = stage;
-		_sinceTuneStatusSubmit = 0;
-
-		if ( !Networking.IsActive || Networking.IsHost )
-		{
-			pd.ActiveVehicleId = vehicleId;
-			pd.ActiveTuneStage = stage;
-			return;
-		}
-
-		if ( Connection.Local is null || Player.Network.Owner != Connection.Local )
-			return;
-
-		pd.RpcSubmitTuneStatus( vehicleId, stage );
 	}
 }

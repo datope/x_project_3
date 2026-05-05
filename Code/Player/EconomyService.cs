@@ -33,8 +33,7 @@ public static class EconomyService
 
 		if ( !Networking.IsActive )
 		{
-			if ( delta > 0 )
-				HudPainterExtensions.NotifyMoneyGain( delta );
+			HudPainterExtensions.NotifyMoneyDelta( delta );
 			return;
 		}
 
@@ -54,8 +53,7 @@ public static class EconomyService
 		if ( !Networking.IsHost && pd is { IsValid: true } )
 			pd.Money = Math.Max( 0, pd.Money + delta );
 
-		if ( delta > 0 )
-			HudPainterExtensions.NotifyMoneyGain( delta );
+		HudPainterExtensions.NotifyMoneyDelta( delta );
 	}
 
 	public static bool HasPendingTransactions( long steamId )

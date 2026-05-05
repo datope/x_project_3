@@ -208,6 +208,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	public const int MaxTuneStage = 5;
 	/// <summary> Prices per stage (index 1–5). Index 0 unused. </summary>
 	public static readonly int[] StagePrices = { 0, 2000, 5000, 10000, 25000, 50000 };
+	private const string TuneStagePurchaseFailSoundPath = "sounds/ui/error.sound";
 
 	private enum DefaultTunePreset
 	{
@@ -241,6 +242,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private bool _presetSlotsFetchInFlight;
 	private bool _legacyCloudTunePresetMigrationAttempted;
 	private bool _isBuyingStage;
+	private bool _stagePurchaseMessageIsError;
+	private string _stagePurchaseMessage = "";
+	private long _pendingStagePurchasePreviousMoney;
 	private int _activeTuneStage = 1;
 	private string _lastSubmittedVehicleId = "";
 	private int _lastSubmittedTuneStage = -1;
@@ -365,6 +369,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	private RenderFragment TuneStageInfoFromRows( TuneStageRow[] rows )
 	{
+		if ( ActiveTab == 2 || ActiveTab == 3 )
+			return builder => { };
+
 		return builder =>
 		{
 			var seq = 0;
@@ -981,7 +988,19 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		if ( string.IsNullOrEmpty( vid ) )
 			return;
 
+		var price = GetStagePrice( stage );
+		if ( pd.Money < price )
+		{
+			ShowStagePurchaseError( $"Not enough money for Stage {stage}" );
+			return;
+		}
+
 		_isBuyingStage = true;
+		_stagePurchaseMessage = "";
+		_stagePurchaseMessageIsError = false;
+		_pendingStagePurchasePreviousMoney = pd.Money;
+		ApplyLocalMoney( pd, pd.Money - price );
+		HudPainterExtensions.NotifyMoneySpent( price );
 		StateHasChanged();
 
 		var purchased = await PlayerVehicleCloudSync.PurchaseTuneStageAsync( pd.SteamId, vid, stage );
@@ -990,9 +1009,14 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		_isBuyingStage = false;
 		if ( !purchased )
 		{
+			ApplyLocalMoney( pd, _pendingStagePurchasePreviousMoney );
+			ShowStagePurchaseError( $"Stage {stage} purchase failed" );
 			StateHasChanged();
 			return;
 		}
+
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var purchasedRow ) && purchasedRow is not null )
+			ApplyLocalMoney( pd, purchasedRow.Money );
 
 		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
 		{
@@ -1000,11 +1024,36 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			row.VehicleTuneStages[vid] = Math.Max( row.VehicleTuneStages.TryGetValue( vid, out var owned ) ? owned : 0, stage );
 		}
 
+		ClearStagePurchaseMessage();
 		_activeTuneStage = stage;
 		ClampSlidersToActiveTuneStage();
 		ApplyToVehicle();
 		SubmitTuneStatus();
 		StateHasChanged();
+	}
+
+	private static void ApplyLocalMoney( PlayerData pd, long money )
+	{
+		if ( pd is not { IsValid: true } )
+			return;
+
+		pd.Money = Math.Max( 0, money );
+		if ( PlayerStatsHttp.LastSnapshot.TryGetValue( pd.SteamId, out var row ) && row is not null )
+			row.Money = pd.Money;
+	}
+
+	private void ShowStagePurchaseError( string message )
+	{
+		_stagePurchaseMessage = message;
+		_stagePurchaseMessageIsError = true;
+		Sound.Play( TuneStagePurchaseFailSoundPath );
+		StateHasChanged();
+	}
+
+	private void ClearStagePurchaseMessage()
+	{
+		_stagePurchaseMessage = "";
+		_stagePurchaseMessageIsError = false;
 	}
 
 	private void SyncPresetSlotsFromCloud()
@@ -2451,6 +2500,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
 		SetClass( "hide", hideHud );
 
+		// Scoreboard ActiveTuneStage must match HUD active pill — not cloud snapshot / computed stage.
+		SubmitTuneStatus();
+
 		if ( TuneHud != 0 )
 		{
 			// Нет плеера / перезаход — гасим (ConVar переживает сессию).
@@ -2468,6 +2520,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 				if ( TuneshopTuneSession.TimeSinceOpened > 0.1f && Input.Pressed( "TuneshopTune" ) && !OtherUiWantsMouse() )
 				{
 					ApplyToVehicle();
+					ClearStagePurchaseMessage();
 					TuneHud = 0;
 				}
 
@@ -2516,7 +2569,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 					Panel.AcceptsFocus = false;
 					Panel.Style.Position = PositionMode.Absolute;
 					Panel.Style.Left = 24f * Hud.Scale;
-					Panel.Style.Top  = 112f * Hud.Scale;
+					Panel.Style.Top  = 136f * Hud.Scale;
 					Panel.Style.ZIndex = 116;
 
 				if ( tab == 0 || tab == 1 || tab == 2 || tab == 3 )
@@ -2526,6 +2579,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		}
 		else
 		{
+			ClearStagePurchaseMessage();
+
 			if ( TuneshopTuneSession.IsActive )
 				TuneshopTuneSession.End();
 
@@ -2551,7 +2606,11 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 				_presetLoadDropdownOpen,
 				_presetsOpen,
 				_isBuyingStage,
-				GetOwnedStage()
+				HashCode.Combine(
+					GetOwnedStage(),
+					_stagePurchaseMessage,
+					_stagePurchaseMessageIsError
+				)
 			),
 			HashCode.Combine(
 				_selectedPresetSlot,

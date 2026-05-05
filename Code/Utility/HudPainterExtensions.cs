@@ -4,11 +4,12 @@ using Sandbox.Rendering;
 public static class HudPainterExtensions
 {
 	public static Color HudColor => "#07de20";
+	private static readonly Color MoneySpendColor = "#ff3b3b";
 	private const string MoneyGainSoundPath = "sounds/ui/money.sound";
 	private const float MoneyGainEffectSeconds = 2.25f;
 	private const float MoneyGainRiseUnits = 36f;
-	private static readonly Queue<long> MoneyGainQueue = new();
-	private static long _activeMoneyGain;
+	private static readonly Queue<long> MoneyChangeQueue = new();
+	private static long _activeMoneyChange;
 	private static float _moneyGainStartedAt;
 
 	public static void NotifyMoneyGain( long amount )
@@ -16,16 +17,32 @@ public static class HudPainterExtensions
 		if ( amount <= 0 )
 			return;
 
-		MoneyGainQueue.Enqueue( amount );
+		NotifyMoneyDelta( amount );
+	}
+
+	public static void NotifyMoneySpent( long amount )
+	{
+		if ( amount <= 0 )
+			return;
+
+		NotifyMoneyDelta( -amount );
+	}
+
+	public static void NotifyMoneyDelta( long delta )
+	{
+		if ( delta == 0 )
+			return;
+
+		MoneyChangeQueue.Enqueue( delta );
 		TryStartNextMoneyGainEffect();
 	}
 
 	private static void TryStartNextMoneyGainEffect()
 	{
-		if ( _activeMoneyGain > 0 || MoneyGainQueue.Count == 0 )
+		if ( _activeMoneyChange != 0 || MoneyChangeQueue.Count == 0 )
 			return;
 
-		_activeMoneyGain = MoneyGainQueue.Dequeue();
+		_activeMoneyChange = MoneyChangeQueue.Dequeue();
 		_moneyGainStartedAt = (float)Time.Now;
 		Sound.Play( MoneyGainSoundPath );
 	}
@@ -295,7 +312,7 @@ public static class HudPainterExtensions
 
 	private static void DrawMoneyGainEffect( HudPainter hud, Rect moneyRect )
 	{
-		if ( _activeMoneyGain <= 0 )
+		if ( _activeMoneyChange == 0 )
 		{
 			TryStartNextMoneyGainEffect();
 			return;
@@ -306,15 +323,17 @@ public static class HudPainterExtensions
 		var fraction = Math.Clamp( elapsed / MoneyGainEffectSeconds, 0f, 1f );
 		if ( fraction >= 1f )
 		{
-			_activeMoneyGain = 0;
+			_activeMoneyChange = 0;
 			TryStartNextMoneyGainEffect();
 			return;
 		}
 
 		var alpha = 1f - fraction;
 		var yOffset = MoneyGainRiseUnits * scale * fraction;
-		var text = $"+{_activeMoneyGain}$";
-		var scope = new TextRendering.Scope( text, HudColor.WithAlpha( alpha ), 20f * scale );
+		var isSpend = _activeMoneyChange < 0;
+		var text = isSpend ? $"-{Math.Abs( _activeMoneyChange )}$" : $"+{_activeMoneyChange}$";
+		var color = isSpend ? MoneySpendColor : HudColor;
+		var scope = new TextRendering.Scope( text, color.WithAlpha( alpha ), 20f * scale );
 		scope.FontName = "Poppins";
 		scope.FontWeight = 800;
 		scope.Shadow = new TextRendering.Shadow { Enabled = true, Color = "#0008", Offset = 0, Size = 2 };

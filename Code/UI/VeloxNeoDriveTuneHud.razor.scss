@@ -129,6 +129,27 @@ VeloxNeoDriveTuneHud
 		margin-top: 4px;
 	}
 
+	.th-stage-message
+	{
+		margin-top: 8px;
+		padding: 8px 10px;
+		border-radius: 8px;
+		font-family: Poppins, sans-serif;
+		font-size: 13px;
+		font-weight: 700;
+		text-align: center;
+		background-color: rgba( 7, 222, 32, 0.08 );
+		border: 1px solid rgba( 7, 222, 32, 0.32 );
+		color: #07de20;
+
+		&.error
+		{
+			background-color: rgba( 255, 59, 59, 0.12 );
+			border-color: rgba( 255, 59, 59, 0.45 );
+			color: #ff5757;
+		}
+	}
+
 	// Stage colours: dark base + very subtle tint + colored outline
 	// owned = vivid border + slightly stronger tint
 	// next  = buyable, normal border + light tint
