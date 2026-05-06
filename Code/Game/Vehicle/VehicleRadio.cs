@@ -3,7 +3,6 @@ using Sandbox.Audio;
 using System;
 using System.Linq;
 using System.Text.Json.Serialization;
-using System.Threading.Tasks;
 
 namespace Sandbox.Driving;
 
@@ -167,11 +166,6 @@ public sealed class VehicleRadio : Component
 				{
 					var shortUrl = result.StreamUrl.Length > 80 ? result.StreamUrl[..80] + "…" : result.StreamUrl;
 					RadioLog( $"FetchAndPlayStream: ОК → 3D m3u8: {shortUrl}" );
-					
-					// Forcing a property change so the system recreation triggers even if URL string is same 
-					// (e.g. data: stream with different content but similar start, or just to force a fresh MusicPlayer)
-					StreamUrl = "";
-					await Task.DelayRealtimeSeconds(0.05f); // Tiny delay to ensure property sync triggers change detector
 					
 					if ( _pendingFetchUrl == trackUrl )
 					{

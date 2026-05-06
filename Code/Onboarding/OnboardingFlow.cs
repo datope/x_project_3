@@ -199,11 +199,50 @@ public static class OnboardingFlow
 		if ( !_active || scene is not { IsValid: true } )
 			return false;
 
-		var icon = GetCurrentTargetIcon( scene, fromWorldPosition );
-		if ( icon is not { IsValid: true } )
+		var title = GetCurrentTargetTitle();
+		if ( string.IsNullOrEmpty( title ) )
 			return false;
 
-		target = new OnboardingTargetView( GetCurrentTargetTitle(), icon.GameObject.WorldPosition );
+		if ( !TryGetOnboardingTargetWorldPosition( scene, fromWorldPosition, out var worldPosition ) )
+			return false;
+
+		target = new OnboardingTargetView( title, worldPosition );
+		return true;
+	}
+
+	/// <summary> Waypoints on экране для шагов 1–3 (задачи 0–2): точка цели + путь к иконке миникарты. </summary>
+	public static bool TryGetOnboardingWaypoint( Scene scene, Vector3 fromWorldPosition, out OnboardingTargetView target, out string iconPathForUi )
+	{
+		target = default;
+		iconPathForUi = "";
+
+		if ( !_active || scene is not { IsValid: true } )
+			return false;
+
+		if ( _currentTask < 0 || _currentTask > 2 )
+			return false;
+
+		if ( !TryGetCurrentTarget( scene, fromWorldPosition, out target ) )
+			return false;
+
+		var icon = GetCurrentTargetIcon( scene, fromWorldPosition );
+		var raw = icon.IsValid() ? icon.IconPath : null;
+		if ( !string.IsNullOrWhiteSpace( raw ) )
+		{
+			var p = raw.Trim().Replace( '\\', '/' );
+			iconPathForUi = p.StartsWith( '/' ) ? p : '/' + p;
+		}
+		else
+		{
+			iconPathForUi = _currentTask switch
+			{
+				0 => "/ui/minimap/lada.png",
+				1 => "/ui/minimap/wrench.png",
+				2 => "/ui/minimap/drag.png",
+				_ => "/ui/minimap/navigation.png"
+			};
+		}
+
 		return true;
 	}
 
@@ -213,11 +252,16 @@ public static class OnboardingFlow
 			return false;
 
 		var targetIcon = GetCurrentTargetIcon( scene, fromWorldPosition );
-		return targetIcon.IsValid() && targetIcon == icon;
+		if ( !targetIcon.IsValid() )
+			return true;
+
+		return targetIcon == icon;
 	}
 
 	public static void DestroyHud()
 	{
+		OnboardingWaypointHud.DestroyRuntimeHud();
+
 		if ( _hudObject.IsValid() )
 			_hudObject.Destroy();
 
@@ -359,6 +403,80 @@ public static class OnboardingFlow
 		};
 	}
 
+	private static bool TryGetOnboardingTargetWorldPosition( Scene scene, Vector3 fromWorldPosition, out Vector3 worldPosition )
+	{
+		worldPosition = default;
+
+		switch ( _currentTask )
+		{
+			case 0:
+				var ladaBtn = scene.GetAllComponents<LadaSpawnerButton>().FirstOrDefault( x => x is { IsValid: true } );
+				if ( !ladaBtn.IsValid() )
+					return false;
+				worldPosition = ladaBtn.WorldPosition;
+				return true;
+
+			case 1:
+				var tuneVol = scene.GetAllComponents<TuneshopEnterVolume>()
+					.Where( x => x.IsValid() )
+					.OrderBy( x => (x.WorldPosition - fromWorldPosition).LengthSquared )
+					.FirstOrDefault();
+				if ( !tuneVol.IsValid() )
+					return false;
+				worldPosition = tuneVol.WorldPosition;
+				return true;
+
+			case 2:
+				var dragIcon = GetDragstripMinimapIcon( scene );
+				if ( !dragIcon.IsValid() )
+					return false;
+				worldPosition = dragIcon.GameObject.WorldPosition;
+				return true;
+
+			case 4:
+				if ( !TaxiRidePoint.TryGetLocalTargetPoint( scene, out var taxiTarget ) )
+					return false;
+				var taxiMi = taxiTarget.Components.Get<MinimapIcon>();
+				if ( !taxiMi.IsValid() )
+					return false;
+				worldPosition = taxiMi.GameObject.WorldPosition;
+				return true;
+
+			default:
+				return false;
+		}
+	}
+
+	private static MinimapIcon GetDragstripMinimapIcon( Scene scene )
+	{
+		var icons = scene.GetAllComponents<MinimapIcon>().Where( x => x is { IsValid: true } ).ToArray();
+		return icons.FirstOrDefault( x => x.Components.Get<MinimapTimeTrialIcon>()?.TimeTrialId == DragData.DragId )
+			?? icons.FirstOrDefault( x => IconPathContains( x, "drag" ) );
+	}
+
+	private static MinimapIcon GetNearestWrenchIconToTuneshop( Scene scene, MinimapIcon[] icons, Vector3 fromWorldPosition )
+	{
+		var tuneVol = scene.GetAllComponents<TuneshopEnterVolume>()
+			.Where( x => x.IsValid() )
+			.OrderBy( x => (x.WorldPosition - fromWorldPosition).LengthSquared )
+			.FirstOrDefault();
+
+		if ( tuneVol.IsValid() )
+		{
+			var near = icons
+				.Where( x => IconPathContains( x, "wrench" ) )
+				.OrderBy( x => (x.GameObject.WorldPosition - tuneVol.WorldPosition).LengthSquared )
+				.FirstOrDefault();
+			if ( near.IsValid() )
+				return near;
+		}
+
+		return icons
+			.Where( x => IconPathContains( x, "wrench" ) )
+			.OrderBy( x => (x.GameObject.WorldPosition - fromWorldPosition).LengthSquared )
+			.FirstOrDefault();
+	}
+
 	private static MinimapIcon GetCurrentTargetIcon( Scene scene, Vector3 fromWorldPosition )
 	{
 		var icons = scene.GetAllComponents<MinimapIcon>()
@@ -368,12 +486,8 @@ public static class OnboardingFlow
 		return _currentTask switch
 		{
 			0 => icons.FirstOrDefault( x => IconPathContains( x, "lada" ) ),
-			1 => icons
-				.Where( x => IconPathContains( x, "wrench" ) )
-				.OrderBy( x => (x.GameObject.WorldPosition - fromWorldPosition).LengthSquared )
-				.FirstOrDefault(),
-			2 => icons.FirstOrDefault( x => x.Components.Get<MinimapTimeTrialIcon>()?.TimeTrialId == DragData.DragId )
-				?? icons.FirstOrDefault( x => IconPathContains( x, "drag" ) ),
+			1 => GetNearestWrenchIconToTuneshop( scene, icons, fromWorldPosition ),
+			2 => GetDragstripMinimapIcon( scene ),
 			4 => TaxiRidePoint.TryGetLocalTargetPoint( scene, out var taxiTarget ) ? taxiTarget.Components.Get<MinimapIcon>() : null,
 			_ => null
 		};

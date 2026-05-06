@@ -47,6 +47,8 @@ namespace Sandbox.UI;
 	{
 		Panel.AcceptsFocus = false;
 
+		OnboardingWaypointHud.UpdateRuntime();
+
 		if ( OnboardingFlow.ShouldDestroyHud )
 		{
 			OnboardingFlow.DestroyHud();

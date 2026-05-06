@@ -1,0 +1,206 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(_visible ? "" : "hide")">
+	<div class="onb-way-pin" style="@_pinStyle">
+		<div class="onb-way-marker">
+			<div class="onb-way-icon" style="@_iconStyle"></div>
+			<div class="onb-way-label">
+				<div class="onb-way-title">@_title</div>
+				<div class="onb-way-distance">@_distance</div>
+			</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private const float MarkerHeight = 170f;
+
+	private static OnboardingWaypointHud _hud;
+	private static GameObject _hudObject;
+
+	private int _lastBuildHash = int.MinValue;
+	private int _markerHash;
+	private bool _visible;
+	private string _title = "";
+	private string _distance = "";
+	private string _pinStyle = "";
+	private string _iconStyle = "";
+
+	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
+
+	private static bool IsAnyZoneHintVisible =>
+		TuneshopZoneHint.IsPanelVisible
+		|| DragZoneHint.IsPanelVisible
+		|| TimeTrialZoneHint.IsPanelVisible;
+
+	public static void UpdateRuntime()
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		var player = Player.FindLocalPlayer();
+		var scene = player?.Scene;
+		if ( scene is null || !scene.IsValid || scene.IsEditor )
+			return;
+
+		var hideHud = player?.WantsHideHud ?? false;
+
+		var playerPos = player.GameObject.WorldPosition;
+		var shouldExist = OnboardingFlow.IsActive
+			&& !hideHud
+			&& !DragSession.IsActive
+			&& !IsAnyZoneHintVisible
+			&& !TaxiPassengerHint.IsPanelVisible
+			&& OnboardingFlow.TryGetOnboardingWaypoint( scene, playerPos, out _, out _ );
+
+		if ( shouldExist )
+		{
+			EnsureRuntimeHud();
+			return;
+		}
+
+		DestroyRuntimeHud();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( s => s is { IsValid: true } )
+			.SelectMany( s => s.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( p => p is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Onboarding Waypoint HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+
+		_hud = _hudObject.AddComponent<OnboardingWaypointHud>();
+	}
+
+	public static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 119;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+		UpdateMarker();
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private void UpdateMarker()
+	{
+		_visible = false;
+		_title = "";
+		_distance = "";
+		_pinStyle = "";
+		_iconStyle = "";
+		_markerHash = 0;
+
+		if ( !_hudObject.IsValid() )
+			return;
+
+		if ( !OnboardingFlow.IsActive || HideHud || DragSession.IsActive || IsAnyZoneHintVisible || TaxiPassengerHint.IsPanelVisible )
+			return;
+
+		var scene = Player.FindLocalPlayer()?.Scene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		var cam = scene.Camera;
+		if ( !cam.IsValid() )
+			return;
+
+		var playerPos = Player.FindLocalPlayer()?.GameObject.WorldPosition ?? Vector3.Zero;
+
+		if ( !OnboardingFlow.TryGetOnboardingWaypoint( scene, playerPos, out var target, out var iconPath ) )
+			return;
+
+		var markerLift = OnboardingFlow.CurrentTask == 0 ? MarkerHeight * 0.75f : MarkerHeight;
+		var worldPos = target.WorldPosition + Vector3.Up * markerLift;
+		var px = cam.PointToScreenPixels( worldPos, out var behind );
+		if ( behind )
+			return;
+
+		var toTarget = target.WorldPosition - playerPos;
+		toTarget.z = 0f;
+
+		_visible = true;
+		_title = target.Title;
+		_distance = FormatDistance( toTarget.Length );
+		_iconStyle = $"background-image: url( '{iconPath}' );";
+
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		var scale = Panel.ScaleFromScreen;
+		var lx = px.x * scale;
+		var ly = px.y * scale;
+		_pinStyle = $"left: {lx.ToString( inv )}px; top: {ly.ToString( inv )}px;";
+		_markerHash = HashCode.Combine(
+			HashCode.Combine(
+				OnboardingFlow.Revision,
+				OnboardingFlow.CurrentTask,
+				_title,
+				_distance,
+				iconPath,
+				target.WorldPosition,
+				MathF.Round( px.x ),
+				MathF.Round( px.y ) ),
+			Panel.ScaleFromScreen );
+	}
+
+	private static string FormatDistance( float worldUnits )
+	{
+		var meters = worldUnits * 0.0254f;
+		if ( meters >= 1000f )
+			return $"{(meters / 1000f).ToString( "0.0", System.Globalization.CultureInfo.InvariantCulture )} km";
+
+		return $"{MathF.Ceiling( meters ).ToString( "0", System.Globalization.CultureInfo.InvariantCulture )} m";
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine(
+			HashCode.Combine(
+				_visible,
+				HideHud,
+				OnboardingFlow.Revision,
+				OnboardingFlow.IsActive,
+				OnboardingFlow.CurrentTask,
+				DragSession.IsActive,
+				IsAnyZoneHintVisible,
+				TaxiPassengerHint.IsPanelVisible ),
+			_markerHash );
+	}
+}

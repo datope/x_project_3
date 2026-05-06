@@ -1,0 +1,68 @@
+TaxiWorldNavigationHud
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: Poppins, sans-serif;
+
+	&.hide
+	{
+		display: none;
+	}
+
+	.taxi-world-pin
+	{
+		position: absolute;
+		transform: translate( -50%, -50% ) scale( 0.68 );
+		transform-origin: 50% 40%;
+	}
+
+	.taxi-world-marker
+	{
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+	}
+
+	.taxi-world-icon
+	{
+		flex-shrink: 0;
+		width: 56px;
+		height: 56px;
+		background-image: url( "/ui/minimap/taxi.png" );
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: contain;
+		filter: drop-shadow( 0 5px 8px rgba( 0, 0, 0, 0.85 ) );
+	}
+
+	.taxi-world-label
+	{
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1px;
+		padding: 0;
+	}
+
+	.taxi-world-title
+	{
+		color: #ffffff;
+		font-size: 13px;
+		font-weight: 900;
+		letter-spacing: 0.6px;
+		text-transform: uppercase;
+		text-align: left;
+		text-shadow: 0 1px 3px rgba( 0, 0, 0, 0.95 ), 0 0 8px rgba( 0, 0, 0, 0.8 );
+	}
+
+	.taxi-world-distance
+	{
+		color: #ffd43b;
+		font-size: 17px;
+		font-weight: 900;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		text-shadow: 0 1px 3px rgba( 0, 0, 0, 0.95 ), 0 0 8px rgba( 0, 0, 0, 0.8 );
+	}
+}

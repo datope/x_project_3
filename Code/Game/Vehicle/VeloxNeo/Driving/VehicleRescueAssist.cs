@@ -11,6 +11,7 @@ public sealed class VehicleRescueAssist : Component
 	private const float WaterUnsafeHintDelaySeconds = 3f;
 	private const float StackUnsafeHintDelaySeconds = 0.5f;
 	private const float StackSpinThresholdKmh = 10f;
+	private const float WaterCeilingRayLengthMeters = 20f;
 
 	[Property, Group( "Water" )]
 	public float WaterLevelZ { get; set; } = -393.2f;
@@ -305,8 +306,21 @@ public sealed class VehicleRescueAssist : Component
 
 		speedKmh = _chassis.TotalSpeed.InchToMeter() * 3.6f;
 		float waterMargin = maxWheelRadiusMeters.MeterToInch() + WaterMarginExtra;
-		float lowestZ = root.GetBounds().Mins.z;
-		waterUnsafe = lowestZ <= WaterLevelZ + waterMargin;
+		var worldBounds = root.GetBounds();
+		float lowestZ = worldBounds.Mins.z;
+		var depthOkForWater = lowestZ <= WaterLevelZ + waterMargin;
+		var blockedAbove = false;
+		if ( depthOkForWater )
+		{
+			var rayReach = WaterCeilingRayLengthMeters.MeterToInch();
+			var from = worldBounds.Center;
+			var ceilingTrace = Scene.Trace.Ray( from, from + Vector3.Up * rayReach )
+				.IgnoreGameObjectHierarchy( root )
+				.Run();
+			blockedAbove = ceilingTrace.Hit;
+		}
+
+		waterUnsafe = depthOkForWater && !blockedAbove;
 		stackUnsafe = speedKmh <= 0.5f && maxWheelSpinKmh >= StackSpinThresholdKmh;
 
 		return true;

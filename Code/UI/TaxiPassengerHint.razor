@@ -38,6 +38,7 @@
 		Show = TaxiRidePoint.IsLocalCallPassengerAvailable() && !hideHud;
 		IsPanelVisible = Show;
 		TaxiNavigationHud.UpdateRuntime( Player.FindLocalPlayer()?.Scene );
+		TaxiWorldNavigationHud.UpdateRuntime();
 
 		Panel.Style.ZIndex = 115;
 		Panel.Style.Left = 0;

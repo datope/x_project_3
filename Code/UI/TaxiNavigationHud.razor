@@ -96,6 +96,7 @@
 	protected override void OnUpdate()
 	{
 		Panel.AcceptsFocus = false;
+		TaxiWorldNavigationHud.UpdateRuntime();
 		UpdateNavigation();
 
 		var hash = BuildHash();

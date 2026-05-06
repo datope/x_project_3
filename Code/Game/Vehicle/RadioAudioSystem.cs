@@ -18,7 +18,16 @@ namespace Sandbox.Driving;
 public sealed class RadioAudioSystem : Component
 {
 	/// <summary> Maximum number of simultaneous 3D streams. </summary>
-	[Property, Range( 1, 10 )] public int MaxSimultaneousStreams { get; set; } = 5;
+	[Property, Range( 1, 10 )] public int MaxSimultaneousStreams { get; set; } = 2;
+
+	/// <summary> Keep a paused stream alive briefly so play/stop spam doesn't recreate the decoder every click. </summary>
+	[Property, Range( 0f, 30f )] public float StoppedStreamKeepAliveSeconds { get; set; } = 8f;
+
+	/// <summary> Wait for track/seek spam to settle, then recreate only the latest requested stream. </summary>
+	[Property, Range( 0f, 2f )] public float RecreateDebounceSeconds { get; set; } = 0.35f;
+
+	/// <summary> Minimum time between expensive MusicPlayer.PlayUrl calls per radio. </summary>
+	[Property, Range( 0f, 5f )] public float RecreateCooldownSeconds { get; set; } = 0.75f;
 
 	/// <summary>
 	/// A candidate outside the active set must be this many times louder than the quietest
@@ -32,6 +41,13 @@ public sealed class RadioAudioSystem : Component
 		public MusicPlayer Player;
 		public string PlayingUrl;
 		public int StreamGeneration = int.MinValue;
+		public string PendingUrl;
+		public int PendingGeneration = int.MinValue;
+		public float PendingSince;
+		public float LastRecreateAt = -999f;
+		public float StoppedSince;
+		public bool HasStoppedSince;
+		public BaseChair DriverSeat;
 	}
 
 	private readonly Dictionary<VehicleRadio, ActiveStream> _active = new();
@@ -41,6 +57,8 @@ public sealed class RadioAudioSystem : Component
 	private readonly List<VehicleRadio> _cachedAllRadios = new();
 	private readonly List<VehicleRadio> _toRemove = new();
 	private RealTimeSince _sinceRadioScan;
+	private VehicleRadio _localPlayerRadio;
+	private RealTimeSince _sinceLocalRadioScan;
 
 	private static void RadioLog( string msg )
 	{
@@ -61,6 +79,7 @@ public sealed class RadioAudioSystem : Component
 		if ( !Scene.Camera.IsValid() ) return;
 
 		var camPos = Scene.Camera.WorldPosition;
+		RefreshLocalPlayerRadio();
 
 		// Пересканировать все VehicleRadio в сцене раз в 0.5с, а не каждый кадр
 		if ( _sinceRadioScan > 0.5f )
@@ -88,13 +107,34 @@ public sealed class RadioAudioSystem : Component
 
 		_candidates.Sort( ( a, b ) => b.loudness.CompareTo( a.loudness ) );
 
-		// 2. Evict entries that are no longer valid / stopped playing
+		// 2. Evict entries that are no longer valid or have stayed stopped long enough
 		_toRemove.Clear();
 		foreach ( var kv in _active )
 		{
 			var r = kv.Key;
-			if ( !r.IsValid() || !r.IsPlaying || string.IsNullOrEmpty( r.StreamUrl ) )
+			var stream = kv.Value;
+
+			if ( !r.IsValid() || string.IsNullOrEmpty( r.StreamUrl ) )
+			{
 				_toRemove.Add( r );
+				continue;
+			}
+
+			if ( !r.IsPlaying )
+			{
+				if ( !stream.HasStoppedSince )
+				{
+					stream.StoppedSince = Time.Now;
+					stream.HasStoppedSince = true;
+				}
+
+				if ( Time.Now - stream.StoppedSince >= StoppedStreamKeepAliveSeconds )
+					_toRemove.Add( r );
+
+				continue;
+			}
+
+			stream.HasStoppedSince = false;
 		}
 		foreach ( var r in _toRemove )
 			EvictRadio( r );
@@ -162,7 +202,10 @@ public sealed class RadioAudioSystem : Component
 
 	private void AddRadio( VehicleRadio radio )
 	{
-		var stream = new ActiveStream();
+		var stream = new ActiveStream
+		{
+			DriverSeat = radio.Components.Get<BaseChair>( FindMode.EverythingInSelfAndDescendants )
+		};
 		_active[radio] = stream;
 	}
 
@@ -176,22 +219,33 @@ public sealed class RadioAudioSystem : Component
 
 	private void UpdatePlayer( VehicleRadio radio, ActiveStream stream )
 	{
-		// (Re)create MusicPlayer if URL changed, generation bumped, or not yet created
+		if ( string.IsNullOrEmpty( radio.StreamUrl ) )
+			return;
+
 		var gen = radio.StreamGeneration;
-		if ( stream.Player == null || stream.PlayingUrl != radio.StreamUrl || stream.StreamGeneration != gen )
+
+		if ( stream.Player == null )
 		{
-			stream.Player?.Stop();
-			stream.Player?.Dispose();
-			stream.Player = MusicPlayer.PlayUrl( radio.StreamUrl );
-			stream.PlayingUrl = radio.StreamUrl;
-			stream.StreamGeneration = gen;
-			RadioLog( $"[RAS] MusicPlayer (re)created for {radio.GameObject.Name} | url={radio.StreamUrl.Substring(0, Math.Min(50, radio.StreamUrl.Length))}..." );
+			if ( radio.IsPlaying )
+				RecreatePlayer( radio, stream, radio.StreamUrl, gen );
+		}
+		else if ( stream.PlayingUrl != radio.StreamUrl || stream.StreamGeneration != gen )
+		{
+			QueueRecreate( stream, radio.StreamUrl, gen );
+			TryApplyQueuedRecreate( radio, stream );
 		}
 
 		if ( stream.Player == null ) return;
 
-		var driverSeat = radio.Components.Get<BaseChair>( FindMode.EverythingInSelfAndDescendants );
-		stream.Player.Position    = driverSeat.IsValid() ? driverSeat.WorldPosition : radio.WorldPosition;
+		if ( !radio.IsPlaying )
+		{
+			stream.Player.Paused = true;
+			stream.Player.Volume = 0f;
+			return;
+		}
+
+		stream.Player.Paused = false;
+		stream.Player.Position    = stream.DriverSeat.IsValid() ? stream.DriverSeat.WorldPosition : radio.WorldPosition;
 		stream.Player.ListenLocal = false;
 		stream.Player.TargetMixer = null;
 		stream.Player.Distance    = VehicleRadio.AudioMaxDistance;
@@ -200,9 +254,65 @@ public sealed class RadioAudioSystem : Component
 		var radioVol = _radioMixer != null ? _radioMixer.Volume : 1f;
 		
 		bool isMyCar = radio.GameObject.Network.Owner == Connection.Local;
-		bool shouldMute3D = radio.IsLocalPlayerInside() && isMyCar;
+		bool shouldMute3D = _localPlayerRadio.IsValid() && _localPlayerRadio == radio && isMyCar;
 		
 		stream.Player.Volume      = shouldMute3D ? 0f : ( radio.Volume / 100f ) * radio.ExteriorVolumeMultiplier * 0.2f * radioVol;
+	}
+
+	private void RefreshLocalPlayerRadio()
+	{
+		if ( _sinceLocalRadioScan <= 0.25f )
+			return;
+
+		_sinceLocalRadioScan = 0;
+		_localPlayerRadio = null;
+
+		var localPlayer = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
+		if ( !localPlayer.IsValid() )
+			return;
+
+		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == localPlayer );
+		if ( !chair.IsValid() )
+			return;
+
+		_localPlayerRadio = chair.GameObject.Components.GetInAncestorsOrSelf<VehicleRadio>();
+	}
+
+	private void QueueRecreate( ActiveStream stream, string url, int generation )
+	{
+		if ( stream.PendingUrl == url && stream.PendingGeneration == generation )
+			return;
+
+		stream.PendingUrl = url;
+		stream.PendingGeneration = generation;
+		stream.PendingSince = Time.Now;
+	}
+
+	private void TryApplyQueuedRecreate( VehicleRadio radio, ActiveStream stream )
+	{
+		if ( string.IsNullOrEmpty( stream.PendingUrl ) )
+			return;
+		if ( !radio.IsPlaying )
+			return;
+		if ( Time.Now - stream.PendingSince < RecreateDebounceSeconds )
+			return;
+		if ( Time.Now - stream.LastRecreateAt < RecreateCooldownSeconds )
+			return;
+
+		RecreatePlayer( radio, stream, stream.PendingUrl, stream.PendingGeneration );
+		stream.PendingUrl = null;
+		stream.PendingGeneration = int.MinValue;
+	}
+
+	private void RecreatePlayer( VehicleRadio radio, ActiveStream stream, string url, int generation )
+	{
+		stream.Player?.Stop();
+		stream.Player?.Dispose();
+		stream.Player = MusicPlayer.PlayUrl( url );
+		stream.PlayingUrl = url;
+		stream.StreamGeneration = generation;
+		stream.LastRecreateAt = Time.Now;
+		RadioLog( $"[RAS] MusicPlayer (re)created for {radio.GameObject.Name} | url={url.Substring(0, Math.Min(50, url.Length))}..." );
 	}
 
 	protected override void OnDestroy()
