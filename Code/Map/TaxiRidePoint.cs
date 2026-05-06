@@ -406,9 +406,6 @@ public sealed class TaxiRidePoint : Component
 		var extents = visualBounds.Extents;
 		var radius = MathF.Max( extents.x, extents.y );
 
-		if ( targetBounds.Maxs.z < visualBounds.Mins.z || targetBounds.Mins.z > visualBounds.Maxs.z )
-			return false;
-
 		var qx = Math.Clamp( center.x, targetBounds.Mins.x, targetBounds.Maxs.x );
 		var qy = Math.Clamp( center.y, targetBounds.Mins.y, targetBounds.Maxs.y );
 		var ex = center.x - qx;

@@ -30,6 +30,7 @@ public sealed class PlayerStatsCloudSync : Component
 	private bool _clientRefreshInFlight;
 	private bool _hostMoneyRefreshInFlight;
 	private bool _syncInFlight;
+	private bool _didApplyOnboardingFromCloud;
 
 	private static bool IsOfflineOrHost => !Networking.IsActive || Networking.IsHost;
 
@@ -55,7 +56,14 @@ public sealed class PlayerStatsCloudSync : Component
 				if ( result.Success )
 				{
 					ApplyCloudRowToLocalPlayer( pd, result.Row );
-					OnboardingFlow.TryStartForCloudRow( result.Row );
+					// Onboarding: one hydration from cloud per component lifetime; later refreshes must not
+					// re-apply row.OnboardingStep or restart hints (avoids desync with local progress).
+					if ( !_didApplyOnboardingFromCloud )
+					{
+						OnboardingFlow.TryStartForCloudRow( result.Row );
+						_didApplyOnboardingFromCloud = true;
+					}
+
 					CakeCollectionTracker.ApplyFromSnapshot( pd.SteamId );
 					success = true;
 				}
