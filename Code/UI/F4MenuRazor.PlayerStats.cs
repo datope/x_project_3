@@ -47,6 +47,13 @@ public sealed partial class F4MenuRazor
 		return $"{Math.Max( snapshotCount, localCount )}/{CakeCollectionTracker.TotalCakes}";
 	}
 
+	private string GetLocalTopSkillChainDisplay()
+	{
+		var row = GetLocalPlayerStatsRow();
+		var score = row?.SkillChainRecord?.Score ?? 0L;
+		return score > 0L ? score.ToString() : "—";
+	}
+
 	private string GetLocalMaxSpeedDisplay()
 	{
 		var row = GetLocalPlayerStatsRow();

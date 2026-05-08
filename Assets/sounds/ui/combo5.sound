@@ -1,0 +1,21 @@
+{
+	"UI": true,
+	"Volume": "0.63",
+	"Pitch": "1",
+	"Decibels": 70,
+	"SelectionMode": "Random",
+	"Sounds": [
+		"sounds/ui/combo5.wav"
+	],
+	"Occlusion": false,
+	"AirAbsorption": false,
+	"Transmission": false,
+	"DistanceAttenuation": false,
+	"Distance": 15000,
+	"DefaultMixer": {
+		"Name": "ui",
+		"Id": "46b93fdc-5ee8-4897-a4e6-226fe3636765"
+	},
+	"__references": [],
+	"__version": 1
+}

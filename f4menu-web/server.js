@@ -200,6 +200,13 @@ async function main() {
           ? { value: seconds, detail: readRecordVehicleId(record), vehicleId: readRecordVehicleId(record), include: true }
           : null;
       }
+      case 'skillchain': {
+        const record = player.SkillChainRecord;
+        const score = readRecordNumber(record, 'Score');
+        return score > 0
+          ? { value: score, detail: readRecordVehicleId(record), vehicleId: readRecordVehicleId(record), include: true }
+          : null;
+      }
       case 'dragy': {
         let bestSeconds = 0;
         let bestVehicleId = '';
@@ -459,7 +466,7 @@ async function main() {
       const offsetPage = Math.floor(offset / pageSize);
       const selfSteamId = String(req.query.steamId || '').trim();
 
-      const knownKinds = new Set(['playtime', 'speed', 'money', 'speedtrap', 'timetrial', 'drag', 'dragy', 'cakes']);
+      const knownKinds = new Set(['playtime', 'speed', 'money', 'speedtrap', 'timetrial', 'drag', 'skillchain', 'dragy', 'cakes']);
       if (!knownKinds.has(kind)) {
         return res.status(400).json({ error: 'Unknown leaderboard kind' });
       }

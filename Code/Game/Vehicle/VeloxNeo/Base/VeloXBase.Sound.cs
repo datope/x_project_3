@@ -531,6 +531,9 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		if ( ShouldIgnoreVehicleCrashForPlayer( vehicle, hitPlayer ) )
 			return;
 
+		if ( speed >= MidCrashMinSpeed && this is VeloxNeoChassis chassis )
+			Sandbox.UI.SkillChainHud.NotifyLocalVehicleCrash( chassis, speed );
+
 		if ( vehicle.IsValid() )
 		{
 			if ( ShouldIgnoreVehicleCrashForPlayer( vehicle, PlayerFromController( vehicle.Driver ) ) )

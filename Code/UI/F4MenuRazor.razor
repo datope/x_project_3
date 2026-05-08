@@ -125,22 +125,22 @@
                                                 }
                                             </div>
                                         </div>
-                                        <div class="f4-stat-card f4-stat-card--cakes f4-stat-card--cakes-top">
-                                            <div class="f4-stat-card-head">
-                                                <span class="f4-stat-card-ico">🍰</span>
-                                                <span class="f4-stat-card-label">@T.StatCakes</span>
-                                            </div>
-                                            <div class="f4-stat-card-value">@GetLocalCakesDisplay()</div>
-                                        </div>
-                                    </div>
-                                    <div class="f4-stats-dash">
-                                        <div class="f4-stat-card">
+                                        <div class="f4-stat-card f4-stat-card--playtime f4-stat-card--top">
                                             <div class="f4-stat-card-head">
                                                 <span class="f4-stat-card-ico">🕐</span>
                                                 <span class="f4-stat-card-label">@T.StatPlaytime</span>
                                             </div>
                                             <div class="f4-stat-card-value">@GetLocalPlaytimeDisplay()</div>
                                         </div>
+                                        <div class="f4-stat-card f4-stat-card--skill f4-stat-card--top">
+                                            <div class="f4-stat-card-head">
+                                                <span class="f4-stat-card-ico">🔥</span>
+                                                <span class="f4-stat-card-label">@T.StatTopSkillChain</span>
+                                            </div>
+                                            <div class="f4-stat-card-value">@GetLocalTopSkillChainDisplay()</div>
+                                        </div>
+                                    </div>
+                                    <div class="f4-stats-dash">
                                         <div class="f4-stat-card f4-stat-card--money">
                                             <div class="f4-stat-card-head">
                                                 <span class="f4-stat-card-ico">💰</span>
@@ -154,6 +154,13 @@
                                                 <span class="f4-stat-card-label">@T.StatFavoriteCar</span>
                                             </div>
                                             <div class="f4-stat-card-value">@GetLocalFavoriteVehicleDisplay()</div>
+                                        </div>
+                                        <div class="f4-stat-card f4-stat-card--cakes">
+                                            <div class="f4-stat-card-head">
+                                                <span class="f4-stat-card-ico">🍰</span>
+                                                <span class="f4-stat-card-label">@T.StatCakes</span>
+                                            </div>
+                                            <div class="f4-stat-card-value">@GetLocalCakesDisplay()</div>
                                         </div>
                                     </div>
                                 </div>
@@ -289,6 +296,11 @@
                             var ptPages = GetF4LeaderboardTotalPages( "playtime", "", _playtimePage );
                             var ptLoading = IsF4LeaderboardLoading( "playtime", "", _playtimePage );
 
+                            var skillPaged = GetF4LeaderboardRows( "skillchain", "", _skillChainPage );
+                            var skillPin   = GetF4LeaderboardPin( "skillchain", "", _skillChainPage );
+                            var skillPages = GetF4LeaderboardTotalPages( "skillchain", "", _skillChainPage );
+                            var skillLoading = IsF4LeaderboardLoading( "skillchain", "", _skillChainPage );
+
                             var spPaged = GetF4LeaderboardRows( "speed", "", _speedPage );
                             var spPin   = GetF4LeaderboardPin( "speed", "", _speedPage );
                             var spPages = GetF4LeaderboardTotalPages( "speed", "", _speedPage );
@@ -325,7 +337,10 @@
                             var cakesLoading = IsF4LeaderboardLoading( "cakes", "", _cakesPage );
                         <div class="f4-scroll">
                             <div class="f4-page">
-                                <div class="f4-section-title center">@T.LeaderboardsTitle</div>
+                                <div class="f4-section-title f4-section-title--leaderboards-head center">
+                                    <span class="f4-section-title-text">@T.LeaderboardsTitle</span>
+                                    <button type="button" class="f4-lb-refresh-btn" title="@T.RefreshLeaderboardsHint" @onclick=@RefreshLeaderboardsClicked>@T.RefreshLeaderboards</button>
+                                </div>
                                 <div class="f4-lb-grid">
 
                                     @* ── Playtime ── *@
@@ -414,6 +429,103 @@
                                                     {
                                                         var pi = p;
                                                         <div class="f4-lb-page @(p == _playtimePage ? "active" : "")" @onclick=@(() => GoToPlaytimePage(pi))>@(p + 1)</div>
+                                                    }
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    @* ── Skill Chain ── *@
+                                    <div class="f4-lb-panel">
+                                        <div class="f4-lb-head">
+                                            <div class="f4-lb-head-bar f4-lb-head-bar--skill"></div>
+                                            <span class="f4-lb-ico">🔥</span>
+                                            <span class="f4-lb-ttl">@T.TopSkillChain</span>
+                                        </div>
+                                        <div class="f4-lb-table">
+                                            <div class="f4-lb-row f4-lb-row--head">
+                                                <div class="f4-lb-th f4-lb-col-place">#</div>
+                                                <div class="f4-lb-th f4-lb-col-player">@T.ColPlayer</div>
+                                                <div class="f4-lb-th f4-lb-col-speed">@T.ColScore</div>
+                                                <div class="f4-lb-th f4-lb-col-detail">@T.ColVehicle</div>
+                                            </div>
+                                            @if ( skillPin.HasPin && skillPin.Above )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(skillPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@skillPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(skillPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(skillPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@skillPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@skillPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@skillPin.Row.Detail</div>
+                                                </div>
+                                                <div class="f4-lb-row f4-lb-row--sep">
+                                                    <div class="f4-lb-td f4-lb-col-place"></div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed"></div>
+                                                    <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                </div>
+                                            }
+                                            @if ( skillLoading )
+                                            {
+                                                @foreach ( var _ in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--skeleton"><div class="f4-lb-td f4-lb-col-place"><div class="f4-sk f4-sk-place"></div></div><div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player"><div class="f4-sk f4-sk-av"></div><div class="f4-sk f4-sk-name"></div></div></div><div class="f4-lb-td f4-lb-col-speed"><div class="f4-sk f4-sk-stat"></div></div><div class="f4-lb-td f4-lb-col-detail"><div class="f4-sk f4-sk-detail"></div></div></div>
+                                                }
+                                            }
+                                            else if ( skillPaged.Count == 0 )
+                                            {
+                                                @foreach ( var i in F4LeaderboardSkeletonRows )
+                                                {
+                                                    <div class="f4-lb-row f4-lb-row--empty">
+                                                        <div class="f4-lb-td f4-lb-col-place"></div>
+                                                        <div class="f4-lb-td f4-lb-col-player">
+                                                            @if ( i == 0 )
+                                                            {
+                                                                <span class="f4-lb-empty-text">@T.NoRecordsYet</span>
+                                                            }
+                                                        </div>
+                                                        <div class="f4-lb-td f4-lb-col-speed"></div>
+                                                        <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                    </div>
+                                                }
+                                            }
+                                            else foreach ( var row in skillPaged )
+                                            {
+                                                <div class="f4-lb-row @PlaceClass(row.Place) @(row.IsSelf ? "is-self" : "")">
+                                                    <div class="f4-lb-td f4-lb-col-place">@row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@row.Detail</div>
+                                                </div>
+                                            }
+                                            @if ( skillPin.HasPin && !skillPin.Above )
+                                            {
+                                                <div class="f4-lb-row f4-lb-row--sep">
+                                                    <div class="f4-lb-td f4-lb-col-place"></div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><span class="f4-lb-sep-dots">···</span></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed"></div>
+                                                    <div class="f4-lb-td f4-lb-col-detail"></div>
+                                                </div>
+                                                <div class="f4-lb-row @PlaceClass(skillPin.Row.Place) is-self">
+                                                    <div class="f4-lb-td f4-lb-col-place">@skillPin.Row.Place</div>
+                                                    <div class="f4-lb-td f4-lb-col-player"><div class="f4-td-player">@if(skillPin.Row.SteamId>0){<img class="f4-td-av" src="@AvatarSrc(skillPin.Row.SteamId)" alt=""/>}else{<div class="f4-td-av f4-td-av--empty"></div>}<span class="f4-td-name">@skillPin.Row.Name</span></div></div>
+                                                    <div class="f4-lb-td f4-lb-col-speed">@skillPin.Row.Stat</div>
+                                                    <div class="f4-lb-td f4-lb-col-detail">@skillPin.Row.Detail</div>
+                                                </div>
+                                            }
+                                        </div>
+                                        @if ( skillPages > 1 )
+                                        {
+                                            <div class="f4-lb-pages">
+                                                @foreach ( var p in GetLbPageButtons( _skillChainPage, skillPages ) )
+                                                {
+                                                    if ( p < 0 )
+                                                    {
+                                                        <div class="f4-lb-page-sep">···</div>
+                                                    }
+                                                    else
+                                                    {
+                                                        var pi = p;
+                                                        <div class="f4-lb-page @(p == _skillChainPage ? "active" : "")" @onclick=@(() => GoToSkillChainPage(pi))>@(p + 1)</div>
                                                     }
                                                 }
                                             </div>

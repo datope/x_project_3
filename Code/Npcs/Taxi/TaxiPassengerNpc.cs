@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Sandbox.Npcs.Layers;
+using Sandbox.Utility;
 using VeloxNeo.Driving;
 
 namespace Sandbox.Npcs.Taxi;
@@ -121,6 +122,8 @@ public sealed class TaxiPassengerNpc : Npc
 	private bool _hasLastWorldPosition;
 	private bool _boardConfirmed;
 	private float _seatedAnimationHeight;
+	private float _groundFallbackZ;
+	private bool _hasGroundFallbackZ;
 
 	public bool IsWaiting => State == TaxiPassengerState.Waiting;
 	public bool IsRiding => State == TaxiPassengerState.Riding;
@@ -136,6 +139,8 @@ public sealed class TaxiPassengerNpc : Npc
 		PassengerName = PassengerNames[Random.Shared.Int( 0, PassengerNames.Length - 1 )];
 		_waitPosition = waitPosition;
 		_walkAwayTarget = walkAwayTarget;
+		_groundFallbackZ = waitPosition.z;
+		_hasGroundFallbackZ = true;
 		WorldPosition = waitPosition;
 		WorldRotation = waitRotation;
 		State = TaxiPassengerState.Waiting;
@@ -205,11 +210,14 @@ public sealed class TaxiPassengerNpc : Npc
 		}
 
 		_walkAwayFacingDirection = outward;
+		_groundFallbackZ = WorldPosition.z - GetLargestWheelRadiusWorldUnits( carFromWhichWeExit );
+		_hasGroundFallbackZ = true;
+		var groundedExitPosition = SnapToGround( exitPosition, extendedProbe: true, fallbackZ: _groundFallbackZ );
 
 		GameObject.SetParent( null );
-		WorldPosition = exitPosition;
+		WorldPosition = groundedExitPosition;
 		WorldRotation = Rotation.LookAt( _walkAwayFacingDirection, Vector3.Up );
-		_walkAwayTarget = exitPosition + walkAwayDirection.WithZ( 0f ).Normal * 650f;
+		_walkAwayTarget = groundedExitPosition + walkAwayDirection.WithZ( 0f ).Normal * 650f;
 		State = TaxiPassengerState.WalkingAway;
 		_timeSinceStartedWalkingAway = 0;
 		_targetCar = null;
@@ -223,6 +231,8 @@ public sealed class TaxiPassengerNpc : Npc
 
 		_waitPosition = SnapToGround( _waitPosition );
 		WorldPosition = _waitPosition;
+		_groundFallbackZ = _waitPosition.z;
+		_hasGroundFallbackZ = true;
 	}
 
 	private void RefreshWaitPositionOnGround()
@@ -231,6 +241,8 @@ public sealed class TaxiPassengerNpc : Npc
 			return;
 
 		_waitPosition = SnapToGround( _waitPosition );
+		_groundFallbackZ = _waitPosition.z;
+		_hasGroundFallbackZ = true;
 	}
 
 	protected override void OnStart()
@@ -321,7 +333,7 @@ public sealed class TaxiPassengerNpc : Npc
 		var target = GetBoardingPosition( _targetCar );
 		MoveToCar( target );
 
-		if ( _boardConfirmed && DistanceToCar( _targetCar ) <= MinimumBoardingDistance )
+		if ( _boardConfirmed && HorizontalDistanceToCar( _targetCar ) <= MinimumBoardingDistance )
 			_targetCar.TrySeatTaxiPassenger( this, _pickupPoint );
 	}
 
@@ -345,7 +357,7 @@ public sealed class TaxiPassengerNpc : Npc
 			step = direction;
 
 		var newPos = WorldPosition + step;
-		newPos = SnapToGround( newPos );
+		newPos = SnapToGround( newPos, extendedProbe: true, fallbackZ: _groundFallbackZ );
 		WorldPosition = newPos;
 		if ( _walkAwayFacingDirection.WithZ( 0f ).LengthSquared > 0.01f )
 			WorldRotation = Rotation.LookAt( _walkAwayFacingDirection.WithZ( 0f ).Normal, Vector3.Up );
@@ -367,15 +379,38 @@ public sealed class TaxiPassengerNpc : Npc
 		WorldRotation = Rotation.LookAt( direction.Normal, Vector3.Up );
 	}
 
-	private Vector3 SnapToGround( Vector3 pos )
+	private Vector3 SnapToGround( Vector3 pos, bool extendedProbe = false, float? fallbackZ = null )
 	{
-		var start = pos + Vector3.Up * 150f;
+		var resolvedFallbackZ = fallbackZ ?? (_hasGroundFallbackZ ? _groundFallbackZ : pos.z);
+		var start = pos.WithZ( resolvedFallbackZ ) + Vector3.Up * (extendedProbe ? 300f : 150f);
+		var distance = extendedProbe ? 1200f : 400f;
 		var tr = Scene.Trace
-			.Ray( start, start + Vector3.Down * 400f )
+			.Ray( start, start + Vector3.Down * distance )
 			.WithoutTags( "npc", "player" )
 			.Run();
 
-		return tr.Hit ? tr.HitPosition + Vector3.Up * 2f : pos;
+		if ( !tr.Hit )
+			return pos.WithZ( resolvedFallbackZ );
+
+		var groundedPos = tr.HitPosition + Vector3.Up * 2f;
+		_groundFallbackZ = groundedPos.z;
+		_hasGroundFallbackZ = true;
+		return groundedPos;
+	}
+
+	private static float GetLargestWheelRadiusWorldUnits( VeloxNeoCar car )
+	{
+		if ( !car.IsValid() || car.Controller?.Wheels is null )
+			return 0f;
+
+		var radius = 0f;
+		foreach ( var wheel in car.Controller.Wheels )
+		{
+			if ( wheel.IsValid() )
+				radius = MathF.Max( radius, wheel.Radius.MeterToInch() );
+		}
+
+		return radius;
 	}
 
 	private void ReturnToWaiting()
@@ -410,10 +445,10 @@ public sealed class TaxiPassengerNpc : Npc
 		return car.GameObject.Root.GetBounds().ClosestPoint( WorldPosition );
 	}
 
-	private float DistanceToCar( VeloxNeoCar car )
+	private float HorizontalDistanceToCar( VeloxNeoCar car )
 	{
 		var closestPoint = car.GameObject.Root.GetBounds().ClosestPoint( WorldPosition );
-		return WorldPosition.Distance( closestPoint );
+		return WorldPosition.WithZ( 0f ).Distance( closestPoint.WithZ( 0f ) );
 	}
 
 	private void SetCollisionEnabled( bool enabled )
@@ -535,6 +570,7 @@ public sealed class TaxiPassengerNpc : Npc
 			return;
 
 		_renderer.Set( "sit", (int)BaseChair.AnimatorSitPose.Standing );
+		_renderer.Set( "sit_offset_height", 0f );
 		_renderer.Set( "b_grounded", true );
 	}
 

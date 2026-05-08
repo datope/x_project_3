@@ -161,6 +161,39 @@ public sealed partial class PlayerData : Component
 		_ = RefreshMoneyFromCloudAsync();
 	}
 
+	[Rpc.Host]
+	public void RpcSubmitSkillChainReward( string chainId, long money, long score, float multiplier, int eventsCount )
+	{
+		if ( Rpc.Caller is null || (long)Rpc.Caller.SteamId != SteamId )
+			return;
+		if ( money <= 0 || score <= 0 || eventsCount <= 0 )
+			return;
+		if ( string.IsNullOrWhiteSpace( chainId ) || !Guid.TryParse( chainId, out var parsedChainId ) || parsedChainId == Guid.Empty )
+			return;
+
+		EconomyService.AwardMoney(
+			this,
+			$"skillchain:{SteamId}:{parsedChainId:N}",
+			money,
+			"skill_chain",
+			new Dictionary<string, object>
+			{
+				["score"] = score,
+				["multiplier"] = Math.Round( multiplier, 2, MidpointRounding.AwayFromZero ),
+				["eventsCount"] = eventsCount
+			},
+			showHudDelta: false );
+	}
+
+	[Rpc.Host]
+	public void RpcSubmitCakePickupReward( int cakeId, int collectedCountAfterPickup )
+	{
+		if ( Rpc.Caller is null || (long)Rpc.Caller.SteamId != SteamId )
+			return;
+
+		CakePickupEconomy.ApplyHostRewards( this, cakeId, collectedCountAfterPickup );
+	}
+
 	private async Task RefreshMoneyFromCloudAsync()
 	{
 		var steamId = SteamId;

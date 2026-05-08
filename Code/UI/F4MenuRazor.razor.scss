@@ -405,6 +405,44 @@ F4MenuRazor
 		text-align: center;
 	}
 
+	.f4-section-title--leaderboards-head
+	{
+		flex-wrap: wrap;
+		gap: 12px 16px;
+		margin-bottom: 16px;
+	}
+
+	.f4-section-title-text
+	{
+		flex: 0 1 auto;
+	}
+
+	.f4-lb-refresh-btn
+	{
+		flex-shrink: 0;
+		cursor: pointer;
+		padding: 6px 14px;
+		border-radius: 6px;
+		border: 1px solid rgba( 7, 222, 32, 0.55 );
+		background-color: rgba( 7, 222, 32, 0.18 );
+		color: #fff;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		font-family: inherit;
+
+		&:hover
+		{
+			background-color: rgba( 7, 222, 32, 0.32 );
+			border-color: rgba( 7, 222, 32, 0.85 );
+		}
+
+		&:active
+		{
+			background-color: rgba( 7, 222, 32, 0.42 );
+		}
+	}
+
 	.f4-under-dev
 	{
 		align-items: stretch;
@@ -771,6 +809,11 @@ F4MenuRazor
 		{
 			background-color: #f0c844;
 		}
+
+		&--skill
+		{
+			background-color: #c66cff;
+		}
 	}
 
 	.f4-lb-ico
@@ -897,6 +940,18 @@ F4MenuRazor
 	.f4-lb-row--skeleton
 	{
 		background-color: rgba( 255, 255, 255, 0.025 );
+	}
+
+	.f4-lb-row--empty
+	{
+		background-color: rgba( 255, 255, 255, 0.015 );
+	}
+
+	.f4-lb-empty-text
+	{
+		color: rgba( 255, 255, 255, 0.42 );
+		font-size: 12px;
+		font-weight: 600;
 	}
 
 	.f4-sk
@@ -1647,6 +1702,7 @@ F4MenuRazor
 		padding: 12px 16px;
 		flex: 1 1 0;
 		min-width: 0;
+		min-height: 88px;
 		border-radius: 10px;
 		background-color: rgba( 0, 0, 0, 0.35 );
 		border: 1px solid rgba( 255, 255, 255, 0.06 );
@@ -1711,7 +1767,7 @@ F4MenuRazor
 	.f4-stats-top-id
 	{
 		color: rgba( 255, 255, 255, 0.4 );
-		font-size: 11px;
+		font-size: 7px;
 		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
 	}
 
@@ -1732,7 +1788,7 @@ F4MenuRazor
 		justify-content: space-between;
 		flex: 1 1 0;
 		min-width: 0;
-		min-height: 86px;
+		min-height: 88px;
 		padding: 12px 14px;
 		border-radius: 10px;
 		border: 1px solid rgba( 255, 255, 255, 0.08 );
@@ -1751,7 +1807,13 @@ F4MenuRazor
 			background-color: rgba( 232, 122, 191, 0.06 );
 		}
 
-		&--cakes-top
+		&--skill
+		{
+			border-color: rgba( 255, 126, 42, 0.35 );
+			background-color: rgba( 255, 126, 42, 0.06 );
+		}
+
+		&--top
 		{
 			justify-content: center;
 		}
@@ -1811,6 +1873,11 @@ F4MenuRazor
 	.f4-stat-card--cakes .f4-stat-card-value
 	{
 		color: #f4b5dc;
+	}
+
+	.f4-stat-card--skill .f4-stat-card-value
+	{
+		color: #ff9f43;
 	}
 
 	.f4-stat-card--taxi .f4-stat-card-value

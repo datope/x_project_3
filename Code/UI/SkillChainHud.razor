@@ -1,0 +1,48 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( AnyContent )
+	{
+		<div class="skch-wrap @ComboTierClass @CrashFxClass" style="@ChatAvoidStyle">
+
+			<div class="skch-entries">
+				@foreach ( var e in Enumerable.Reverse( _entries ) )
+				{
+					<div class="skch-entry @(e.IsFading ? "fading" : "")">
+						<div class="skch-label">@e.Label</div>
+						<div class="skch-points">@e.PointsText</div>
+					</div>
+				}
+			</div>
+
+			@if ( ShowChain )
+			{
+				<div class="skch-chain">
+					<div class="skch-timer-track">
+						<div class="skch-timer-fill" style="@TimerWidthStyle"></div>
+					</div>
+					<div class="skch-chain-content">
+						<div class="skch-chain-left">
+							<div class="skch-mult">×@MultiplierText</div>
+							<div class="skch-combo-label">COMBO</div>
+						</div>
+						<div class="skch-chain-total">
+							<div class="skch-score">@TotalScoreText</div>
+							<div class="skch-money">@TotalMoneyText</div>
+						</div>
+					</div>
+				</div>
+			}
+
+		</div>
+
+		@if ( ShowMoneyAward )
+		{
+			<div class="skch-money-award" style="@MoneyAwardStyle">@_moneyAwardText</div>
+		}
+	}
+</root>

@@ -48,7 +48,10 @@ public static class CakeCollectionTracker
 
 		var pd = FindLocalPlayerData();
 		if ( pd is { IsValid: true } && SteamIdRules.IsUsableSteam64Id( pd.SteamId ) )
+		{
+			CakePickupEconomy.OnLocalPickup( pd, id, CollectedCount );
 			_ = PlayerVehicleCloudSync.PushCollectedCakesAsync( pd.SteamId, GetCollectedList() );
+		}
 	}
 
 	public static List<int> GetCollectedList() => _collected.OrderBy( x => x ).ToList();

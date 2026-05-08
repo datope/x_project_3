@@ -157,6 +157,21 @@ public sealed class DragRecordCloudDto
 	public string VehicleId { get; set; } = "";
 }
 
+/// <summary> Serialized JSON under skill_chain_record — highest completed chain score for the player. </summary>
+public sealed class SkillChainRecordCloudDto
+{
+	public long Score { get; set; }
+
+	public float Multiplier { get; set; }
+
+	public int EventsCount { get; set; }
+
+	public long Money { get; set; }
+
+	/// <summary> Car that set this PB (<see cref="VehicleCloudId.Resolve"/>). </summary>
+	public string VehicleId { get; set; } = "";
+}
+
 /// <summary> Serialized JSON under taxi_stats — accumulated taxi statistics per player. </summary>
 public sealed class TaxiStatsCloudDto
 {

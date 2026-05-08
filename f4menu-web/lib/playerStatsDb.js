@@ -337,6 +337,32 @@ function mergeDragRecords(prevJ, incomingJ) {
   return a;
 }
 
+function normalizeSkillChainRecord(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const score = Number(raw.Score ?? raw.score);
+  if (!Number.isFinite(score) || score <= 0) return null;
+
+  const multiplier = Number(raw.Multiplier ?? raw.multiplier);
+  const eventsCount = Number(raw.EventsCount ?? raw.eventsCount);
+  const money = Number(raw.Money ?? raw.money);
+  const vehicleId = String(raw.VehicleId ?? raw.vehicleId ?? '').trim();
+  return {
+    Score: Math.floor(score),
+    Multiplier: Number.isFinite(multiplier) && multiplier > 0 ? Math.round(multiplier * 100) / 100 : 1,
+    EventsCount: Number.isFinite(eventsCount) && eventsCount > 0 ? Math.floor(eventsCount) : 0,
+    Money: Number.isFinite(money) && money > 0 ? Math.floor(money) : 0,
+    VehicleId: vehicleId,
+  };
+}
+
+function mergeSkillChainRecord(prevJ, incomingJ) {
+  const prev = normalizeSkillChainRecord(prevJ);
+  const inc = normalizeSkillChainRecord(incomingJ);
+  if (!inc) return prev || {};
+  if (!prev || inc.Score > prev.Score) return inc;
+  return prev;
+}
+
 /**
  * Player stats backed by Supabase Postgres. The game only talks to this repo's HTTP API.
  * @param {object} [options]
@@ -423,7 +449,7 @@ export async function createPlayerStatsStore(options = {}) {
   }
 
   const FULL_SELECT =
-    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_tune_stages, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, collected_cakes, taxi_stats';
+    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_tune_stages, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, skill_chain_record, collected_cakes, taxi_stats';
 
   function createEmptyStatsRow(steamId) {
     return {
@@ -439,6 +465,7 @@ export async function createPlayerStatsStore(options = {}) {
       speedtrap_records: {},
       time_trial_records: {},
       drag_records: {},
+      skill_chain_record: {},
       collected_cakes: [],
       taxi_stats: {},
     };
@@ -466,6 +493,7 @@ export async function createPlayerStatsStore(options = {}) {
       SpeedtrapRecords: normalizeSpeedtrapMap(r.speedtrap_records),
       TimeTrialRecords: normalizeTimeTrialMap(r.time_trial_records),
       DragRecords: normalizeDragMap(r.drag_records),
+      SkillChainRecord: normalizeSkillChainRecord(r.skill_chain_record) || null,
       CollectedCakes: Array.isArray(r.collected_cakes) ? r.collected_cakes.filter(Number.isInteger) : [],
       TaxiStats: normalizeTaxiStats(r.taxi_stats),
     };
@@ -579,6 +607,7 @@ export async function createPlayerStatsStore(options = {}) {
       case 'speedtrap': return 'steam_id, speedtrap_records';
       case 'timetrial': return 'steam_id, time_trial_records';
       case 'drag': return 'steam_id, drag_records';
+      case 'skillchain': return 'steam_id, skill_chain_record';
       case 'dragy': return 'steam_id, vehicle_dragy';
       case 'cakes': return 'steam_id, collected_cakes';
       default: return 'steam_id';
@@ -611,6 +640,12 @@ export async function createPlayerStatsStore(options = {}) {
         const record = normalizeDragMap(r.drag_records)[key];
         return record?.TotalSeconds > 0
           ? { value: record.TotalSeconds, detail: record.VehicleId || '', vehicleId: record.VehicleId || '', include: true }
+          : null;
+      }
+      case 'skillchain': {
+        const record = normalizeSkillChainRecord(r.skill_chain_record);
+        return record?.Score > 0
+          ? { value: record.Score, detail: record.VehicleId || '', vehicleId: record.VehicleId || '', include: true }
           : null;
       }
       case 'dragy': {
@@ -816,6 +851,7 @@ export async function createPlayerStatsStore(options = {}) {
         speedtrap_records: {},
         time_trial_records: {},
         drag_records: {},
+        skill_chain_record: {},
         collected_cakes: [],
         taxi_stats: {},
       };
@@ -869,6 +905,7 @@ export async function createPlayerStatsStore(options = {}) {
       const prevSpeedtraps = prev.speedtrap_records || {};
       const prevTimeTrials = prev.time_trial_records || {};
       const prevDragRecords = prev.drag_records || {};
+      const prevSkillChainRecord = prev.skill_chain_record || {};
       const prevCollectedCakes = prev.collected_cakes || [];
       const prevTaxiStats = prev.taxi_stats || {};
       const incTunes = row.VehicleTunes;
@@ -878,6 +915,7 @@ export async function createPlayerStatsStore(options = {}) {
       const incSpeedtraps = row.SpeedtrapRecords;
       const incTimeTrials = row.TimeTrialRecords;
       const incDragRecords = row.DragRecords;
+      const incSkillChainRecord = row.SkillChainRecord;
       const incCollectedCakes = row.CollectedCakes;
       const incTaxiStats = row.TaxiStats;
       const mergedTunes =
@@ -908,6 +946,10 @@ export async function createPlayerStatsStore(options = {}) {
         incDragRecords != null && typeof incDragRecords === 'object'
           ? mergeDragRecords(prevDragRecords, incDragRecords)
           : prevDragRecords;
+      const mergedSkillChainRecord =
+        incSkillChainRecord != null && typeof incSkillChainRecord === 'object'
+          ? mergeSkillChainRecord(prevSkillChainRecord, incSkillChainRecord)
+          : (normalizeSkillChainRecord(prevSkillChainRecord) || {});
       const mergedCollectedCakes =
         Array.isArray(incCollectedCakes)
           ? mergeCollectedCakes(prevCollectedCakes, incCollectedCakes)
@@ -936,6 +978,7 @@ export async function createPlayerStatsStore(options = {}) {
         speedtrap_records: mergedSpeedtraps,
         time_trial_records: mergedTimeTrials,
         drag_records: mergedDragRecords,
+        skill_chain_record: mergedSkillChainRecord,
         collected_cakes: mergedCollectedCakes,
         taxi_stats: mergedTaxiStats,
         updated_at: now,

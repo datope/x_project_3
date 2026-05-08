@@ -47,7 +47,13 @@
     public record Entry( ulong steamid, string author, string message, RealTimeSince timeSinceAdded, bool isLocal = false, string timestamp = "" );
     List<Entry> Entries = new();
 
+    public static bool IsPanelOpen { get; private set; }
+    public static int VisibleClosedMessageCount { get; private set; }
+    public static float ApproxOccupiedHeight { get; private set; }
+
     bool IsLocal { get; set; } = false;
+    RealTimeSince TimeSinceLastEntry;
+    bool PendingVisibilityRefresh;
 
     void ToggleChatMode()
     {
@@ -103,8 +109,31 @@
             StateHasChanged();
         }
 
+        if ( !IsOpen && PendingVisibilityRefresh && TimeSinceLastEntry > 20.0f )
+        {
+            PendingVisibilityRefresh = false;
+            StateHasChanged();
+        }
+
         SetClass( "open", IsOpen );
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive );
+        UpdatePublicLayoutState();
+    }
+
+    private void UpdatePublicLayoutState()
+    {
+        IsPanelOpen = IsOpen;
+        VisibleClosedMessageCount = Entries.Count( x => x.timeSinceAdded < 10.0f );
+        ApproxOccupiedHeight = IsOpen
+            ? 410f
+            : Math.Min( VisibleClosedMessageCount, 8 ) * 42f;
+    }
+
+    private void NotifyEntryAdded()
+    {
+        TimeSinceLastEntry = 0;
+        PendingVisibilityRefresh = true;
+        StateHasChanged();
     }
 
     void ChatFinished()
@@ -207,7 +236,7 @@
 
         string timestamp = System.DateTime.Now.ToString( "HH:mm:ss" );
         Entries.Add( new Entry( 0, passengerName, message, 0.0f, false, timestamp ) );
-        StateHasChanged();
+        NotifyEntryAdded();
     }
 
     public static void SendPassengerText( Connection target, string passengerName, string message )
@@ -266,7 +295,7 @@
 
         string timestamp = System.DateTime.Now.ToString("HH:mm:ss");
         Entries.Add(new Entry(steamid, author, message, 0.0f, isLocal, timestamp));
-		StateHasChanged();
+		NotifyEntryAdded();
 	}
 
 	[Rpc.Broadcast] // todo: only from host/owner
@@ -279,7 +308,7 @@
 
         string timestamp = System.DateTime.Now.ToString("HH:mm:ss");
         Entries.Add(new Entry(0, "ℹ️", message, 0.0f, false, timestamp));
-        StateHasChanged();
+        NotifyEntryAdded();
     }
 
 	[Rpc.Broadcast] // todo: only from host/owner
@@ -302,7 +331,7 @@
 
         string timestamp = System.DateTime.Now.ToString("HH:mm:ss");
         Entries.Add(new Entry(0, "ℹ️", message, 0.0f, false, timestamp));
-        StateHasChanged();
+        NotifyEntryAdded();
     }
 
 	void Component.INetworkListener.OnConnected( Connection channel )

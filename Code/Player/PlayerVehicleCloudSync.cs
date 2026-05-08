@@ -116,6 +116,18 @@ public static class PlayerVehicleCloudSync
 		await MergeRowAsync( steamId, row );
 	}
 
+	/// <summary> Merge skill chain PB (server keeps maximum <see cref="SkillChainRecordCloudDto.Score"/>). </summary>
+	public static async Task PushSkillChainRecordAsync( long steamId, SkillChainRecordCloudDto pb )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) || pb is null || pb.Score <= 0 )
+			return;
+
+		var row = BuildRowWithExistingEconomy( steamId );
+		row.SkillChainRecord = pb;
+
+		await MergeRowAsync( steamId, row );
+	}
+
 	/// <summary> Merge drag PB and onboarding progress in one POST to avoid racing two partial cloud writes. </summary>
 	public static async Task PushDragRecordWithOnboardingStepAsync( long steamId, string recordId, DragRecordCloudDto pb, int onboardingStep )
 	{

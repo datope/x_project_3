@@ -17,6 +17,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		Listen( Stage.FinishUpdate, 0, PropPlacementForbiddenZoneTick, nameof( PropPlacementForbiddenZoneTick ) );
 		Listen( Stage.FinishUpdate, 0, TaxiRidePointRuntimeTick, nameof( TaxiRidePointRuntimeTick ) );
+		Listen( Stage.FinishUpdate, 0, Sandbox.UI.SkillChainHud.UpdateRuntime, nameof( Sandbox.UI.SkillChainHud.UpdateRuntime ) );
 	}
 
 	void ISceneStartup.OnHostInitialize()

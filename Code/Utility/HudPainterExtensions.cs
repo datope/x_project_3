@@ -8,7 +8,7 @@ public static class HudPainterExtensions
 	private const string MoneyGainSoundPath = "sounds/ui/money.sound";
 	private const float MoneyGainEffectSeconds = 2.25f;
 	private const float MoneyGainRiseUnits = 36f;
-	private static readonly Queue<long> MoneyChangeQueue = new();
+	private static readonly Queue<(long Delta, bool PlayGainSound)> MoneyChangeQueue = new();
 	private static long _activeMoneyChange;
 	private static float _moneyGainStartedAt;
 
@@ -28,12 +28,12 @@ public static class HudPainterExtensions
 		NotifyMoneyDelta( -amount );
 	}
 
-	public static void NotifyMoneyDelta( long delta )
+	public static void NotifyMoneyDelta( long delta, bool playGainSound = true )
 	{
 		if ( delta == 0 )
 			return;
 
-		MoneyChangeQueue.Enqueue( delta );
+		MoneyChangeQueue.Enqueue( (delta, playGainSound) );
 	}
 
 	private static void TryStartNextMoneyGainEffect()
@@ -41,9 +41,11 @@ public static class HudPainterExtensions
 		if ( _activeMoneyChange != 0 || MoneyChangeQueue.Count == 0 )
 			return;
 
-		_activeMoneyChange = MoneyChangeQueue.Dequeue();
+		var entry = MoneyChangeQueue.Dequeue();
+		_activeMoneyChange = entry.Delta;
 		_moneyGainStartedAt = (float)Time.Now;
-		Sound.Play( MoneyGainSoundPath );
+		if ( entry.PlayGainSound )
+			Sound.Play( MoneyGainSoundPath );
 	}
 
 	/// <summary> Ширина панели SPEED / правого столбца HUD в «юнитах»: в коде умножается на <see cref="Hud.Scale"/>. </summary>

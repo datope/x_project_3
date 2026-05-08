@@ -11,7 +11,7 @@ public sealed class VehicleRescueAssist : Component
 	private const float WaterUnsafeHintDelaySeconds = 3f;
 	private const float StackUnsafeHintDelaySeconds = 0.5f;
 	private const float StackSpinThresholdKmh = 10f;
-	private const float WaterCeilingRayLengthMeters = 20f;
+	private const float WaterCeilingRayLengthMeters = 6f;
 
 	[Property, Group( "Water" )]
 	public float WaterLevelZ { get; set; } = -393.2f;
@@ -89,7 +89,7 @@ public sealed class VehicleRescueAssist : Component
 			return;
 		}
 
-		if ( !TryEvaluateState( out var waterUnsafe, out var stackUnsafe, out var speedKmh ) )
+		if ( !TryEvaluateState( out var waterUnsafe, out _, out var stackUnsafe, out var speedKmh ) )
 		{
 			DestroyHint();
 			return;
@@ -160,14 +160,14 @@ public sealed class VehicleRescueAssist : Component
 		if ( Networking.IsActive && !Networking.IsHost && !IsLocalDriver() )
 			return;
 
-		if ( !TryEvaluateState( out var waterUnsafe, out var stackUnsafe, out _ ) )
+		if ( !TryEvaluateState( out _, out var belowWaterPlaneByDepth, out _, out _ ) )
 			return;
 
 		var root = GameObject.Root;
 		if ( !root.IsValid() )
 			return;
 
-		if ( !waterUnsafe )
+		if ( !belowWaterPlaneByDepth )
 		{
 			if ( AreAllFourWheelsOnGround() )
 			{
@@ -279,9 +279,10 @@ public sealed class VehicleRescueAssist : Component
 		_hint = null;
 	}
 
-	private bool TryEvaluateState( out bool waterUnsafe, out bool stackUnsafe, out float speedKmh )
+	private bool TryEvaluateState( out bool waterUnsafe, out bool belowWaterPlaneByDepth, out bool stackUnsafe, out float speedKmh )
 	{
 		waterUnsafe = false;
+		belowWaterPlaneByDepth = false;
 		stackUnsafe = false;
 		speedKmh = 0f;
 
@@ -309,6 +310,7 @@ public sealed class VehicleRescueAssist : Component
 		var worldBounds = root.GetBounds();
 		float lowestZ = worldBounds.Mins.z;
 		var depthOkForWater = lowestZ <= WaterLevelZ + waterMargin;
+		belowWaterPlaneByDepth = depthOkForWater;
 		var blockedAbove = false;
 		if ( depthOkForWater )
 		{

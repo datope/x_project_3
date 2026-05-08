@@ -11,7 +11,7 @@ public static class EconomyService
 	private static readonly Dictionary<long, long> PendingDeltaBySteamId = new();
 	private static readonly Dictionary<long, SemaphoreSlim> TransactionLocksBySteamId = new();
 
-	public static void AwardMoney( PlayerData playerData, string transactionId, long delta, string source, Dictionary<string, object> meta = null )
+	public static void AwardMoney( PlayerData playerData, string transactionId, long delta, string source, Dictionary<string, object> meta = null, bool showHudDelta = true )
 	{
 		if ( playerData is null || !playerData.IsValid() || !SteamIdRules.IsUsableSteam64Id( playerData.SteamId ) )
 			return;
@@ -21,7 +21,8 @@ public static class EconomyService
 			return;
 
 		playerData.Money += delta;
-		NotifyMoneyChanged( playerData.Connection, delta );
+		if ( showHudDelta )
+			NotifyMoneyChanged( playerData.Connection, delta );
 		AddPendingDelta( playerData.SteamId, delta );
 		_ = PushTransactionAsync( playerData.SteamId, transactionId, delta, source, meta );
 	}

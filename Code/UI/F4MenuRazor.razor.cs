@@ -109,6 +109,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		LeaderboardPagination.GetPageIndicesWithEllipsis( currentPage0, totalPages );
 
 	private int _playtimePage;
+	private int _skillChainPage;
 	private int _speedPage;
 	private int _moneyPage;
 	private int _speedTrapPage;
@@ -124,6 +125,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private HashSet<string> _f4LeaderboardFetches;
 	private int _f4LeaderboardRevision;
 	private int _f4LeaderboardNameRevision = -1;
+	private int _leaderboardsRefreshGeneration;
+	private float _leaderboardsRefreshCooldownUntil;
 
 	private static readonly LbTab[] SpeedTrapTabs =
 	{
@@ -423,19 +426,41 @@ public sealed partial class F4MenuRazor : PanelComponent
 
 	private void QueueF4LeaderboardFetches()
 	{
-		EnsureF4LeaderboardCache();
-
-		QueueF4LeaderboardFetch( "playtime", "", _playtimePage );
-		QueueF4LeaderboardFetch( "speed", "", _speedPage );
-		QueueF4LeaderboardFetch( "money", "", _moneyPage );
-		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage );
-		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage );
-		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage );
-		QueueF4LeaderboardFetch( "dragy", _dragyTab, _dragyPage );
-		QueueF4LeaderboardFetch( "cakes", "", _cakesPage );
+		QueueF4LeaderboardFetchesWithGeneration( _leaderboardsRefreshGeneration );
 	}
 
-	private void QueueF4LeaderboardFetch( string kind, string key, int page )
+	private void QueueF4LeaderboardFetchesWithGeneration( int refreshGeneration )
+	{
+		EnsureF4LeaderboardCache();
+
+		QueueF4LeaderboardFetch( "playtime", "", _playtimePage, refreshGeneration );
+		QueueF4LeaderboardFetch( "skillchain", "", _skillChainPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "speed", "", _speedPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "money", "", _moneyPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "dragy", _dragyTab, _dragyPage, refreshGeneration );
+		QueueF4LeaderboardFetch( "cakes", "", _cakesPage, refreshGeneration );
+	}
+
+	private void RefreshLeaderboardsClicked()
+	{
+		if ( (float)Time.Now < _leaderboardsRefreshCooldownUntil )
+			return;
+
+		_leaderboardsRefreshCooldownUntil = (float)Time.Now + 0.75f;
+		_leaderboardsRefreshGeneration++;
+		LeaderboardsHttp.InvalidatePageCache();
+		EnsureF4LeaderboardCache();
+		_f4LeaderboardPages.Clear();
+		_f4LeaderboardFetches.Clear();
+		_f4LeaderboardRevision++;
+		QueueF4LeaderboardFetchesWithGeneration( _leaderboardsRefreshGeneration );
+		StateHasChanged();
+	}
+
+	private void QueueF4LeaderboardFetch( string kind, string key, int page, int refreshGeneration )
 	{
 		EnsureF4LeaderboardCache();
 		var cacheKey = F4LeaderboardCacheKey( kind, key, page );
@@ -443,31 +468,43 @@ public sealed partial class F4MenuRazor : PanelComponent
 			return;
 
 		_f4LeaderboardFetches.Add( cacheKey );
-		_ = FetchF4LeaderboardPageAsync( kind, key, page, cacheKey );
+		_ = FetchF4LeaderboardPageAsync( kind, key, page, cacheKey, refreshGeneration );
 	}
 
-	private async Task FetchF4LeaderboardPageAsync( string kind, string key, int pageIndex, string cacheKey )
+	private async Task FetchF4LeaderboardPageAsync( string kind, string key, int pageIndex, string cacheKey, int refreshGeneration )
 	{
-		var page = await LeaderboardsHttp.GetPageAsync( kind, key, pageIndex, LbPageSize, Connection.Local?.SteamId.Value ?? 0L );
-		await GameTask.MainThread();
-		EnsureF4LeaderboardCache();
+		try
+		{
+			var page = await LeaderboardsHttp.GetPageAsync( kind, key, pageIndex, LbPageSize, Connection.Local?.SteamId.Value ?? 0L );
+			await GameTask.MainThread();
+			if ( refreshGeneration != _leaderboardsRefreshGeneration )
+				return;
 
-		if ( page is not null )
-		{
-			_f4LeaderboardPages[cacheKey] = ConvertF4LeaderboardPage( kind, page );
-			_f4LeaderboardRevision++;
-		}
-		else
-		{
-			_f4LeaderboardPages[cacheKey] = new F4LeaderboardPageState
+			EnsureF4LeaderboardCache();
+
+			if ( page is not null )
 			{
-				Page = pageIndex,
-				TotalPages = 1
-			};
-			_f4LeaderboardRevision++;
+				_f4LeaderboardPages[cacheKey] = ConvertF4LeaderboardPage( kind, page );
+				_f4LeaderboardRevision++;
+			}
+			else
+			{
+				_f4LeaderboardPages[cacheKey] = new F4LeaderboardPageState
+				{
+					Page = pageIndex,
+					TotalPages = 1
+				};
+				_f4LeaderboardRevision++;
+			}
 		}
-
-		_f4LeaderboardFetches.Remove( cacheKey );
+		finally
+		{
+			if ( refreshGeneration == _leaderboardsRefreshGeneration )
+			{
+				EnsureF4LeaderboardCache();
+				_f4LeaderboardFetches.Remove( cacheKey );
+			}
+		}
 	}
 
 	private F4LeaderboardPageState ConvertF4LeaderboardPage( string kind, LeaderboardsHttp.LeaderboardPage page )
@@ -511,6 +548,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			"playtime" => FormatPlaytime( row.Value ),
 			"speed" or "speedtrap" => FormatMaxSpeed( (float)row.Value ),
+			"skillchain" => $"{(long)row.Value:N0} PTS",
 			"money" => FormatMoney( (long)row.Value ),
 			"timetrial" or "drag" or "dragy" => FormatRaceTime( (float)row.Value ),
 			"cakes" => $"{(int)row.Value}/{CakeCollectionTracker.TotalCakes}",
@@ -519,7 +557,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		var detail = kind switch
 		{
 			"playtime" => long.TryParse( row.Detail, out var firstJoin ) ? FormatFirstJoin( firstJoin ) : "-",
-			"speed" or "speedtrap" or "timetrial" or "drag" or "dragy" => VehicleDisplayName( row.VehicleId ?? row.Detail ),
+			"speed" or "speedtrap" or "skillchain" or "timetrial" or "drag" or "dragy" => VehicleDisplayName( row.VehicleId ?? row.Detail ),
 			_ => ""
 		};
 		return new LbViewRow( row.Place, name, row.SteamId, stat, detail, IsLocalSteamId( row.SteamId ) );
@@ -532,7 +570,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( _f4LeaderboardPages.TryGetValue( cacheKey, out var state ) )
 			return state;
 
-		QueueF4LeaderboardFetch( kind, key, page );
+		QueueF4LeaderboardFetch( kind, key, page, _leaderboardsRefreshGeneration );
 		return FindCachedF4LeaderboardState( kind, key ) is { } cached
 			? new F4LeaderboardPageState
 			{
@@ -1019,18 +1057,19 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private void GoToPlaytimePage( int page )
 	{
 		_playtimePage = Math.Clamp( page, 0, GetPlaytimeTotalPages() - 1 );
-		QueueF4LeaderboardFetch( "playtime", "", _playtimePage );
+		QueueF4LeaderboardFetch( "playtime", "", _playtimePage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
 	private void GoToSpeedPage( int page )
 	{
 		_speedPage = Math.Clamp( page, 0, GetSpeedTotalPages() - 1 );
-		QueueF4LeaderboardFetch( "speed", "", _speedPage );
+		QueueF4LeaderboardFetch( "speed", "", _speedPage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
 	private void GoToMoneyPage( int page ) => GoToPage( ref _moneyPage, page, "money", "" );
+	private void GoToSkillChainPage( int page ) => GoToPage( ref _skillChainPage, page, "skillchain", "" );
 	private void GoToSpeedTrapPage( int page ) => GoToPage( ref _speedTrapPage, page, "speedtrap", _speedTrapTab );
 	private void GoToTimeTrialPage( int page ) => GoToPage( ref _timeTrialPage, page, "timetrial", _timeTrialTab );
 	private void GoToDragstripPage( int page ) => GoToPage( ref _dragstripPage, page, "drag", _dragstripTab );
@@ -1041,7 +1080,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		var pages = GetF4LeaderboardTotalPages( kind, key, currentPage );
 		currentPage = Math.Clamp( page, 0, pages - 1 );
-		QueueF4LeaderboardFetch( kind, key, currentPage );
+		QueueF4LeaderboardFetch( kind, key, currentPage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
@@ -1049,7 +1088,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_speedTrapTab = id;
 		_speedTrapPage = 0;
-		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage );
+		QueueF4LeaderboardFetch( "speedtrap", _speedTrapTab, _speedTrapPage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
@@ -1057,7 +1096,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_timeTrialTab = id;
 		_timeTrialPage = 0;
-		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage );
+		QueueF4LeaderboardFetch( "timetrial", _timeTrialTab, _timeTrialPage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
@@ -1065,7 +1104,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_dragstripTab = id;
 		_dragstripPage = 0;
-		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage );
+		QueueF4LeaderboardFetch( "drag", _dragstripTab, _dragstripPage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
@@ -1073,7 +1112,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		_dragyTab = id;
 		_dragyPage = 0;
-		QueueF4LeaderboardFetch( "dragy", _dragyTab, _dragyPage );
+		QueueF4LeaderboardFetch( "dragy", _dragyTab, _dragyPage, _leaderboardsRefreshGeneration );
 		StateHasChanged();
 	}
 
@@ -1091,6 +1130,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( tab == "leaderboards" )
 		{
 			_playtimePage = 0;
+			_skillChainPage = 0;
 			_speedPage = 0;
 			_moneyPage = 0;
 			_speedTrapPage = 0;
@@ -1308,11 +1348,11 @@ public sealed partial class F4MenuRazor : PanelComponent
 		{
 			try
 			{
-				ptHash = HashCode.Combine( _playtimePage, _speedPage, _f4LeaderboardRevision );
+				ptHash = HashCode.Combine( _playtimePage, _skillChainPage, _speedPage, _f4LeaderboardRevision );
 				spHash = HashCode.Combine( _speedTrapTab, _speedTrapPage, _timeTrialTab, _timeTrialPage );
 				extraLbHash = HashCode.Combine(
 					HashCode.Combine( _dragstripTab, _dragstripPage, _dragyTab, _dragyPage ),
-					HashCode.Combine( _moneyPage, _cakesPage, SteamPersonaCache.Revision ) );
+					HashCode.Combine( _moneyPage, _cakesPage, SteamPersonaCache.Revision, LeaderboardsHttp.Revision ) );
 			}
 			catch ( Exception e )
 			{
@@ -1361,6 +1401,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string StatsTaxiSoonHint { get; init; }
 		public string StatsAccelerations { get; init; }
 		public string StatPlaytime { get; init; }
+		public string StatTopSkillChain { get; init; }
 		public string StatMoney { get; init; }
 		public string StatFavoriteCar { get; init; }
 		public string StatCakes { get; init; }
@@ -1368,7 +1409,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string StatTaxiEarned { get; init; }
 		public string StatTaxiRating { get; init; }
 		public string LeaderboardsTitle { get; init; }
+		public string RefreshLeaderboards { get; init; }
+		public string RefreshLeaderboardsHint { get; init; }
 		public string TopPlaytime { get; init; }
+		public string TopSkillChain { get; init; }
 		public string TopMaxSpeed { get; init; }
 		public string TopMoney { get; init; }
 		public string TopSpeedtraps { get; init; }
@@ -1379,12 +1423,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string ColPlace { get; init; }
 		public string ColPlayer { get; init; }
 		public string ColTime { get; init; }
+		public string ColScore { get; init; }
 		public string ColMaxSpeed { get; init; }
 		public string ColMoney { get; init; }
 		public string ColResult { get; init; }
 		public string ColCakes { get; init; }
 		public string ColFirstJoin { get; init; }
 		public string ColVehicle { get; init; }
+		public string NoRecordsYet { get; init; }
 		public string PremiumPerMonth { get; init; }
 		public string SettingsTitle { get; init; }
 		public string LanguageTitle { get; init; }
@@ -1439,6 +1485,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatsTaxiSoonHint = "Скоро здесь появится твоя реальная такси-статистика.",
 			StatsAccelerations = "Acceleration records",
 			StatPlaytime = "Время в игре",
+			StatTopSkillChain = "Top skill chain",
 			StatMoney = "Баланс",
 			StatFavoriteCar = "Любимая машина",
 			StatCakes = "Тортики",
@@ -1446,7 +1493,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatTaxiEarned = "Заработано",
 			StatTaxiRating = "Средняя оценка",
 			LeaderboardsTitle = "Лидерборды",
+			RefreshLeaderboards = "Обновить",
+			RefreshLeaderboardsHint = "Подгрузить свежие данные лидербордов с сервера",
 			TopPlaytime = "Топ по времени",
+			TopSkillChain = "Skill Chain",
 			TopMaxSpeed = "Максимальная скорость",
 			TopMoney = "Деньги",
 			TopSpeedtraps = "Спидтрапы",
@@ -1457,12 +1507,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 			ColPlace = "#",
 			ColPlayer = "Игрок",
 			ColTime = "Время",
+			ColScore = "Очки",
 			ColMaxSpeed = "Скорость",
 			ColMoney = "Баланс",
 			ColResult = "Результат",
 			ColCakes = "Тортики",
 			ColFirstJoin = "Первый вход",
 			ColVehicle = "Автомобиль",
+			NoRecordsYet = "Пока нет рекордов",
 			PremiumPerMonth = "/ мес",
 			SettingsTitle = "Настройки",
 			LanguageTitle = "Язык интерфейса",
@@ -1511,6 +1563,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatsTaxiSoonHint = "Real taxi stats will appear here soon.",
 			StatsAccelerations = "Acceleration records",
 			StatPlaytime = "Playtime",
+			StatTopSkillChain = "Top skill chain",
 			StatMoney = "Balance",
 			StatFavoriteCar = "Favorite Car",
 			StatCakes = "Cakes",
@@ -1518,7 +1571,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatTaxiEarned = "Total earned",
 			StatTaxiRating = "Average rating",
 			LeaderboardsTitle = "Leaderboards",
+			RefreshLeaderboards = "Refresh",
+			RefreshLeaderboardsHint = "Reload leaderboard data from the server",
 			TopPlaytime = "Top Playtime",
+			TopSkillChain = "Skill Chain",
 			TopMaxSpeed = "Max Speed",
 			TopMoney = "Money",
 			TopSpeedtraps = "Speedtraps",
@@ -1529,12 +1585,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 			ColPlace = "#",
 			ColPlayer = "Player",
 			ColTime = "Time",
+			ColScore = "Score",
 			ColMaxSpeed = "Speed",
 			ColMoney = "Balance",
 			ColResult = "Result",
 			ColCakes = "Cakes",
 			ColFirstJoin = "First join",
 			ColVehicle = "Car",
+			NoRecordsYet = "No records yet",
 			PremiumPerMonth = "/ mo",
 			SettingsTitle = "Settings",
 			LanguageTitle = "Interface Language",
@@ -1583,6 +1641,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatsTaxiSoonHint = "Tes vraies stats de taxi arriveront bientot ici.",
 			StatsAccelerations = "Acceleration records",
 			StatPlaytime = "Temps de jeu",
+			StatTopSkillChain = "Top skill chain",
 			StatMoney = "Solde",
 			StatFavoriteCar = "Voiture preferee",
 			StatCakes = "Gateaux",
@@ -1590,7 +1649,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatTaxiEarned = "Total gagne",
 			StatTaxiRating = "Note moyenne",
 			LeaderboardsTitle = "Classements",
+			RefreshLeaderboards = "Actualiser",
+			RefreshLeaderboardsHint = "Recharger les classements depuis le serveur",
 			TopPlaytime = "Top temps de jeu",
+			TopSkillChain = "Skill Chain",
 			TopMaxSpeed = "Vitesse max",
 			TopMoney = "Argent",
 			TopSpeedtraps = "Speedtraps",
@@ -1601,12 +1663,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 			ColPlace = "#",
 			ColPlayer = "Joueur",
 			ColTime = "Temps",
+			ColScore = "Score",
 			ColMaxSpeed = "Vitesse",
 			ColMoney = "Solde",
 			ColResult = "Resultat",
 			ColCakes = "Gateaux",
 			ColFirstJoin = "Premiere entree",
 			ColVehicle = "Voiture",
+			NoRecordsYet = "Aucun record pour l'instant",
 			PremiumPerMonth = "/ mois",
 			SettingsTitle = "Parametres",
 			LanguageTitle = "Langue de l interface",

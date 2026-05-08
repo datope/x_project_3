@@ -57,6 +57,10 @@ public static class PlayerStatsHttp
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, DragRecordCloudDto> DragRecords { get; set; }
 
+		/// <summary> Best completed skill chain score. POST only when a chain finishes successfully. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public SkillChainRecordCloudDto SkillChainRecord { get; set; }
+
 		/// <summary> Sorted list of collected cake IDs (1–33). POST on each pickup. </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public List<int> CollectedCakes { get; set; }

@@ -19,6 +19,9 @@ public static class LeaderboardsHttp
 	private static readonly Dictionary<string, LeaderboardPage> PageCache = new( StringComparer.Ordinal );
 	private static readonly Dictionary<string, Task<LeaderboardPage>> PageRequests = new( StringComparer.Ordinal );
 
+	/// <summary> Bumped on <see cref="InvalidatePageCache"/>; in-flight fetches from before invalidate skip writing <see cref="PageCache"/>. </summary>
+	private static int _fetchGeneration;
+
 	public sealed class LeaderboardPage
 	{
 		public string Kind { get; set; } = "";
@@ -46,6 +49,18 @@ public static class LeaderboardsHttp
 	}
 
 	public static int Revision { get; private set; }
+
+	/// <summary> Drop cached leaderboard pages and abort merging stale HTTP responses into the cache (same effect as restarting the client for leaderboard URLs). </summary>
+	public static void InvalidatePageCache()
+	{
+		lock ( CacheLock )
+		{
+			PageCache.Clear();
+			PageRequests.Clear();
+			unchecked { _fetchGeneration++; }
+			Revision++;
+		}
+	}
 
 	public static string MakeCacheKey( string kind, string key, int page, int pageSize, long selfSteamId = 0 )
 	{
@@ -85,6 +100,10 @@ public static class LeaderboardsHttp
 
 	private static async Task<LeaderboardPage> FetchPageAsync( string cacheKey, string kind, string key, int page, int pageSize, long selfSteamId )
 	{
+		int genAtStart;
+		lock ( CacheLock )
+			genAtStart = _fetchGeneration;
+
 		try
 		{
 			var url = BuildUrl( kind, key, page, pageSize, selfSteamId );
@@ -97,6 +116,9 @@ public static class LeaderboardsHttp
 			{
 				lock ( CacheLock )
 				{
+					if ( genAtStart != _fetchGeneration )
+						return leaderboardPage;
+
 					PageCache[cacheKey] = leaderboardPage;
 					Revision++;
 				}
