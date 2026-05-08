@@ -79,6 +79,20 @@
                                             </button>
                                         </div>
                                     </div>
+                                    <div class="f4-job-card job-truck">
+                                        <div class="f4-job-row">
+                                            <div class="f4-job-main">
+                                                <div class="f4-job-name">
+                                                    <span class="f4-job-truck-ico">🚚</span>
+                                                    <span class="f4-job-name-txt">@JobName( Language, "truck" )</span>
+                                                </div>
+                                                <div class="f4-job-desc">@JobDesc( Language, "truck" )</div>
+                                            </div>
+                                            <button class="f4-job-select" @onclick=@SelectTruckJob>
+                                                @(IsTruckModeActive ? "✕ Stop" : T.SelectJob)
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="f4-jobs-locked-row">
                                     <div class="f4-jobs-locked-icon">🔒</div>

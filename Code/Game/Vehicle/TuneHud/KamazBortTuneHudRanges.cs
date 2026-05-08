@@ -41,7 +41,7 @@ public static class KamazBortTuneHudRanges
 			RollingResistanceTorqueMin = 10f,
 			RollingResistanceTorqueMax = 850f,
 			RollingResistanceTorqueStep = 5f,
-			ChassisMassMin = 3800f,
+			ChassisMassMin = 1200f,
 			ChassisMassMax = 18_000f,
 			ChassisMassStep = 50f,
 			DownforceMin = 0f,

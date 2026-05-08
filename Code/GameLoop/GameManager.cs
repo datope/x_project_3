@@ -201,6 +201,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	void Component.INetworkListener.OnDisconnected( Connection channel )
 	{
 		DestroyPreviousXCarLadaForOwner( channel, Scene );
+		DestroyPreviousXCarKamazForOwner( channel, Scene );
 
 		var player = Scene.GetAll<Player>()
 			.FirstOrDefault( x => x.IsValid() && x.Network.Owner == channel );
@@ -784,7 +785,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 			if ( !go.Network.Active )
 				continue;
 
-			if ( go.Tags.Contains( XCarLadaTag ) )
+			if ( go.Tags.Contains( XCarLadaTag ) || go.Tags.Contains( XCarKamazTag ) )
 				continue;
 
 			if ( !IsRemovableMine( go, caller ) )

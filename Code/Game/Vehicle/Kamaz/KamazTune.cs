@@ -333,6 +333,22 @@ public static class KamazTune
 		chassis.MaxRollDegrees = Downforce.MaxRollDegrees;
 		chassis.MaxPitchDegrees = Downforce.MaxPitchDegrees;
 
+		chassis.AngularDrag = Chassis.AngularDrag;
+		chassis.GripOffset = 0f;
+		chassis.BrakeForce = Brakes.BrakeForce;
+		chassis.HandbrakeForce = Brakes.HandbrakeForce;
+		chassis.MaxSteerAngle = Steering.MaxSteerAngleDeg;
+		chassis.Caster = Steering.CasterDeg;
+		chassis.SetRollingInertiaFromBaseline( PhysInertia.Diagonal, PhysInertia.Offset );
+
+		if ( chassis.Body.IsValid() )
+		{
+			if ( !chassis.IsProxy )
+				chassis.Body.InertiaTensor = Chassis.BodyInertiaTensor;
+			if ( chassis.Collider.IsValid() )
+				chassis.Collider.Friction = Chassis.ColliderFriction;
+		}
+
 		chassis.WheelTuneAll ??= new VeloxNeoWheelTuneData();
 		CopyWheelTuneTo( chassis.WheelTuneAll );
 

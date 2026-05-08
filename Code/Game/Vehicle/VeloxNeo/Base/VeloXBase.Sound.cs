@@ -37,22 +37,38 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 	[Property, Feature( "Effects" ), Group( "Sound" )]
 	public SoundEvent GearShiftSound { get; protected set; } = ResourceLibrary.Get<SoundEvent>( "xcars/2107new/sounds/shift.sound" );
 
-	[Property, Feature( "Effects" ), Group( "Sound" ), ResourceType( "vsnd" )]
+	[Property, Feature( "Effects" ), Group( "Sound" )]
 	public string HornSoundPath { get; protected set; } = "xcars/2107new/sounds/horn.vsnd";
+
+	/// <summary> Конец сегмента петли клаксона (сек). ≤0 — дефолт Лады (см. <see cref="HornLoopDefaultEnd"/> ). </summary>
+	[Property, Feature( "Effects" ), Group( "Sound" )]
+	public float HornLoopEndOverrideSeconds { get; protected set; } = 0f;
 
 	[Property, Feature( "Effects" ), Group( "Sound" ), ResourceType( "wav" )]
 	public string TormojenieSoundPath { get; protected set; } = "xcars/2107new/sounds/wavs/tormojenie_dvig.wav";
 
+	/// <summary> Конец петли «торможения двигателем» (сек). ≤0 — дефолт (см. <see cref="TormojenieLoopDefaultEnd"/> ). Для камазовских холостых подставить длину того же WAV. </summary>
+	[Property, Feature( "Effects" ), Group( "Sound" )]
+	public float TormojenieLoopEndOverrideSeconds { get; protected set; } = 0f;
+
 	[Property, Feature( "Effects" ), Group( "Sound" ), ResourceType( "wav" )]
 	public string ReverseSoundPath { get; protected set; } = "xcars/2107new/sounds/wavs/reverse.wav";
+
+	/// <summary> Конец интро реверса (сек.), начало замкнутой петли. ≤0 — <see cref="ReverseLoopIntroDefault"/> (Лада). </summary>
+	[Property, Feature( "Effects" ), Group( "Sound" )]
+	public float ReverseLoopStartOverrideSeconds { get; protected set; } = 0f;
+
+	/// <summary> Конец сегмента петли реверса для кроссфейда (сек.). ≤0 — <see cref="ReverseLoopCycleEndDefault"/> (Лада). </summary>
+	[Property, Feature( "Effects" ), Group( "Sound" )]
+	public float ReverseLoopEndOverrideSeconds { get; protected set; } = 0f;
 
 	[Property, Feature( "Effects" ), Group( "Particle" )]
 	public GameObject MetalImpactEffect { get; protected set; } = GameObject.GetPrefab( "effects/metal_impact.prefab" );
 
-	private const float ReverseLoopStart = 2.5f;
-	private const float ReverseLoopEnd = 5.0f;
-	private const float HornLoopEnd = 1.697f;
-	private const float TormojenieLoopEnd = 3.000f;
+	private const float ReverseLoopIntroDefault = 2.5f;
+	private const float ReverseLoopCycleEndDefault = 5.0f;
+	private const float HornLoopDefaultEnd = 1.697f;
+	private const float TormojenieLoopDefaultEnd = 3.000f;
 	private const float TireSkidLoopEnd = 2.000f;
 	private const float TireSkidMinSpeedKmh = 10.0f;
 	private const float LoopPrewarmSeconds = 0.06f;
@@ -335,7 +351,8 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		float hornMult = 1f;
 		if ( this is VeloxNeoChassis chSound && chSound.VehicleSoundTune is not null )
 			hornMult = Math.Clamp( chSound.VehicleSoundTune.HornVolumeMult, 0f, 5f );
-		UpdateOverlapLoop( _hornLoop, HornSoundPath, _hornActive ? hornMult : 0f, 1f, 0f, HornLoopEnd, true, true );
+		float hornLoopEnd = HornLoopEndOverrideSeconds > 0f ? HornLoopEndOverrideSeconds : HornLoopDefaultEnd;
+		UpdateOverlapLoop( _hornLoop, HornSoundPath, _hornActive ? hornMult : 0f, 1f, 0f, hornLoopEnd, true, true );
 
 		// Запуск двигателя
 		if ( EngineIgnition && !_lastIgnition )
@@ -377,12 +394,15 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 		_decelFade = isDecel ? 1f : 0f;
 
 		float decelPitch = Engine.IsValid() ? 0.9f + Engine.RPMPercent * 0.2f : 1f;
-		UpdateOverlapLoop( _tormojenieLoop, TormojenieSoundPath, _decelFade * VehicleSoundVolume, decelPitch, 0f, TormojenieLoopEnd );
+		float tormojenieLoopEnd = TormojenieLoopEndOverrideSeconds > 0f ? TormojenieLoopEndOverrideSeconds : TormojenieLoopDefaultEnd;
+		UpdateOverlapLoop( _tormojenieLoop, TormojenieSoundPath, _decelFade * VehicleSoundVolume, decelPitch, 0f, tormojenieLoopEnd );
 
 		// Задняя передача
 		bool isReverse = engineRunning && Transmission.IsValid() && Transmission.Gear < 0;
 		_reverseFade = isReverse ? 1f : 0f;
-		UpdateOverlapLoop( _reverseLoop, ReverseSoundPath, _reverseFade * ReverseSoundVolume, 1f, ReverseLoopStart, ReverseLoopEnd );
+		float revLoopStart = ReverseLoopStartOverrideSeconds > 0f ? ReverseLoopStartOverrideSeconds : ReverseLoopIntroDefault;
+		float revLoopEnd = ReverseLoopEndOverrideSeconds > 0f ? ReverseLoopEndOverrideSeconds : ReverseLoopCycleEndDefault;
+		UpdateOverlapLoop( _reverseLoop, ReverseSoundPath, _reverseFade * ReverseSoundVolume, 1f, revLoopStart, revLoopEnd );
 
 		float speedKmh = TotalSpeed.InchToMeter() * 3.6f;
 		float totalSlip = 0f;

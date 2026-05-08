@@ -63,6 +63,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private static Texture _texJobRacer;
 	private static Texture _texJobPolice;
 	private static Texture _texJobTaxi;
+	private static Texture _texJobTruck;
 
 	public static Texture TexFlagRu => _texFlagRu ??= LoadF4TextureSafe( "ui/f4/flag-ru.png" );
 	public static Texture TexFlagGb => _texFlagGb ??= LoadF4TextureSafe( "ui/f4/flag-gb.png" );
@@ -74,12 +75,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 	public static Texture TexJobRacer => _texJobRacer ??= LoadF4TextureSafe( "ui/f4/job-racer.png" );
 	public static Texture TexJobPolice => _texJobPolice ??= LoadF4TextureSafe( "ui/f4/job-police.png" );
 	public static Texture TexJobTaxi => _texJobTaxi ??= LoadF4TextureSafe( "ui/f4/job-taxi.png" );
+	public static Texture TexJobTruck => _texJobTruck ??= TexJobTaxi;
 
 	public static Texture JobCardTexture( string jobId ) => jobId switch
 	{
 		"racer" => TexJobRacer,
 		"police" => TexJobPolice,
 		"taxi" => TexJobTaxi,
+		"truck" => TexJobTruck,
 		_ => TexJobRacer
 	};
 
@@ -87,7 +90,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 	{
 		("racer", "job-racer"),
 		("police", "job-police"),
-		("taxi", "job-taxi")
+		("taxi", "job-taxi"),
+		("truck", "job-truck")
 	};
 
 	public bool IsOpen { get; private set; }
@@ -1711,12 +1715,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 		(F4Language.En, "racer") => "Racer",
 		(F4Language.En, "police") => "Police Officer",
 		(F4Language.En, "taxi") => "Taxi Driver",
+		(F4Language.En, "truck") => "Truck Driver",
 		(F4Language.Fr, "racer") => "Pilote",
 		(F4Language.Fr, "police") => "Policier",
 		(F4Language.Fr, "taxi") => "Chauffeur de taxi",
+		(F4Language.Fr, "truck") => "Chauffeur routier",
 		(_, "racer") => "Гонщик",
 		(_, "police") => "Полицейский",
 		(_, "taxi") => "Таксист",
+		(_, "truck") => "Дальнобойщик",
 		_ => "—"
 	};
 
@@ -1725,12 +1732,15 @@ public sealed partial class F4MenuRazor : PanelComponent
 		(F4Language.En, "racer") => "Street and track racing, fastest lines, pure adrenaline.",
 		(F4Language.En, "police") => "Patrol the city, respond to calls, keep traffic in check.",
 		(F4Language.En, "taxi") => "Pick up passengers and get them across town on time.",
+		(F4Language.En, "truck") => "Drive your personal KamAZ and haul heavy cargo around the city.",
 		(F4Language.Fr, "racer") => "Courses de rue et circuit, vitesse et precision.",
 		(F4Language.Fr, "police") => "Patrouille, interventions, securite sur la route.",
 		(F4Language.Fr, "taxi") => "Transportez les passagers dans toute la ville.",
+		(F4Language.Fr, "truck") => "Conduisez votre KamAZ personnel pour les livraisons lourdes.",
 		(_, "racer") => "Уличные заезды и трасса: скорость, траектория, адреналин.",
 		(_, "police") => "Патруль, выезды по вызовам, порядок на дорогах.",
 		(_, "taxi") => "Вози пассажиров по городу и успевай к заказам.",
+		(_, "truck") => "Езди на личном КамАЗе и вози тяжёлые грузы по городу.",
 		_ => ""
 	};
 
@@ -1739,7 +1749,16 @@ public sealed partial class F4MenuRazor : PanelComponent
 		get
 		{
 			var pd = PlayerData.For( Connection.Local );
-			return pd is { IsValid: true } && pd.JobTitle == "Taxi Driver";
+			return pd is { IsValid: true } && pd.JobTitle == GameManager.TaxiDriverJobTitle;
+		}
+	}
+
+	private static bool IsTruckModeActive
+	{
+		get
+		{
+			var pd = PlayerData.For( Connection.Local );
+			return pd is { IsValid: true } && pd.JobTitle == GameManager.TruckDriverJobTitle;
 		}
 	}
 
@@ -1748,6 +1767,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		if ( !Application.IsDedicatedServer )
 			Sound.Play( "sounds/ui/hint-success.sound" );
 		ConsoleSystem.Run( IsTaxiModeActive ? "taxijob_select 0" : "taxijob_select 1" );
+		Close();
+	}
+
+	private void SelectTruckJob()
+	{
+		if ( !Application.IsDedicatedServer )
+			Sound.Play( "sounds/ui/hint-success.sound" );
+		ConsoleSystem.Run( IsTruckModeActive ? "truckjob_select 0" : "truckjob_select 1" );
 		Close();
 	}
 

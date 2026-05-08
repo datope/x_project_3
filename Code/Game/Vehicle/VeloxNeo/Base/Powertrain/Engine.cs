@@ -740,6 +740,30 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 	[Property, Group( "Engine Sound" ), ResourceType( "wav" )]
 	public string RevLimAudioPath { get; set; } = "xcars/2107new/sounds/wavs/rev_lim.wav";
 
+	/// <summary> Длительность одного прохода петли holostie (сек.). -1 — встроенный дефолт (Лада). </summary>
+	[Property, Group( "Engine Sound" ), Range( -1f, 120f )]
+	public float HolostieLoopSecondsOverride { get; set; } = -1f;
+
+	/// <summary> То же для low_rev. </summary>
+	[Property, Group( "Engine Sound" ), Range( -1f, 120f )]
+	public float LowRevLoopSecondsOverride { get; set; } = -1f;
+
+	/// <summary> То же для mid_rev. </summary>
+	[Property, Group( "Engine Sound" ), Range( -1f, 120f )]
+	public float MidRevLoopSecondsOverride { get; set; } = -1f;
+
+	/// <summary> То же для high_rev. </summary>
+	[Property, Group( "Engine Sound" ), Range( -1f, 120f )]
+	public float HighRevLoopSecondsOverride { get; set; } = -1f;
+
+	/// <summary> Кроссфейд holostie→low_rev: нижний порог по RPM%; -1 = 0.10. </summary>
+	[Property, Group( "Engine Sound" ), Range( -1f, 1f )]
+	public float HolostieBlendFromRpmPercent { get; set; } = -1f;
+
+	/// <summary> Верхний порог того же кроссфейда; -1 = 0.22. </summary>
+	[Property, Group( "Engine Sound" ), Range( -1f, 1f )]
+	public float HolostieBlendToRpmPercent { get; set; } = -1f;
+
 	/// <summary>Внешний множитель громкости всего стрима (decel/reverse задают из VeloXBase.Sound).</summary>
 	public float ExternalVolumeMult { get; set; } = 1.0f;
 
@@ -803,9 +827,13 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 	private float GetCrossfadeVolume( string id )
 	{
-		var f0 = LayerFade( 0.10f, 0.22f, RPMPercent ); // holostie → low_rev
-		var f1 = LayerFade( 0.38f, 0.52f, RPMPercent ); // low_rev  → mid_rev
-		var f2 = LayerFade( 0.62f, 0.76f, RPMPercent ); // mid_rev  → high_rev
+		float hFrom = HolostieBlendFromRpmPercent >= 0f ? HolostieBlendFromRpmPercent : 0.10f;
+		float hTo = HolostieBlendToRpmPercent >= 0f ? HolostieBlendToRpmPercent : 0.22f;
+		if ( hTo <= hFrom )
+			hTo = hFrom + 0.02f;
+		var f0 = LayerFade( hFrom, hTo, RPMPercent );
+		var f1 = LayerFade( 0.38f, 0.52f, RPMPercent );
+		var f2 = LayerFade( 0.62f, 0.76f, RPMPercent );
 
 		return id switch
 		{
@@ -832,15 +860,29 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 		return Math.Clamp( m, 0f, 5f );
 	}
 
-	private static bool TryGetManualLoopEnd( string id, out float loopEndTime )
+	private bool TryGetManualLoopEnd( string id, out float loopEndTime )
 	{
+		float fromOverride = id switch
+		{
+			"holostie" => HolostieLoopSecondsOverride,
+			"low_rev" => LowRevLoopSecondsOverride,
+			"mid_rev" => MidRevLoopSecondsOverride,
+			"high_rev" => HighRevLoopSecondsOverride,
+			_ => -1f
+		};
+		if ( fromOverride >= 0f )
+		{
+			loopEndTime = fromOverride;
+			return loopEndTime > 0f;
+		}
+
 		loopEndTime = id switch
 		{
 			"holostie" => HolostieLoopEnd,
-			"low_rev"  => LowRevLoopEnd,
-			"mid_rev"  => MidRevLoopEnd,
+			"low_rev" => LowRevLoopEnd,
+			"mid_rev" => MidRevLoopEnd,
 			"high_rev" => HighRevLoopEnd,
-			_          => 0f
+			_ => 0f
 		};
 
 		return loopEndTime > 0f;

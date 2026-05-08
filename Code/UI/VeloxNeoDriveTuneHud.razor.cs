@@ -92,13 +92,13 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private static readonly string[] TuneStageLabels = { "Stock", "Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5" };
 	private static readonly string[] TuneStageCssClasses = { "th-psd-stock", "th-psd-s1", "th-psd-s2", "th-psd-s3", "th-psd-s4", "th-psd-s5" };
 
-	/// <summary> 0..1; для kamaz_bort быстрее линейного (серия стейджей открывает верх сильнее). </summary>
+	/// <summary> 0..1; для kamaz_bort ProgressiveMin массы к ~2400 кг к стейджу 3 и 1200 кг к стейджу 5 (сток массы 8150). </summary>
 	private static float TuneStageUnlockProgress( string vehicleId, int stage )
 	{
 		stage = Math.Clamp( stage, 0, MaxTuneStage );
 		var t = stage / (float)MaxTuneStage;
 		if ( string.Equals( vehicleId, VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId, StringComparison.Ordinal ) )
-			return MathF.Pow( t, 0.40f );
+			return MathF.Pow( t, 0.37f );
 		return t;
 	}
 
@@ -173,7 +173,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	private static string GetVehiclePresetShortLabel( string vehicleId ) => (vehicleId ?? "").Trim() switch
 	{
 		"lada2107" => "2107",
-		"kamaz_bort" => "KAMAZ",
+		"kamaz_bort" => "KamAZ",
 		"VeloxNeo" => "2108",
 		"" => "car",
 		var id => id
@@ -1745,7 +1745,10 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var pt = c.PowertrainTune;
 
 		pt.TransmissionType = SwitchIsManualGearbox ? Transmission.TransmissionShiftType.Manual : Transmission.TransmissionShiftType.Automatic;
-		pt.IsSequential = SwitchIsManualGearbox && SwitchIsSequential;
+		pt.IsSequential = SwitchIsManualGearbox
+			? SwitchIsSequential
+			: string.Equals( hudVid, VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase );
+
 		pt.MaxPowerKw = Math.Clamp( SliderMaxPowerKw, HudP.MaxPowerKwMin, GetMaxPowerStageMax() );
 		pt.RevLimiterRpm = ClampTuneStageValue( SliderRevLimiter, HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, HudP.RevLimiterRpmMin, VehicleTuneHudBaseline.MotorRevLimiterRpm( hudVid ) );
 		pt.EngineInertia = ClampTuneStageValue( SliderEngineInertia, HudP.EngineInertiaMin, HudP.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorInertia( hudVid ), HudP.EngineInertiaMax );
@@ -2377,23 +2380,20 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderLayerHighRev = 1.0f;
 		SliderExteriorVolume = 1.0f;
 
-		// Для КамАЗа сбрасываем материалы к дефолтным и ставим слайдеры как оригинальные материалы
+		// КамАЗ: чистые vmdl-материалы + стоковые слайдеры кузова/дисков как в KamazTune, затем общий Apply.
 		var resetCh = ResolveChassis();
-		if ( resetCh is { IsValid: true } && resetCh.Components.TryGet<VeloxNeo.Driving.VeloxNeoCar>( out var resetCar ) )
+		if ( resetCh is { IsValid: true } && resetCh.Components.TryGet<VeloxNeo.Driving.VeloxNeoCar>( out var resetCar )
+		     && VehicleCloudId.Resolve( resetCh.GameObject ) == VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId )
 		{
-			if ( VehicleCloudId.Resolve( resetCh.GameObject ) == VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId )
-			{
-				VeloxNeo.Vehicles.Kamaz.KamazTune.ResetKamazMaterialsToDefault( resetCar );
-				// Ставим слайдеры как оригинальные материалы КамАЗа
-				SliderWheelsColor = new Color( 0.009616f, 0.009616f, 0.009616f, 1f );
-				SliderWheelsRoughness = 1f;
-				SliderWheelsMetalness = 0.483422f;
-				// Только обновляем glass tint
-				if ( resetCar.BodyRenderer.IsValid() )
-					resetCar.SetGlassTint( resetCar.GlassTint );
-				StateHasChanged();
-				return;
-			}
+			VeloxNeo.Vehicles.Kamaz.KamazTune.ResetKamazMaterialsToDefault( resetCar );
+			SliderBodyColor = VeloxNeo.Vehicles.Kamaz.KamazTune.StockVeloxNeoCarHudImported.BodyPaintHud;
+			SliderBodyRoughness = VeloxNeo.Vehicles.Kamaz.KamazTune.StockVeloxNeoCarHudImported.BodyRoughnessScaleHud;
+			SliderBodyMetalness = VeloxNeo.Vehicles.Kamaz.KamazTune.StockVeloxNeoCarHudImported.BodyMetalnessHud;
+			SliderWheelsColor = VeloxNeo.Vehicles.Kamaz.KamazTune.StockVeloxNeoCarHudImported.WheelsPaintHudApprox;
+			SliderWheelsRoughness = VeloxNeo.Vehicles.Kamaz.KamazTune.StockVeloxNeoCarHudImported.WheelsRoughnessScaleHud;
+			SliderWheelsMetalness = VeloxNeo.Vehicles.Kamaz.KamazTune.StockVeloxNeoCarHudImported.WheelsMetalnessHud;
+			if ( resetCar.BodyRenderer.IsValid() )
+				resetCar.SetGlassTint( resetCar.GlassTint );
 		}
 
 		ApplyToVehicle();

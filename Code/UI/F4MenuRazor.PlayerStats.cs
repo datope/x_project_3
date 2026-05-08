@@ -248,6 +248,7 @@ public sealed partial class F4MenuRazor
 		return (title ?? "").Trim().ToLowerInvariant() switch
 		{
 			"taxi driver" => ("Taxi Driver", "f4-stats-top-job--taxi"),
+			"truck driver" => ("Truck Driver", "f4-stats-top-job--racer"),
 			"racer" or "" => ("Racer", "f4-stats-top-job--racer"),
 			_ => (title, "f4-stats-top-job--racer")
 		};

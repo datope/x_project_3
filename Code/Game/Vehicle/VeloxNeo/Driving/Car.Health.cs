@@ -1,10 +1,11 @@
-using Sandbox;
+﻿using Sandbox;
+using VeloxNeo.Vehicles.Kamaz;
 
 namespace VeloxNeo.Driving;
 
 public sealed partial class VeloxNeoCar : Component.IDamageable
 {
-	static void SyncDeathGibMaterialOverridesFromSource( ModelRenderer liveSource, GameObject gibRoot )
+	static void SyncDeathGibMaterialOverridesFromSource( ModelRenderer liveSource, GameObject gibRoot, bool isKamaz = false )
 	{
 		if ( liveSource is null || !liveSource.IsValid() || gibRoot is null || !gibRoot.IsValid() )
 			return;
@@ -21,9 +22,18 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 				for ( var i = 0; i < slotCount; i++ )
 				{
 					var ov = liveSource.Materials.GetOverride( i );
-					if ( ov is null )
-						continue;
-					dst.Materials.SetOverride( i, ov.CreateCopy() );
+					if ( ov is not null )
+					{
+						dst.Materials.SetOverride( i, ov.CreateCopy() );
+					}
+					else if ( isKamaz )
+					{
+						// Для КамАЗа в дефолте: создаём оверрайд с тёмным tint
+						var origMat = liveModel.Materials[i];
+						var copy = origMat.CreateCopy();
+						copy.Set( "g_vColorTint", new Vector4( 0.1f, 0.1f, 0.1f, 1f ) );
+						dst.Materials.SetOverride( i, copy );
+					}
 				}
 			},
 			FindMode.EverythingInSelfAndDescendants );
@@ -168,7 +178,9 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 				gameObject2.NetworkSpawn( enabled: true, null );
 
 			gameObject2.Enabled = true;
-			SyncDeathGibMaterialOverridesFromSource( renderer, gameObject2 );
+			var isKamazWheel = renderer.IsValid() && renderer.Model is not null
+				&& Enumerable.Range( 0, renderer.Model.Materials.Count() ).Any( i => KamazTune.IsBodyCosmeticMaterial( renderer.Model.Materials[i] ) );
+			SyncDeathGibMaterialOverridesFromSource( renderer, gameObject2, isKamazWheel );
 			gib2.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
 			Rigidbody rigidbody3 = gameObject2.Components.Get<Rigidbody>( includeDisabled: true );
 			if ( rigidbody3 != null && rigidbody != null )
@@ -196,8 +208,10 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 			gameObject.NetworkSpawn( enabled: true, null );
 
 		gameObject.Enabled = true;
-		SyncDeathGibMaterialOverridesFromSource( BodyRenderer, gameObject );
-		gib.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
+		var isKamazBody = BodyRenderer.IsValid() && BodyRenderer.Model is not null
+			&& Enumerable.Range( 0, BodyRenderer.Model.Materials.Count() ).Any( i => KamazTune.IsBodyCosmeticMaterial( BodyRenderer.Model.Materials[i] ) );
+		SyncDeathGibMaterialOverridesFromSource( BodyRenderer, gameObject, isKamazBody );
+			gib.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
 		Rigidbody rigidbody2 = gameObject.Components.Get<Rigidbody>( includeDisabled: true );
 		if ( rigidbody2 != null && rigidbody != null )
 		{

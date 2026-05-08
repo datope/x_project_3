@@ -9,6 +9,13 @@ public abstract partial class VeloxNeoBase
 	private float _timeDelta;
 	[Property] protected Vector3 InertiaOffset { get; set; } = VeloxNeoTune.PhysInertia.Offset;
 	private Vector3 _inertia = VeloxNeoTune.PhysInertia.Diagonal;
+
+	/// <summary> Сток-тюн под конкретное ТС: диагональ тензора в <see cref="PhysicsSimulate"/> (масштабируется на массу узла). </summary>
+	public void SetRollingInertiaFromBaseline( Vector3 diagonal, Vector3 offset )
+	{
+		_inertia = diagonal;
+		InertiaOffset = offset;
+	}
 	protected void PhysicsSimulate()
 	{
 		if ( !Body.IsValid() || !Body.PhysicsBody.IsValid() )

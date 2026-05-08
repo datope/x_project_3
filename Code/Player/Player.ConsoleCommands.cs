@@ -176,8 +176,12 @@ public sealed partial class Player
 		var enabled = state != 0;
 
 		var pd = PlayerData.For( source );
+		var wasTruckDriver = pd is { IsValid: true } && pd.JobTitle == GameManager.TruckDriverJobTitle;
 		if ( pd is { IsValid: true } )
-			pd.JobTitle = enabled ? "Taxi Driver" : "Racer";
+			pd.JobTitle = enabled ? GameManager.TaxiDriverJobTitle : GameManager.RacerJobTitle;
+
+		if ( wasTruckDriver )
+			GameManager.ReplaceTruckVehicleWithLadaForHost( source, enabled );
 
 		foreach ( var car in Game.ActiveScene.GetAllComponents<VeloxNeo.Driving.VeloxNeoCar>() )
 		{
@@ -203,6 +207,13 @@ public sealed partial class Player
 
 		if ( enabled )
 			OnboardingFlow.NotifyTaxiJobSelected( source );
+	}
+
+	[ConCmd( "truckjob_select", ConVarFlags.Server, Help = "Toggle truck driver job and personal KamAZ." )]
+	public static void TruckJobSelect( Connection source, int state = 1 )
+	{
+		var enabled = state != 0;
+		GameManager.ApplyTruckDriverVehicleForHost( source, enabled );
 	}
 
 	[ConCmd( "taximode", ConVarFlags.Server, Help = "Toggle taxi mode on the vehicle you are looking at. Developer only." )]

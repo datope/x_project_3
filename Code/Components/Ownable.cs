@@ -86,7 +86,7 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 			if ( ownable.GameObject.Tags.Contains( ToolConstraintTag ) )
 				continue;
 
-			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) )
+			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) || ownable.GameObject.Tags.Contains( GameManager.XCarKamazTag ) )
 				continue;
 
 			if ( ownable.Owner?.Id == ownerId )
@@ -127,7 +127,7 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 			if ( !ownable.GameObject.Tags.Contains( ToolConstraintTag ) )
 				continue;
 
-			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) )
+			if ( ownable.GameObject.Tags.Contains( GameManager.XCarLadaTag ) || ownable.GameObject.Tags.Contains( GameManager.XCarKamazTag ) )
 				continue;
 
 			if ( ownable.Owner?.Id == ownerId )

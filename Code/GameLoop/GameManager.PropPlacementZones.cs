@@ -6,7 +6,7 @@ using System.Linq;
 
 /// <summary>
 /// Removes player-spawned removable props that enter forbidden spheres (spawn points + MapObjects hierarchy world positions).
-/// Does not affect vehicles tagged <see cref="XCarLadaTag"/>.
+/// Does not affect vehicles tagged <see cref="XCarLadaTag"/> or <see cref="XCarKamazTag"/>.
 /// </summary>
 public sealed partial class GameManager
 {
@@ -106,7 +106,7 @@ public sealed partial class GameManager
 
 			removableCount++;
 
-			if ( go.Tags.Contains( XCarLadaTag ) )
+			if ( go.Tags.Contains( XCarLadaTag ) || go.Tags.Contains( XCarKamazTag ) )
 				continue;
 
 			var owner = ownable.Owner;
