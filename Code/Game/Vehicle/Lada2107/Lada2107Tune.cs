@@ -47,7 +47,7 @@ public static class Lada2107Tune
     {
         public const float Strength = 30f;
         public const bool AntiRollBarEnabled = true;
-        public const bool CurbAssistEnabled = true;
+        public const bool CurbAssistEnabled = false;
         public const float MaxRollDegrees = 45f;
         public const float MaxPitchDegrees = 45f;
         public const bool ABSEnabled = true;

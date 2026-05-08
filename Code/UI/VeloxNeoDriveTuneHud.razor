@@ -539,7 +539,7 @@
 						<div class="th-switch-row @(SwitchAntiRollBarEnabled ? "" : "th-switch-row--disabled")" @onclick=@(() => { if ( SwitchAntiRollBarEnabled ) { SwitchCurbAssistEnabled = !SwitchCurbAssistEnabled; ApplyToVehicle(); StateHasChanged(); } })>
 							<div class="th-switch-text">
 								<div class="th-param-name">Curb Assist</div>
-								<div class="th-param-desc">Softens curb launches by limiting sudden upward velocity after wheel contact.</div>
+								<div class="th-param-desc">Softens curb launches by limiting sudden upward velocity after wheel contact. But you can't jump with this setting on.</div>
 							</div>
 							<div class="th-switch-track @(SwitchAntiRollBarEnabled && SwitchCurbAssistEnabled ? "active" : "")">
 								<div class="th-switch-thumb"></div>
