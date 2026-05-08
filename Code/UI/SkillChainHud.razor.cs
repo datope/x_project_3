@@ -217,7 +217,8 @@ public sealed partial class SkillChainHud : PanelComponent
 		Panel.Style.ZIndex   = 112;
 
 		var hideHud = Player.FindLocalPlayer()?.WantsHideHud ?? false;
-		SetClass( "hide", hideHud );
+		var hideForTuneHud = VeloxNeoDriveTuneHud.TuneHud != 0;
+		SetClass( "hide", hideHud || hideForTuneHud );
 
 		if ( !Application.IsDedicatedServer )
 			Tick();

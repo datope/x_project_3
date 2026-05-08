@@ -154,6 +154,22 @@ public sealed partial class Player
 			: "carseatdebug: disabled." );
 	}
 
+	[ConCmd( "wheelsfreeze", ConVarFlags.Server, Help = "Freeze/unfreeze wheel and steering wheel visual updates. Usage: wheelsfreeze 1 or wheelsfreeze 0. Developer only." )]
+	public static void WheelsFreeze( Connection source, int state = 1 )
+	{
+		if ( !XAdmin.IsDeveloper( source ) )
+		{
+			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
+			return;
+		}
+
+		var frozen = state != 0;
+		VeloxNeo.VeloxNeoWheel.WheelVisualsFrozen = frozen;
+		source.SendLog( LogLevel.Info, frozen
+			? "wheelsfreeze: wheel and steering wheel visual updates frozen."
+			: "wheelsfreeze: wheel and steering wheel visual updates unfrozen." );
+	}
+
 	[ConCmd( "taxijob_select", ConVarFlags.Server, Help = "Toggle taxi job on your current vehicle." )]
 	public static void TaxiJobSelect( Connection source, int state = 1 )
 	{

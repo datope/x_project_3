@@ -13,6 +13,9 @@ public sealed class SteeringWheel : Component
 	/// <summary>Ось вращения руля в <b>локальном</b> пространстве объекта <see cref="Wheel"/> (например <c>Up</c>, <c>Right</c>, <c>Backward</c>).</summary>
 	[Property, Group( "Steer visual" )] public Vector3 LocalSpinAxis { get; set; } = Vector3.Backward;
 
+	private Rotation _baseLocalRotation;
+	private bool _hasBaseLocalRotation;
+
 	private Vector3 NormalizedSpinAxis
 	{
 		get
@@ -22,21 +25,33 @@ public sealed class SteeringWheel : Component
 		}
 	}
 
+	protected override void OnStart()
+	{
+		base.OnStart();
+		CaptureBaseLocalRotation();
+	}
+
 	protected override void OnUpdate()
 	{
 		base.OnUpdate();
+		if ( VeloxNeoWheel.WheelVisualsFrozen )
+			return;
+
 		if ( !Vehicle.IsValid() || Wheel is null || !Wheel.IsValid() )
 			return;
 		var chassis = Vehicle.Controller;
 		if ( chassis is null || !chassis.IsValid() )
 			return;
 
-		var target = Rotation.FromAxis( NormalizedSpinAxis, chassis.SteerAngle.yaw * Multiplier * 2f );
+		var target = SteeringTargetRotation( chassis.SteerAngle.yaw * Multiplier * 2f );
 		LocalRotation = LocalRotation.SlerpTo( target, Time.Delta * 15f );
 	}
 
 	protected override void DrawGizmos()
 	{
+		if ( VeloxNeoWheel.WheelVisualsFrozen )
+			return;
+
 		if ( !Wheel.IsValid() || !Vehicle.IsValid() )
 			return;
 
@@ -45,17 +60,32 @@ public sealed class SteeringWheel : Component
 			var chassis = Vehicle.Controller;
 			if ( chassis is null || !chassis.IsValid() )
 				return;
-			var target = Rotation.FromAxis( NormalizedSpinAxis, chassis.SteerAngle.yaw * Multiplier * 2f );
+			var target = SteeringTargetRotation( chassis.SteerAngle.yaw * Multiplier * 2f );
 			LocalRotation = LocalRotation.SlerpTo( target, Time.Delta * 15f );
 			return;
 		}
 
 		using ( Gizmo.Scope( "steering" ) )
 		{
-			var target = Rotation.FromAxis( NormalizedSpinAxis, MathF.Sin( Time.Now ) * 45f * Multiplier * 2f );
+			var target = SteeringTargetRotation( MathF.Sin( Time.Now ) * 45f * Multiplier * 2f );
 			LocalRotation = LocalRotation.SlerpTo( target, Time.Delta * 15f );
 		}
 
+	}
+
+	private void CaptureBaseLocalRotation()
+	{
+		if ( _hasBaseLocalRotation )
+			return;
+
+		_baseLocalRotation = LocalRotation;
+		_hasBaseLocalRotation = true;
+	}
+
+	private Rotation SteeringTargetRotation( float angleDegrees )
+	{
+		CaptureBaseLocalRotation();
+		return _baseLocalRotation.RotateAroundAxis( NormalizedSpinAxis, angleDegrees );
 	}
 
 	[Button]

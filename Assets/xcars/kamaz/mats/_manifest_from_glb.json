@@ -1,0 +1,102 @@
+{
+  "source_glb": "C:\\Users\\ASUS\\Downloads\\kamaz_bortovoy.glb",
+  "warning": "GLB has no image textures; vmats use default_color + tint only. For real PBR maps, re-export glTF with textures embedded.",
+  "materials": [
+    {
+      "index": 0,
+      "gltf_name": "09___Default",
+      "vmat": "xcars/kamaz/mats/09_default.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 1,
+      "gltf_name": "21___Default",
+      "vmat": "xcars/kamaz/mats/21_default.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 2,
+      "gltf_name": "material",
+      "vmat": "xcars/kamaz/mats/material.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 3,
+      "gltf_name": "material_3",
+      "vmat": "xcars/kamaz/mats/material_3.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 4,
+      "gltf_name": "material_4",
+      "vmat": "xcars/kamaz/mats/material_4.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 5,
+      "gltf_name": "material_5",
+      "vmat": "xcars/kamaz/mats/material_5.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 6,
+      "gltf_name": "material_6",
+      "vmat": "xcars/kamaz/mats/material_6.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 7,
+      "gltf_name": "material_7",
+      "vmat": "xcars/kamaz/mats/material_7.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 8,
+      "gltf_name": "material_8",
+      "vmat": "xcars/kamaz/mats/material_8.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 9,
+      "gltf_name": "material_9",
+      "vmat": "xcars/kamaz/mats/material_9.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 10,
+      "gltf_name": "wire_000000000",
+      "vmat": "xcars/kamaz/mats/wire_000000000.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 11,
+      "gltf_name": "wire_087225198",
+      "vmat": "xcars/kamaz/mats/wire_087225198.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 12,
+      "gltf_name": "wire_088088225",
+      "vmat": "xcars/kamaz/mats/wire_088088225.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 13,
+      "gltf_name": "wire_154215229",
+      "vmat": "xcars/kamaz/mats/wire_154215229.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 14,
+      "gltf_name": "wire_225198087",
+      "vmat": "xcars/kamaz/mats/wire_225198087.vmat",
+      "note": "factor only"
+    },
+    {
+      "index": 15,
+      "gltf_name": "wire_255255255",
+      "vmat": "xcars/kamaz/mats/wire_255255255.vmat",
+      "note": "factor only"
+    }
+  ]
+}

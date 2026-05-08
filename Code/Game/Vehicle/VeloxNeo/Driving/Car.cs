@@ -1,4 +1,6 @@
+using System;
 using VeloxNeo;
+using VeloxNeo.Vehicles.Kamaz;
 using static VeloxNeo.Transmission;
 
 namespace VeloxNeo.Driving;
@@ -97,6 +99,31 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		}
 	}
 
+	private bool IsBodyPaintHudMaterial( Material m )
+	{
+		if ( m is null || string.IsNullOrEmpty( m.Name ) )
+			return false;
+		if ( m.Name.Contains( "BaseColorCuzov", StringComparison.OrdinalIgnoreCase ) )
+			return true;
+		// Для КамАЗа красим только главный кузов material.vmat, не все материалы
+		if ( KamazTune.IsMainBodyPaintMaterial( m ) )
+			return true;
+		return false;
+	}
+
+	private void ForEachBodyPaintHudMaterialIndex( ModelRenderer renderer, Action<int> useIndex )
+	{
+		if ( !renderer.IsValid() || renderer.Model == null )
+			return;
+		var mats = renderer.Model.Materials;
+		for ( var i = 0; i < mats.Count(); i++ )
+		{
+			if ( !IsBodyPaintHudMaterial( mats[i] ) )
+				continue;
+			useIndex( i );
+		}
+	}
+
 	private void UpdateFadedBody()
 	{
 		var fade = BodyPaintFade;
@@ -111,16 +138,54 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		// Сбрасываем глобальный Tint всей модели в белый
 		Color = Color.White;
 		
-		// Красим ТОЛЬКО материал кузова напрямую
-		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_vColorTint", finalColor );
-		
-		// Roughness
+		if ( !BodyRenderer.IsValid() || BodyRenderer.Model == null )
+			return;
+
 		var finalRough = MathX.Lerp( BodyRoughness, 2.0f, fade );
-		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flRoughnessScaleFactor", finalRough );
-		
-		// Metalness
 		var finalMetal = MathX.Lerp( BodyMetalness, 0.0f, fade );
-		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flMetalness", finalMetal );
+
+		ForEachBodyPaintHudMaterialIndex( BodyRenderer, idx =>
+		{
+			OverrideMaterialParamAtIndex( BodyRenderer, idx, "g_vColorTint", finalColor );
+			OverrideMaterialParamAtIndex( BodyRenderer, idx, "g_flRoughnessScaleFactor", finalRough );
+			OverrideMaterialParamAtIndex( BodyRenderer, idx, "g_flMetalness", finalMetal );
+		} );
+	}
+
+	private void OverrideMaterialParamAtIndex( ModelRenderer renderer, int materialIndex, string paramName, float val )
+	{
+		if ( !renderer.IsValid() || renderer.Model == null )
+			return;
+		var mats = renderer.Model.Materials;
+		if ( (uint)materialIndex >= (uint)mats.Count() )
+			return;
+
+		var origMat = mats[materialIndex];
+		var overMat = renderer.Materials.GetOverride( materialIndex );
+		if ( overMat is null )
+		{
+			overMat = origMat.CreateCopy();
+			renderer.Materials.SetOverride( materialIndex, overMat );
+		}
+		overMat.Set( paramName, val );
+	}
+
+	private void OverrideMaterialParamAtIndex( ModelRenderer renderer, int materialIndex, string paramName, Color val )
+	{
+		if ( !renderer.IsValid() || renderer.Model == null )
+			return;
+		var mats = renderer.Model.Materials;
+		if ( (uint)materialIndex >= (uint)mats.Count() )
+			return;
+
+		var origMat = mats[materialIndex];
+		var overMat = renderer.Materials.GetOverride( materialIndex );
+		if ( overMat is null )
+		{
+			overMat = origMat.CreateCopy();
+			renderer.Materials.SetOverride( materialIndex, overMat );
+		}
+		overMat.Set( paramName, new Vector4( val.r, val.g, val.b, val.a ) );
 	}
 
 	private void OverrideMaterialParam( ModelRenderer renderer, string matNamePart, string paramName, float val )
@@ -182,16 +247,29 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		// Headlights tint using the same value
 		OverrideMaterialParam( BodyRenderer, "fari", "g_vColorTint", tint );
 		OverrideMaterialParam( BodyRenderer, "fari", "g_flOpacityScale", tint.a );
+
+		if ( !BodyRenderer.IsValid() || BodyRenderer.Model == null )
+			return;
+		var mats = BodyRenderer.Model.Materials;
+		for ( var i = 0; i < mats.Count(); i++ )
+		{
+			if ( !KamazTune.IsGlassTintMaterial( mats[i] ) )
+				continue;
+			OverrideMaterialParamAtIndex( BodyRenderer, i, "g_vColorTint", tint );
+			OverrideMaterialParamAtIndex( BodyRenderer, i, "g_flOpacityScale", tint.a );
+		}
 	}
 
 	public void SetBodyRoughness( float val )
 	{
-		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flRoughnessScaleFactor", val );
+		ForEachBodyPaintHudMaterialIndex( BodyRenderer, idx =>
+			OverrideMaterialParamAtIndex( BodyRenderer, idx, "g_flRoughnessScaleFactor", val ) );
 	}
 
 	public void SetBodyMetalness( float val )
 	{
-		OverrideMaterialParam( BodyRenderer, "BaseColorCuzov", "g_flMetalness", val );
+		ForEachBodyPaintHudMaterialIndex( BodyRenderer, idx =>
+			OverrideMaterialParamAtIndex( BodyRenderer, idx, "g_flMetalness", val ) );
 	}
 
 	public void SetWheelsRoughness( float val )
@@ -201,6 +279,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		{
 			OverrideMaterialParam( wr, "disk", "g_flRoughnessScaleFactor", val );
 			OverrideMaterialParam( wr, "Wheel", "g_flRoughnessScaleFactor", val );
+			KamazTune.TryApplyHudToKamazWheelModel( wr, WheelsColor, val, WheelsMetalness );
 		}
 	}
 
@@ -211,6 +290,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		{
 			OverrideMaterialParam( wr, "disk", "g_flMetalness", val );
 			OverrideMaterialParam( wr, "Wheel", "g_flMetalness", val );
+			KamazTune.TryApplyHudToKamazWheelModel( wr, WheelsColor, WheelsRoughness, val );
 		}
 	}
 
@@ -221,10 +301,15 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 		if ( BodyRenderer.IsValid() )
 		{
 			SetGlassTint( GlassTint );
-			UpdateFadedBody();
+			// Для КамАЗа не перезаписываем материалы автоматически — оставляем родные из vmdl.
+			if ( VehicleCloudId.Resolve( GameObject ) != Vehicles.Kamaz.KamazTune.VehicleId )
+				UpdateFadedBody();
 		}
-		SetWheelsRoughness( WheelsRoughness );
-		SetWheelsMetalness( WheelsMetalness );
+		if ( VehicleCloudId.Resolve( GameObject ) != Vehicles.Kamaz.KamazTune.VehicleId )
+		{
+			SetWheelsRoughness( WheelsRoughness );
+			SetWheelsMetalness( WheelsMetalness );
+		}
 		ApplyLicensePlateText( EffectiveLicensePlateText );
 		ApplyTaxiModeVisualState();
 	}

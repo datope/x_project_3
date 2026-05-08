@@ -2,26 +2,22 @@ using Sandbox;
 using Sandbox.Network;
 
 /// <summary>
-/// Dev spawn: Lada 2107 (<c>xcarbb 3</c>). У одного игрока может быть только одна такая лада.
+/// Dev spawn: Lada 2107 (<c>xcarbb 3</c>), KAMAZ (<c>xcarbb 4</c>). У игрока — одна лада и один камаз тега соответственно.
 /// </summary>
 public sealed partial class GameManager
 {
 	public const string XCarLadaTag = "xcar_lada";
+	public const string XCarKamazTag = "xcar_kamaz";
 
 	private const string Lada2107PrefabPath = "entities/vehicles/lada2107.prefab";
+	private const string KamazBortPrefabPath = "entities/vehicles/kamaz_bort.prefab";
 
-	[ConCmd( "xcarbb", ConVarFlags.Server, Help = "Spawn dev vehicle (developer only). Usage: xcarbb 3 (Lada 2107)" )]
+	[ConCmd( "xcarbb", ConVarFlags.Server, Help = "Spawn dev vehicle (developer only). Usage: xcarbb 3 (Lada 2107), xcarbb 4 (KAMAZ)" )]
 	private static void XCarBenchCommand( Connection source, int slot )
 	{
 		if ( !XAdmin.IsDeveloper( source ) )
 		{
 			source.SendLog( LogLevel.Warn, "This command is only available to developers." );
-			return;
-		}
-
-		if ( slot != 3 )
-		{
-			source.SendLog( LogLevel.Warn, "xcarbb: only slot 3 is supported (Lada 2107)" );
 			return;
 		}
 
@@ -32,8 +28,20 @@ public sealed partial class GameManager
 		if ( player is null )
 			return;
 
-		var spawnTransform = ComputeLadaSpawnFromPlayerLook( player );
-		SpawnXCarLada2107Core( source, player, slot, spawnTransform, logSpawn: true );
+		var spawnTransform = ComputeXCarSpawnFromPlayerLook( player );
+
+		switch ( slot )
+		{
+			case 3:
+				SpawnXCarLada2107Core( source, player, slot, spawnTransform, logSpawn: true );
+				return;
+			case 4:
+				SpawnXCarKamazBortCore( source, player, slot, spawnTransform, logSpawn: true );
+				return;
+			default:
+				source.SendLog( LogLevel.Warn, "xcarbb: use slot 3 (Lada 2107) or 4 (KAMAZ)" );
+				return;
+		}
 	}
 
 	/// <param name="logSpawn"> Если false — та же логика спавна, но без записи в консоль (кнопка на карте). </param>
@@ -51,14 +59,14 @@ public sealed partial class GameManager
 
 		if ( slot != 3 )
 		{
-			Log.Warning( "xcarbb: only slot 3 is supported (Lada 2107)" );
+			Log.Warning( "xcarbb map spawn: only slot 3 is supported for Lada helper" );
 			return;
 		}
 
 		SpawnXCarLada2107Core( caller, player, slot, new Transform( worldPosition, worldRotation ), logSpawn );
 	}
 
-	static Transform ComputeLadaSpawnFromPlayerLook( Player player )
+	static Transform ComputeXCarSpawnFromPlayerLook( Player player )
 	{
 		var eyes = player.EyeTransform;
 		var trace = Game.SceneTrace.Ray( eyes.Position, eyes.Position + eyes.Forward * 512f )
@@ -74,9 +82,9 @@ public sealed partial class GameManager
 		return new Transform( trace.EndPosition, facingAngle );
 	}
 
-	static void ApplyLadaPrefabGroundOffset( ref Transform spawnTransform )
+	static void ApplyPrefabGroundOffset( ref Transform spawnTransform, string prefabPath )
 	{
-		var prefabFile = ResourceLibrary.Get<PrefabFile>( Lada2107PrefabPath );
+		var prefabFile = ResourceLibrary.Get<PrefabFile>( prefabPath );
 		if ( prefabFile is null )
 			return;
 
@@ -85,12 +93,12 @@ public sealed partial class GameManager
 		spawnTransform.Position += spawnTransform.Up * depth;
 	}
 
-	static void DestroyPreviousXCarLadaForOwner( Connection owner, Scene scene )
+	static void DestroyPreviousXCarForOwner( Connection owner, Scene scene, string tag )
 	{
 		if ( owner is null || scene is null || !scene.IsValid )
 			return;
 
-		foreach ( var go in scene.FindAllWithTag( XCarLadaTag ) )
+		foreach ( var go in scene.FindAllWithTag( tag ) )
 		{
 			if ( !go.Network.Active )
 				continue;
@@ -101,6 +109,9 @@ public sealed partial class GameManager
 			go.Destroy();
 		}
 	}
+
+	static void DestroyPreviousXCarLadaForOwner( Connection owner, Scene scene )
+		=> DestroyPreviousXCarForOwner( owner, scene, XCarLadaTag );
 
 	static void SpawnXCarLada2107Core( Connection caller, Player player, int slot, Transform spawnTransform, bool logSpawn )
 	{
@@ -121,9 +132,9 @@ public sealed partial class GameManager
 			return;
 		}
 
-		DestroyPreviousXCarLadaForOwner( caller, scene );
+		DestroyPreviousXCarForOwner( caller, scene, XCarLadaTag );
 
-		ApplyLadaPrefabGroundOffset( ref spawnTransform );
+		ApplyPrefabGroundOffset( ref spawnTransform, Lada2107PrefabPath );
 
 		var go = GameObject.Clone( prefabFile, new CloneConfig { Transform = spawnTransform, StartEnabled = false } );
 		go.Tags.Add( "removable" );
@@ -139,6 +150,41 @@ public sealed partial class GameManager
 			var car = go.Components.Get<VeloxNeo.Driving.VeloxNeoCar>();
 			car?.SetTaxiMode( true );
 		}
+
+		if ( logSpawn )
+			Log.Info( $"[{player.DisplayName}] xcarbb {slot}" );
+	}
+
+	static void SpawnXCarKamazBortCore( Connection caller, Player player, int slot, Transform spawnTransform, bool logSpawn )
+	{
+		if ( Networking.IsActive && !Networking.IsHost )
+			return;
+
+		if ( slot != 4 )
+			return;
+
+		var scene = Current?.Scene ?? Game.ActiveScene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		var prefabFile = ResourceLibrary.Get<PrefabFile>( KamazBortPrefabPath );
+		if ( prefabFile is null )
+		{
+			Log.Warning( $"xcarbb: could not load prefab '{KamazBortPrefabPath}'" );
+			return;
+		}
+
+		DestroyPreviousXCarForOwner( caller, scene, XCarKamazTag );
+
+		ApplyPrefabGroundOffset( ref spawnTransform, KamazBortPrefabPath );
+
+		var go = GameObject.Clone( prefabFile, new CloneConfig { Transform = spawnTransform, StartEnabled = false } );
+		go.Tags.Add( "removable" );
+		go.Tags.Add( XCarKamazTag );
+		go.WorldTransform = spawnTransform;
+
+		Ownable.Set( go, caller );
+		go.NetworkSpawn( true, caller );
 
 		if ( logSpawn )
 			Log.Info( $"[{player.DisplayName}] xcarbb {slot}" );

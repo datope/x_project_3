@@ -132,6 +132,8 @@ public sealed class TuneshopEnterVolume : Component
 			return;
 
 		TuneshopTuneSession.OrbitRadius = (TriggerRadius + 180f) * 0.1f;
+		if ( string.Equals( VehicleCloudId.Resolve( v.GameObject ), VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase ) )
+			TuneshopTuneSession.OrbitRadius += VeloxNeo.Vehicles.Kamaz.KamazTune.TuneshopOrbitRadiusBonusUnits;
 		TuneshopTuneSession.OrbitCameraHeight = Math.Max( 20f, TriggerHalfHeight * 0.05f );
 		TuneshopTuneSession.Begin( v );
 	}

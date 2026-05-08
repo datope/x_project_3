@@ -2,7 +2,6 @@ using VeloxNeo;
 using VeloxNeo.Driving;
 using Sandbox;
 using Sandbox.Driving;
-using Sandbox.UI;
 
 /// <summary> Copy cloud DTO into <see cref="VeloxNeoWheelTuneData"/> and <see cref="VeloxNeoPowertrainTuneData"/> (Tune HUD fields). </summary>
 public static class VehicleWheelTuneCloudApply
@@ -85,18 +84,22 @@ public static class VehicleWheelTuneCloudApply
 		if ( destRadio is not null && src.ExteriorRadioVolume.HasValue )
 			destRadio.ExteriorVolumeMultiplier = System.Math.Clamp( src.ExteriorRadioVolume.Value, 0f, 5f );
 
-		if ( destChassis is not null && src.ChassisMassKg.HasValue )
-			destChassis.Mass = System.Math.Clamp( src.ChassisMassKg.Value, VeloxNeoTuneHudSuspensionRanges.ChassisMassMin, VeloxNeoTuneHudSuspensionRanges.ChassisMassMax );
-		if ( destChassis is not null && src.Downforce.HasValue )
-			destChassis.Downforce = System.Math.Clamp( src.Downforce.Value, VeloxNeoTuneHudSuspensionRanges.DownforceMin, VeloxNeoTuneHudSuspensionRanges.DownforceMax );
+		TuneHudSuspensionRanges tuneHudSusp = null;
+		if ( destChassis is not null )
+			tuneHudSusp = VehicleTuneHudRanges.Resolve( VehicleCloudId.Resolve( destChassis.GameObject ) ).Suspension;
+
+		if ( destChassis is not null && tuneHudSusp is not null && src.ChassisMassKg.HasValue )
+			destChassis.Mass = System.Math.Clamp( src.ChassisMassKg.Value, tuneHudSusp.ChassisMassMin, tuneHudSusp.ChassisMassMax );
+		if ( destChassis is not null && tuneHudSusp is not null && src.Downforce.HasValue )
+			destChassis.Downforce = System.Math.Clamp( src.Downforce.Value, tuneHudSusp.DownforceMin, tuneHudSusp.DownforceMax );
 		if ( destChassis is not null && src.AntiRollBarEnabled.HasValue )
 			destChassis.AntiRollBarEnabled = src.AntiRollBarEnabled.Value;
 		if ( destChassis is not null && src.CurbAssistEnabled.HasValue )
 			destChassis.CurbAssistEnabled = src.CurbAssistEnabled.Value;
-		if ( destChassis is not null && src.MaxRollDegrees.HasValue )
-			destChassis.MaxRollDegrees = System.Math.Clamp( src.MaxRollDegrees.Value, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
-		if ( destChassis is not null && src.MaxPitchDegrees.HasValue )
-			destChassis.MaxPitchDegrees = System.Math.Clamp( src.MaxPitchDegrees.Value, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMin, VeloxNeoTuneHudSuspensionRanges.BodyAngleLimitMax );
+		if ( destChassis is not null && tuneHudSusp is not null && src.MaxRollDegrees.HasValue )
+			destChassis.MaxRollDegrees = System.Math.Clamp( src.MaxRollDegrees.Value, tuneHudSusp.BodyAngleLimitMin, tuneHudSusp.BodyAngleLimitMax );
+		if ( destChassis is not null && tuneHudSusp is not null && src.MaxPitchDegrees.HasValue )
+			destChassis.MaxPitchDegrees = System.Math.Clamp( src.MaxPitchDegrees.Value, tuneHudSusp.BodyAngleLimitMin, tuneHudSusp.BodyAngleLimitMax );
 		if ( destChassis is not null )
 		{
 			if ( src.MaxSteerAngle.HasValue ) destChassis.MaxSteerAngle = src.MaxSteerAngle.Value;

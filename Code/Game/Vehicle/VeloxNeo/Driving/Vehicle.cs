@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using VeloxNeo;
+using VeloxNeo.Vehicles.Kamaz;
 using Sandbox.Driving;
 
 namespace VeloxNeo.Driving;
@@ -388,7 +390,53 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	}
 
 	[ClientEditable] public Color Color { get => ((ITintable)BodyRenderer).Color; set => ((ITintable)BodyRenderer).Color = value; }
-	[ClientEditable] public Color WheelsColor { get => WheelsRenderers?.FirstOrDefault()?.Tint ?? Color.White; set => WheelsRenderers?.ToList().ForEach( x => { if (x.IsValid()) x.Tint = value; } ); }
+	[ClientEditable]
+	public Color WheelsColor
+	{
+		get
+		{
+			if ( !_wheelsHudColorLogicalSeeded )
+			{
+				_wheelsHudColorLogicalSeeded = true;
+				if ( string.Equals( VehicleCloudId.Resolve( GameObject ), KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase ) )
+				{
+					// Для КамАЗа дефолтный цвет колёс — чёрный из material_8.vmat
+					_wheelsHudColorLogical = new Color( 0.009616f, 0.009616f, 0.009616f, 1f );
+				}
+				else
+				{
+					var mr = WheelsRenderers.FirstOrDefault();
+					_wheelsHudColorLogical = mr.IsValid() ? mr.Tint : Color.White;
+				}
+			}
+
+			return _wheelsHudColorLogical;
+		}
+		set
+		{
+			_wheelsHudColorLogicalSeeded = true;
+			_wheelsHudColorLogical = value;
+
+			var roughFallback = 1f;
+			var metalFallback = 0f;
+			if ( Components.TryGet<VeloxNeoCar>( out var carHud ) )
+			{
+				roughFallback = carHud.WheelsRoughness;
+				metalFallback = carHud.WheelsMetalness;
+			}
+
+			foreach ( var wr in WheelsRenderers )
+			{
+				if ( !wr.IsValid() )
+					continue;
+
+				if ( KamazTune.TryApplyHudToKamazWheelModel( wr, value, roughFallback, metalFallback ) )
+					continue;
+
+				wr.Tint = value;
+			}
+		}
+	}
 
 	public Material BodyMaterial;
 
@@ -403,6 +451,8 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 	}
 
 	private PlayerController lastDriver;
+	private Color _wheelsHudColorLogical = Color.White;
+	private bool _wheelsHudColorLogicalSeeded;
 
 	private const float MaxRenderDistanceSq = 11800f * 11800f; // ~300 м
 

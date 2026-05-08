@@ -1,7 +1,33 @@
-﻿namespace VeloxNeo.Driving;
+using Sandbox;
+
+namespace VeloxNeo.Driving;
 
 public sealed partial class VeloxNeoCar : Component.IDamageable
 {
+	static void SyncDeathGibMaterialOverridesFromSource( ModelRenderer liveSource, GameObject gibRoot )
+	{
+		if ( liveSource is null || !liveSource.IsValid() || gibRoot is null || !gibRoot.IsValid() )
+			return;
+		var liveModel = liveSource.Model;
+		if ( liveModel is null )
+			return;
+
+		gibRoot.RunEvent(
+			delegate ( ModelRenderer dst )
+			{
+				if ( !dst.IsValid() || dst.Model != liveModel )
+					return;
+				var slotCount = liveModel.Materials.Count();
+				for ( var i = 0; i < slotCount; i++ )
+				{
+					var ov = liveSource.Materials.GetOverride( i );
+					if ( ov is null )
+						continue;
+					dst.Materials.SetOverride( i, ov.CreateCopy() );
+				}
+			},
+			FindMode.EverythingInSelfAndDescendants );
+	}
 	[Sync( SyncFlags.FromHost )] public GameObject LastAttacker { get; private set; }
 	[Property, Sync( SyncFlags.FromHost )] public float Health { get; set; } = 400;
 	[Sync( SyncFlags.FromHost )] public bool IsOnFire { get; set; }
@@ -137,12 +163,13 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 			gib2.FadeTime = 5;
 			gib2.Model = renderer.Model;
 			gib2.Enabled = true;
-			gib2.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
 
 			if ( !IsProxy )
 				gameObject2.NetworkSpawn( enabled: true, null );
 
 			gameObject2.Enabled = true;
+			SyncDeathGibMaterialOverridesFromSource( renderer, gameObject2 );
+			gib2.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
 			Rigidbody rigidbody3 = gameObject2.Components.Get<Rigidbody>( includeDisabled: true );
 			if ( rigidbody3 != null && rigidbody != null )
 			{
@@ -164,12 +191,13 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 		gib.FadeTime = 5;
 		gib.Model = BodyRenderer.Model;
 		gib.Enabled = true;
-		gib.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
 
 		if ( !IsProxy )
 			gameObject.NetworkSpawn( enabled: true, null );
 
 		gameObject.Enabled = true;
+		SyncDeathGibMaterialOverridesFromSource( BodyRenderer, gameObject );
+		gib.Tint = new Color( 0.1f, 0.1f, 0.1f, 1 );
 		Rigidbody rigidbody2 = gameObject.Components.Get<Rigidbody>( includeDisabled: true );
 		if ( rigidbody2 != null && rigidbody != null )
 		{

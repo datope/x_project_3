@@ -31,6 +31,7 @@ public partial class VeloxNeoChassis : VeloxNeoBase
 		CreatePowertrain();
 
 		Vehicles.Lada2107.Lada2107Tune.ApplyBaselineIfLada2107( this );
+		Vehicles.Kamaz.KamazTune.ApplyBaselineIfKamazBort( this );
 
 		ApplyWheelTuneFromInspector();
 

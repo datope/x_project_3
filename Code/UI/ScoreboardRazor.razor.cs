@@ -355,6 +355,7 @@ public sealed partial class ScoreboardRazor : PanelComponent
 	private static string GetCarDisplayName( string cloudId ) => cloudId switch
 	{
 		"lada2107" => "Lada 2107",
+		"kamaz_bort" => "KAMAZ",
 		_ => cloudId
 	};
 

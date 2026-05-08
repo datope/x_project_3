@@ -1009,6 +1009,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 	private static string VehicleDisplayName( string vehicleId ) => (vehicleId ?? "").Trim().ToLowerInvariant() switch
 	{
 		"lada2107" => "Lada 2107",
+		"kamaz_bort" => "KAMAZ",
 		"veloxneo" => "Velox Neo",
 		_ => "-"
 	};

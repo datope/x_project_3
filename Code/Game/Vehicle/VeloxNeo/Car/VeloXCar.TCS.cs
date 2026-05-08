@@ -19,14 +19,15 @@ public partial class VeloxNeoChassis
 		if ( TotalSpeed < 50 || CarDirection != 1 )
 			return;
 
-		if ( Wheels is null || Wheels.Count == 0 )
+		var tractionWheels = MotorWheels is { Count: > 0 } ? MotorWheels : Wheels;
+		if ( tractionWheels is null || tractionWheels.Count == 0 )
 			return;
 
 		float vehicleSpeed = TotalSpeed.InchToMeter();
 
-		foreach ( var wheel in Wheels )
+		foreach ( var wheel in tractionWheels )
 		{
-			if ( !wheel.IsOnGround )
+			if ( wheel is null || !wheel.IsValid() || !wheel.IsOnGround )
 				continue;
 
 			float wheelLinearSpeed = wheel.AngularVelocity * wheel.Radius;

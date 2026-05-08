@@ -1,6 +1,7 @@
 using System;
 using Sandbox.Driving;
 using Sandbox.Rendering;
+using VeloxNeo.Vehicles.Kamaz;
 
 namespace VeloxNeo.Driving;
 
@@ -203,9 +204,24 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 			basePos = WorldPosition + WorldRotation.Up * CameraOffset.z;
 		else
 			basePos = eyeGo.IsValid() ? eyeGo.WorldPosition : WorldPosition + WorldRotation.Up * CameraOffset.z;
-		var pos = basePos +
-		  totalRotation.Right * shakeOffset.y +
-		  totalRotation.Up * shakeOffset.z;
+
+		float kamazChaseBack = 0f;
+		if ( string.Equals( VehicleCloudId.Resolve( GameObject ), KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase ) )
+		{
+			var thirdPersonDrivingView = !( VehicleFix3rdView.Enabled && !controller.ThirdPerson );
+			if ( thirdPersonDrivingView )
+			{
+				var fix3rdThirdPerson = VehicleFix3rdView.Enabled && controller.ThirdPerson;
+				kamazChaseBack = fix3rdThirdPerson
+					? KamazTune.ThirdPersonChaseBackAlongLookUnitsFix3rd
+					: KamazTune.ThirdPersonChaseBackAlongLookUnits;
+			}
+		}
+
+		var pos = basePos
+			- totalRotation.Forward * kamazChaseBack
+			+ totalRotation.Right * shakeOffset.y
+			+ totalRotation.Up * shakeOffset.z;
 
 		controller.EyeAngles = controller.WorldTransform.RotationToLocal( totalRotation );
 		Scene.Camera.FieldOfView = currentFOV;

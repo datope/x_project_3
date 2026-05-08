@@ -14,6 +14,7 @@ public partial class VeloxNeoWheel : Component
 	/// <summary>0 = выкл. 1 = HUD + краткий лог при потере контакта. 2 = + лог FzPoint≤0 при hit. 3 = развёрнутый лог contact lost (все сэмплы, кузов, зонд вниз).</summary>
 	[ConVar( "VeloxNeo_wheel_phys_debug", Help = "0=off, 1=HUD+contact lost, 2=+Fz≤0 on hit, 3=verbose contact lost" )]
 	public static int WheelPhysDebug { get; set; }
+	public static bool WheelVisualsFrozen { get; set; }
 	[Property, Group( "Suspension" ), Sync] public float Radius { get; set; } = VeloxNeoTune.Wheel.RadiusMeters;
 	[Property, Group( "Suspension" ), Sync] public float Width { get; set; } = VeloxNeoTune.Wheel.WidthMeters;
 	[Property] public float Mass { get; set; } = VeloxNeoTune.Wheel.MassKg;
@@ -72,6 +73,9 @@ public partial class VeloxNeoWheel : Component
 
 	[Range( 0.95f, 1.08f )]
 	public float StiffnessOffset { get; set; } = VeloxNeoTune.Wheel.StiffnessOffset;
+
+	/// <summary> Сдвиг дочернего <c>wheel_visual</c> в дюймах (локально ступицы). Меш и цилиндр трассы редко совпадают — без этого протектор может «тонуть» или висеть. </summary>
+	[Property, Group( "Visual" )] public Vector3 VisualMeshLocalOffsetInches { get; set; }
 
 	[Property, Group( "Friction model" )] public float PeakForwardFriction { get; set; } = VeloxNeoTune.Wheel.PeakForwardFriction;
 	[Property, Group( "Friction model" )] public float PeakSideFriction { get; set; } = VeloxNeoTune.Wheel.PeakSideFriction;
@@ -157,6 +161,12 @@ public partial class VeloxNeoWheel : Component
 
 	private void UpdateVisuals()
 	{
+		if ( WheelVisualsFrozen )
+		{
+			DebugUpdateVisualsSkipped = true;
+			return;
+		}
+
 		if ( Vehicle is null || !Vehicle.IsValid() )
 		{
 			DebugUpdateVisualsSkipped = true;
@@ -188,12 +198,15 @@ public partial class VeloxNeoWheel : Component
 
 		if ( vis is not null && vis.IsValid() )
 		{
-			// Меш колеса: X,Z — радиус (диск в плоскости XZ), Y — ширина покрышки. Подгоняй оси под модель при необходимости.
-			const float refW = VeloxNeoTune.Wheel.WidthMeters;
-			const float refR = VeloxNeoTune.Wheel.RadiusMeters;
+			// В стоке пропорции FBX сохраняются, а тюн радиуса/ширины накладывается сверху.
+			var vid = VehicleCloudId.Resolve( Vehicle.GameObject.Root );
+			float refW = VehicleTuneHudBaseline.WheelWidthMeters( vid );
+			float refR = VehicleTuneHudBaseline.WheelRadiusMeters( vid );
 			var sWidth = Math.Clamp( Width / refW, 0.15f, 4f );
 			var sRadius = Math.Clamp( Radius / refR, 0.15f, 4f );
+
 			vis.LocalScale = new Vector3( sRadius, sWidth, sRadius );
+			vis.LocalPosition = VisualMeshLocalOffsetInches;
 			DebugWheelVisualWorldRotation = vis.WorldRotation;
 		}
 		else

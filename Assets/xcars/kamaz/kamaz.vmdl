@@ -1,0 +1,194 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc30:version{8c2d7a91-9c42-4bf0-883a-5a3b1762d4f1} -->
+{
+	rootNode = 
+	{
+		_class = "RootNode"
+		children = 
+		[
+			{
+				_class = "MaterialGroupList"
+				children = 
+				[
+					{
+						_class = "DefaultMaterialGroup"
+						remaps = 
+						[
+							{
+								from = "material.001.vmat"
+								to = "xcars/kamaz/mats/material.vmat"
+							},
+							{
+								from = "material_3.001.vmat"
+								to = "xcars/kamaz/mats/material_3.vmat"
+							},
+							{
+								from = "material_4.001.vmat"
+								to = "xcars/kamaz/mats/material_4.vmat"
+							},
+							{
+								from = "wire_087225198.002.vmat"
+								to = "xcars/kamaz/mats/wire_087225198.vmat"
+							},
+							{
+								from = "09___default.002.vmat"
+								to = "xcars/kamaz/mats/09_default.vmat"
+							},
+							{
+								from = "21___default.002.vmat"
+								to = "xcars/kamaz/mats/21_default.vmat"
+							},
+							{
+								from = "material_5.001.vmat"
+								to = "xcars/kamaz/mats/material_5.vmat"
+							},
+							{
+								from = "material_6.001.vmat"
+								to = "xcars/kamaz/mats/material_6.vmat"
+							},
+							{
+								from = "material_7.001.vmat"
+								to = "xcars/kamaz/mats/material_7.vmat"
+							},
+							{
+								from = "wire_088088225.002.vmat"
+								to = "xcars/kamaz/mats/wire_255255255.vmat"
+							},
+							{
+								from = "wire_154215229.002.vmat"
+								to = "xcars/kamaz/mats/wire_154215229.vmat"
+							},
+							{
+								from = "wire_225198087.002.vmat"
+								to = "xcars/kamaz/mats/wire_225198087.vmat"
+							},
+							{
+								from = "wire_255255255.002.vmat"
+								to = "xcars/kamaz/mats/wire_088088225.vmat"
+							},
+						]
+						use_global_default = false
+						global_default_material = "materials/default.vmat"
+					},
+				]
+			},
+			{
+				_class = "RenderMeshList"
+				children = 
+				[
+					{
+						_class = "RenderMeshFile"
+						filename = "xcars/kamaz/kamaz.fbx"
+						import_translation = [ -0.0, 0.0, -1200.0 ]
+						import_rotation = [ 0.0, 0.0, 0.0 ]
+						import_scale = 0.05
+						align_origin_x_type = "None"
+						align_origin_y_type = "None"
+						align_origin_z_type = "None"
+						parent_bone = ""
+						import_filter = 
+						{
+							exclude_by_default = true
+							exception_list = 
+							[
+								"Object_11",
+								"Object_12",
+								"Object_13",
+								"Object_14",
+								"Object_15",
+								"Object_16",
+								"Object_17",
+								"Object_18",
+								"Object_2",
+								"Object_28",
+								"Object_29",
+								"Object_3",
+								"Object_30",
+								"Object_31",
+								"Object_32",
+								"Object_4",
+								"Object_5",
+								"Object_6",
+								"Object_7",
+								"Object_8",
+								"Object_9",
+							]
+						}
+					},
+				]
+			},
+			{
+				_class = "PhysicsShapeList"
+				children = 
+				[
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ 144.43663, -1.48065, 33.979469 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 101.869598, 112.624863, 111.591751 ]
+					},
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ -44.188896, 1.08073, -1.672493 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 295.425903, 116.714287, 30.307465 ]
+					},
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ -49.685101, 57.235519, 37.185776 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 283.960419, 10.0, 62.491272 ]
+					},
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ -49.803604, -56.487034, 33.749786 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 289.877136, 10.0, 72.448006 ]
+					},
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ -189.296371, -1.345018, 23.396393 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 11.198332, 108.659988, 53.129036 ]
+					},
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ 89.302231, 1.491871, 29.393944 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 10.0, 121.16851, 42.998856 ]
+					},
+					{
+						_class = "PhysicsShapeBox"
+						parent_bone = ""
+						surface_prop = "default"
+						collision_tags = "solid"
+						origin = [ 185.042236, -0.830158, -14.852005 ]
+						angles = [ 0.0, 0.0, 0.0 ]
+						dimensions = [ 45.262783, 111.759346, 13.317001 ]
+					},
+				]
+			},
+		]
+		model_archetype = ""
+		primary_associated_entity = ""
+		anim_graph_name = ""
+		base_model_name = ""
+	}
+}

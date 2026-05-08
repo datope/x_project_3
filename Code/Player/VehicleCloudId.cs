@@ -10,6 +10,8 @@ public static class VehicleCloudId
 			return "unknown";
 
 		var n = root.Name ?? "";
+		if ( string.Equals( n, "KamazBort", StringComparison.OrdinalIgnoreCase ) )
+			return "kamaz_bort";
 		if ( n.Contains( "2107" ) && !n.Contains( "2108" ) ) return "lada2107";
 		if ( n.Contains( "2108" ) ) return "VeloxNeo";
 
