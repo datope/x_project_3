@@ -1,5 +1,6 @@
 using Sandbox;
 using Sandbox.Network;
+using System.Collections.Generic;
 using System.Linq;
 using VeloxNeo;
 using VeloxNeo.Driving;
@@ -112,6 +113,7 @@ public sealed partial class GameManager
 			if ( !IsRemovableMine( go, owner ) )
 				continue;
 
+			EjectVehicleOccupants( go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants ) );
 			go.Destroy();
 		}
 	}
@@ -166,12 +168,6 @@ public sealed partial class GameManager
 			return;
 
 		var capture = CaptureCurrentVehicleState( scene, controller );
-		var canReplaceCurrentVehicle = capture.HasVehicle && ShouldDestroyVehicleAfterJobSwap( capture.Vehicle, caller );
-		var vehicleStateToApply = canReplaceCurrentVehicle ? capture : default;
-		var spawnTransform = canReplaceCurrentVehicle
-			? capture.Vehicle.GameObject.WorldTransform
-			: ComputeXCarSpawnFromPlayerLook( player );
-
 		var prefabFile = ResourceLibrary.Get<PrefabFile>( prefabPath );
 		if ( prefabFile is null )
 		{
@@ -179,37 +175,63 @@ public sealed partial class GameManager
 			return;
 		}
 
-		DestroyPreviousXCarForOwner( caller, scene, targetTag );
-		if ( !capture.HasVehicle )
-			DestroyPreviousXCarForOwner( caller, scene, oldJobTag );
+		var currentIsOldJobVehicle = capture.HasVehicle && IsOwnedTaggedXCar( capture.Vehicle, caller, oldJobTag );
+		var currentIsTargetVehicle = capture.HasVehicle && IsOwnedTaggedXCar( capture.Vehicle, caller, targetTag );
+		var oldJobVehicle = FindOwnedXCarVehicleForOwner( caller, scene, oldJobTag );
+		var targetVehicle = FindOwnedXCarVehicleForOwner( caller, scene, targetTag );
 
-		if ( !canReplaceCurrentVehicle )
-			ApplyPrefabGroundOffset( ref spawnTransform, prefabPath );
+		if ( currentIsOldJobVehicle )
+		{
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, targetTag, capture.Vehicle );
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, oldJobTag, capture.Vehicle );
+			var newVehicle = SpawnOwnedXCarVehicle( caller, prefabFile, targetTag, capture.Vehicle.GameObject.WorldTransform );
+			if ( !newVehicle.IsValid() )
+				return;
 
-		var go = GameObject.Clone( prefabFile, new CloneConfig { Transform = spawnTransform, StartEnabled = false } );
-		go.Tags.Add( "removable" );
-		go.Tags.Add( targetTag );
-		go.WorldTransform = spawnTransform;
+			ApplyCapturedVehicleState( newVehicle, capture );
+			ApplyCapturedVehiclePhysicsLocally( newVehicle, capture );
+			ApplyCapturedVehiclePhysicsOnOwner( newVehicle, capture );
+			ApplyTaxiModeIfNeeded( newVehicle, taxiMode );
+			TransferVehicleOccupants( capture, newVehicle );
+			DestroyOwnedVehicleIfDifferent( capture.Vehicle, newVehicle );
+			return;
+		}
 
-		Ownable.Set( go, caller );
-		go.NetworkSpawn( true, caller );
+		if ( currentIsTargetVehicle )
+		{
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, targetTag, capture.Vehicle );
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, oldJobTag, capture.Vehicle );
+			ApplyTaxiModeIfNeeded( capture.Vehicle, taxiMode );
+			return;
+		}
 
-		var newVehicle = go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
-		ApplyCapturedVehicleState( newVehicle, vehicleStateToApply );
+		if ( targetTag == XCarKamazTag )
+		{
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, targetTag, capture.Vehicle );
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, oldJobTag, capture.Vehicle );
 
-		if ( taxiMode && newVehicle is VeloxNeoCar taxiCar )
-			taxiCar.SetTaxiMode( true );
+			var nearPlayerTransform = ComputeXCarSpawnFromPlayerLook( player );
+			ApplyPrefabGroundOffset( ref nearPlayerTransform, prefabPath );
+			SpawnOwnedXCarVehicle( caller, prefabFile, targetTag, nearPlayerTransform );
+			return;
+		}
 
-		if ( capture.HasVehicle && capture.Seat.IsValid() )
-			capture.Seat.Eject( controller );
+		if ( oldJobVehicle.IsValid() )
+		{
+			var spawnTransform = oldJobVehicle.GameObject.WorldTransform;
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, targetTag, oldJobVehicle );
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, oldJobTag, null );
+			var newVehicle = SpawnOwnedXCarVehicle( caller, prefabFile, targetTag, spawnTransform );
+			ApplyTaxiModeIfNeeded( newVehicle, taxiMode );
+			return;
+		}
 
-		TryPutDriverIntoVehicle( newVehicle, controller );
-
-		if ( canReplaceCurrentVehicle )
-			capture.Vehicle.GameObject.Root.Destroy();
-
-		if ( capture.HasVehicle )
-			DestroyPreviousXCarForOwner( caller, scene, oldJobTag );
+		if ( targetTag != XCarKamazTag )
+		{
+			DestroyOwnedXCarsForOwnerExcept( caller, scene, targetTag, targetVehicle );
+			ApplyTaxiModeIfNeeded( targetVehicle, taxiMode );
+			return;
+		}
 	}
 
 	private readonly struct VehicleSwapCapture
@@ -217,6 +239,7 @@ public sealed partial class GameManager
 		public bool HasVehicle { get; init; }
 		public VeloxNeoVehicle Vehicle { get; init; }
 		public VeloxNeoVehicle.Seat Seat { get; init; }
+		public IReadOnlyList<PlayerController> Occupants { get; init; }
 		public Vector3 Velocity { get; init; }
 		public Vector3 AngularVelocity { get; init; }
 		public float Throttle { get; init; }
@@ -237,13 +260,20 @@ public sealed partial class GameManager
 
 		var chassis = seat.Vehicle.Controller;
 		var body = chassis?.Body;
+		EnsureVehicleSeats( seat.Vehicle );
+		var occupants = seat.Vehicle.Seats
+			.Where( x => x.IsValid() && x.IsOccupied )
+			.Select( x => x.GetOccupant() )
+			.Where( x => x.IsValid() )
+			.ToList();
 
 		return new VehicleSwapCapture
 		{
 			HasVehicle = true,
 			Vehicle = seat.Vehicle,
 			Seat = seat,
-			Velocity = body.IsValid() ? body.Velocity : Vector3.Zero,
+			Occupants = occupants,
+			Velocity = chassis.IsValid() ? chassis.Velocity : Vector3.Zero,
 			AngularVelocity = body.IsValid() ? body.AngularVelocity : Vector3.Zero,
 			Throttle = chassis.IsValid() ? chassis.Throttle : 0f,
 			Brakes = chassis.IsValid() ? chassis.Brakes : 0f,
@@ -267,49 +297,161 @@ public sealed partial class GameManager
 		chassis.Brakes = capture.Brakes;
 		chassis.SteeringAngle = capture.SteeringAngle;
 		chassis.Handbrake = capture.Handbrake;
+	}
+
+	private static void ApplyCapturedVehiclePhysicsOnOwner( VeloxNeoVehicle vehicle, VehicleSwapCapture capture )
+	{
+		if ( !vehicle.IsValid() || !capture.HasVehicle )
+			return;
+
+		vehicle.ApplyJobSwapPhysicsOnOwner( capture.Velocity, capture.AngularVelocity );
+	}
+
+	private static void ApplyCapturedVehiclePhysicsLocally( VeloxNeoVehicle vehicle, VehicleSwapCapture capture )
+	{
+		if ( !vehicle.IsValid() || !capture.HasVehicle )
+			return;
+
+		var chassis = vehicle.Controller;
+		if ( !chassis.IsValid() )
+			return;
 
 		var body = chassis.Body;
-		if ( !body.IsValid() )
+		if ( !body.IsValid() || body.IsProxy )
 			return;
 
 		body.Velocity = capture.Velocity;
 		body.AngularVelocity = capture.AngularVelocity;
 	}
 
-	private static void TryPutDriverIntoVehicle( VeloxNeoVehicle vehicle, PlayerController controller )
+	private static void TransferVehicleOccupants( VehicleSwapCapture capture, VeloxNeoVehicle targetVehicle )
 	{
-		if ( !vehicle.IsValid() || !controller.IsValid() )
+		if ( !capture.HasVehicle || !targetVehicle.IsValid() )
+			return;
+
+		var occupants = capture.Occupants ?? [];
+		EjectVehicleOccupants( capture.Vehicle );
+		EnsureVehicleSeats( targetVehicle );
+
+		var seatIndex = 0;
+		foreach ( var occupant in occupants )
+		{
+			if ( !occupant.IsValid() )
+				continue;
+
+			if ( seatIndex >= targetVehicle.Seats.Count )
+				continue;
+
+			var seat = targetVehicle.Seats[seatIndex++];
+			if ( !seat.IsValid() || seat.IsOccupied || !seat.CanEnter( occupant ) )
+				continue;
+
+			seat.Sit( occupant );
+		}
+	}
+
+	private static VeloxNeoVehicle SpawnOwnedXCarVehicle( Connection owner, PrefabFile prefabFile, string tag, Transform spawnTransform )
+	{
+		if ( owner is null || prefabFile is null )
+			return null;
+
+		var go = GameObject.Clone( prefabFile, new CloneConfig { Transform = spawnTransform, StartEnabled = false } );
+		go.Tags.Add( "removable" );
+		go.Tags.Add( tag );
+		go.WorldTransform = spawnTransform;
+
+		Ownable.Set( go, owner );
+		go.NetworkSpawn( true, owner );
+
+		return go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
+	}
+
+	private static VeloxNeoVehicle FindOwnedXCarVehicleForOwner( Connection owner, Scene scene, string tag )
+	{
+		if ( owner is null || scene is null || !scene.IsValid )
+			return null;
+
+		foreach ( var go in scene.FindAllWithTag( tag ) )
+		{
+			if ( !go.Network.Active || !IsRemovableMine( go, owner ) )
+				continue;
+
+			var vehicle = go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
+			if ( vehicle.IsValid() )
+				return vehicle;
+		}
+
+		return null;
+	}
+
+	private static bool IsOwnedTaggedXCar( VeloxNeoVehicle vehicle, Connection owner, string tag )
+	{
+		if ( !vehicle.IsValid() || owner is null )
+			return false;
+
+		var root = vehicle.GameObject.Root;
+		return root.IsValid()
+		       && root.Tags.Contains( tag )
+		       && IsRemovableMine( root, owner );
+	}
+
+	private static void DestroyOwnedVehicleIfDifferent( VeloxNeoVehicle vehicle, VeloxNeoVehicle keepVehicle )
+	{
+		if ( !vehicle.IsValid() )
+			return;
+
+		if ( keepVehicle.IsValid() && vehicle.GameObject.Root == keepVehicle.GameObject.Root )
+			return;
+
+		EjectVehicleOccupants( vehicle );
+		vehicle.GameObject.Root.Destroy();
+	}
+
+	private static void DestroyOwnedXCarsForOwnerExcept( Connection owner, Scene scene, string tag, VeloxNeoVehicle keepVehicle )
+	{
+		if ( owner is null || scene is null || !scene.IsValid )
+			return;
+
+		foreach ( var go in scene.FindAllWithTag( tag ) )
+		{
+			if ( !go.Network.Active || !IsRemovableMine( go, owner ) )
+				continue;
+
+			var vehicle = go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
+			DestroyOwnedVehicleIfDifferent( vehicle, keepVehicle );
+		}
+	}
+
+	private static void EjectVehicleOccupants( VeloxNeoVehicle vehicle )
+	{
+		if ( !vehicle.IsValid() )
+			return;
+
+		EnsureVehicleSeats( vehicle );
+		foreach ( var seat in vehicle.Seats )
+		{
+			if ( !seat.IsValid() || !seat.IsOccupied )
+				continue;
+
+			var occupant = seat.GetOccupant();
+			if ( occupant.IsValid() )
+				seat.Eject( occupant );
+		}
+	}
+
+	private static void EnsureVehicleSeats( VeloxNeoVehicle vehicle )
+	{
+		if ( !vehicle.IsValid() )
 			return;
 
 		if ( vehicle.Seats is null || vehicle.Seats.Count == 0 )
 			vehicle.Seats = vehicle.Components.GetAll<VeloxNeoVehicle.Seat>( FindMode.EverythingInSelfAndDescendants ).ToList();
-
-		var driverSeat = vehicle.Seats.FirstOrDefault( x => x.IsValid() && x.IsDriver )
-			?? vehicle.Seats.FirstOrDefault( x => x.IsValid() );
-
-		if ( !driverSeat.IsValid() || driverSeat.IsOccupied || !driverSeat.CanEnter( controller ) )
-			return;
-
-		driverSeat.Sit( controller );
 	}
 
-	private static bool ShouldDestroyVehicleAfterJobSwap( VeloxNeoVehicle vehicle, Connection caller )
+	private static void ApplyTaxiModeIfNeeded( VeloxNeoVehicle vehicle, bool taxiMode )
 	{
-		if ( !vehicle.IsValid() || caller is null )
-			return false;
-
-		var root = vehicle.GameObject.Root;
-		if ( !root.IsValid() )
-			return false;
-
-		if ( root.Tags.Contains( XCarLadaTag ) || root.Tags.Contains( XCarKamazTag ) )
-			return true;
-
-		var ownable = Ownable.FindInSelfOrAncestors( root );
-		if ( ownable?.Owner?.Id == caller.Id )
-			return true;
-
-		return root.Network.Owner?.Id == caller.Id;
+		if ( taxiMode && vehicle is VeloxNeoCar taxiCar )
+			taxiCar.SetTaxiMode( true );
 	}
 
 	static void SpawnXCarLada2107Core( Connection caller, Player player, int slot, Transform spawnTransform, bool logSpawn )

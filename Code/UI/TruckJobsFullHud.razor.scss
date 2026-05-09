@@ -1,0 +1,291 @@
+TruckJobsFullHud {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: Ubuntu, 'Segoe UI', Tahoma, sans-serif;
+	z-index: 1100;
+
+	&.open {
+		pointer-events: all;
+		background-color: rgba(0, 0, 0, 0.5);
+		backdrop-filter: blur(6px);
+		align-items: center;
+		justify-content: center;
+	}
+
+	// ── Окно — как .f4-window ──────────────────────────────────────────
+	.tj-full-window {
+		flex-direction: column;
+		width: 860px;
+		max-height: 82%;
+		background-color: rgba(10, 20, 30, 0.92);
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: 16px;
+		box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+		overflow: hidden;
+		gap: 0;
+
+		&:intro {
+			opacity: 0;
+			transform: translateY(16px) scale(0.97);
+			transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+		}
+	}
+
+	// ── Шапка ─────────────────────────────────────────────────────────
+	.tj-full-header {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		padding: 16px 22px 14px 22px;
+		background-color: rgba(0, 0, 0, 0.4);
+		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+	}
+
+	.tj-full-title-block {
+		flex-direction: column;
+		gap: 1px;
+	}
+
+	.tj-full-eyebrow {
+		font-size: 11px;
+		font-weight: 700;
+		color: #07de20;
+		letter-spacing: 0.28em;
+		text-transform: uppercase;
+	}
+
+	.tj-full-title {
+		font-size: 22px;
+		font-weight: 800;
+		color: #eee;
+		letter-spacing: 0.04em;
+	}
+
+	.tj-full-header-meta {
+		flex-direction: row;
+		align-items: center;
+		gap: 16px;
+	}
+
+	.tj-full-meta-item {
+		flex-direction: column;
+		align-items: flex-end;
+		gap: 0;
+	}
+
+	.tj-full-meta-label {
+		font-size: 10px;
+		font-weight: 600;
+		color: #889;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.tj-full-meta-value {
+		font-size: 16px;
+		font-weight: 800;
+		color: #eee;
+	}
+
+	// Кнопка закрытия — простой крестик
+	.tj-full-close {
+		width: 32px;
+		height: 32px;
+		align-items: center;
+		justify-content: center;
+		border-radius: 1000px;
+		font-size: 18px;
+		font-weight: 400;
+		color: rgba(255, 255, 255, 0.5);
+		cursor: pointer;
+		transition: background-color 0.12s, color 0.12s;
+
+		&:hover {
+			background-color: rgba(255, 255, 255, 0.08);
+			color: #fff;
+		}
+	}
+
+	// ── Список заказов ────────────────────────────────────────────────
+	.tj-full-list {
+		flex-direction: column;
+		gap: 8px;
+		padding: 16px 20px;
+		overflow: scroll;
+		flex-grow: 1;
+	}
+
+	.tj-full-empty {
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		padding: 60px 20px;
+	}
+
+	.tj-full-empty-title {
+		font-size: 16px;
+		font-weight: 700;
+		color: #eee;
+	}
+
+	.tj-full-empty-sub {
+		font-size: 13px;
+		color: #889;
+	}
+
+	// Карточка заказа
+	.tj-full-card {
+		flex-direction: row;
+		gap: 14px;
+		padding: 11px;
+		background-color: rgba(255, 255, 255, 0.03);
+		border-left: 3px solid rgba(255, 255, 255, 0.15);
+		border-radius: 8px;
+		transition: background-color 0.15s, transform 0.15s;
+
+		&:hover {
+			background-color: rgba(255, 255, 255, 0.06);
+			transform: translateX(2px);
+		}
+
+		&:intro {
+			opacity: 0;
+			transform: translateX(-10px);
+		}
+	}
+
+	// Тиры — используем те же акценты что в F4/leaderboard
+	.tj-full-card.tj-tier-1 {
+		border-left-color: #4ec3f7;
+		background-color: rgba(78, 195, 247, 0.04);
+	}
+
+	.tj-full-card.tj-tier-2 {
+		border-left-color: #f0c844;
+		background-color: rgba(240, 200, 68, 0.05);
+	}
+
+	.tj-full-card.tj-tier-3 {
+		border-left-color: #07de20;
+		background-color: rgba(7, 222, 32, 0.06);
+	}
+
+	// Картинка-заглушка
+	.tj-full-card-image {
+		position: relative;
+		width: 110px;
+		height: 88px;
+		flex-shrink: 0;
+		background-color: rgba(0, 0, 0, 0.4);
+		border: 1px solid rgba(255, 255, 255, 0.08);
+		border-radius: 6px;
+		overflow: hidden;
+		flex-direction: column;
+	}
+
+	.tj-full-image-placeholder {
+		width: 100%;
+		height: 100%;
+		background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01));
+		align-items: center;
+		justify-content: center;
+		flex-direction: column;
+	}
+
+	.tj-full-image-letter {
+		font-size: 46px;
+		font-weight: 800;
+		color: rgba(255, 255, 255, 0.22);
+		font-family: Ubuntu, sans-serif;
+	}
+
+	.tj-full-card.tj-tier-1 .tj-full-image-letter { color: rgba(78, 195, 247, 0.45); }
+	.tj-full-card.tj-tier-2 .tj-full-image-letter { color: rgba(240, 200, 68, 0.45); }
+	.tj-full-card.tj-tier-3 .tj-full-image-letter { color: rgba(7, 222, 32, 0.5);   }
+
+	.tj-full-image-overlay {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 100%;
+		padding: 3px 6px 4px 6px;
+		background-color: rgba(0, 0, 0, 0.55);
+	}
+
+	.tj-full-image-prop-name {
+		font-size: 8px;
+		font-weight: 600;
+		color: rgba(255, 255, 255, 0.45);
+		letter-spacing: 0.04em;
+	}
+
+	// Тело карточки
+	.tj-full-card-body {
+		flex-direction: column;
+		gap: 7px;
+		flex-grow: 1;
+	}
+
+	.tj-full-card-row {
+		flex-direction: row;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.tj-full-card-row.stats {
+		gap: 16px;
+		justify-content: flex-start;
+	}
+
+	.tj-full-cargo-name {
+		font-size: 17px;
+		font-weight: 800;
+		color: #eee;
+	}
+
+	// Деньги — фирменный зелёный
+	.tj-full-payout {
+		font-size: 20px;
+		font-weight: 800;
+		color: #07de20;
+		text-shadow: 0 0 10px rgba(7, 222, 32, 0.35);
+	}
+
+	.tj-full-stat {
+		flex-direction: column;
+		gap: 1px;
+		min-width: 84px;
+	}
+
+	.tj-full-stat-label {
+		font-size: 10px;
+		font-weight: 600;
+		color: #889;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.tj-full-stat-value {
+		font-size: 14px;
+		font-weight: 700;
+		color: #eee;
+	}
+
+	.tj-full-stat-value.stat-props { color: #4ec3f7; }
+	.tj-full-stat-value.stat-dist  { color: #f0c844; }
+
+	// Тир-бейдж
+	.tj-full-stat-value.tier-tag {
+		color: rgba(255, 255, 255, 0.6);
+	}
+
+	.tj-full-card.tj-tier-1 .tj-full-stat-value.tier-tag { color: #4ec3f7; }
+	.tj-full-card.tj-tier-2 .tj-full-stat-value.tier-tag { color: #f0c844; }
+	.tj-full-card.tj-tier-3 .tj-full-stat-value.tier-tag { color: #07de20; }
+}

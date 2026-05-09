@@ -1,0 +1,181 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(IsHidden ? "hide" : "")">
+	<div class="tj-mini-card">
+		<div class="tj-mini-header">
+			<label class="label-dim">Cargo Board</label>
+			<label class="label-dim count">@MissionCountText</label>
+		</div>
+
+		<div class="tj-mini-list">
+			@if ( !HasMissions )
+			{
+				<div class="label-dim empty">No jobs — wait a moment…</div>
+			}
+			else
+			{
+				@foreach ( var m in TopMissions )
+				{
+					var tier = ResolveTier( m.Payout );
+					<div class="tj-mini-row tj-tier-@tier">
+						<label class="cargo-name">@m.CargoName</label>
+						<div class="meta">
+							<label class="meta-item props">@(m.PropCount) props</label>
+							<label class="meta-sep">·</label>
+							<label class="meta-item dist">@FormatDistance( m.DistanceKm )</label>
+							<label class="meta-sep">·</label>
+							<label class="meta-item price">$@(m.Payout)</label>
+						</div>
+					</div>
+				}
+			}
+		</div>
+	</div>
+
+	@if ( ShowHint )
+	{
+		<div class="tj-mini-hint">
+			<div class="hint-key">@HintKey</div>
+			<label class="hint-text">Job board</label>
+		</div>
+	}
+</root>
+
+@code
+{
+	private static TruckJobsMiniHud _hud;
+	private static GameObject _hudObject;
+
+	private int _lastBuildHash = int.MinValue;
+	private string HintKey { get; set; } = "I";
+	private bool ShowHint => GamePreferences.ControlHints;
+
+	private bool IsHidden =>
+		(Player.FindLocalPlayer()?.WantsHideHud ?? false)
+		|| TimeTrial1Session.IsActive
+		|| TimeTrial2Session.IsActive
+		|| TimeTrial3Session.IsActive
+		|| DragSession.IsActive
+		|| TuneshopTuneSession.IsActive
+		|| VeloxNeoDriveTuneHud.TuneHud != 0
+		|| SpeedTrapLeaderboardHud.IsLeaderboardOpen
+		|| TimeTrialLeaderboardHud.IsLeaderboardOpen
+		|| DragLeaderboardHud.IsLeaderboardOpen;
+
+	private static IReadOnlyList<TruckJobMission> CurrentMissions
+		=> TruckJobBoard.Instance?.Missions ?? System.Array.Empty<TruckJobMission>();
+
+	private bool HasMissions => CurrentMissions.Count > 0;
+	private string MissionCountText => $"{CurrentMissions.Count}/5";
+	private IEnumerable<TruckJobMission> TopMissions => CurrentMissions.Take( TruckJobBoard.MissionSlotCount );
+
+	public static void UpdateRuntime()
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		var player = Player.FindLocalPlayer();
+		if ( player?.Scene is not { IsValid: true } scene || scene.IsEditor )
+		{
+			DestroyRuntimeHud();
+			return;
+		}
+
+		if ( !IsLocalPlayerTruckDriver() )
+		{
+			DestroyRuntimeHud();
+			return;
+		}
+
+		EnsureRuntimeHud();
+	}
+
+	private static bool IsLocalPlayerTruckDriver()
+	{
+		var pd = PlayerData.For( Connection.Local );
+		return pd is { IsValid: true } && pd.JobTitle == GameManager.TruckDriverJobTitle;
+	}
+
+	private static ScreenPanel FindAnyScreenPanel()
+	{
+		return Sandbox.Scene.All
+			.Where( s => s is { IsValid: true } )
+			.SelectMany( s => s.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( p => p is { IsValid: true } );
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = FindAnyScreenPanel();
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Jobs Mini HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckJobsMiniHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		var origin = Input.GetButtonOrigin( "TruckJobsBoard" );
+		HintKey = string.IsNullOrWhiteSpace( origin ) ? "I" : origin;
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private static string FormatDistance( float km )
+	{
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		return $"{km.ToString( "0.0", inv )} km";
+	}
+
+	private static int ResolveTier( long payout )
+	{
+		if ( payout >= 5000 ) return 3;
+		if ( payout >= 3000 ) return 2;
+		if ( payout >= 1500 ) return 1;
+		return 0;
+	}
+
+	protected override int BuildHash()
+	{
+		var board = TruckJobBoard.Instance;
+		var rev = board.IsValid() ? board.Revision : 0;
+		return HashCode.Combine(
+			IsHidden,
+			ShowHint,
+			HintKey,
+			rev,
+			CurrentMissions.Count );
+	}
+}

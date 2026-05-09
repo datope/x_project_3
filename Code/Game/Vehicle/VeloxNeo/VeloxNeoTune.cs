@@ -342,6 +342,7 @@ public sealed class VeloxNeoPowertrainTuneData
 			v.Transmission.AllowDownshiftGearSkipping = !IsSequential;
 			v.Transmission.FinalGearRatio = FinalGearRatio;
 			v.Transmission.ShiftDuration = ShiftDuration;
+			v.Transmission.PostShiftBan = ShiftDuration;
 			v.Transmission.UpshiftRPM = UpshiftRpm;
 			v.Transmission.DownshiftRPM = DownshiftRpm;
 		}

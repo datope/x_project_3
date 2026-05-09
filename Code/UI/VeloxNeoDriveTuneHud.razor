@@ -599,12 +599,42 @@
 
 						<div class="th-slider-row">
 							<div class="th-slider-head">
-								<span class="th-param-name">Acceleration / Top Speed</span>
-								<span class="th-param-val">@SimpleGearing.ToString( "0" )%</span>
-								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f, "0", "%" )
+								<span class="th-param-name">Top Speed</span>
+								<span class="th-param-val">@SimpleTopSpeed.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, HudBaselineTopSpeedPercent, 100f, "0", "%" )
 							</div>
-							<div class="th-param-desc">Less is longer gearing and more top speed. More is shorter gearing and faster acceleration.</div>
-							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f ))" step="1" Value:bind=@SimpleGearing NumberFormat="0" />
+							<div class="th-param-desc">Longer gearing for higher maximum speed. Moving this automatically moves Acceleration the other way.</div>
+							<SliderControl min="@(TuneStageMin( 0f, 100f, TuneStageProfile.StageOneFull, HudBaselineTopSpeedPercent, 100f ))" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, HudBaselineTopSpeedPercent, 100f ))" step="1" Value:bind=@SimpleTopSpeed NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Acceleration</span>
+								<span class="th-param-val">@SimpleAcceleration.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, 0f, HudBaselineAccelerationPercent, "0", "%" )
+							</div>
+							<div class="th-param-desc">Shorter gearing for stronger pull. Moving this automatically moves Top Speed the other way.</div>
+							<SliderControl min="@(TuneStageMin( 0f, 100f, TuneStageProfile.StageOneFull, 0f, HudBaselineAccelerationPercent ))" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, 0f, HudBaselineAccelerationPercent ))" step="1" Value:bind=@SimpleAcceleration NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Engine RPM</span>
+								<span class="th-param-val">@SimpleEngineRpm.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, HudBaselineEngineRpmPercent, "0", "%" )
+							</div>
+							<div class="th-param-desc">Raises the rev limiter. Upshift follows the useful RPM range and stays below limiter; downshift stays lower to avoid gear hunting.</div>
+							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, HudBaselineEngineRpmPercent ))" step="1" Value:bind=@SimpleEngineRpm NumberFormat="0" />
+						</div>
+
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Physical Losses</span>
+								<span class="th-param-val">@SimplePhysicalLosses.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.ProgressiveMin, HudBaselinePhysicalLossesPercent, 100f, "0", "%" )
+							</div>
+							<div class="th-param-desc">Controls how freely the engine revs. Very low losses can hit the limiter and force bad shifts; higher losses calm RPM but can reduce power.</div>
+							<SliderControl min="@(TuneStageMin( 0f, 100f, TuneStageProfile.ProgressiveMin, HudBaselinePhysicalLossesPercent, 100f ))" max="100" step="1" Value:bind=@SimplePhysicalLosses NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -612,7 +642,7 @@
 								<span class="th-param-name">Gearbox</span>
 								<span class="th-param-val">@(SwitchIsManualGearbox ? "Manual" : "Auto")</span>
 							</div>
-							<div class="th-param-desc">Auto is easier for new players; manual stays as a quick toggle.</div>
+							<div class="th-param-desc">Auto shifts for you. Manual shifts one gear at a time with mouse buttons: LMB upshift, RMB downshift.</div>
 							<div class="th-presets-actions" style="margin-top: 10px;">
 								<div class="th-preset-btn @(!SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = false; SwitchIsSequential = false; ApplyToVehicle(); StateHasChanged(); })>Auto</div>
 								<div class="th-preset-btn @(SwitchIsManualGearbox ? "active" : "")" @onclick=@(() => { SwitchIsManualGearbox = true; SwitchIsSequential = true; ApplyToVehicle(); StateHasChanged(); })>Manual</div>

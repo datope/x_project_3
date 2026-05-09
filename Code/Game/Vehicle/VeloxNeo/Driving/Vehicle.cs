@@ -450,6 +450,34 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		}
 	}
 
+	[Rpc.Owner]
+	public void ApplyJobSwapPhysicsOnOwner( Vector3 velocity, Vector3 angularVelocity )
+	{
+		if ( !TryApplyJobSwapPhysics( velocity, angularVelocity ) )
+			ApplyJobSwapPhysicsDelayed( velocity, angularVelocity );
+	}
+
+	private async void ApplyJobSwapPhysicsDelayed( Vector3 velocity, Vector3 angularVelocity )
+	{
+		await GameTask.DelayRealtimeSeconds( 0.05f );
+
+		if ( !IsValid )
+			return;
+
+		TryApplyJobSwapPhysics( velocity, angularVelocity );
+	}
+
+	private bool TryApplyJobSwapPhysics( Vector3 velocity, Vector3 angularVelocity )
+	{
+		var body = Controller?.Body;
+		if ( !body.IsValid() || body.IsProxy )
+			return false;
+
+		body.Velocity = velocity;
+		body.AngularVelocity = angularVelocity;
+		return true;
+	}
+
 	private PlayerController lastDriver;
 	private Color _wheelsHudColorLogical = Color.White;
 	private bool _wheelsHudColorLogicalSeeded;

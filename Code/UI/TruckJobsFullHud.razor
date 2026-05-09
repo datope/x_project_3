@@ -1,0 +1,286 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(_open ? "open" : "")" @onclick="@CloseFromBackdrop">
+	@if ( _open )
+	{
+		<div class="tj-full-window" @onclick:stopPropagation="true">
+			<div class="tj-full-header">
+				<div class="tj-full-title-block">
+					<div class="tj-full-eyebrow">TRUCK DRIVER</div>
+					<div class="tj-full-title">CARGO JOB BOARD</div>
+				</div>
+				<div class="tj-full-header-meta">
+					<div class="tj-full-meta-item">
+						<span class="tj-full-meta-label">Active jobs</span>
+						<span class="tj-full-meta-value">@MissionCount / 5</span>
+					</div>
+					<div class="tj-full-close" @onclick="@Close">✕</div>
+				</div>
+			</div>
+
+			<div class="tj-full-list">
+				@if ( !HasMissions )
+				{
+					<div class="tj-full-empty">
+						<div class="tj-full-empty-title">Loading dispatch board…</div>
+						<div class="tj-full-empty-sub">New cargo jobs will appear in a few seconds.</div>
+					</div>
+				}
+				else
+				{
+					@foreach ( var m in CurrentMissions )
+					{
+						var tier = ResolveTier( m.Payout );
+						<div class="tj-full-card tj-tier-@tier">
+							<div class="tj-full-card-image">
+								<div class="tj-full-image-placeholder">
+									<div class="tj-full-image-letter">@FirstLetter( m.CargoName )</div>
+								</div>
+								<div class="tj-full-image-overlay">
+									<div class="tj-full-image-prop-name">@PropPlaceholder( m )</div>
+								</div>
+							</div>
+
+							<div class="tj-full-card-body">
+								<div class="tj-full-card-row top">
+									<div class="tj-full-cargo-name">@m.CargoName</div>
+									<div class="tj-full-payout">$@(m.Payout.ToString( "N0", System.Globalization.CultureInfo.InvariantCulture ))</div>
+								</div>
+								<div class="tj-full-card-row stats">
+									<div class="tj-full-stat">
+										<span class="tj-full-stat-label">CARGO</span>
+										<span class="tj-full-stat-value stat-props">@m.PropCount props</span>
+									</div>
+									<div class="tj-full-stat">
+										<span class="tj-full-stat-label">DISTANCE</span>
+										<span class="tj-full-stat-value stat-dist">@FormatDistance( m.DistanceKm )</span>
+									</div>
+									<div class="tj-full-stat">
+										<span class="tj-full-stat-label">PER PROP</span>
+										<span class="tj-full-stat-value">$@(PerPropValue( m ))</span>
+									</div>
+									<div class="tj-full-stat">
+										<span class="tj-full-stat-label">TIER</span>
+										<span class="tj-full-stat-value tier-tag">@TierName( tier )</span>
+									</div>
+								</div>
+							</div>
+						</div>
+					}
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private static TruckJobsFullHud _hud;
+	private static GameObject _hudObject;
+
+	private bool _open;
+	private int _lastBuildHash = int.MinValue;
+	private string HintKey { get; set; } = "I";
+
+	public static bool IsOpen => _hud.IsValid() && _hud._open;
+
+	private static IReadOnlyList<TruckJobMission> CurrentMissions
+		=> TruckJobBoard.Instance?.Missions ?? System.Array.Empty<TruckJobMission>();
+
+	private bool HasMissions => CurrentMissions.Count > 0;
+	private int MissionCount => CurrentMissions.Count;
+
+	private bool ShouldForceClose =>
+		(Player.FindLocalPlayer()?.WantsHideHud ?? false)
+		|| TimeTrial1Session.IsActive
+		|| TimeTrial2Session.IsActive
+		|| TimeTrial3Session.IsActive
+		|| DragSession.IsActive
+		|| TuneshopTuneSession.IsActive
+		|| VeloxNeoDriveTuneHud.TuneHud != 0;
+
+	public static void UpdateRuntime()
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		var player = Player.FindLocalPlayer();
+		if ( player?.Scene is not { IsValid: true } scene || scene.IsEditor )
+		{
+			DestroyRuntimeHud();
+			return;
+		}
+
+		if ( !IsLocalPlayerTruckDriver() )
+		{
+			DestroyRuntimeHud();
+			return;
+		}
+
+		EnsureRuntimeHud();
+	}
+
+	private static bool IsLocalPlayerTruckDriver()
+	{
+		var pd = PlayerData.For( Connection.Local );
+		return pd is { IsValid: true } && pd.JobTitle == GameManager.TruckDriverJobTitle;
+	}
+
+	private static ScreenPanel FindAnyScreenPanel()
+	{
+		return Sandbox.Scene.All
+			.Where( s => s is { IsValid: true } )
+			.SelectMany( s => s.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( p => p is { IsValid: true } );
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = FindAnyScreenPanel();
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Jobs Full HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckJobsFullHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 1100;
+	}
+
+	protected override void OnUpdate()
+	{
+		var origin = Input.GetButtonOrigin( "TruckJobsBoard" );
+		HintKey = string.IsNullOrWhiteSpace( origin ) ? "I" : origin;
+
+		if ( ShouldForceClose && _open )
+			SetOpen( false );
+
+		if ( !ShouldForceClose && !Chat.IsPanelOpen && Input.Pressed( "TruckJobsBoard" ) )
+			SetOpen( !_open );
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( _open )
+			RestoreMouseAndFocus();
+	}
+
+	private void SetOpen( bool open )
+	{
+		if ( _open == open )
+			return;
+
+		_open = open;
+		if ( open )
+		{
+			Mouse.Visibility = MouseVisibility.Visible;
+			Panel.AcceptsFocus = true;
+		}
+		else
+		{
+			RestoreMouseAndFocus();
+		}
+	}
+
+	private void RestoreMouseAndFocus()
+	{
+		InputFocus.Clear();
+		Mouse.Visibility = MouseVisibility.Auto;
+		Panel.AcceptsFocus = false;
+	}
+
+	private void Close()
+	{
+		SetOpen( false );
+	}
+
+	private void CloseFromBackdrop()
+	{
+		SetOpen( false );
+	}
+
+	private static string FirstLetter( string name )
+	{
+		if ( string.IsNullOrWhiteSpace( name ) )
+			return "?";
+		return name.Substring( 0, 1 ).ToUpperInvariant();
+	}
+
+	private static string PropPlaceholder( TruckJobMission m )
+	{
+		return $"prop://{m.CargoId}.vmdl";
+	}
+
+	private static long PerPropValue( TruckJobMission m )
+	{
+		if ( m.PropCount <= 0 ) return m.Payout;
+		return m.Payout / m.PropCount;
+	}
+
+	private static string FormatDistance( float km )
+	{
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		return $"{km.ToString( "0.0", inv )} km";
+	}
+
+	private static int ResolveTier( long payout )
+	{
+		if ( payout >= 5000 ) return 3;
+		if ( payout >= 3000 ) return 2;
+		if ( payout >= 1500 ) return 1;
+		return 0;
+	}
+
+	private static string TierName( int tier ) => tier switch
+	{
+		3 => "ELITE",
+		2 => "PREMIUM",
+		1 => "STANDARD",
+		_ => "BASIC"
+	};
+
+	protected override int BuildHash()
+	{
+		var board = TruckJobBoard.Instance;
+		var rev = board.IsValid() ? board.Revision : 0;
+		return HashCode.Combine(
+			_open,
+			HintKey,
+			rev,
+			CurrentMissions.Count,
+			ShouldForceClose );
+	}
+}

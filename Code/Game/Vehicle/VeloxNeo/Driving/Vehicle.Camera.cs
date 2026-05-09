@@ -206,16 +206,13 @@ public partial class VeloxNeoVehicle : Component.ICollisionListener
 			basePos = eyeGo.IsValid() ? eyeGo.WorldPosition : WorldPosition + WorldRotation.Up * CameraOffset.z;
 
 		float kamazChaseBack = 0f;
-		if ( string.Equals( VehicleCloudId.Resolve( GameObject ), KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase ) )
+		if ( controller.ThirdPerson
+		     && string.Equals( VehicleCloudId.Resolve( GameObject ), KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase ) )
 		{
-			var thirdPersonDrivingView = !( VehicleFix3rdView.Enabled && !controller.ThirdPerson );
-			if ( thirdPersonDrivingView )
-			{
-				var fix3rdThirdPerson = VehicleFix3rdView.Enabled && controller.ThirdPerson;
-				kamazChaseBack = fix3rdThirdPerson
-					? KamazTune.ThirdPersonChaseBackAlongLookUnitsFix3rd
-					: KamazTune.ThirdPersonChaseBackAlongLookUnits;
-			}
+			var fix3rdThirdPerson = VehicleFix3rdView.Enabled;
+			kamazChaseBack = fix3rdThirdPerson
+				? KamazTune.ThirdPersonChaseBackAlongLookUnitsFix3rd
+				: KamazTune.ThirdPersonChaseBackAlongLookUnits;
 		}
 
 		var pos = basePos

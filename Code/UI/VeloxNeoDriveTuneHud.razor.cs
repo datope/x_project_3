@@ -375,13 +375,15 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public float SimpleGrip
 	{
-		get => PercentFromRange( SliderGrip, 0.55f, 2.20f );
+		get => PercentFromRange( SliderGrip, HudS.GripMin, HudS.GripMax );
 		set
 		{
 			var t = PercentToT( value );
-			SliderGrip = Lerp( 0.55f, 2.20f, t );
-			SliderPeakF = Lerp( 6000f, 22000f, t );
-			SliderPeakS = Lerp( 9000f, 32000f, t );
+			SliderGrip = Lerp( HudS.GripMin, HudS.GripMax, t );
+			var pf0 = VehicleTuneHudBaseline.WheelPeakForwardFriction( HudVid );
+			var ps0 = VehicleTuneHudBaseline.WheelPeakSideFriction( HudVid );
+			SliderPeakF = Lerp( pf0 * 0.72f, pf0 * 1.15f, t );
+			SliderPeakS = Lerp( ps0 * 0.72f, ps0 * 1.15f, t );
 		}
 	}
 
@@ -401,37 +403,98 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public float SimpleDriftAngle
 	{
-		get => PercentFromRange( SliderMaxSteerAngle, 25f, 60f );
+		get
+		{
+			var s0 = VehicleTuneHudBaseline.SteeringMaxSteerAngleDeg( HudVid );
+			var steerMin = MathF.Max( HudS.MaxSteerAngleMin, s0 * 0.55f );
+			var steerMax = MathF.Min( HudS.MaxSteerAngleMax, s0 * 1.12f );
+			return PercentFromRange( SliderMaxSteerAngle, steerMin, steerMax );
+		}
 		set
 		{
 			var t = PercentToT( value );
-			SliderMaxSteerAngle = Lerp( 25f, 60f, t );
-			SliderCaster = Lerp( 10f, 35f, t );
+			var s0 = VehicleTuneHudBaseline.SteeringMaxSteerAngleDeg( HudVid );
+			var c0 = VehicleTuneHudBaseline.SteeringCasterDeg( HudVid );
+			SliderMaxSteerAngle = Lerp(
+				MathF.Max( HudS.MaxSteerAngleMin, s0 * 0.55f ),
+				MathF.Min( HudS.MaxSteerAngleMax, s0 * 1.12f ),
+				t );
+			SliderCaster = Lerp(
+				MathF.Max( HudS.CasterMin, c0 * 0.55f ),
+				MathF.Min( HudS.CasterMax, c0 * 1.22f ),
+				t );
 			SliderGripBalance = Lerp( 0.25f, -0.35f, t );
 		}
 	}
 
 	public float SimpleHandbrake
 	{
-		get => PercentFromRange( SliderHandbrakeForce, 15000f, 65000f );
+		get
+		{
+			var hb0 = VehicleTuneHudBaseline.BrakesHandbrakeForce( HudVid );
+			return PercentFromRange( SliderHandbrakeForce, hb0 * 0.45f, hb0 * 1.10f );
+		}
 		set
 		{
 			var t = PercentToT( value );
-			SliderBrakeForce = Lerp( 3000f, 9000f, t );
-			SliderHandbrakeForce = Lerp( 15000f, 65000f, t );
+			var bf0 = VehicleTuneHudBaseline.BrakesBrakeForce( HudVid );
+			var hb0 = VehicleTuneHudBaseline.BrakesHandbrakeForce( HudVid );
+			SliderBrakeForce = Lerp( bf0 * 0.70f, bf0 * 1.12f, t );
+			SliderHandbrakeForce = Lerp( hb0 * 0.45f, hb0 * 1.10f, t );
 		}
 	}
 
 	public float SimpleGearing
 	{
-		get => PercentFromRange( SliderFinalGear, 2.4f, 5.8f );
+		get => PercentFromRange( SliderFinalGear, HudP.FinalGearRatioMin, HudP.FinalGearRatioMax );
 		set
 		{
 			var t = PercentToT( value );
-			SliderFinalGear = Lerp( 2.4f, 5.8f, t );
-			SliderShiftDuration = Lerp( 0.35f, 0.12f, t );
-			SliderUpshiftRpm = Lerp( 3500f, 9000f, t );
-			SliderDownshiftRpm = Lerp( 1500f, 5500f, t );
+			SliderFinalGear = Lerp( HudP.FinalGearRatioMin, HudP.FinalGearRatioMax, t );
+			if ( value > 10f )
+				SliderShiftDuration = HudP.ShiftDurationMin;
+		}
+	}
+
+	public float SimpleTopSpeed
+	{
+		get => 100f - SimpleGearing;
+		set => SimpleGearing = 100f - Math.Clamp( value, 0f, 100f );
+	}
+
+	public float SimpleAcceleration
+	{
+		get => SimpleGearing;
+		set => SimpleGearing = value;
+	}
+
+	public float SimpleEngineRpm
+	{
+		get => PercentFromRange( SliderRevLimiter, HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax );
+		set
+		{
+			var t = PercentToT( value );
+			SliderRevLimiter = Math.Max( Lerp( HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax, t ), SliderIdleRpm * 1.8f );
+			SliderUpshiftRpm = Math.Clamp( SliderRevLimiter * 0.80f, HudP.UpshiftRpmMin, HudP.UpshiftRpmMax );
+			SliderDownshiftRpm = Math.Clamp( SliderRevLimiter * 0.50f, HudP.DownshiftRpmMin, HudP.DownshiftRpmMax );
+		}
+	}
+
+	public float SimplePhysicalLosses
+	{
+		get
+		{
+			var inertia = PercentFromRange( SliderEngineInertia, HudP.EngineInertiaMin, HudP.EngineInertiaMax );
+			var engineLoss = PercentFromRange( SliderEngineLoss, HudP.EngineLossPercentMin, HudP.EngineLossPercentMax );
+			var lossTorque = PercentFromRange( SliderLossTorqueMult, HudP.LossTorqueMultMin, HudP.LossTorqueMultMax );
+			return (inertia + engineLoss + lossTorque) / 3f;
+		}
+		set
+		{
+			var t = PercentToT( value );
+			SliderEngineInertia = Lerp( HudP.EngineInertiaMin, HudP.EngineInertiaMax, t );
+			SliderEngineLoss = Lerp( HudP.EngineLossPercentMin, HudP.EngineLossPercentMax, t );
+			SliderLossTorqueMult = Lerp( HudP.LossTorqueMultMin, HudP.LossTorqueMultMax, t );
 		}
 	}
 
@@ -446,7 +509,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			SliderDiffStiffness = Lerp( 0.10f, 1f, t );
 			SliderDiffPowerRamp = Lerp( 0.20f, 1f, t );
 			SliderDiffCoastRamp = Lerp( 0.10f, 0.75f, t );
-			SliderDiffSlipTorque = Lerp( 100f, 1600f, t );
+			SliderDiffSlipTorque = IsKamazBortVehicleId( HudVid )
+				? Lerp( 500f, 5200f, t )
+				: Lerp( 100f, 1600f, t );
 		}
 	}
 
@@ -507,6 +572,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 	}
 
 	private static float Lerp( float min, float max, float t ) => min + (max - min) * Math.Clamp( t, 0f, 1f );
+
+	private static bool IsKamazBortVehicleId( string vehicleId ) =>
+		string.Equals( vehicleId, VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId, StringComparison.Ordinal );
 
 	private void EnforceLicensePlateInputLimit()
 	{
@@ -1393,6 +1461,25 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	public float HudRideHeightSliderMax => VehicleTuneHudBaseline.RideHeightSliderMaxMeters( HudVid );
 
+	public float HudBaselineEngineRpmPercent =>
+		PercentFromRange( VehicleTuneHudBaseline.MotorRevLimiterRpm( HudVid ), HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax );
+
+	public float HudBaselineAccelerationPercent =>
+		PercentFromRange( VehicleTuneHudBaseline.GearboxFinalGearRatio( HudVid ), HudP.FinalGearRatioMin, HudP.FinalGearRatioMax );
+
+	public float HudBaselineTopSpeedPercent => 100f - HudBaselineAccelerationPercent;
+
+	public float HudBaselinePhysicalLossesPercent
+	{
+		get
+		{
+			var inertia = PercentFromRange( VehicleTuneHudBaseline.MotorInertia( HudVid ), HudP.EngineInertiaMin, HudP.EngineInertiaMax );
+			var engineLoss = PercentFromRange( VehicleTuneHudBaseline.MotorEngineLossPercent( HudVid ), HudP.EngineLossPercentMin, HudP.EngineLossPercentMax );
+			var lossTorque = PercentFromRange( VehicleTuneHudBaseline.MotorLossTorqueMult( HudVid ), HudP.LossTorqueMultMin, HudP.LossTorqueMultMax );
+			return (inertia + engineLoss + lossTorque) / 3f;
+		}
+	}
+
 	// ─── Slider state ─────────────────────────────────────────────────────────
 
 	private void PullFromChassis()
@@ -1745,21 +1832,22 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		var pt = c.PowertrainTune;
 
 		pt.TransmissionType = SwitchIsManualGearbox ? Transmission.TransmissionShiftType.Manual : Transmission.TransmissionShiftType.Automatic;
-		pt.IsSequential = SwitchIsManualGearbox
-			? SwitchIsSequential
-			: string.Equals( hudVid, VeloxNeo.Vehicles.Kamaz.KamazTune.VehicleId, StringComparison.OrdinalIgnoreCase );
+		pt.IsSequential = SwitchIsManualGearbox && SwitchIsSequential;
 
 		pt.MaxPowerKw = Math.Clamp( SliderMaxPowerKw, HudP.MaxPowerKwMin, GetMaxPowerStageMax() );
 		pt.RevLimiterRpm = ClampTuneStageValue( SliderRevLimiter, HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, HudP.RevLimiterRpmMin, VehicleTuneHudBaseline.MotorRevLimiterRpm( hudVid ) );
 		pt.EngineInertia = ClampTuneStageValue( SliderEngineInertia, HudP.EngineInertiaMin, HudP.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorInertia( hudVid ), HudP.EngineInertiaMax );
 		pt.EngineLossPercent = ClampTuneStageValue( SliderEngineLoss, HudP.EngineLossPercentMin, HudP.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorEngineLossPercent( hudVid ), HudP.EngineLossPercentMax );
 		pt.IdleRpm = ClampTuneStageValue( SliderIdleRpm, HudP.IdleRpmMin, HudP.IdleRpmMax, TuneStageProfile.StageOneFull, HudP.IdleRpmMin, VehicleTuneHudBaseline.MotorIdleRpm( hudVid ) );
+		pt.RevLimiterRpm = Math.Max( pt.RevLimiterRpm, pt.IdleRpm * 1.8f );
 		pt.LossTorqueMult = ClampTuneStageValue( SliderLossTorqueMult, HudP.LossTorqueMultMin, HudP.LossTorqueMultMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorLossTorqueMult( hudVid ), HudP.LossTorqueMultMax );
 		
 		pt.FinalGearRatio = ClampTuneStageValue( SliderFinalGear, HudP.FinalGearRatioMin, HudP.FinalGearRatioMax, TuneStageProfile.StageOneFull, HudP.FinalGearRatioMin, VehicleTuneHudBaseline.GearboxFinalGearRatio( hudVid ) );
 		pt.ShiftDuration = ClampTuneStageValue( SliderShiftDuration, HudP.ShiftDurationMin, HudP.ShiftDurationMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.GearboxShiftDuration( hudVid ), HudP.ShiftDurationMax );
-		pt.UpshiftRpm = SliderUpshiftRpm;
-		pt.DownshiftRpm = SliderDownshiftRpm;
+		var upshiftMax = Math.Min( HudP.UpshiftRpmMax, pt.RevLimiterRpm * 0.92f );
+		pt.UpshiftRpm = Math.Clamp( SliderUpshiftRpm, HudP.UpshiftRpmMin, Math.Max( HudP.UpshiftRpmMin, upshiftMax ) );
+		var downshiftMax = Math.Min( HudP.DownshiftRpmMax, pt.UpshiftRpm - Math.Max( 250f, pt.RevLimiterRpm * 0.12f ) );
+		pt.DownshiftRpm = Math.Clamp( SliderDownshiftRpm, HudP.DownshiftRpmMin, Math.Max( HudP.DownshiftRpmMin, downshiftMax ) );
 		
 		pt.EngagementRpm = ClampTuneStageValue( SliderEngagementRpm, HudP.EngagementRpmMin, HudP.EngagementRpmMax, TuneStageProfile.StageOneFull, HudP.EngagementRpmMin, VehicleTuneHudBaseline.CouplingEngagementRpm( hudVid ) );
 		pt.EngagementRange = ClampTuneStageValue( SliderEngagementRange, HudP.EngagementRangeMin, HudP.EngagementRangeMax, TuneStageProfile.StageOneFull, HudP.EngagementRangeMin, VehicleTuneHudBaseline.CouplingEngagementRange( hudVid ) );

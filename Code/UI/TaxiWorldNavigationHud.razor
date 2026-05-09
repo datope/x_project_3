@@ -52,7 +52,8 @@
 			&& !TaxiPassengerHint.IsPanelVisible
 			&& !onboardingBlocksTaxiWorld
 			&& !OnboardingFlow.IsFinishedWaitingForHint
-			&& !hideHud;
+			&& !hideHud
+			&& VeloxNeoDriveTuneHud.TuneHud == 0;
 
 		if ( shouldExist )
 		{
@@ -133,6 +134,9 @@
 		if ( OnboardingFlow.IsActive && OnboardingFlow.CurrentTask != 4 )
 			return;
 
+		if ( VeloxNeoDriveTuneHud.TuneHud != 0 )
+			return;
+
 		var scene = Player.FindLocalPlayer()?.Scene;
 		if ( scene is null || !scene.IsValid )
 			return;
@@ -186,6 +190,7 @@
 			OnboardingFlow.IsActive,
 			OnboardingFlow.CurrentTask,
 			OnboardingFlow.IsFinishedWaitingForHint,
+			VeloxNeoDriveTuneHud.TuneHud,
 			_markerHash );
 	}
 }

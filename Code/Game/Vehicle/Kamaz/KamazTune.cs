@@ -184,19 +184,19 @@ public static class KamazTune
 	public static class Gearbox
 	{
 		/// <summary>
-		/// 16 ступеней вперёд — узкая «лесенка», как у многопозиционной КПП грузовика (делитель/диапазон не моделим отдельно).
-		/// Множители к <see cref="FinalGearRatio"/> (главная пара моста).
+		/// 16 ступеней вперёд — реальные передаточные КамАЗ ZF/ЯМЗ (делитель×диапазон).
+		/// Диапазон: 11.5-0.78, равномерное распределение по ступеням.
 		/// </summary>
 		public static readonly float[] ForwardGearRatios =
 		{
-			6.12f, 5.02f, 4.12f, 3.38f, 2.78f, 2.28f, 1.87f, 1.54f,
-			1.26f, 1.04f, 0.86f, 0.71f, 0.59f, 0.49f, 0.41f, 0.34f,
+			11.50f, 9.35f, 7.60f, 6.20f, 5.05f, 4.12f, 3.36f, 2.74f,
+			2.23f, 1.82f, 1.48f, 1.21f, 0.98f, 0.80f, 0.79f, 0.78f,
 		};
 
-		public static readonly float[] ReverseGearRatios = { -5.95f };
-		public const float FinalGearRatio = 4.95f;
-		public const float UpshiftRpm = 2550f;
-		public const float DownshiftRpm = 1150f;
+		public static readonly float[] ReverseGearRatios = { -10.5f };
+		public const float FinalGearRatio = 4.30f;
+		public const float UpshiftRpm = 2350f;
+		public const float DownshiftRpm = 1100f;
 		public const float PostShiftBan = 0.82f;
 		public const float ShiftDuration = 0.48f;
 		public const float VariableShiftIntensity = 0.38f;
@@ -397,7 +397,7 @@ public static class KamazTune
 	public const float ThirdPersonChaseBackAlongLookUnits = 310f;
 
 	/// <summary> <c>fix3rdview</c>: отъезд назад вдоль −взгляда при базе от центра ТС. </summary>
-	public const float ThirdPersonChaseBackAlongLookUnitsFix3rd = 240f;
+	public const float ThirdPersonChaseBackAlongLookUnitsFix3rd = 180f;
 
 	/// <summary> Тюншоп: добавка к радиусу орбиты при открытии (машина крупнее дефолтной Лады в кадре). </summary>
 	public const float TuneshopOrbitRadiusBonusUnits = 72f;

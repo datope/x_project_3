@@ -609,7 +609,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 
 		float angVelPercent = OutputAngularVelocity < 10f ? 0.1f : Math.Clamp( OutputAngularVelocity, 0, _revLimiterAngularVelocity ) / _revLimiterAngularVelocity;
 
-		float lossPower = angVelPercent * 3f * -MaxPowerH * Math.Clamp( _userThrottleInput + 0.5f, 0, 1 ) * EngineLossPercent;
+		float lossPower = angVelPercent * -MaxPowerH * Math.Clamp( _userThrottleInput + 0.5f, 0, 1 ) * EngineLossPercent;
 
 		return PowerInKWToTorque( OutputAngularVelocity, lossPower );
 	}
@@ -644,7 +644,7 @@ public class Engine : PowertrainComponent, IScenePhysicsEvents
 			limiterPowerScale = 0.45f;
 		}
 
-		generatedPower = PowerCurve.Evaluate( _rpmPercent ) * (MaxPowerH * (1f + EngineLossPercent)) * throttleEff * limiterPowerScale;
+		generatedPower = PowerCurve.Evaluate( _rpmPercent ) * MaxPowerH * throttleEff * limiterPowerScale;
 		return PowerInKWToTorque( OutputAngularVelocity, generatedPower );
 	}
 
