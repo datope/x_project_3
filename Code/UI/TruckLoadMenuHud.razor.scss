@@ -1,0 +1,121 @@
+TruckLoadMenuHud
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	pointer-events: all;
+
+	&.hide
+	{
+		display: none;
+	}
+
+	.truck-load-backdrop
+	{
+		width: 100%;
+		height: 100%;
+		justify-content: center;
+		align-items: center;
+		background-color: rgba( 0, 0, 0, 0.18 );
+	}
+
+	.truck-load-panel
+	{
+		flex-direction: column;
+		gap: 16px;
+		padding: 22px;
+		background-color: rgba( 4, 4, 4, 0.92 );
+		backdrop-filter: blur( 12px );
+		box-shadow: 0 0 32px rgba( 0, 0, 0, 0.45 );
+		min-width: 520px;
+	}
+
+	.truck-load-header
+	{
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: flex-start;
+	}
+
+	.truck-load-eyebrow
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 800;
+		letter-spacing: 0.18em;
+		color: rgba( 255, 170, 0, 0.72 );
+	}
+
+	.truck-load-title
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 24px;
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		color: #ffffff;
+	}
+
+	.truck-load-close
+	{
+		width: 30px;
+		height: 30px;
+		border: 1px solid rgba( 255, 255, 255, 0.16 );
+		background-color: rgba( 255, 255, 255, 0.05 );
+		color: rgba( 255, 255, 255, 0.82 );
+		font-size: 20px;
+		font-weight: 700;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: rgba( 255, 170, 0, 0.18 );
+			border-color: rgba( 255, 170, 0, 0.7 );
+		}
+	}
+
+	.truck-load-placeholder
+	{
+		flex-direction: column;
+		gap: 6px;
+		padding: 18px;
+		border: 1px solid rgba( 255, 255, 255, 0.1 );
+		background-color: rgba( 255, 255, 255, 0.05 );
+	}
+
+	.truck-load-placeholder-title
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 17px;
+		font-weight: 800;
+		color: #ffffff;
+	}
+
+	.truck-load-placeholder-text
+	{
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 13px;
+		font-weight: 600;
+		color: rgba( 255, 255, 255, 0.58 );
+	}
+
+	.truck-load-start
+	{
+		align-self: flex-end;
+		padding: 9px 18px;
+		border: 1px solid rgba( 255, 170, 0, 0.7 );
+		background-color: rgba( 255, 170, 0, 0.14 );
+		color: #ffffff;
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 12px;
+		font-weight: 800;
+		text-transform: uppercase;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: rgba( 255, 170, 0, 0.24 );
+		}
+	}
+}

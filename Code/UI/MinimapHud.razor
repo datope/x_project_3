@@ -84,6 +84,11 @@
                     continue;
                 }
 
+                @if ( icon.Components.Get<TruckJobMinimapIcon>() != null && !TruckJobPointMarker.IsLocalPlayerTruckDriver() )
+                {
+                    continue;
+                }
+
                 @if ( OnboardingFlow.IsActive && !ShouldShowOnboardingIcon( icon ) )
                 {
                     continue;
@@ -202,6 +207,7 @@
         "ui/minimap/time_trial.png",
         "ui/minimap/drag.png",
         "ui/minimap/taxi.png",
+        "ui/minimap/trucker.png",
         "ui/minimap/lada.png",
         "ui/minimap/navigation.png"
     };

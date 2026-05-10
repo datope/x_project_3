@@ -1,0 +1,164 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(_visible ? "" : "hide")">
+	<div class="truck-world-pin" style="@_pinStyle">
+		<div class="truck-world-marker">
+			<div class="truck-world-icon"></div>
+			<div class="truck-world-label">
+				<div class="truck-world-title">@_title</div>
+				<div class="truck-world-distance">@_distance</div>
+			</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private const float MarkerHeight = 170f;
+
+	private static TruckLoadingWorldNavigationHud _hud;
+	private static GameObject _hudObject;
+	private int _lastBuildHash = int.MinValue;
+	private int _markerHash;
+	private bool _visible;
+	private string _title = "";
+	private string _distance = "";
+	private string _pinStyle = "";
+
+	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
+
+	public static void UpdateRuntime()
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		var player = Player.FindLocalPlayer();
+		var scene = player?.Scene;
+		if ( scene is null || !scene.IsValid || scene.IsEditor )
+			return;
+
+		var shouldExist = TruckJobNavigationTarget.HasTarget
+			&& TruckJobNavigationTarget.IsStillValid()
+			&& !(player?.WantsHideHud ?? false)
+			&& VeloxNeoDriveTuneHud.TuneHud == 0;
+
+		if ( shouldExist )
+			EnsureRuntimeHud();
+		else
+			DestroyRuntimeHud();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( s => s is { IsValid: true } )
+			.SelectMany( s => s.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( p => p is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Loading World Navigation HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckLoadingWorldNavigationHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 117;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+		UpdateMarker();
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private void UpdateMarker()
+	{
+		_visible = false;
+		_title = "";
+		_distance = "";
+		_pinStyle = "";
+		_markerHash = 0;
+
+		if ( HideHud || !TruckJobNavigationTarget.HasTarget || VeloxNeoDriveTuneHud.TuneHud != 0 )
+			return;
+
+		var scene = Player.FindLocalPlayer()?.Scene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		var cam = scene.Camera;
+		if ( !cam.IsValid() )
+			return;
+
+		var worldPos = TruckJobNavigationTarget.Position + Vector3.Up * MarkerHeight;
+		var px = cam.PointToScreenPixels( worldPos, out var behind );
+		if ( behind )
+			return;
+
+		var from = Player.FindLocalPlayer()?.GameObject.WorldPosition ?? Vector3.Zero;
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
+			from = vehicle.WorldPosition;
+
+		var toTarget = TruckJobNavigationTarget.Position - from;
+		toTarget.z = 0f;
+
+		_visible = true;
+		_title = TruckJobNavigationTarget.Title;
+		_distance = FormatDistance( toTarget.Length );
+
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+		var scale = Panel.ScaleFromScreen;
+		var lx = px.x * scale;
+		var ly = px.y * scale;
+		_pinStyle = $"left: {lx.ToString( inv )}px; top: {ly.ToString( inv )}px;";
+		_markerHash = HashCode.Combine( _title, _distance, TruckJobNavigationTarget.Position, MathF.Round( px.x ), MathF.Round( px.y ), Panel.ScaleFromScreen );
+	}
+
+	private static string FormatDistance( float worldUnits )
+	{
+		var meters = worldUnits * 0.0254f;
+		if ( meters >= 1000f )
+			return $"{(meters / 1000f).ToString( "0.0", System.Globalization.CultureInfo.InvariantCulture )} km";
+
+		return $"{MathF.Ceiling( meters ).ToString( "0", System.Globalization.CultureInfo.InvariantCulture )} m";
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( _visible, HideHud, VeloxNeoDriveTuneHud.TuneHud, _markerHash );
+	}
+}

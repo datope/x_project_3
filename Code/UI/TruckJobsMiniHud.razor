@@ -10,7 +10,6 @@
 	<div class="tj-mini-card">
 		<div class="tj-mini-header">
 			<label class="label-dim">Cargo Board</label>
-			<label class="label-dim count">@MissionCountText</label>
 		</div>
 
 		<div class="tj-mini-list">
@@ -72,7 +71,6 @@
 		=> TruckJobBoard.Instance?.Missions ?? System.Array.Empty<TruckJobMission>();
 
 	private bool HasMissions => CurrentMissions.Count > 0;
-	private string MissionCountText => $"{CurrentMissions.Count}/5";
 	private IEnumerable<TruckJobMission> TopMissions => CurrentMissions.Take( TruckJobBoard.MissionSlotCount );
 
 	public static void UpdateRuntime()

@@ -79,12 +79,14 @@
     private bool ShowTimeTrialCancelHint { get; set; }
     private string CancelHintKeyLabel { get; set; } = "T";
     private string CancelHintAuthor =>
-        DragSession.IsActive
+        TruckJobSession.IsActive
+            ? "Truck job"
+            : (DragSession.IsActive
             ? "Dragstrip"
             : (TimeTrial1Session.IsActive
             ? "Parking uphill time trial"
-            : (TimeTrial2Session.IsActive ? "Circuit time trial" : (TimeTrial3Session.IsActive ? "City time trial" : "Time trial")));
-    private string CancelHintMessage => DragSession.IsActive ? "Press to cancel drag" : "Press to cancel time trial";
+            : (TimeTrial2Session.IsActive ? "Circuit time trial" : (TimeTrial3Session.IsActive ? "City time trial" : "Time trial"))));
+    private string CancelHintMessage => TruckJobSession.IsActive ? "Press to cancel job" : (DragSession.IsActive ? "Press to cancel drag" : "Press to cancel time trial");
 
     protected override void OnUpdate()
     {
@@ -92,7 +94,7 @@
         CancelHintKeyLabel = string.IsNullOrWhiteSpace( key ) ? "T" : key;
 
         ShowTimeTrialCancelHint = !RaceUiMirror.IsMirroring
-            && (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || DragSession.IsActive);
+            && (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive || DragSession.IsActive || TruckJobSession.IsActive);
 
         SetClass( "hide", (Player.FindLocalPlayer()?.WantsHideHud ?? false) || TuneshopTuneSession.IsActive || SpeedTrapLeaderboardHud.IsLeaderboardOpen || TimeTrialLeaderboardHud.IsLeaderboardOpen || DragLeaderboardHud.IsLeaderboardOpen );
 

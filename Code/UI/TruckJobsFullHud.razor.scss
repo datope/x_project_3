@@ -1,4 +1,5 @@
-TruckJobsFullHud {
+TruckJobsFullHud
+{
 	position: absolute;
 	left: 0;
 	top: 0;
@@ -8,118 +9,138 @@ TruckJobsFullHud {
 	font-family: Ubuntu, 'Segoe UI', Tahoma, sans-serif;
 	z-index: 1100;
 
-	&.open {
+	&.open
+	{
 		pointer-events: all;
-		background-color: rgba(0, 0, 0, 0.5);
-		backdrop-filter: blur(6px);
+		background-color: rgba( 0, 0, 0, 0.5 );
+		backdrop-filter: blur( 6px );
 		align-items: center;
 		justify-content: center;
 	}
 
-	// ── Окно — как .f4-window ──────────────────────────────────────────
-	.tj-full-window {
+	.tj-full-window
+	{
 		flex-direction: column;
-		width: 860px;
-		max-height: 82%;
-		background-color: rgba(10, 20, 30, 0.92);
-		border: 1px solid rgba(255, 255, 255, 0.1);
+		width: 1080px;
+		max-width: 94vw;
+		max-height: 84%;
+		background-color: rgba( 10, 20, 30, 0.94 );
+		border: 1px solid rgba( 255, 255, 255, 0.1 );
 		border-radius: 16px;
-		box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+		box-shadow: 0 25px 60px rgba( 0, 0, 0, 0.8 );
 		overflow: hidden;
-		gap: 0;
-
-		&:intro {
-			opacity: 0;
-			transform: translateY(16px) scale(0.97);
-			transition: opacity 0.15s ease-out, transform 0.15s ease-out;
-		}
 	}
 
-	// ── Шапка ─────────────────────────────────────────────────────────
-	.tj-full-header {
+	.tj-full-header
+	{
 		flex-direction: row;
 		align-items: center;
 		justify-content: space-between;
-		padding: 16px 22px 14px 22px;
-		background-color: rgba(0, 0, 0, 0.4);
-		border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+		padding: 16px 22px 14px;
+		background-color: rgba( 0, 0, 0, 0.4 );
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.1 );
+		flex-shrink: 0;
 	}
 
-	.tj-full-title-block {
+	.tj-full-title-block
+	{
 		flex-direction: column;
-		gap: 1px;
 	}
 
-	.tj-full-eyebrow {
+	.tj-full-eyebrow
+	{
 		font-size: 11px;
 		font-weight: 700;
-		color: #07de20;
+		color: #ffaa00;
 		letter-spacing: 0.28em;
 		text-transform: uppercase;
 	}
 
-	.tj-full-title {
+	.tj-full-title
+	{
 		font-size: 22px;
 		font-weight: 800;
-		color: #eee;
-		letter-spacing: 0.04em;
+		color: #eeeeee;
 	}
 
-	.tj-full-header-meta {
+	.tj-full-header-meta
+	{
 		flex-direction: row;
 		align-items: center;
 		gap: 16px;
 	}
 
-	.tj-full-meta-item {
-		flex-direction: column;
-		align-items: flex-end;
-		gap: 0;
-	}
-
-	.tj-full-meta-label {
-		font-size: 10px;
-		font-weight: 600;
-		color: #889;
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-	}
-
-	.tj-full-meta-value {
-		font-size: 16px;
-		font-weight: 800;
-		color: #eee;
-	}
-
-	// Кнопка закрытия — простой крестик
-	.tj-full-close {
+	.tj-full-close
+	{
 		width: 32px;
 		height: 32px;
 		align-items: center;
 		justify-content: center;
 		border-radius: 1000px;
 		font-size: 18px;
-		font-weight: 400;
-		color: rgba(255, 255, 255, 0.5);
+		color: rgba( 255, 255, 255, 0.72 );
 		cursor: pointer;
-		transition: background-color 0.12s, color 0.12s;
 
-		&:hover {
-			background-color: rgba(255, 255, 255, 0.08);
-			color: #fff;
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.08 );
+			color: #ffffff;
 		}
 	}
 
-	// ── Список заказов ────────────────────────────────────────────────
-	.tj-full-list {
-		flex-direction: column;
-		gap: 8px;
-		padding: 16px 20px;
-		overflow: scroll;
+	.tj-full-body-scroll
+	{
+		flex-direction: row;
 		flex-grow: 1;
+		min-height: 0;
+		padding: 16px 12px 16px 18px;
+		gap: 8px;
 	}
 
-	.tj-full-empty {
+	.tj-full-list
+	{
+		flex-direction: column;
+		gap: 10px;
+		padding-right: 2px;
+		overflow: scroll;
+		flex-grow: 1;
+		min-height: 0;
+	}
+
+	.tj-full-scroll-rail
+	{
+		width: 5px;
+		flex-shrink: 0;
+		position: relative;
+		border-radius: 100px;
+		background-color: rgba( 255, 255, 255, 0.06 );
+		transition: background-color 0.15s ease;
+	}
+
+	.tj-full-scroll-rail:hover
+	{
+		background-color: rgba( 255, 255, 255, 0.11 );
+	}
+
+	.tj-full-scroll-thumb
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		border-radius: 100px;
+		pointer-events: none;
+		background: linear-gradient( 180deg, rgba( 7, 222, 32, 0.95 ) 0%, rgba( 4, 160, 24, 0.9 ) 100% );
+		box-shadow: 0 0 0 1px rgba( 0, 0, 0, 0.35 );
+		transition: filter 0.12s ease;
+	}
+
+	.tj-full-scroll-rail:hover .tj-full-scroll-thumb
+	{
+		filter: brightness( 1.12 );
+	}
+
+	.tj-full-empty
+	{
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
@@ -127,165 +148,554 @@ TruckJobsFullHud {
 		padding: 60px 20px;
 	}
 
-	.tj-full-empty-title {
+	.tj-full-empty-title
+	{
 		font-size: 16px;
 		font-weight: 700;
-		color: #eee;
+		color: #eeeeee;
 	}
 
-	.tj-full-empty-sub {
+	.tj-full-empty-sub
+	{
 		font-size: 13px;
-		color: #889;
+		color: rgba( 255, 255, 255, 0.72 );
 	}
 
-	// Карточка заказа
-	.tj-full-card {
+	.tj-full-card
+	{
 		flex-direction: row;
-		gap: 14px;
-		padding: 11px;
-		background-color: rgba(255, 255, 255, 0.03);
-		border-left: 3px solid rgba(255, 255, 255, 0.15);
-		border-radius: 8px;
-		transition: background-color 0.15s, transform 0.15s;
-
-		&:hover {
-			background-color: rgba(255, 255, 255, 0.06);
-			transform: translateX(2px);
-		}
-
-		&:intro {
-			opacity: 0;
-			transform: translateX(-10px);
-		}
-	}
-
-	// Тиры — используем те же акценты что в F4/leaderboard
-	.tj-full-card.tj-tier-1 {
-		border-left-color: #4ec3f7;
-		background-color: rgba(78, 195, 247, 0.04);
-	}
-
-	.tj-full-card.tj-tier-2 {
-		border-left-color: #f0c844;
-		background-color: rgba(240, 200, 68, 0.05);
-	}
-
-	.tj-full-card.tj-tier-3 {
-		border-left-color: #07de20;
-		background-color: rgba(7, 222, 32, 0.06);
-	}
-
-	// Картинка-заглушка
-	.tj-full-card-image {
-		position: relative;
-		width: 110px;
-		height: 88px;
-		flex-shrink: 0;
-		background-color: rgba(0, 0, 0, 0.4);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 6px;
+		align-items: stretch;
+		gap: 12px;
+		min-height: 0;
+		padding: 10px;
+		border-radius: 10px;
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		border-left: 3px solid rgba( 255, 170, 0, 0.6 );
+		background-color: rgba( 8, 14, 20, 0.82 );
 		overflow: hidden;
-		flex-direction: column;
+		flex-shrink: 0;
 	}
 
-	.tj-full-image-placeholder {
-		width: 100%;
-		height: 100%;
-		background: linear-gradient(135deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01));
+	.tj-full-left-block
+	{
+		flex-grow: 1;
+		flex-shrink: 1;
+		flex-direction: column;
+		gap: 8px;
+		min-width: 0;
+	}
+
+	.tj-full-card-top
+	{
+		flex-direction: row;
+		align-items: stretch;
+		gap: 12px;
+		min-height: 106px;
+	}
+
+	.tj-full-card.is-expired
+	{
+		opacity: 0.5;
+	}
+
+	.tj-full-cargo-block,
+	.tj-full-main-block,
+	.tj-full-action-block,
+	.tj-full-money-strip
+	{
+		min-height: 0;
+		min-width: 0;
+		border-radius: 8px;
+		border: 1px solid rgba( 255, 255, 255, 0.07 );
+		background-color: rgba( 0, 0, 0, 0.22 );
+	}
+
+	.tj-full-cargo-block
+	{
+		width: 178px;
+		flex-shrink: 0;
+		flex-direction: column;
+		gap: 6px;
+		padding: 8px;
+		align-items: stretch;
+		justify-content: space-between;
+		position: relative;
+		overflow: hidden;
+	}
+
+	.tj-full-cargo-thumb-frame
+	{
+		position: absolute;
+		left: 8px;
+		right: 8px;
+		top: 8px;
+		bottom: 8px;
 		align-items: center;
 		justify-content: center;
-		flex-direction: column;
+		border-radius: 7px;
+		background-image: linear-gradient( 135deg, rgba( 255, 170, 0, 0.22 ), rgba( 255, 255, 255, 0.04 ) );
+		border: 1px solid rgba( 255, 170, 0, 0.25 );
+		overflow: hidden;
 	}
 
-	.tj-full-image-letter {
-		font-size: 46px;
-		font-weight: 800;
-		color: rgba(255, 255, 255, 0.22);
-		font-family: Ubuntu, sans-serif;
-	}
-
-	.tj-full-card.tj-tier-1 .tj-full-image-letter { color: rgba(78, 195, 247, 0.45); }
-	.tj-full-card.tj-tier-2 .tj-full-image-letter { color: rgba(240, 200, 68, 0.45); }
-	.tj-full-card.tj-tier-3 .tj-full-image-letter { color: rgba(7, 222, 32, 0.5);   }
-
-	.tj-full-image-overlay {
-		position: absolute;
-		left: 0;
-		bottom: 0;
+	.tj-full-cargo-thumb
+	{
 		width: 100%;
-		padding: 3px 6px 4px 6px;
-		background-color: rgba(0, 0, 0, 0.55);
+		height: 100%;
+		align-items: center;
+		justify-content: center;
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: contain;
+		transform: rotate( 0deg );
 	}
 
-	.tj-full-image-prop-name {
-		font-size: 8px;
-		font-weight: 600;
-		color: rgba(255, 255, 255, 0.45);
-		letter-spacing: 0.04em;
-	}
-
-	// Тело карточки
-	.tj-full-card-body {
+	.tj-full-cargo-copy
+	{
+		position: absolute;
+		left: 8px;
+		right: 8px;
+		bottom: 8px;
 		flex-direction: column;
-		gap: 7px;
-		flex-grow: 1;
+		gap: 2px;
+		min-width: 0;
+		align-items: center;
+		width: 100%;
+		padding: 4px 6px;
+		background-color: rgba( 0, 0, 0, 0.55 );
+		border-radius: 0 0 7px 7px;
 	}
 
-	.tj-full-card-row {
+	.tj-full-cargo-name
+	{
+		font-size: 13px;
+		font-weight: 900;
+		color: #ffffff;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-align: center;
+		width: 100%;
+	}
+
+	.tj-full-cargo-sub
+	{
+		font-size: 11px;
+		font-weight: 800;
+		color: #ffaa00;
+		text-transform: uppercase;
+		text-align: center;
+	}
+
+	.tj-full-main-block
+	{
+		flex-grow: 1;
+		flex-shrink: 1;
+		flex-direction: column;
+		gap: 6px;
+		padding: 8px 12px;
+	}
+
+	.tj-full-distance-block
+	{
+		flex-direction: column;
+		justify-content: center;
+		min-height: 48px;
+		padding-bottom: 6px;
+		border-bottom: 1px solid rgba( 255, 255, 255, 0.08 );
+	}
+
+	.tj-full-route-line
+	{
 		flex-direction: row;
 		align-items: center;
+		gap: 0;
+		min-width: 0;
+		justify-content: space-between;
+	}
+
+	.tj-full-route-point
+	{
+		flex-direction: column;
+		gap: 2px;
+		flex-grow: 0;
+		flex-shrink: 0;
+		width: 178px;
+		min-width: 0;
+	}
+
+	.tj-full-route-point.is-load
+	{
+		align-items: flex-start;
+		text-align: left;
+	}
+
+	.tj-full-route-point.is-unload
+	{
+		align-items: flex-end;
+		text-align: right;
+		margin-left: auto;
+	}
+
+	.tj-full-route-point.is-unload .tj-full-route-label,
+	.tj-full-route-point.is-unload .tj-full-route-name
+	{
+		width: 100%;
+		text-align: right;
+		justify-content: flex-end;
+	}
+
+	.tj-full-route-label
+	{
+		font-size: 9px;
+		font-weight: 800;
+		letter-spacing: 0.15em;
+		text-transform: uppercase;
+		color: rgba( 255, 255, 255, 0.7 );
+	}
+
+	.tj-full-route-name
+	{
+		font-size: 15px;
+		font-weight: 900;
+		color: #ffffff;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		width: 100%;
+	}
+
+	.tj-full-route-distance
+	{
+		flex-shrink: 0;
+		width: 86px;
+		justify-content: center;
+		font-size: 15px;
+		font-weight: 900;
+		color: #ffaa00;
+	}
+
+	.tj-full-route-link
+	{
+		flex-grow: 1;
+		flex-shrink: 0;
+		justify-content: center;
+		align-items: center;
+		min-width: 34px;
+	}
+
+	.tj-full-route-arrow
+	{
+		color: rgba( 255, 170, 0, 0.78 );
+		font-size: 16px;
+		font-weight: 900;
+	}
+
+	.tj-full-tags
+	{
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 6px;
+		flex-grow: 0;
+		align-items: flex-start;
+		padding-top: 4px;
+	}
+
+	.tj-full-tag
+	{
+		padding: 4px 7px;
+		border-radius: 999px;
+		background-color: rgba( 255, 255, 255, 0.06 );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
+		color: rgba( 255, 255, 255, 0.78 );
+		font-size: 10px;
+		font-weight: 900;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+	}
+
+	.tj-full-tag.is-danger
+	{
+		background-color: rgba( 255, 72, 72, 0.12 );
+		border-color: rgba( 255, 72, 72, 0.25 );
+		color: #ffb0b0;
+	}
+
+	.tj-full-tag.is-bonus
+	{
+		background-color: rgba( 7, 222, 32, 0.1 );
+		border-color: rgba( 7, 222, 32, 0.25 );
+		color: #a8ffb2;
+	}
+
+	.tj-full-tag.is-time
+	{
+		background-color: rgba( 255, 170, 0, 0.11 );
+		border-color: rgba( 255, 170, 0, 0.28 );
+		color: #ffd58a;
+	}
+
+	.tj-full-action-block
+	{
+		width: 196px;
+		flex-shrink: 0;
+		flex-direction: column;
 		justify-content: space-between;
 		gap: 10px;
+		padding: 8px 10px;
+		position: relative;
 	}
 
-	.tj-full-card-row.stats {
-		gap: 16px;
-		justify-content: flex-start;
-	}
-
-	.tj-full-cargo-name {
-		font-size: 17px;
-		font-weight: 800;
-		color: #eee;
-	}
-
-	// Деньги — фирменный зелёный
-	.tj-full-payout {
-		font-size: 20px;
-		font-weight: 800;
-		color: #07de20;
-		text-shadow: 0 0 10px rgba(7, 222, 32, 0.35);
-	}
-
-	.tj-full-stat {
+	.tj-full-board-timer
+	{
 		flex-direction: column;
-		gap: 1px;
-		min-width: 84px;
+		align-items: center;
+		justify-content: center;
 	}
 
-	.tj-full-stat-label {
-		font-size: 10px;
-		font-weight: 600;
-		color: #889;
-		letter-spacing: 0.14em;
+	.tj-full-timer-label
+	{
+		font-size: 8px;
+		font-weight: 900;
+		letter-spacing: 0.13em;
+		text-transform: uppercase;
+		color: rgba( 255, 255, 255, 0.72 );
+	}
+
+	.tj-full-timer-value
+	{
+		font-size: 26px;
+		font-weight: 900;
+		color: #ffaa00;
+		font-family: Consolas, 'Cascadia Mono', monospace;
+	}
+
+	.tj-full-board-timer.is-hot .tj-full-timer-value
+	{
+		color: #ff7676;
+	}
+
+	.tj-full-action-copy
+	{
+		margin-top: auto;
+		margin-bottom: 6px;
+		flex-direction: column;
+		gap: 2px;
+	}
+
+	.tj-full-action-title
+	{
+		font-size: 13px;
+		font-weight: 900;
+		color: #ffffff;
 		text-transform: uppercase;
 	}
 
-	.tj-full-stat-value {
-		font-size: 14px;
+	.tj-full-action-sub
+	{
+		font-size: 10px;
 		font-weight: 700;
-		color: #eee;
+		color: rgba( 255, 255, 255, 0.72 );
 	}
 
-	.tj-full-stat-value.stat-props { color: #4ec3f7; }
-	.tj-full-stat-value.stat-dist  { color: #f0c844; }
-
-	// Тир-бейдж
-	.tj-full-stat-value.tier-tag {
-		color: rgba(255, 255, 255, 0.6);
+	.tj-full-money-strip
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+		padding: 8px 10px;
 	}
 
-	.tj-full-card.tj-tier-1 .tj-full-stat-value.tier-tag { color: #4ec3f7; }
-	.tj-full-card.tj-tier-2 .tj-full-stat-value.tier-tag { color: #f0c844; }
-	.tj-full-card.tj-tier-3 .tj-full-stat-value.tier-tag { color: #07de20; }
+	.tj-full-money-breakdown
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+		flex-grow: 1;
+		flex-shrink: 1;
+		min-width: 0;
+	}
+
+	.tj-full-money-divider
+	{
+		width: 1px;
+		height: 34px;
+		flex-shrink: 0;
+		background-color: rgba( 255, 255, 255, 0.14 );
+	}
+
+	.tj-full-money-total
+	{
+		width: 170px;
+		flex-shrink: 0;
+		flex-direction: column;
+	}
+
+	.tj-full-money-total span,
+	.tj-full-money-part span
+	{
+		font-size: 9px;
+		font-weight: 900;
+		color: rgba( 255, 255, 255, 0.72 );
+		text-transform: uppercase;
+	}
+
+	.tj-full-money-total b
+	{
+		font-size: 24px;
+		font-weight: 900;
+		color: #07de20;
+		text-shadow: 0 0 10px rgba( 7, 222, 32, 0.35 );
+	}
+
+	.tj-full-money-part
+	{
+		flex-direction: column;
+		min-width: 70px;
+		flex-shrink: 0;
+	}
+
+	.tj-full-money-part.is-mult.is-compressed
+	{
+		min-width: 42px;
+		flex-shrink: 1;
+	}
+
+	.tj-full-money-part span
+	{
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.tj-full-money-part b
+	{
+		font-size: 11px;
+		font-weight: 900;
+		color: #ffffff;
+		white-space: nowrap;
+	}
+
+	.tj-full-money-part b.is-mult-low
+	{
+		color: #ffd94a;
+	}
+
+	.tj-full-money-part b.is-mult-mid
+	{
+		color: #ffb22e;
+	}
+
+	.tj-full-money-part b.is-mult-high
+	{
+		color: #ff7a1a;
+	}
+
+	.tj-full-money-note
+	{
+		margin-top: 1px;
+		font-size: 8px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.8 );
+		text-transform: uppercase;
+	}
+
+	.tj-full-payout-title
+	{
+		margin-top: 25px;
+		font-size: 10px;
+		font-weight: 900;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: rgba( 255, 255, 255, 0.72 );
+	}
+
+	.tj-full-payout
+	{
+		font-size: 24px;
+		font-weight: 900;
+		color: #07de20;
+		text-shadow: 0 0 10px rgba( 7, 222, 32, 0.35 );
+	}
+
+	.tj-full-payout-note
+	{
+		font-size: 9px;
+		font-weight: 800;
+		color: rgba( 255, 255, 255, 0.72 );
+		text-transform: uppercase;
+		white-space: normal;
+	}
+
+	.tj-full-payout-row
+	{
+		flex-direction: row;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 3px 0;
+		border-top: 1px solid rgba( 255, 255, 255, 0.06 );
+	}
+
+	.tj-full-payout-row span
+	{
+		font-size: 9px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.72 );
+	}
+
+	.tj-full-payout-row b
+	{
+		font-size: 10px;
+		font-weight: 900;
+		color: #ffffff;
+	}
+
+	.tj-full-mult-list
+	{
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.tj-full-total-label
+	{
+		margin-top: 2px;
+		padding-top: 5px;
+		border-top: 1px solid rgba( 255, 255, 255, 0.08 );
+		font-size: 10px;
+		font-weight: 900;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: rgba( 255, 255, 255, 0.72 );
+	}
+
+	.tj-full-show-loading
+	{
+		margin-top: 0;
+		min-height: 36px;
+		justify-content: center;
+		align-items: center;
+		border-radius: 7px;
+		border: 1px solid rgba( 255, 170, 0, 0.85 );
+		background-color: rgba( 255, 170, 0, 0.15 );
+		color: #ffd58a;
+		font-family: Ubuntu, sans-serif;
+		font-size: 11px;
+		font-weight: 900;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+
+	.tj-full-show-loading:hover
+	{
+		background-color: rgba( 255, 170, 0, 0.25 );
+	}
+
+	.tj-full-show-loading.is-disabled
+	{
+		cursor: default;
+		border-color: rgba( 255, 255, 255, 0.14 );
+		background-color: rgba( 255, 255, 255, 0.04 );
+		color: rgba( 255, 255, 255, 0.4 );
+	}
 }

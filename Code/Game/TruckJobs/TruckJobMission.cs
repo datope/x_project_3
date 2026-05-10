@@ -18,41 +18,80 @@ public sealed class TruckJobMission
 	/// <summary> Человекочитаемое имя (можно показывать без локали). </summary>
 	public string CargoName { get; set; } = "";
 
+	/// <summary> Spawnmenu ident/model source for the cargo prop. </summary>
+	public string CargoIdent { get; set; } = "";
+
 	/// <summary> Сколько пропов (моделей) надо погрузить — для UI. </summary>
 	public int PropCount { get; set; }
 
-	/// <summary> Расстояние «до точки сдачи» в км (заглушка для UI до карты). </summary>
+	public string LoadingPointId { get; set; } = "";
+	public string LoadingPointName { get; set; } = "";
+	public string UnloadingPointId { get; set; } = "";
+	public string UnloadingPointName { get; set; } = "";
+
+	/// <summary> Route distance in kilometers, computed from loading/unloading world positions. </summary>
 	public float DistanceKm { get; set; }
 
-	/// <summary> Награда в долларах. </summary>
+	public int BaseRatePerKm { get; set; }
+	public bool IsIllegal { get; set; }
+	public bool HasFailurePenalty { get; set; }
+	public long FailurePenalty { get; set; }
+	public bool HasTimeLimit { get; set; }
+	public int DeliveryTimeLimitSeconds { get; set; }
+	public float CargoRewardMultiplier { get; set; } = 1f;
+	public float SuccessMultiplier { get; set; } = 1f;
+	public float TimeLimitMultiplier { get; set; } = 1f;
+	public float QuietRouteMultiplier { get; set; } = 1f;
+
+	/// <summary> Estimated reward for clean delivery with average taxi-style speed coefficient. </summary>
 	public long Payout { get; set; }
 
 	/// <summary> Хост-локальное Time.Now, после которого заказ заменится. </summary>
 	public float ExpiresAtHost { get; set; }
 }
 
-/// <summary>
-/// Простой каталог типов грузов — позже заменится на реальные модели/иконки.
-/// </summary>
+public enum TruckCargoSize
+{
+	Small,
+	Medium,
+	Large
+}
+
 public static class TruckCargoCatalog
 {
-	public readonly record struct CargoEntry( string Id, string Name, int MinProps, int MaxProps, long PricePerProp );
+	public readonly record struct CargoEntry(
+		string Id,
+		string Name,
+		string Ident,
+		TruckCargoSize Size,
+		float RewardMultiplier = 1f,
+		bool IsIllegal = false );
 
 	public static readonly CargoEntry[] All =
 	{
-		new( "wood",        "Wooden Planks",   8, 18, 90 ),
-		new( "steel",       "Steel Beams",     4, 10, 260 ),
-		new( "cement",      "Cement Bags",    10, 24, 110 ),
-		new( "fuel",        "Fuel Barrels",    6, 14, 320 ),
-		new( "furniture",   "Furniture",       3,  8, 380 ),
-		new( "crates",      "Wooden Crates",   8, 20, 120 ),
-		new( "pipes",       "Concrete Pipes",  4,  9, 290 ),
-		new( "hay",         "Hay Bales",      12, 26,  70 ),
-		new( "electronics", "Electronics",     2,  6, 720 ),
-		new( "tires",       "Truck Tires",     6, 12, 200 ),
+		new( "explosive_barrels", "Explosive Barrels", "facepunch.oildrumexplosive", TruckCargoSize.Medium, 4f ),
+		new( "watermelons", "Watermelons", "facepunch.watermelon", TruckCargoSize.Small, 2.5f ),
+		new( "tool_chests", "Tool Chests", "facepunch.toolchest", TruckCargoSize.Medium ),
+		new( "cabinets", "Cabinets", "facepunch.cabinet_a3", TruckCargoSize.Medium ),
+		new( "wooden_chairs", "Wooden Chairs", "facepunch.wooden_chair_a", TruckCargoSize.Small ),
+		new( "water_drums", "Water Drums", "facepunch.water_drum_01", TruckCargoSize.Medium ),
+		new( "wheelbarrows", "Wheelbarrows", "facepunch.metalwheelbarrow", TruckCargoSize.Medium ),
+		new( "hoovers", "Hoovers", "facepunch.hoovera", TruckCargoSize.Small ),
+		new( "washing_machines", "Washing Machines", "facepunch.washingmachine", TruckCargoSize.Medium ),
+		new( "human_bodies", "Human Bodies", "fpopium.crackhead_02", TruckCargoSize.Medium, 1.5f, true ),
+		new( "moose_bodies", "Moose Bodies", "fish.moose", TruckCargoSize.Large, 1.5f, true ),
+		new( "ladas", "Lada", "xcars/2107new/2107body.vmdl", TruckCargoSize.Large ),
+		new( "forklifts", "Forklifts", "starblue.forklifttruck", TruckCargoSize.Large )
 	};
 
 	public static CargoEntry RandomEntry() => All[Random.Shared.Int( 0, All.Length - 1 )];
+
+	public static int RandomPropCount( TruckCargoSize size ) => size switch
+	{
+		TruckCargoSize.Small => Random.Shared.Int( 5, 10 ),
+		TruckCargoSize.Medium => Random.Shared.Int( 2, 4 ),
+		_ => 1
+	};
 
 	public static CargoEntry FindById( string id )
 	{

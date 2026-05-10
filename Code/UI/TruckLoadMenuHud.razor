@@ -1,0 +1,135 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using VeloxNeo.Driving;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( IsOpen )
+	{
+		<div class="truck-load-backdrop" @onclick="@Close">
+			<div class="truck-load-panel" @onclick:stopPropagation="true">
+				<div class="truck-load-header">
+					<div>
+						<div class="truck-load-eyebrow">TRUCK DRIVER</div>
+						<div class="truck-load-title">LOAD MENU</div>
+					</div>
+					<button class="truck-load-close" @onclick="@Close">×</button>
+				</div>
+
+				<div class="truck-load-placeholder">
+					<div class="truck-load-placeholder-title">Cargo selection placeholder</div>
+					<div class="truck-load-placeholder-text">Real cargo choices will be connected here later.</div>
+				</div>
+
+				<button class="truck-load-start" @onclick="@StartPlaceholderJob">Start placeholder job</button>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private static TruckLoadMenuHud _instance;
+	private int _uiRev;
+
+	public static bool IsOpen { get; private set; }
+
+	public static void Open()
+	{
+		if ( _instance is not { IsValid: true } || !Game.IsPlaying )
+			return;
+
+		IsOpen = true;
+		Mouse.Visibility = MouseVisibility.Visible;
+		_instance.Panel.AcceptsFocus = true;
+		_instance._uiRev++;
+	}
+
+	protected override void OnStart()
+	{
+		_instance = this;
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Right = 0;
+		Panel.Style.Bottom = 0;
+		Panel.Style.ZIndex = 130;
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( _instance == this )
+			_instance = null;
+
+		if ( IsOpen )
+			Close();
+	}
+
+	protected override void OnUpdate()
+	{
+		var pressed = Input.Pressed( "TuneshopTune" );
+
+		if ( TruckJobSession.IsActive )
+		{
+			if ( pressed && !Chat.IsPanelOpen )
+				TruckJobSession.Cancel();
+
+			if ( IsOpen )
+				Close();
+
+			UpdatePanelState();
+			return;
+		}
+
+		var canOpen = CanOpenHere();
+		if ( IsOpen && !canOpen )
+			Close();
+
+		if ( pressed && !Chat.IsPanelOpen )
+		{
+			if ( IsOpen )
+				Close();
+			else if ( canOpen )
+				Open();
+		}
+
+		UpdatePanelState();
+	}
+
+	private static bool CanOpenHere()
+	{
+		var scene = Game.ActiveScene;
+		return scene is { IsValid: true }
+			&& TruckJobPointMarker.IsLocalPlayerInAnyLoadingZone( scene )
+			&& !(Player.FindLocalPlayer()?.WantsHideHud ?? false)
+			&& !TuneshopTuneSession.IsActive
+			&& !TimeTrials.IsAnyActive
+			&& !DragSession.IsActive
+			&& VeloxNeoDriveTuneHud.TuneHud == 0;
+	}
+
+	private void StartPlaceholderJob()
+	{
+		TruckJobSession.BeginPlaceholderJob();
+		Close();
+	}
+
+	private void Close()
+	{
+		IsOpen = false;
+		InputFocus.Clear();
+		Mouse.Visibility = MouseVisibility.Auto;
+		Panel.AcceptsFocus = false;
+		_uiRev++;
+	}
+
+	private void UpdatePanelState()
+	{
+		Panel.AcceptsFocus = IsOpen;
+		SetClass( "hide", !IsOpen );
+	}
+
+	protected override int BuildHash() => HashCode.Combine( IsOpen, _uiRev, TruckJobSession.IsActive );
+}

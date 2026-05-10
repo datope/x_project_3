@@ -1,0 +1,162 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowNavigation )
+	{
+		<div class="truck-nav-wrap @(GamePreferences.ControlHints ? "" : "no-control-hints")">
+			<div class="truck-nav-card">
+				<div class="truck-nav-arrow" style="@_arrowStyle"></div>
+				<div class="truck-nav-text">
+					<div class="truck-nav-title">@_title</div>
+					<div class="truck-nav-distance">@_distance</div>
+				</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private static TruckLoadingNavigationHud _hud;
+	private static GameObject _hudObject;
+	private int _lastBuildHash = int.MinValue;
+	private int _navHash;
+	private bool _visible;
+	private string _title = "";
+	private string _distance = "";
+	private string _arrowStyle = "";
+
+	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
+	private bool ShowNavigation => _visible && !HideHud && !OnboardingFlow.IsActive && !OnboardingFlow.IsFinishedWaitingForHint;
+
+	public static void UpdateRuntime( Scene scene )
+	{
+		if ( Application.IsDedicatedServer || scene is null || !scene.IsValid || scene.IsEditor || !Game.IsPlaying )
+			return;
+
+		if ( !TruckJobNavigationTarget.IsStillValid() )
+		{
+			TruckJobNavigationTarget.Clear();
+			DestroyRuntimeHud();
+			TruckLoadingWorldNavigationHud.UpdateRuntime();
+			return;
+		}
+
+		var shouldExist = TruckJobNavigationTarget.HasTarget
+			&& !(Player.FindLocalPlayer()?.WantsHideHud ?? false)
+			&& VeloxNeoDriveTuneHud.TuneHud == 0;
+
+		if ( shouldExist )
+			EnsureRuntimeHud();
+		else
+			DestroyRuntimeHud();
+
+		TruckLoadingWorldNavigationHud.UpdateRuntime();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( scene => scene is { IsValid: true } )
+			.SelectMany( scene => scene.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( panel => panel is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Loading Navigation HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckLoadingNavigationHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 116;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+		UpdateNavigation();
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private void UpdateNavigation()
+	{
+		_visible = false;
+		_title = "";
+		_distance = "";
+		_arrowStyle = "";
+		_navHash = 0;
+
+		var player = Player.FindLocalPlayer();
+		if ( HideHud || player is not { IsValid: true } || !TruckJobNavigationTarget.HasTarget )
+			return;
+
+		var from = player.GameObject.WorldPosition;
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
+			from = vehicle.WorldPosition;
+
+		var toTarget = TruckJobNavigationTarget.Position - from;
+		toTarget.z = 0f;
+		if ( toTarget.LengthSquared < 1f )
+			return;
+
+		var facing = player.EyeTransform.Rotation;
+		var forward = facing.Forward.WithZ( 0f ).Normal;
+		var right = facing.Right.WithZ( 0f ).Normal;
+		var direction = toTarget.Normal;
+		var signedAngle = MathX.RadianToDegree( MathF.Atan2( Vector3.Dot( direction, right ), Vector3.Dot( direction, forward ) ) );
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+		_visible = true;
+		_title = TruckJobNavigationTarget.Title;
+		_distance = FormatDistance( toTarget.Length );
+		_arrowStyle = $"transform: rotate({signedAngle.ToString( inv )}deg);";
+		_navHash = HashCode.Combine( _title, _distance, MathF.Round( signedAngle / 2f ) );
+	}
+
+	private static string FormatDistance( float worldUnits )
+	{
+		var meters = worldUnits * 0.0254f;
+		if ( meters >= 1000f )
+			return $"{(meters / 1000f).ToString( "0.0", System.Globalization.CultureInfo.InvariantCulture )} km";
+
+		return $"{MathF.Ceiling( meters ).ToString( "0", System.Globalization.CultureInfo.InvariantCulture )} m";
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( _visible, HideHud, GamePreferences.ControlHints, _navHash );
+	}
+}

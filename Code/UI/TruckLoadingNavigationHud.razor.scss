@@ -1,0 +1,72 @@
+TruckLoadingNavigationHud
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: Poppins, sans-serif;
+
+	.truck-nav-wrap
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 96px;
+		justify-content: center;
+		align-items: center;
+
+		&.no-control-hints
+		{
+			bottom: 42px;
+		}
+	}
+
+	.truck-nav-card
+	{
+		flex-direction: row;
+		align-items: center;
+		gap: 12px;
+		min-width: 240px;
+		padding: 10px 15px 10px 12px;
+		border-radius: 9px;
+		background-color: rgba( 0, 0, 0, 0.66 );
+		border: 1px solid rgba( 255, 170, 0, 0.42 );
+		box-shadow: 0 8px 28px rgba( 0, 0, 0, 0.42 ), 0 0 20px rgba( 255, 170, 0, 0.12 );
+	}
+
+	.truck-nav-arrow
+	{
+		flex-shrink: 0;
+		width: 28px;
+		height: 28px;
+		background-image: url( "/ui/nav_hud_arrow_trucker.png" );
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: contain;
+		transform-origin: 50% 50%;
+	}
+
+	.truck-nav-text
+	{
+		flex-direction: column;
+		gap: 1px;
+	}
+
+	.truck-nav-title
+	{
+		color: #ffffff;
+		font-size: 15px;
+		font-weight: 900;
+		letter-spacing: 0.8px;
+		text-transform: uppercase;
+		text-shadow: 1px 1px 0 rgba( 0, 0, 0, 0.6 );
+	}
+
+	.truck-nav-distance
+	{
+		color: #ffaa00;
+		font-size: 18px;
+		font-weight: 900;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+	}
+}

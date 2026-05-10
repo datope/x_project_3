@@ -8,6 +8,8 @@ using VeloxNeo.Vehicles.Kamaz;
 /// <summary>
 /// Dev console commands for testing truck cargo mechanics.
 /// truckdebug 1  — spawn 1-10 random spawnmenu props into Kamaz bed + start 1-s proximity log.
+/// truckdebug 2  — show all unloading points.
+/// truckdebug 3  — force refresh truck job board.
 /// truckdebug 0  — stop logging.
 /// </summary>
 public sealed partial class GameManager
@@ -58,7 +60,7 @@ public sealed partial class GameManager
 	private readonly record struct LoadedCargo( FavoriteCargoEntry Entry, Model Model, CargoSize Size );
 	private enum CargoSize { Small, Medium, Large }
 
-	[ConCmd( "truckdebug", ConVarFlags.Server, Help = "Truck cargo debug. Usage: truckdebug 1 (spawn + log), truckdebug 0 (stop). Developer only." )]
+	[ConCmd( "truckdebug", ConVarFlags.Server, Help = "Truck cargo debug. Usage: truckdebug 1 (spawn + log), truckdebug 2 (show unload points), truckdebug 3 (refresh jobs), truckdebug 0 (stop). Developer only." )]
 	public static async void TruckDebugCommand( Connection source, int state = 1 )
 	{
 		if ( !XAdmin.IsDeveloper( source ) )
@@ -70,7 +72,33 @@ public sealed partial class GameManager
 		if ( state == 0 )
 		{
 			_truckDebugActive = false;
+			Current?.ClearTruckUnloadDebug();
 			source.SendLog( LogLevel.Info, "truckdebug: stopped." );
+			return;
+		}
+
+		if ( state == 2 )
+		{
+			var manager = Current;
+			if ( manager is null )
+				return;
+
+			manager.SetTruckUnloadDebugEnabled( true );
+			source.SendLog( LogLevel.Info, "truckdebug: showing all truck unloading points. truckdebug 0 to hide." );
+			return;
+		}
+
+		if ( state == 3 )
+		{
+			var board = TruckJobBoard.Instance;
+			if ( !board.IsValid() )
+			{
+				source.SendLog( LogLevel.Warn, "truckdebug: truck job board not found." );
+				return;
+			}
+
+			board.ForceRefreshHost();
+			source.SendLog( LogLevel.Info, "truckdebug: refreshed truck job board." );
 			return;
 		}
 
