@@ -16,7 +16,35 @@ public sealed partial class GameManager
 		if ( Scene is null || !Scene.IsValid || Scene.IsEditor )
 			return;
 
+		TruckDebugTick();
+
+		if ( !ShouldKeepTruckJobBoardHost() )
+		{
+			DestroyTruckJobBoardHost();
+			return;
+		}
+
 		EnsureTruckJobBoardHost();
+	}
+
+	private static bool ShouldKeepTruckJobBoardHost()
+	{
+		if ( Application.IsDedicatedServer )
+			return HasAnyTruckDriverHost();
+
+		var localPlayerData = PlayerData.For( Connection.Local );
+		return localPlayerData is { IsValid: true } && localPlayerData.JobTitle == TruckDriverJobTitle;
+	}
+
+	private static bool HasAnyTruckDriverHost()
+	{
+		foreach ( var pd in PlayerData.All )
+		{
+			if ( pd.IsValid() && pd.JobTitle == TruckDriverJobTitle )
+				return true;
+		}
+
+		return false;
 	}
 
 	private void EnsureTruckJobBoardHost()
@@ -33,11 +61,44 @@ public sealed partial class GameManager
 		}
 
 		_truckJobBoardObject = new GameObject( true, "TruckJobBoard" );
+		var hudParent = FindTruckJobBoardHudParent();
+		if ( hudParent.IsValid() )
+			_truckJobBoardObject.Parent = hudParent;
 		_truckJobBoardObject.AddComponent<TruckJobBoard>();
 		if ( Networking.IsActive )
 		{
 			_truckJobBoardObject.NetworkSpawn( true, null );
 			_truckJobBoardObject.Network.SetOwnerTransfer( OwnerTransfer.Fixed );
 		}
+	}
+
+	private void DestroyTruckJobBoardHost()
+	{
+		if ( _truckJobBoardObject.IsValid() )
+		{
+			_truckJobBoardObject.Destroy();
+			_truckJobBoardObject = null;
+		}
+
+		foreach ( var s in Sandbox.Scene.All.Where( x => x is { IsValid: true } && !x.IsEditor ) )
+		{
+			foreach ( var board in s.GetAllComponents<TruckJobBoard>() )
+			{
+				if ( board.IsValid() )
+					board.GameObject.Destroy();
+			}
+		}
+	}
+
+	private static GameObject FindTruckJobBoardHudParent()
+	{
+		foreach ( var scene in Sandbox.Scene.All.Where( x => x is { IsValid: true } ) )
+		{
+			var screenPanel = scene.GetAllComponents<ScreenPanel>().FirstOrDefault( x => x.IsValid() );
+			if ( screenPanel.IsValid() )
+				return screenPanel.GameObject;
+		}
+
+		return null;
 	}
 }

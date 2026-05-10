@@ -22,18 +22,18 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 				for ( var i = 0; i < slotCount; i++ )
 				{
 					var ov = liveSource.Materials.GetOverride( i );
-					if ( ov is not null )
+					if ( ov is null && !isKamaz )
+						continue;
+
+					var sourceMat = ov ?? liveModel.Materials[i];
+					var copy = sourceMat.CreateCopy();
+					if ( isKamaz && KamazTune.IsBodyCosmeticMaterial( liveModel.Materials[i] ) )
 					{
-						dst.Materials.SetOverride( i, ov.CreateCopy() );
-					}
-					else if ( isKamaz )
-					{
-						// Для КамАЗа в дефолте: создаём оверрайд с тёмным tint
-						var origMat = liveModel.Materials[i];
-						var copy = origMat.CreateCopy();
 						copy.Set( "g_vColorTint", new Vector4( 0.1f, 0.1f, 0.1f, 1f ) );
-						dst.Materials.SetOverride( i, copy );
+						copy.Set( "g_flRoughnessScaleFactor", 2.0f );
+						copy.Set( "g_flMetalness", 0.0f );
 					}
+					dst.Materials.SetOverride( i, copy );
 				}
 			},
 			FindMode.EverythingInSelfAndDescendants );

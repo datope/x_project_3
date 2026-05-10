@@ -82,6 +82,9 @@ public sealed class Ownable : Component, IPhysgunEvent, IToolgunEvent
 			if ( !ownable.GameObject.Tags.Contains( "removable" ) )
 				continue;
 
+			if ( ownable.GameObject.Tags.Contains( GameManager.TruckCargoTag ) )
+				continue;
+
 			// Tags can match parents — constraint nodes are parented under removable props but must not count toward prop limit.
 			if ( ownable.GameObject.Tags.Contains( ToolConstraintTag ) )
 				continue;
