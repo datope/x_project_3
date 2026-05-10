@@ -252,6 +252,23 @@ public sealed partial class F4MenuRazor
 		}
 	}
 
+	private string TruckerSuccessfulJobsDisplay
+	{
+		get
+		{
+			var row = GetLocalPlayerStatsRow();
+			var success = row?.TruckerStats?.SuccessfulJobs ?? 0;
+			return success > 0 ? success.ToString() : "—";
+		}
+	}
+
+	private string TruckerSuccessfulJobsLabel => Language switch
+	{
+		F4Language.Ru => "Успешные джобы",
+		F4Language.Fr => "Jobs reussis",
+		_ => "Successful jobs"
+	};
+
 	private string TruckerSuccessRateDisplay
 	{
 		get

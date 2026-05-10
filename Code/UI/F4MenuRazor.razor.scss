@@ -2002,6 +2002,24 @@ F4MenuRazor
 		margin-bottom: 8px;
 	}
 
+	.f4-stats-trucker
+	{
+		display: flex;
+		flex-direction: row;
+		flex-wrap: wrap;
+		gap: 10px;
+		width: 100%;
+		flex-shrink: 0;
+		align-items: stretch;
+		margin-bottom: 8px;
+
+		.f4-stat-card
+		{
+			flex: 1 1 48%;
+			min-width: 48%;
+		}
+	}
+
 	.f4-stats-taxi-hint
 	{
 		font-size: 11px;
