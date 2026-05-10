@@ -1,0 +1,222 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Globalization;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowCard )
+	{
+		<div class="truck-summary-wrap">
+			<div class="truck-summary-card @(Success ? "success" : "failed")">
+				<div class="truck-summary-header">
+					<div class="truck-summary-kicker">Truck Job Summary</div>
+					<div class="truck-summary-cargo">@CargoName</div>
+				</div>
+
+				<div class="truck-summary-block">
+					<div class="truck-summary-details">
+						<div class="truck-summary-section-title">Delivery</div>
+						<div class="truck-summary-row">
+							<div class="truck-summary-label">Cargo delivered</div>
+							<div class="truck-summary-score">@DeliveredCargo / @InitialCargo</div>
+						</div>
+						<div class="truck-summary-row">
+							<div class="truck-summary-label">Distance</div>
+							<div class="truck-summary-score">@FormatDistance( DistanceKm )</div>
+						</div>
+						<div class="truck-summary-muted">
+							<span>Time: @FormatDuration( ElapsedSeconds )</span>
+							<span>Avg speed: @FormatSpeed( AverageSpeedKmh )</span>
+						</div>
+					</div>
+					<div class="truck-summary-big">
+						<div class="truck-summary-big-label">Cargo kept</div>
+						<div class="truck-summary-big-value">@FormatPercent( CargoFraction )</div>
+					</div>
+				</div>
+
+				<div class="truck-summary-block">
+					<div class="truck-summary-details">
+						<div class="truck-summary-section-title">Payout</div>
+						<div class="truck-summary-row">
+							<div class="truck-summary-label">Pickup bonus</div>
+							<div class="truck-summary-money">@FormatMoney( PickupBonus )</div>
+						</div>
+						<div class="truck-summary-row">
+							<div class="truck-summary-label">Speed coef</div>
+							<div class="truck-summary-money">@FormatCoefficient( SpeedCoefficient )</div>
+						</div>
+						<div class="truck-summary-muted">
+							<span>Before cargo loss: @FormatMoney( BeforeCargoLoss )</span>
+							@if ( !Success && !string.IsNullOrWhiteSpace( FailureReason ) )
+							{
+								<span>Failed: @FailureReason</span>
+							}
+						</div>
+					</div>
+					<div class="truck-summary-big payout">
+						<div class="truck-summary-big-label">@(Success ? "Total Payout" : "Penalty")</div>
+						<div class="truck-summary-big-value">@FormatSignedMoney( FinalDelta )</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private const float VisibleSeconds = 10f;
+
+	private static TruckJobSummaryHud _hud;
+	private static GameObject _hudObject;
+	private static float _visibleUntil;
+
+	private static bool Success { get; set; }
+	private static string CargoName { get; set; } = "Cargo";
+	private static int DeliveredCargo { get; set; }
+	private static int InitialCargo { get; set; } = 1;
+	private static float DistanceKm { get; set; }
+	private static float ElapsedSeconds { get; set; }
+	private static float AverageSpeedKmh { get; set; }
+	private static float SpeedCoefficient { get; set; } = 1f;
+	private static float CargoFraction { get; set; } = 1f;
+	private static float PickupBonus { get; set; }
+	private static float BeforeCargoLoss { get; set; }
+	private static long FinalDelta { get; set; }
+	private static string FailureReason { get; set; } = "";
+
+	private bool ShowCard => Time.Now < _visibleUntil && !(Player.FindLocalPlayer()?.WantsHideHud ?? false);
+
+	public static void ShowForDriver(
+		Connection target,
+		bool success,
+		string cargoName,
+		int deliveredCargo,
+		int initialCargo,
+		float distanceKm,
+		float elapsedSeconds,
+		float averageSpeedKmh,
+		float speedCoefficient,
+		float cargoFraction,
+		float pickupBonus,
+		float beforeCargoLoss,
+		long finalDelta,
+		string failureReason )
+	{
+		if ( target is null )
+			return;
+
+		using ( Rpc.FilterInclude( target ) )
+		{
+			ShowSummary( success, cargoName, deliveredCargo, initialCargo, distanceKm, elapsedSeconds, averageSpeedKmh, speedCoefficient, cargoFraction, pickupBonus, beforeCargoLoss, finalDelta, failureReason );
+		}
+	}
+
+	[Rpc.Broadcast]
+	private static void ShowSummary(
+		bool success,
+		string cargoName,
+		int deliveredCargo,
+		int initialCargo,
+		float distanceKm,
+		float elapsedSeconds,
+		float averageSpeedKmh,
+		float speedCoefficient,
+		float cargoFraction,
+		float pickupBonus,
+		float beforeCargoLoss,
+		long finalDelta,
+		string failureReason )
+	{
+		if ( Application.IsDedicatedServer )
+			return;
+
+		EnsureRuntimeHud();
+
+		Success = success;
+		CargoName = string.IsNullOrWhiteSpace( cargoName ) ? "Cargo" : cargoName;
+		DeliveredCargo = Math.Max( 0, deliveredCargo );
+		InitialCargo = Math.Max( 1, initialCargo );
+		DistanceKm = MathF.Max( 0f, distanceKm );
+		ElapsedSeconds = MathF.Max( 0f, elapsedSeconds );
+		AverageSpeedKmh = MathF.Max( 0f, averageSpeedKmh );
+		SpeedCoefficient = speedCoefficient;
+		CargoFraction = Math.Clamp( cargoFraction, 0f, 1f );
+		PickupBonus = pickupBonus;
+		BeforeCargoLoss = beforeCargoLoss;
+		FinalDelta = finalDelta;
+		FailureReason = failureReason ?? "";
+		_visibleUntil = (float)Time.Now + VisibleSeconds;
+
+		Sound.Play( success ? "sounds/ui/hint-success.sound" : "sounds/ui/popup.open.sound" );
+		_hud?.StateHasChanged();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( scene => scene is { IsValid: true } )
+			.SelectMany( scene => scene.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( panel => panel is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Job Summary HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckJobSummaryHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 118;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		if ( Time.Now >= _visibleUntil )
+		{
+			DestroyRuntimeHud();
+			return;
+		}
+
+		StateHasChanged();
+	}
+
+	private static string FormatCoefficient( float value ) => $"x{value.ToString( "0.00", CultureInfo.InvariantCulture )}";
+	private static string FormatDistance( float value ) => $"{value.ToString( "0.0", CultureInfo.InvariantCulture )} km";
+	private static string FormatSpeed( float value ) => $"{value.ToString( "0", CultureInfo.InvariantCulture )} km/h";
+	private static string FormatPercent( float value ) => $"{(value * 100f).ToString( "0", CultureInfo.InvariantCulture )}%";
+	private static string FormatMoney( float value ) => $"${value.ToString( "0", CultureInfo.InvariantCulture )}";
+	private static string FormatSignedMoney( long value ) => value < 0 ? $"-${Math.Abs( value ).ToString( "N0", CultureInfo.InvariantCulture )}" : $"${value.ToString( "N0", CultureInfo.InvariantCulture )}";
+	private static string FormatDuration( float seconds )
+	{
+		var span = TimeSpan.FromSeconds( Math.Max( 0f, seconds ) );
+		return $"{(int)span.TotalMinutes:00}:{span.Seconds:00}";
+	}
+}

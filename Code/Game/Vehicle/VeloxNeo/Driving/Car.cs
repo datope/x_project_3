@@ -298,6 +298,7 @@ public sealed partial class VeloxNeoCar : VeloxNeoVehicle
 	{
 		base.OnStart();
 		CapturePrefabLicensePlateText();
+		ApplySpawnHealth();
 		if ( BodyRenderer.IsValid() )
 		{
 			SetGlassTint( GlassTint );

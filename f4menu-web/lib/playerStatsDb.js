@@ -136,6 +136,40 @@ function mergeTaxiStats(prevJ, incomingJ) {
   };
 }
 
+/** Trucker aggregate: delivered cargo props, job success/fail counts, sum of payouts. */
+function normalizeTruckerStats(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { DeliveredCargo: 0, SuccessfulJobs: 0, FailedJobs: 0, TotalEarned: 0 };
+  }
+  const deliveredCargo = Number(raw.DeliveredCargo ?? raw.deliveredCargo ?? 0);
+  const successfulJobs = Number(raw.SuccessfulJobs ?? raw.successfulJobs ?? 0);
+  const failedJobs = Number(raw.FailedJobs ?? raw.failedJobs ?? 0);
+  const totalEarned = Number(raw.TotalEarned ?? raw.totalEarned ?? 0);
+  return {
+    DeliveredCargo: Number.isFinite(deliveredCargo) && deliveredCargo >= 0 ? Math.floor(deliveredCargo) : 0,
+    SuccessfulJobs: Number.isFinite(successfulJobs) && successfulJobs >= 0 ? Math.floor(successfulJobs) : 0,
+    FailedJobs: Number.isFinite(failedJobs) && failedJobs >= 0 ? Math.floor(failedJobs) : 0,
+    TotalEarned: Number.isFinite(totalEarned) && totalEarned >= 0 ? Math.floor(totalEarned) : 0,
+  };
+}
+
+/**
+ * Incoming = one job delta: delivered props, successful jobs, failed jobs, payout.
+ */
+function mergeTruckerStats(prevJ, incomingJ) {
+  const prev = normalizeTruckerStats(prevJ);
+  if (!incomingJ || typeof incomingJ !== 'object' || Array.isArray(incomingJ)) {
+    return prev;
+  }
+  const inc = normalizeTruckerStats(incomingJ);
+  return {
+    DeliveredCargo: prev.DeliveredCargo + inc.DeliveredCargo,
+    SuccessfulJobs: prev.SuccessfulJobs + inc.SuccessfulJobs,
+    FailedJobs: prev.FailedJobs + inc.FailedJobs,
+    TotalEarned: prev.TotalEarned + inc.TotalEarned,
+  };
+}
+
 /**
  * Per-player preset slots, merged by vehicle id + slot.
  */
@@ -449,7 +483,7 @@ export async function createPlayerStatsStore(options = {}) {
   }
 
   const FULL_SELECT =
-    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_tune_stages, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, skill_chain_record, collected_cakes, taxi_stats';
+    'steam_id, total_time, max_speed_kmh, onb, soundcloud_playlist_url, vehicle_tunes, vehicle_tune_presets, vehicle_tune_stages, vehicle_dragy, speedtrap_records, time_trial_records, drag_records, skill_chain_record, collected_cakes, taxi_stats, trucker_stats';
 
   function createEmptyStatsRow(steamId) {
     return {
@@ -468,6 +502,7 @@ export async function createPlayerStatsStore(options = {}) {
       skill_chain_record: {},
       collected_cakes: [],
       taxi_stats: {},
+      trucker_stats: {},
     };
   }
 
@@ -496,6 +531,7 @@ export async function createPlayerStatsStore(options = {}) {
       SkillChainRecord: normalizeSkillChainRecord(r.skill_chain_record) || null,
       CollectedCakes: Array.isArray(r.collected_cakes) ? r.collected_cakes.filter(Number.isInteger) : [],
       TaxiStats: normalizeTaxiStats(r.taxi_stats),
+      TruckerStats: normalizeTruckerStats(r.trucker_stats),
     };
   }
 
@@ -788,6 +824,61 @@ export async function createPlayerStatsStore(options = {}) {
     }
   }
 
+  /**
+   * One truck job result: read trucker_stats, merge, update (or insert row).
+   * Body: { success, deliveredCargo, payout }.
+   */
+  async function recordTruckerJobDelta(steamId, delta) {
+    const sid = String(steamId || '').trim();
+    if (!sid || sid === BOT_STEAM_ID_SENTINEL) {
+      throw new Error('Invalid steamId');
+    }
+    const success = Boolean(delta?.success ?? delta?.Success);
+    const deliveredRaw = Number(delta?.deliveredCargo ?? delta?.DeliveredCargo ?? 0);
+    const payoutRaw = Number(delta?.payout ?? delta?.TotalEarned ?? 0);
+    if (!Number.isFinite(deliveredRaw) || deliveredRaw < 0) {
+      throw new Error('Invalid deliveredCargo');
+    }
+    if (!Number.isFinite(payoutRaw) || payoutRaw < 0) {
+      throw new Error('Invalid payout');
+    }
+
+    const deliveredCargo = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(deliveredRaw));
+    const earned = Math.min(Number.MAX_SAFE_INTEGER, Math.floor(payoutRaw));
+
+    const { data: existing, error: selErr } = await supabase
+      .from('player_stats')
+      .select('trucker_stats')
+      .eq('steam_id', sid)
+      .maybeSingle();
+    if (selErr) throw selErr;
+
+    const prevTrucker = existing?.trucker_stats || {};
+    const merged = mergeTruckerStats(prevTrucker, {
+      DeliveredCargo: success ? deliveredCargo : 0,
+      SuccessfulJobs: success ? 1 : 0,
+      FailedJobs: success ? 0 : 1,
+      TotalEarned: success ? earned : 0,
+    });
+
+    const now = Math.floor(Date.now() / 1000);
+    const { data: updated, error: upErr } = await supabase
+      .from('player_stats')
+      .update({ trucker_stats: merged, updated_at: now })
+      .eq('steam_id', sid)
+      .select('steam_id');
+    if (upErr) throw upErr;
+
+    if (!updated || updated.length === 0) {
+      const { error: insErr } = await supabase.from('player_stats').insert({
+        steam_id: sid,
+        trucker_stats: merged,
+        updated_at: now,
+      });
+      if (insErr) throw insErr;
+    }
+  }
+
   async function resetOnboardingStep(steamId) {
     const sid = String(steamId || '').trim();
     if (!sid || sid === BOT_STEAM_ID_SENTINEL) return { Players: {} };
@@ -854,6 +945,7 @@ export async function createPlayerStatsStore(options = {}) {
         skill_chain_record: {},
         collected_cakes: [],
         taxi_stats: {},
+        trucker_stats: {},
       };
 
       const prevTotalTime = normalizeTotalTimeValue(prev.total_time, now);
@@ -908,6 +1000,7 @@ export async function createPlayerStatsStore(options = {}) {
       const prevSkillChainRecord = prev.skill_chain_record || {};
       const prevCollectedCakes = prev.collected_cakes || [];
       const prevTaxiStats = prev.taxi_stats || {};
+      const prevTruckerStats = prev.trucker_stats || {};
       const incTunes = row.VehicleTunes;
       const incPresetSlots = row.VehicleTunePresets;
       const incTuneStages = row.VehicleTuneStages;
@@ -918,6 +1011,7 @@ export async function createPlayerStatsStore(options = {}) {
       const incSkillChainRecord = row.SkillChainRecord;
       const incCollectedCakes = row.CollectedCakes;
       const incTaxiStats = row.TaxiStats;
+      const incTruckerStats = row.TruckerStats;
       const mergedTunes =
         incTunes != null && typeof incTunes === 'object'
           ? mergeVehicleTunes(prevTunes, incTunes)
@@ -958,6 +1052,10 @@ export async function createPlayerStatsStore(options = {}) {
         incTaxiStats != null && typeof incTaxiStats === 'object'
           ? mergeTaxiStats(prevTaxiStats, incTaxiStats)
           : normalizeTaxiStats(prevTaxiStats);
+      const mergedTruckerStats =
+        incTruckerStats != null && typeof incTruckerStats === 'object'
+          ? mergeTruckerStats(prevTruckerStats, incTruckerStats)
+          : normalizeTruckerStats(prevTruckerStats);
 
       rows.push({
         steam_id: sidStr,
@@ -981,6 +1079,7 @@ export async function createPlayerStatsStore(options = {}) {
         skill_chain_record: mergedSkillChainRecord,
         collected_cakes: mergedCollectedCakes,
         taxi_stats: mergedTaxiStats,
+        trucker_stats: mergedTruckerStats,
         updated_at: now,
       });
     }
@@ -1077,6 +1176,7 @@ export async function createPlayerStatsStore(options = {}) {
     loadLeaderboardPage,
     resetOnboardingStep,
     recordTaxiRideDelta,
+    recordTruckerJobDelta,
     mergePlayerStats,
     applyEconomyTransaction,
     purchaseTuneStage,

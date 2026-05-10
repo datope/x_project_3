@@ -1851,6 +1851,12 @@ F4MenuRazor
 			border-color: rgba( 230, 194, 0, 0.45 );
 			background-color: rgba( 230, 194, 0, 0.07 );
 		}
+
+		&--trucker
+		{
+			border-color: rgba( 255, 170, 0, 0.45 );
+			background-color: rgba( 255, 170, 0, 0.07 );
+		}
 	}
 
 	.f4-stat-card-head
@@ -1911,6 +1917,11 @@ F4MenuRazor
 	.f4-stat-card--taxi .f4-stat-card-value
 	{
 		color: #ffe066;
+	}
+
+	.f4-stat-card--trucker .f4-stat-card-value
+	{
+		color: #ffaa00;
 	}
 
 	.f4-stats-section-title

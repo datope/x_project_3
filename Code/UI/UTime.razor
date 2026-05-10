@@ -24,7 +24,7 @@
 
         @if ( ShowTimeTrialCancelHint )
         {
-            <div class="tt-cancel-hint chat-hint @(DragSession.IsActive ? "is-drag" : "")">
+            <div class="tt-cancel-hint chat-hint @(TruckJobSession.IsActive ? "is-truck" : (DragSession.IsActive ? "is-drag" : ""))">
                 <div class="chat_entry row-top">
                     <div class="key">@CancelHintKeyLabel</div>
                     <div class="author">@CancelHintAuthor</div>
@@ -160,6 +160,7 @@
         hash.Add( TimeTrial2Session.IsActive );
         hash.Add( TimeTrial3Session.IsActive );
         hash.Add( DragSession.IsActive );
+        hash.Add( TruckJobSession.IsActive );
         return hash.ToHashCode();
     }
 }

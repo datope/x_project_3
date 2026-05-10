@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Sandbox;
@@ -23,7 +24,8 @@ public sealed partial class GameManager
 
 	private const float SmallCargoMaxDimension = 65f;
 	private const float MediumCargoMaxDimension = 140f;
-	private const float MaxCargoMassKg = 600f;
+	private const float MaxCargoMassKg = 1600f;
+	private const float SecondaryForkliftCargoMassKg = 100f;
 	private const float LadaBodyCargoChance = 0.12f;
 	private const string LadaBodyModelPath = "xcars/2107new/2107body.vmdl";
 	private const string ForkliftCargoIdent = "starblue.forklifttruck";
@@ -348,19 +350,18 @@ public sealed partial class GameManager
 		return Vector3.Zero;
 	}
 
-	private static void SpawnFavoriteCargoModel( LoadedCargo cargo, Transform spawnTransform, Connection owner )
+	private static GameObject SpawnFavoriteCargoModel( LoadedCargo cargo, Transform spawnTransform, Connection owner )
 	{
 		var forcedMass = ResolveForcedCargoMass( cargo );
 		if ( forcedMass.HasValue )
 		{
-			SpawnRigidBodyCargoModel( cargo.Model, spawnTransform, owner, forcedMass.Value );
-			return;
+			return SpawnCargoModel( cargo.Model, spawnTransform, owner, forcedMass.Value, secondaryMassKg: SecondaryForkliftCargoMassKg );
 		}
 
-		SpawnCargoModel( cargo.Model, spawnTransform, owner, protectOnSpawn: cargo.Entry.Ident == WatermelonCargoIdent );
+		return SpawnCargoModel( cargo.Model, spawnTransform, owner, protectOnSpawn: cargo.Entry.Ident == WatermelonCargoIdent );
 	}
 
-	private static void SpawnCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null, bool protectOnSpawn = false )
+	private static GameObject SpawnCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null, bool protectOnSpawn = false, float? secondaryMassKg = null )
 	{
 		var go = new GameObject( false, "truck_cargo_debug" );
 		go.Tags.Add( "removable" );
@@ -369,8 +370,6 @@ public sealed partial class GameManager
 
 		var prop = go.AddComponent<Prop>();
 		prop.Model = model;
-		if ( protectOnSpawn )
-			TruckCargoSpawnGrace.Protect( prop, WatermelonSpawnGraceSeconds );
 
 		if ( (model.Physics?.Parts?.Count ?? 0) == 0 )
 		{
@@ -381,15 +380,22 @@ public sealed partial class GameManager
 			go.AddComponent<Rigidbody>();
 		}
 
-		LimitCargoMass( go.Components.Get<Rigidbody>(), forceMassKg );
+		LimitCargoMass( go, forceMassKg, secondaryMassKg );
 
 		Ownable.Set( go, owner );
 
 		if ( Networking.IsActive )
 			go.NetworkSpawn( true, owner );
+
+		LimitCargoMass( go, forceMassKg, secondaryMassKg );
+
+		if ( protectOnSpawn )
+			TruckCargoSpawnGrace.Protect( prop, WatermelonSpawnGraceSeconds );
+
+		return go;
 	}
 
-	private static void SpawnRigidBodyCargoModel( Model model, Transform spawnTransform, Connection owner, float massKg )
+	private static GameObject SpawnRigidBodyCargoModel( Model model, Transform spawnTransform, Connection owner, float massKg )
 	{
 		var go = new GameObject( false, "truck_cargo_lada_body" );
 		go.Tags.Add( "removable" );
@@ -409,16 +415,41 @@ public sealed partial class GameManager
 
 		if ( Networking.IsActive )
 			go.NetworkSpawn( true, owner );
+
+		return go;
 	}
 
-	private static void LimitCargoMass( Rigidbody body, float? forceMassKg )
+	private static void LimitCargoMass( GameObject go, float? forceMassKg, float? secondaryMassKg )
 	{
-		if ( !body.IsValid() )
+		if ( !go.IsValid() )
 			return;
 
-		var targetMass = forceMassKg ?? MathF.Min( body.Mass, MaxCargoMassKg );
-		if ( targetMass > 0f )
-			body.MassOverride = targetMass;
+		var bodies = go.Components.GetAll<Rigidbody>( FindMode.EverythingInSelfAndDescendants )
+			.Where( body => body.IsValid() )
+			.OrderByDescending( body => body.Mass )
+			.ToArray();
+
+		if ( bodies.Length == 0 )
+			return;
+
+		if ( forceMassKg.HasValue )
+		{
+			bodies[0].MassOverride = forceMassKg.Value;
+			if ( secondaryMassKg.HasValue )
+			{
+				foreach ( var body in bodies.Skip( 1 ) )
+					body.MassOverride = secondaryMassKg.Value;
+			}
+
+			return;
+		}
+
+		foreach ( var body in bodies )
+		{
+			var targetMass = MathF.Min( body.Mass, MaxCargoMassKg );
+			if ( targetMass > 0f )
+				body.MassOverride = targetMass;
+		}
 	}
 
 	private static int CountNearbyCargoProps( Vector3 center, float radius )
@@ -438,6 +469,62 @@ public sealed partial class GameManager
 		}
 
 		return count;
+	}
+
+	public static async Task<List<GameObject>> SpawnTruckMissionCargoForHost( Connection owner, GameObject kamazGo, TruckJobMission mission )
+	{
+		var spawned = new List<GameObject>();
+		if ( !Networking.IsHost || owner is null || !kamazGo.IsValid() || mission is null || mission.PropCount <= 0 )
+			return spawned;
+
+		if ( mission.CargoId == "ladas" || mission.CargoIdent == LadaBodyModelPath )
+		{
+			var model = Model.Load( LadaBodyModelPath );
+			if ( model is null || model.IsError )
+				return spawned;
+
+			var go = SpawnRigidBodyCargoModel( model, CargoGridTransform( kamazGo, SingleLargeCargoLocalPosition, model ), owner, MaxCargoMassKg );
+			if ( go.IsValid() )
+				spawned.Add( go );
+			return spawned;
+		}
+
+		using var spawn = new SpawnConfig
+		{
+			Path = mission.CargoIdent,
+			Location = Transform.Zero,
+			SpawnerConnection = owner
+		};
+
+		var cargoModel = await FindModelPath( spawn );
+		if ( cargoModel is null || cargoModel.IsError )
+			return spawned;
+
+		if ( mission.PropCount == 1 )
+		{
+			var one = SpawnCargoForMissionModel( mission, cargoModel, CargoGridTransform( kamazGo, SingleLargeCargoLocalPosition, cargoModel ), owner );
+			if ( one.IsValid() )
+				spawned.Add( one );
+			return spawned;
+		}
+
+		var slots = PickCargoGridSlots( Math.Min( mission.PropCount, CargoGridX.Length * CargoGridY.Length ) );
+		for ( var i = 0; i < slots.Length; i++ )
+		{
+			var go = SpawnCargoForMissionModel( mission, cargoModel, CargoGridTransform( kamazGo, slots[i], cargoModel ), owner );
+			if ( go.IsValid() )
+				spawned.Add( go );
+		}
+
+		return spawned;
+	}
+
+	private static GameObject SpawnCargoForMissionModel( TruckJobMission mission, Model model, Transform spawnTransform, Connection owner )
+	{
+		var forceMass = mission.CargoId == "forklifts" ? MaxCargoMassKg : (float?)null;
+		var protectOnSpawn = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent;
+		var secondaryMass = mission.CargoId == "forklifts" ? SecondaryForkliftCargoMassKg : (float?)null;
+		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass );
 	}
 }
 

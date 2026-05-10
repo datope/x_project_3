@@ -61,6 +61,7 @@
 		|| TimeTrial2Session.IsActive
 		|| TimeTrial3Session.IsActive
 		|| DragSession.IsActive
+		|| TruckJobSession.IsActive
 		|| TuneshopTuneSession.IsActive
 		|| VeloxNeoDriveTuneHud.TuneHud != 0
 		|| SpeedTrapLeaderboardHud.IsLeaderboardOpen
@@ -85,7 +86,7 @@
 			return;
 		}
 
-		if ( !IsLocalPlayerTruckDriver() )
+		if ( !IsLocalPlayerTruckDriver() || TruckJobSession.IsActive )
 		{
 			DestroyRuntimeHud();
 			return;

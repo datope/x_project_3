@@ -184,3 +184,19 @@ public sealed class TaxiStatsCloudDto
 	/// <summary> Average passenger rating (1-5). </summary>
 	public float AverageRating { get; set; }
 }
+
+/// <summary> Serialized JSON under trucker_stats — accumulated truck job statistics per player. </summary>
+public sealed class TruckerStatsCloudDto
+{
+	/// <summary> Total cargo props delivered to unloading points. </summary>
+	public int DeliveredCargo { get; set; }
+
+	/// <summary> Total successfully completed truck jobs. </summary>
+	public int SuccessfulJobs { get; set; }
+
+	/// <summary> Total failed or cancelled truck jobs. </summary>
+	public int FailedJobs { get; set; }
+
+	/// <summary> Total money earned from successful truck jobs. </summary>
+	public long TotalEarned { get; set; }
+}

@@ -241,6 +241,43 @@ public sealed partial class F4MenuRazor
 		}
 	}
 
+	// ── Trucker stats (real data from cloud snapshot) ──
+	private string TruckerDeliveredCargoDisplay
+	{
+		get
+		{
+			var row = GetLocalPlayerStatsRow();
+			var delivered = row?.TruckerStats?.DeliveredCargo ?? 0;
+			return delivered > 0 ? delivered.ToString() : "—";
+		}
+	}
+
+	private string TruckerSuccessRateDisplay
+	{
+		get
+		{
+			var row = GetLocalPlayerStatsRow();
+			var success = row?.TruckerStats?.SuccessfulJobs ?? 0;
+			var failed = row?.TruckerStats?.FailedJobs ?? 0;
+			var total = success + failed;
+			if ( total <= 0 )
+				return "—";
+
+			var rate = success / (float)total * 100f;
+			return $"{rate:0}%";
+		}
+	}
+
+	private string TruckerMoneyEarnedDisplay
+	{
+		get
+		{
+			var row = GetLocalPlayerStatsRow();
+			var earned = row?.TruckerStats?.TotalEarned ?? 0L;
+			return earned > 0 ? FormatMoney( earned ) : "—";
+		}
+	}
+
 	private (string Label, string ClassName) GetLocalUserJob()
 	{
 		var pd = PlayerData.For( Connection.Local );

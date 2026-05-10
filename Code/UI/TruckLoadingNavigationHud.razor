@@ -39,8 +39,11 @@
 		if ( Application.IsDedicatedServer || scene is null || !scene.IsValid || scene.IsEditor || !Game.IsPlaying )
 			return;
 
-		if ( !TruckJobNavigationTarget.IsStillValid() )
+		if ( TruckJobNavigationTarget.HasTarget && !TruckJobNavigationTarget.IsStillValid() )
 		{
+			if ( !TruckJobSession.IsActive )
+				Notices.AddNotice( "!", Color.Orange, "This truck job was taken by another player.", 4f );
+
 			TruckJobNavigationTarget.Clear();
 			DestroyRuntimeHud();
 			TruckLoadingWorldNavigationHud.UpdateRuntime();
@@ -123,6 +126,9 @@
 		if ( HideHud || player is not { IsValid: true } || !TruckJobNavigationTarget.HasTarget )
 			return;
 
+		if ( TruckJobNavigationTarget.IsLoadingTarget && IsAtSelectedLoadingPoint( player.Scene ) )
+			return;
+
 		var from = player.GameObject.WorldPosition;
 		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
 			from = vehicle.WorldPosition;
@@ -144,6 +150,12 @@
 		_distance = FormatDistance( toTarget.Length );
 		_arrowStyle = $"transform: rotate({signedAngle.ToString( inv )}deg);";
 		_navHash = HashCode.Combine( _title, _distance, MathF.Round( signedAngle / 2f ) );
+	}
+
+	private static bool IsAtSelectedLoadingPoint( Scene scene )
+	{
+		var marker = TruckJobPointMarker.GetLocalPlayerLoadingZone( scene );
+		return marker is { IsValid: true } && marker.PointId == TruckJobNavigationTarget.PointId;
 	}
 
 	private static string FormatDistance( float worldUnits )

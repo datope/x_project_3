@@ -1,28 +1,137 @@
 @using Sandbox;
 @using Sandbox.UI;
+@using System;
+@using System.Collections.Generic;
+@using System.Linq;
 @using VeloxNeo.Driving;
 @namespace Sandbox.UI
 @inherits PanelComponent
 
-<root>
+<root class="@(IsOpen ? "open" : "")">
 	@if ( IsOpen )
 	{
-		<div class="truck-load-backdrop" @onclick="@Close">
-			<div class="truck-load-panel" @onclick:stopPropagation="true">
-				<div class="truck-load-header">
-					<div>
-						<div class="truck-load-eyebrow">TRUCK DRIVER</div>
-						<div class="truck-load-title">LOAD MENU</div>
-					</div>
-					<button class="truck-load-close" @onclick="@Close">×</button>
+		<div class="tj-full-window">
+			<div class="tj-full-header">
+				<div class="tj-full-title-block">
+					<div class="tj-full-eyebrow">TRUCK DRIVER LOADING</div>
+					<div class="tj-full-title">@(CurrentLoadingPoint?.DisplayName ?? "Loading Point Contracts")</div>
 				</div>
-
-				<div class="truck-load-placeholder">
-					<div class="truck-load-placeholder-title">Cargo selection placeholder</div>
-					<div class="truck-load-placeholder-text">Real cargo choices will be connected here later.</div>
+				<div class="tj-full-header-meta">
+					<div class="tj-full-close" @onclick="@Close">✕</div>
 				</div>
+			</div>
 
-				<button class="truck-load-start" @onclick="@StartPlaceholderJob">Start placeholder job</button>
+			<div class="tj-full-body-scroll">
+				<div class="tj-full-list" @ref="_jobsScrollPanel">
+					@if ( CurrentLoadingPoint is null )
+					{
+						<div class="tj-full-empty">
+							<div class="tj-full-empty-title">Move into a loading point</div>
+							<div class="tj-full-empty-sub">Cargo contracts are tied to the loading zone under your truck.</div>
+						</div>
+					}
+					else if ( CurrentMissions.Count == 0 )
+					{
+						<div class="tj-full-empty">
+							<div class="tj-full-empty-title">No contracts here</div>
+							<div class="tj-full-empty-sub">Wait for dispatch refresh or choose another loading point.</div>
+						</div>
+					}
+					else
+					{
+						@foreach ( var m in CurrentMissions )
+						{
+							var secondsLeft = GetBoardSecondsLeft( m );
+							var expired = secondsLeft <= 0;
+							var tier = ResolveTier( m.Payout );
+							var multipliers = MultipliersFor( m ).ToArray();
+							var shouldCompressMultipliers = multipliers.Length + 2 > 4;
+
+							<div class="tj-full-card tj-tier-@tier @(expired ? "is-expired" : "")">
+								<div class="tj-full-cargo-block">
+									<div class="tj-full-cargo-thumb-frame">
+										<div class="tj-full-cargo-thumb" style="background-image: url('@CargoImage( m )');"></div>
+									</div>
+									<div class="tj-full-cargo-copy">
+										<div class="tj-full-cargo-name">@CargoAmount( m )</div>
+									</div>
+								</div>
+
+								<div class="tj-full-left-block">
+									<div class="tj-full-card-top">
+										<div class="tj-full-main-block">
+											<div class="tj-full-distance-block">
+												<div class="tj-full-route-line">
+													<div class="tj-full-route-point is-load">
+														<div class="tj-full-route-label">Loading</div>
+														<div class="tj-full-route-name">@m.LoadingPointName</div>
+													</div>
+													<div class="tj-full-route-link"><div class="tj-full-route-arrow">→</div></div>
+													<div class="tj-full-route-distance">@FormatDistance( m.DistanceKm )</div>
+													<div class="tj-full-route-link"><div class="tj-full-route-arrow">→</div></div>
+													<div class="tj-full-route-point is-unload">
+														<div class="tj-full-route-label">Unloading</div>
+														<div class="tj-full-route-name">@m.UnloadingPointName</div>
+													</div>
+												</div>
+											</div>
+
+											<div class="tj-full-tags">
+												@foreach ( var tag in TagsFor( m ) )
+												{
+													<div class="@tag.ClassName">@tag.Label</div>
+												}
+											</div>
+										</div>
+									</div>
+
+									<div class="tj-full-money-strip">
+										<div class="tj-full-money-breakdown">
+											<div class="tj-full-money-part">
+												<span>Pickup</span>
+												<b>$100</b>
+											</div>
+											<div class="tj-full-money-part">
+												<span>Base</span>
+												<b>$@FormatMoney( m.BaseRatePerKm )/km</b>
+											</div>
+											@foreach ( var mult in multipliers )
+											{
+												<div class="tj-full-money-part is-mult @(shouldCompressMultipliers ? "is-compressed" : "")">
+													<span>@mult.Label</span>
+													<b class="@MultiplierClass( mult.Multiplier )">@mult.Value</b>
+												</div>
+											}
+										</div>
+										<div class="tj-full-money-divider"></div>
+										<div class="tj-full-money-total">
+											<span>Estimated payout</span>
+											<b>$@(m.Payout.ToString( "N0", System.Globalization.CultureInfo.InvariantCulture ))</b>
+											<div class="tj-full-money-note">At average speed 90 sec/KM and no lost cargo.</div>
+										</div>
+									</div>
+								</div>
+
+								<div class="tj-full-action-block">
+									<div class="tj-full-board-timer @(secondsLeft < 60 ? "is-hot" : "")">
+										<span class="tj-full-timer-label">Expires</span>
+										<span class="tj-full-timer-value">@FormatTimer( secondsLeft )</span>
+									</div>
+									<div class="tj-full-action-copy">
+										<div class="tj-full-action-title">Cargo ready</div>
+										<div class="tj-full-action-sub">Load it into your KamAZ.</div>
+									</div>
+									<button class="tj-full-show-loading @(expired ? "is-disabled" : "")" @onclick="@(() => StartMission( m ))">
+										Start job
+									</button>
+								</div>
+							</div>
+						}
+					}
+				</div>
+				<div class="tj-full-scroll-rail" @ref="_jobsScrollRailPanel" @onmousedown=@OnJobsScrollRailMouseDown>
+					<div class="tj-full-scroll-thumb" @ref="_jobsScrollThumbPanel"></div>
+				</div>
 			</div>
 		</div>
 	}
@@ -31,9 +140,30 @@
 @code
 {
 	private static TruckLoadMenuHud _instance;
+	private Panel _jobsScrollPanel;
+	private Panel _jobsScrollRailPanel;
+	private Panel _jobsScrollThumbPanel;
 	private int _uiRev;
 
 	public static bool IsOpen { get; private set; }
+	private static TruckJobPointMarker CurrentLoadingPoint => TruckJobPointMarker.GetLocalPlayerLoadingZone( Game.ActiveScene );
+	private static IReadOnlyList<TruckJobMission> CurrentMissions
+	{
+		get
+		{
+			var marker = CurrentLoadingPoint;
+			if ( marker is not { IsValid: true } )
+				return Array.Empty<TruckJobMission>();
+
+			var board = TruckJobBoard.Instance;
+			if ( !board.IsValid() )
+				return Array.Empty<TruckJobMission>();
+
+			return board.Missions
+				.Where( mission => mission is not null && mission.LoadingPointId == marker.PointId )
+				.ToArray();
+		}
+	}
 
 	public static void Open()
 	{
@@ -74,7 +204,7 @@
 		if ( TruckJobSession.IsActive )
 		{
 			if ( pressed && !Chat.IsPanelOpen )
-				TruckJobSession.Cancel();
+				TruckJobSession.RequestCancel();
 
 			if ( IsOpen )
 				Close();
@@ -95,6 +225,7 @@
 				Open();
 		}
 
+		UpdateJobsScrollThumb();
 		UpdatePanelState();
 	}
 
@@ -110,9 +241,15 @@
 			&& VeloxNeoDriveTuneHud.TuneHud == 0;
 	}
 
-	private void StartPlaceholderJob()
+	private void StartMission( TruckJobMission mission )
 	{
-		TruckJobSession.BeginPlaceholderJob();
+		if ( mission is null || mission.Id == Guid.Empty || GetBoardSecondsLeft( mission ) <= 0 )
+			return;
+
+		var board = TruckJobBoard.Instance;
+		if ( board.IsValid() )
+			board.ClaimMissionRpc( mission.Id );
+
 		Close();
 	}
 
@@ -131,5 +268,142 @@
 		SetClass( "hide", !IsOpen );
 	}
 
-	protected override int BuildHash() => HashCode.Combine( IsOpen, _uiRev, TruckJobSession.IsActive );
+	private void UpdateJobsScrollThumb()
+	{
+		if ( _jobsScrollPanel is not { IsValid: true } || _jobsScrollRailPanel is not { IsValid: true } || _jobsScrollThumbPanel is not { IsValid: true } )
+			return;
+
+		var scroll = _jobsScrollPanel;
+		var overflowH = scroll.ScrollSize.y;
+		var trackH = _jobsScrollRailPanel.Box.RectInner.Height * _jobsScrollRailPanel.ScaleFromScreen;
+
+		if ( overflowH <= 0.5f || trackH <= 2f )
+		{
+			_jobsScrollRailPanel.Style.Opacity = 0f;
+			_jobsScrollThumbPanel.Style.Display = DisplayMode.None;
+			return;
+		}
+
+		_jobsScrollRailPanel.Style.Opacity = 1f;
+		_jobsScrollThumbPanel.Style.Display = DisplayMode.Flex;
+
+		var viewH = scroll.Box.RectInner.Height * scroll.ScaleFromScreen;
+		var scrollY = Math.Abs( scroll.ScrollOffset.y );
+		var t = Math.Clamp( scrollY / overflowH, 0f, 1f );
+		var viewRatio = viewH / (overflowH + viewH);
+		var thumbH = Math.Min( trackH, Math.Max( 8f, trackH * viewRatio ) );
+		var thumbMax = Math.Max( 0f, trackH - thumbH );
+
+		_jobsScrollThumbPanel.Style.Position = PositionMode.Absolute;
+		_jobsScrollThumbPanel.Style.Left = 0;
+		_jobsScrollThumbPanel.Style.Right = 0;
+		_jobsScrollThumbPanel.Style.Top = t * thumbMax;
+		_jobsScrollThumbPanel.Style.Height = thumbH;
+	}
+
+	private void OnJobsScrollRailMouseDown( PanelEvent e )
+	{
+		if ( e is not MousePanelEvent me )
+			return;
+		if ( _jobsScrollPanel is not { IsValid: true } || _jobsScrollRailPanel is not { IsValid: true } )
+			return;
+
+		var maxScroll = _jobsScrollPanel.ScrollSize.y;
+		var railH = _jobsScrollRailPanel.Box.RectInner.Height * _jobsScrollRailPanel.ScaleFromScreen;
+		if ( maxScroll <= 0.01f || railH <= 1f )
+			return;
+
+		var fraction = Math.Clamp( me.LocalPosition.y / railH, 0f, 1f );
+		var off = _jobsScrollPanel.ScrollOffset;
+		_jobsScrollPanel.ScrollOffset = new Vector2( off.x, fraction * maxScroll );
+	}
+
+	private static int GetBoardSecondsLeft( TruckJobMission mission ) => Math.Max( 0, (int)MathF.Ceiling( mission.ExpiresAtHost - TruckJobBoard.HostTimeNow ) );
+	private static string CargoImage( TruckJobMission mission ) => mission.CargoId == "ladas" ? "/ui/truck_cargo_lada.png" : (string.IsNullOrWhiteSpace( mission.CargoIdent ) ? "" : $"thumb:{mission.CargoIdent}");
+	private static string CargoAmount( TruckJobMission mission ) => $"{mission.PropCount} {CargoNameForCount( mission )}";
+	private static string CargoNameForCount( TruckJobMission mission ) => mission.PropCount != 1 ? mission.CargoName : mission.CargoId switch
+	{
+		"forklifts" => "Forklift",
+		"ladas" => "Lada",
+		"explosive_barrels" => "Explosive Barrel",
+		"watermelons" => "Watermelon",
+		"tool_chests" => "Tool Chest",
+		"cabinets" => "Cabinet",
+		"wooden_chairs" => "Wooden Chair",
+		"water_drums" => "Water Drum",
+		"wheelbarrows" => "Wheelbarrow",
+		"hoovers" => "Hoover",
+		"washing_machines" => "Washing Machine",
+		"human_bodies" => "Human Body",
+		"moose_bodies" => "Moose Body",
+		_ => mission.CargoName
+	};
+
+	private readonly record struct JobTag( string Label, string ClassName );
+	private readonly record struct RewardMultiplierRow( string Label, string Value, float Multiplier );
+
+	private static IEnumerable<JobTag> TagsFor( TruckJobMission mission )
+	{
+		yield return mission.IsIllegal ? new JobTag( "Illegal", "tj-full-tag is-danger" ) : new JobTag( "Legal", "tj-full-tag" );
+		if ( mission.CargoRewardMultiplier >= 4f )
+			yield return new JobTag( "Explosive", "tj-full-tag is-danger" );
+		else if ( mission.CargoRewardMultiplier >= 2.5f )
+			yield return new JobTag( "Food", "tj-full-tag is-bonus" );
+		if ( mission.HasTimeLimit )
+			yield return new JobTag( $"Time limited · {FormatTimer( mission.DeliveryTimeLimitSeconds )}", "tj-full-tag is-time" );
+		if ( mission.HasFailurePenalty )
+			yield return new JobTag( $"Fine if failed -${FormatMoney( mission.FailurePenalty )}", "tj-full-tag is-danger" );
+	}
+
+	private static IEnumerable<RewardMultiplierRow> MultipliersFor( TruckJobMission mission )
+	{
+		if ( mission.CargoRewardMultiplier > 1f )
+			yield return new RewardMultiplierRow( CargoMultiplierName( mission ), FormatMultiplier( mission.CargoRewardMultiplier ), mission.CargoRewardMultiplier );
+		if ( mission.QuietRouteMultiplier > 1f )
+			yield return new RewardMultiplierRow( "Route bonus", FormatMultiplier( mission.QuietRouteMultiplier ), mission.QuietRouteMultiplier );
+		if ( mission.HasTimeLimit )
+			yield return new RewardMultiplierRow( "Time limited", FormatMultiplier( mission.TimeLimitMultiplier ), mission.TimeLimitMultiplier );
+		if ( mission.HasFailurePenalty )
+			yield return new RewardMultiplierRow( "Failure fine", FormatMultiplier( mission.SuccessMultiplier ), mission.SuccessMultiplier );
+	}
+
+	private static string CargoMultiplierName( TruckJobMission mission )
+	{
+		if ( mission.CargoRewardMultiplier >= 4f ) return "Explosive cargo";
+		if ( mission.CargoRewardMultiplier >= 2.5f ) return "Food cargo";
+		if ( mission.IsIllegal ) return "Illegal cargo";
+		return "Cargo";
+	}
+
+	private static string MultiplierClass( float multiplier )
+	{
+		if ( multiplier >= 3.5f ) return "is-mult-high";
+		if ( multiplier >= 2f ) return "is-mult-mid";
+		return "is-mult-low";
+	}
+
+	private static string FormatMultiplier( float multiplier ) => $"x{multiplier.ToString( "0.#", System.Globalization.CultureInfo.InvariantCulture )}";
+	private static string FormatDistance( float km ) => $"{km.ToString( "0.0", System.Globalization.CultureInfo.InvariantCulture )} km";
+	private static string FormatMoney( float value ) => MathF.Round( value ).ToString( "N0", System.Globalization.CultureInfo.InvariantCulture );
+	private static string FormatMoney( long value ) => value.ToString( "N0", System.Globalization.CultureInfo.InvariantCulture );
+	private static string FormatTimer( int seconds )
+	{
+		seconds = Math.Max( 0, seconds );
+		return $"{seconds / 60:00}:{seconds % 60:00}";
+	}
+
+	private static int ResolveTier( long payout )
+	{
+		if ( payout >= 5000 ) return 3;
+		if ( payout >= 3000 ) return 2;
+		if ( payout >= 1500 ) return 1;
+		return 0;
+	}
+
+	protected override int BuildHash()
+	{
+		var board = TruckJobBoard.Instance;
+		var rev = board.IsValid() ? board.Revision : 0;
+		return HashCode.Combine( IsOpen, _uiRev, TruckJobSession.IsActive, CurrentLoadingPoint?.PointId ?? "", CurrentMissions.Count, rev, IsOpen ? (int)Time.Now : 0 );
+	}
 }

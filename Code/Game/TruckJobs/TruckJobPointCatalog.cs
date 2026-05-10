@@ -42,4 +42,19 @@ public static class TruckJobPointCatalog
 		point = default;
 		return false;
 	}
+
+	public static bool TryGetUnloadingPoint( string id, out RoutePoint point )
+	{
+		foreach ( var candidate in UnloadingPoints )
+		{
+			if ( candidate.Id == id )
+			{
+				point = candidate;
+				return true;
+			}
+		}
+
+		point = default;
+		return false;
+	}
 }

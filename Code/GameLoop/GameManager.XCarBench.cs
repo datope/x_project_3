@@ -18,6 +18,7 @@ public sealed partial class GameManager
 
 	private const string Lada2107PrefabPath = "entities/vehicles/lada2107.prefab";
 	private const string KamazBortPrefabPath = "entities/vehicles/kamaz_bort.prefab";
+	private const float TruckDriverBenchKamazOffsetX = -300f;
 
 	[ConCmd( "xcarbb", ConVarFlags.Server, Help = "Spawn dev vehicle (developer only). Usage: xcarbb 3 (Lada 2107), xcarbb 4 (KAMAZ)" )]
 	private static void XCarBenchCommand( Connection source, int slot )
@@ -67,6 +68,14 @@ public sealed partial class GameManager
 		if ( slot != 3 )
 		{
 			Log.Warning( "xcarbb map spawn: only slot 3 is supported for Lada helper" );
+			return;
+		}
+
+		var pd = PlayerData.For( caller );
+		if ( pd is { IsValid: true } && pd.JobTitle == TruckDriverJobTitle )
+		{
+			var kamazPosition = worldPosition + Vector3.Right * TruckDriverBenchKamazOffsetX;
+			SpawnXCarKamazBortCore( caller, player, 4, new Transform( kamazPosition, worldRotation ), logSpawn );
 			return;
 		}
 

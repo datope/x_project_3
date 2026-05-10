@@ -18,9 +18,12 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		Listen( Stage.FinishUpdate, 0, PropPlacementForbiddenZoneTick, nameof( PropPlacementForbiddenZoneTick ) );
 		Listen( Stage.FinishUpdate, 0, TaxiRidePointRuntimeTick, nameof( TaxiRidePointRuntimeTick ) );
 		Listen( Stage.FinishUpdate, 0, TruckJobBoardRuntimeTick, nameof( TruckJobBoardRuntimeTick ) );
+		Listen( Stage.FinishUpdate, 0, TruckJobSession.UpdateRuntime, nameof( TruckJobSession.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.SkillChainHud.UpdateRuntime, nameof( Sandbox.UI.SkillChainHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobsMiniHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobsMiniHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobsFullHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobsFullHud.UpdateRuntime ) );
+		Listen( Stage.FinishUpdate, 0, () => Sandbox.UI.TruckLoadingNavigationHud.UpdateRuntime( Game.ActiveScene ), nameof( Sandbox.UI.TruckLoadingNavigationHud.UpdateRuntime ) );
+		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobTimerHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobTimerHud.UpdateRuntime ) );
 	}
 
 	void ISceneStartup.OnHostInitialize()

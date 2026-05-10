@@ -21,19 +21,17 @@ public sealed partial class GameManager
 		if ( !ShouldKeepTruckJobBoardHost() )
 		{
 			DestroyTruckJobBoardHost();
+			DestroyTruckUnloadingPointsHost();
 			return;
 		}
 
+		EnsureTruckUnloadingPointsHost();
 		EnsureTruckJobBoardHost();
 	}
 
 	private static bool ShouldKeepTruckJobBoardHost()
 	{
-		if ( Application.IsDedicatedServer )
-			return HasAnyTruckDriverHost();
-
-		var localPlayerData = PlayerData.For( Connection.Local );
-		return localPlayerData is { IsValid: true } && localPlayerData.JobTitle == TruckDriverJobTitle;
+		return HasAnyTruckDriverHost();
 	}
 
 	private static bool HasAnyTruckDriverHost()

@@ -1,0 +1,164 @@
+TruckJobSummaryHud
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	font-family: Poppins, sans-serif;
+
+	.truck-summary-wrap
+	{
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 22px;
+		justify-content: center;
+		align-items: center;
+	}
+
+	.truck-summary-card
+	{
+		width: 540px;
+		flex-direction: column;
+		gap: 10px;
+		padding: 14px 16px 15px;
+		border-radius: 10px;
+		background-color: rgba( 0, 0, 0, 0.72 );
+		border: 1px solid rgba( 255, 170, 0, 0.44 );
+		box-shadow: 0 10px 34px rgba( 0, 0, 0, 0.44 ), 0 0 24px rgba( 255, 170, 0, 0.12 );
+		backdrop-filter: blur( 12px );
+	}
+
+	.truck-summary-card.failed
+	{
+		border-color: rgba( 255, 59, 59, 0.5 );
+		box-shadow: 0 10px 34px rgba( 0, 0, 0, 0.44 ), 0 0 24px rgba( 255, 59, 59, 0.12 );
+	}
+
+	.truck-summary-header, .truck-summary-block, .truck-summary-row
+	{
+		flex-direction: row;
+	}
+
+	.truck-summary-header
+	{
+		justify-content: space-between;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.truck-summary-kicker, .truck-summary-section-title
+	{
+		color: #ffaa00;
+		font-weight: 900;
+		text-transform: uppercase;
+	}
+
+	.truck-summary-kicker
+	{
+		font-size: 12px;
+		letter-spacing: 1px;
+	}
+
+	.truck-summary-cargo
+	{
+		color: rgba( 255, 255, 255, 0.82 );
+		font-size: 13px;
+		font-weight: 800;
+	}
+
+	.truck-summary-block
+	{
+		gap: 10px;
+	}
+
+	.truck-summary-details
+	{
+		flex-grow: 1;
+		flex-direction: column;
+		gap: 5px;
+		min-width: 0;
+	}
+
+	.truck-summary-section-title
+	{
+		font-size: 11px;
+		letter-spacing: 0.9px;
+	}
+
+	.truck-summary-row
+	{
+		justify-content: space-between;
+		align-items: center;
+		padding: 6px 8px;
+		border-radius: 6px;
+		background-color: rgba( 255, 255, 255, 0.055 );
+	}
+
+	.truck-summary-muted
+	{
+		flex-direction: column;
+		gap: 1px;
+		color: rgba( 255, 255, 255, 0.55 );
+		font-size: 12px;
+		font-weight: 700;
+		padding: 0 2px;
+	}
+
+	.truck-summary-label
+	{
+		color: rgba( 255, 255, 255, 0.76 );
+		font-size: 13px;
+		font-weight: 700;
+	}
+
+	.truck-summary-score, .truck-summary-money
+	{
+		color: #ffffff;
+		font-size: 14px;
+		font-weight: 900;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+	}
+
+	.truck-summary-big
+	{
+		width: 165px;
+		flex-direction: column;
+		justify-content: center;
+		align-items: center;
+		padding: 12px 10px;
+		border-radius: 9px;
+		background-color: rgba( 255, 170, 0, 0.14 );
+		border: 1px solid rgba( 255, 170, 0, 0.28 );
+	}
+
+	.truck-summary-big.payout
+	{
+		background-color: rgba( 255, 255, 255, 0.07 );
+	}
+
+	.truck-summary-big-label
+	{
+		color: rgba( 255, 255, 255, 0.78 );
+		font-size: 12px;
+		font-weight: 900;
+		text-transform: uppercase;
+		letter-spacing: 0.7px;
+	}
+
+	.truck-summary-big-value
+	{
+		color: #ffaa00;
+		font-size: 30px;
+		font-weight: 900;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		white-space: nowrap;
+	}
+
+	.truck-summary-card.failed .truck-summary-big-value,
+	.truck-summary-card.failed .truck-summary-kicker,
+	.truck-summary-card.failed .truck-summary-section-title
+	{
+		color: #ff3b3b;
+	}
+}

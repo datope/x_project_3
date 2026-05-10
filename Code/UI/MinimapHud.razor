@@ -84,7 +84,19 @@
                     continue;
                 }
 
+                @if ( TruckJobNavigationTarget.HasTarget || TruckJobSession.IsActive )
+                {
+                    var activeTruckPoint = icon.Components.Get<TruckJobPointMarker>();
+                    if ( activeTruckPoint == null || !activeTruckPoint.ShouldShowMinimapIconToLocalPlayer() )
+                        continue;
+                }
+
                 @if ( icon.Components.Get<TruckJobMinimapIcon>() != null && !TruckJobPointMarker.IsLocalPlayerTruckDriver() )
+                {
+                    continue;
+                }
+
+                @if ( icon.Components.Get<TruckJobPointMarker>() is { } truckPoint && !truckPoint.ShouldShowMinimapIconToLocalPlayer() )
                 {
                     continue;
                 }
@@ -100,7 +112,7 @@
                     if ( dragIcon == null || dragIcon.TimeTrialId != DragData.DragId )
                         continue;
                 }
-                else if ( TaxiRidePoint.TryGetLocalTaxiVehicle( Scene, out _ ) )
+                else if ( !TruckJobNavigationTarget.HasTarget && !TruckJobSession.IsActive && TaxiRidePoint.TryGetLocalTaxiVehicle( Scene, out _ ) )
                 {
                     var taxiPoint = icon.Components.Get<TaxiRidePoint>();
                     if ( taxiPoint == null || !taxiPoint.IsLocalTargetPoint() )

@@ -120,6 +120,9 @@
 		if ( scene is null || !scene.IsValid )
 			return;
 
+		if ( TruckJobNavigationTarget.IsLoadingTarget && IsAtSelectedLoadingPoint( scene ) )
+			return;
+
 		var cam = scene.Camera;
 		if ( !cam.IsValid() )
 			return;
@@ -146,6 +149,12 @@
 		var ly = px.y * scale;
 		_pinStyle = $"left: {lx.ToString( inv )}px; top: {ly.ToString( inv )}px;";
 		_markerHash = HashCode.Combine( _title, _distance, TruckJobNavigationTarget.Position, MathF.Round( px.x ), MathF.Round( px.y ), Panel.ScaleFromScreen );
+	}
+
+	private static bool IsAtSelectedLoadingPoint( Scene scene )
+	{
+		var marker = TruckJobPointMarker.GetLocalPlayerLoadingZone( scene );
+		return marker is { IsValid: true } && marker.PointId == TruckJobNavigationTarget.PointId;
 	}
 
 	private static string FormatDistance( float worldUnits )

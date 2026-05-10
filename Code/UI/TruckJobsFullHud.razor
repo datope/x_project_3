@@ -163,6 +163,7 @@
 		|| TimeTrial2Session.IsActive
 		|| TimeTrial3Session.IsActive
 		|| DragSession.IsActive
+		|| TruckJobSession.IsActive
 		|| TuneshopTuneSession.IsActive
 		|| VeloxNeoDriveTuneHud.TuneHud != 0;
 
@@ -178,7 +179,7 @@
 			return;
 		}
 
-		if ( !IsLocalPlayerTruckDriver() )
+		if ( !IsLocalPlayerTruckDriver() || TruckJobSession.IsActive )
 		{
 			DestroyRuntimeHud();
 			return;
@@ -345,7 +346,7 @@
 
 	private static int GetBoardSecondsLeft( TruckJobMission mission )
 	{
-		return Math.Max( 0, (int)MathF.Ceiling( mission.ExpiresAtHost - (float)Time.Now ) );
+		return Math.Max( 0, (int)MathF.Ceiling( mission.ExpiresAtHost - TruckJobBoard.HostTimeNow ) );
 	}
 
 	private readonly record struct JobTag( string Label, string ClassName );

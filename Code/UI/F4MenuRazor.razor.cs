@@ -1413,6 +1413,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string StatTaxiTrips { get; init; }
 		public string StatTaxiEarned { get; init; }
 		public string StatTaxiRating { get; init; }
+		public string StatsTruckerTitle { get; init; }
+		public string StatTruckerCargo { get; init; }
+		public string StatTruckerSuccessRate { get; init; }
+		public string StatTruckerEarned { get; init; }
 		public string LeaderboardsTitle { get; init; }
 		public string RefreshLeaderboards { get; init; }
 		public string RefreshLeaderboardsHint { get; init; }
@@ -1497,6 +1501,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatTaxiTrips = "Поездок завершено",
 			StatTaxiEarned = "Заработано",
 			StatTaxiRating = "Средняя оценка",
+			StatsTruckerTitle = "Дальнобойщик",
+			StatTruckerCargo = "Грузов доставлено",
+			StatTruckerSuccessRate = "Успешность",
+			StatTruckerEarned = "Заработано",
 			LeaderboardsTitle = "Лидерборды",
 			RefreshLeaderboards = "Обновить",
 			RefreshLeaderboardsHint = "Подгрузить свежие данные лидербордов с сервера",
@@ -1575,6 +1583,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatTaxiTrips = "Rides completed",
 			StatTaxiEarned = "Total earned",
 			StatTaxiRating = "Average rating",
+			StatsTruckerTitle = "Trucker Stats",
+			StatTruckerCargo = "Cargo delivered",
+			StatTruckerSuccessRate = "Success rate",
+			StatTruckerEarned = "Total earned",
 			LeaderboardsTitle = "Leaderboards",
 			RefreshLeaderboards = "Refresh",
 			RefreshLeaderboardsHint = "Reload leaderboard data from the server",
@@ -1653,6 +1665,10 @@ public sealed partial class F4MenuRazor : PanelComponent
 			StatTaxiTrips = "Courses terminees",
 			StatTaxiEarned = "Total gagne",
 			StatTaxiRating = "Note moyenne",
+			StatsTruckerTitle = "Stats routier",
+			StatTruckerCargo = "Cargaisons livrees",
+			StatTruckerSuccessRate = "Taux de reussite",
+			StatTruckerEarned = "Total gagne",
 			LeaderboardsTitle = "Classements",
 			RefreshLeaderboards = "Actualiser",
 			RefreshLeaderboardsHint = "Recharger les classements depuis le serveur",

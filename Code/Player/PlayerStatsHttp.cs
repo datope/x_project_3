@@ -69,6 +69,10 @@ public static class PlayerStatsHttp
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public TaxiStatsCloudDto TaxiStats { get; set; }
 
+		/// <summary> Accumulated trucker stats (delivered cargo, job results, earnings). POST after each truck job. </summary>
+		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
+		public TruckerStatsCloudDto TruckerStats { get; set; }
+
 		/// <summary> Per-vehicle highest owned tune stage (1–5). { "lada2107": 2 } = stages 1+2 owned. POST when player buys a stage. </summary>
 		[JsonIgnore( Condition = JsonIgnoreCondition.WhenWritingNull )]
 		public Dictionary<string, int> VehicleTuneStages { get; set; }
@@ -212,6 +216,40 @@ public static class PlayerStatsHttp
 		catch ( Exception e )
 		{
 			Log.Warning( e, "PlayerStatsHttp: taxi-ride POST failed" );
+			return null;
+		}
+	}
+
+	/// <summary> POST one truck job result; server merges into <c>trucker_stats</c> and returns refreshed <c>Players</c> slice. </summary>
+	public static async Task<Dictionary<long, PlayerLocalStatsData>> PostTruckerJobAsync( long steamId, bool success, int deliveredCargo, long payout )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return null;
+
+		var url = $"{ApiBaseUrl.TrimEnd( '/' )}/api/player-stats/{steamId}/trucker-job";
+		var payload = new
+		{
+			success,
+			deliveredCargo = Math.Max( 0, deliveredCargo ),
+			payout = Math.Max( 0L, payout )
+		};
+		var body = JsonSerializer.Serialize( payload );
+		try
+		{
+			var response = await Http.RequestAsync( url, "POST", new StringContent( body, Encoding.UTF8, "application/json" ), BuildWriteHeaders() );
+			var json = await response.Content.ReadAsStringAsync();
+			var rows = ParseVaultRows( json );
+			ApplyPlayerStats( rows );
+			return rows;
+		}
+		catch ( OperationCanceledException e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: trucker-job POST canceled" );
+			return null;
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, "PlayerStatsHttp: trucker-job POST failed" );
 			return null;
 		}
 	}

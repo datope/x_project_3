@@ -176,6 +176,15 @@ public static class PlayerVehicleCloudSync
 		await PlayerStatsHttp.PostTaxiRideAsync( steamId, averageRating, payout );
 	}
 
+	/// <summary> POST one truck job result to f4menu-web (server recomputes <c>trucker_stats</c>). Call after each completed/failed job. </summary>
+	public static async Task PushTruckerStatsAsync( long steamId, bool success, int deliveredCargo, long payout )
+	{
+		if ( !SteamIdRules.IsUsableSteam64Id( steamId ) )
+			return;
+
+		await PlayerStatsHttp.PostTruckerJobAsync( steamId, success, Math.Max( 0, deliveredCargo ), Math.Max( 0L, payout ) );
+	}
+
 	/// <summary> Save owned tune stage for a vehicle (server keeps max). </summary>
 	public static async Task<bool> PushTuneStageAsync( long steamId, string vehicleId, int stage )
 	{

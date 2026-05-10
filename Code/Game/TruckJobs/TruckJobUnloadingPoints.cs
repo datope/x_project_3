@@ -20,6 +20,7 @@ public sealed partial class GameManager
 	};
 
 	private GameObject _truckUnloadDebugRoot;
+	private GameObject _truckUnloadRuntimeRoot;
 
 	private readonly record struct TruckUnloadingPoint( string Id, string DisplayName, Vector3 Position, Vector3 Scale, float SpriteLocalZ, float SpriteWorldHeight );
 
@@ -47,6 +48,31 @@ public sealed partial class GameManager
 			_truckUnloadDebugRoot.Destroy();
 
 		_truckUnloadDebugRoot = null;
+	}
+
+	private void EnsureTruckUnloadingPointsHost()
+	{
+		if ( Networking.IsActive && !Networking.IsHost )
+			return;
+		if ( Scene is null || !Scene.IsValid || Scene.IsEditor )
+			return;
+		if ( _truckUnloadRuntimeRoot.IsValid() )
+			return;
+
+		_truckUnloadRuntimeRoot = new GameObject( true, "TruckUnloadObjects Runtime" );
+		_truckUnloadRuntimeRoot.Tags.Add( "truck" );
+		_truckUnloadRuntimeRoot.NetworkSpawn( true, null );
+
+		foreach ( var point in TruckUnloadingPoints )
+			CreateTruckUnloadingPointObject( point, _truckUnloadRuntimeRoot, debugOnly: false );
+	}
+
+	private void DestroyTruckUnloadingPointsHost()
+	{
+		if ( _truckUnloadRuntimeRoot.IsValid() )
+			_truckUnloadRuntimeRoot.Destroy();
+
+		_truckUnloadRuntimeRoot = null;
 	}
 
 	private static GameObject CreateTruckUnloadingPointObject( TruckUnloadingPoint point, GameObject parent, bool debugOnly )

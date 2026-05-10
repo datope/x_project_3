@@ -52,6 +52,9 @@ public sealed class TruckJobPointMarker : Component
 	private bool _cachedInZone;
 
 	public bool IsLoadingPoint => PointKind == TruckJobPointKind.Loading;
+	private bool IsSelectedNavigationTarget => TruckJobNavigationTarget.HasTarget
+		&& TruckJobNavigationTarget.PointKind == PointKind
+		&& TruckJobNavigationTarget.PointId == PointId;
 
 	public static bool IsLocalPlayerTruckDriver()
 	{
@@ -69,6 +72,15 @@ public sealed class TruckJobPointMarker : Component
 
 		return scene.GetAllComponents<TruckJobPointMarker>()
 			.Any( marker => marker is { IsValid: true, IsLoadingPoint: true } && marker.IsLocalPlayerInZone() );
+	}
+
+	public static TruckJobPointMarker GetLocalPlayerLoadingZone( Scene scene )
+	{
+		if ( scene is null || !scene.IsValid() || scene.IsEditor || !Game.IsPlaying )
+			return null;
+
+		return scene.GetAllComponents<TruckJobPointMarker>()
+			.FirstOrDefault( marker => marker is { IsValid: true, IsLoadingPoint: true } && marker.IsLocalPlayerInZone() );
 	}
 
 	public bool IsLocalPlayerInZone()
@@ -218,7 +230,18 @@ public sealed class TruckJobPointMarker : Component
 		if ( !IsLocalPlayerTruckDriver() )
 			return false;
 
-		return PointKind == TruckJobPointKind.Loading || TruckJobSession.IsLocalUnloadingTarget( this );
+		if ( TruckJobSession.IsActive )
+			return TruckJobSession.IsLocalUnloadingTarget( this );
+
+		if ( TruckJobNavigationTarget.HasTarget )
+			return IsSelectedNavigationTarget;
+
+		return PointKind == TruckJobPointKind.Loading;
+	}
+
+	public bool ShouldShowMinimapIconToLocalPlayer()
+	{
+		return ShouldShowToLocalPlayer();
 	}
 
 	private void EnsureMinimapIcon()

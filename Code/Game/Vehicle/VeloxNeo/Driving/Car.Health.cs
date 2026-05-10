@@ -5,6 +5,9 @@ namespace VeloxNeo.Driving;
 
 public sealed partial class VeloxNeoCar : Component.IDamageable
 {
+	private const float DefaultVehicleHealth = 400f;
+	private const float KamazVehicleHealth = 1600f;
+
 	static void SyncDeathGibMaterialOverridesFromSource( ModelRenderer liveSource, GameObject gibRoot, bool isKamaz = false )
 	{
 		if ( liveSource is null || !liveSource.IsValid() || gibRoot is null || !gibRoot.IsValid() )
@@ -39,8 +42,28 @@ public sealed partial class VeloxNeoCar : Component.IDamageable
 			FindMode.EverythingInSelfAndDescendants );
 	}
 	[Sync( SyncFlags.FromHost )] public GameObject LastAttacker { get; private set; }
-	[Property, Sync( SyncFlags.FromHost )] public float Health { get; set; } = 400;
+	[Property, Sync( SyncFlags.FromHost )] public float Health { get; set; } = DefaultVehicleHealth;
 	[Sync( SyncFlags.FromHost )] public bool IsOnFire { get; set; }
+
+	private bool IsKamazBort => string.Equals( VehicleCloudId.Resolve( GameObject ), KamazTune.VehicleId, System.StringComparison.OrdinalIgnoreCase );
+	private float MaxVehicleHealth => IsKamazBort ? KamazVehicleHealth : DefaultVehicleHealth;
+
+	private void ApplySpawnHealth()
+	{
+		if ( IsProxy )
+			return;
+
+		Health = MaxVehicleHealth;
+	}
+
+	public void RestoreFullHealth()
+	{
+		if ( IsProxy )
+			return;
+
+		Health = MaxVehicleHealth;
+		IsOnFire = false;
+	}
 
 	public void OnDamage( in DamageInfo damage )
 	{

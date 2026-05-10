@@ -1,0 +1,106 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(_visible ? "" : "hide")">
+	<div class="truck-timer-card">
+		<div class="truck-timer-label">@Label</div>
+		<div class="truck-timer-value">@FormatTimer( SecondsLeft )</div>
+	</div>
+</root>
+
+@code
+{
+	private static TruckJobTimerHud _hud;
+	private static GameObject _hudObject;
+	private int _lastBuildHash = int.MinValue;
+	private bool _visible;
+
+	private static bool ShouldExist
+	{
+		get
+		{
+			if ( Application.IsDedicatedServer || !Game.IsPlaying )
+				return false;
+			if ( Player.FindLocalPlayer()?.WantsHideHud ?? false )
+				return false;
+			if ( TruckJobSession.HasTimeLimit )
+				return true;
+			return TruckJobNavigationTarget.IsLoadingTarget && TruckJobNavigationTarget.SecondsLeft > 0f;
+		}
+	}
+
+	private string Label => TruckJobSession.HasTimeLimit ? "Delivery time" : "Job expires";
+	private float SecondsLeft => TruckJobSession.HasTimeLimit ? TruckJobSession.TimeLeftSeconds : TruckJobNavigationTarget.SecondsLeft;
+
+	public static void UpdateRuntime()
+	{
+		if ( ShouldExist )
+			EnsureRuntimeHud();
+		else
+			DestroyRuntimeHud();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( scene => scene is { IsValid: true } )
+			.SelectMany( scene => scene.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( panel => panel is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Job Timer HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckJobTimerHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 116;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+		_visible = ShouldExist;
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private static string FormatTimer( float seconds )
+	{
+		var total = Math.Max( 0, (int)MathF.Ceiling( seconds ) );
+		return $"{total / 60:00}:{total % 60:00}";
+	}
+
+	protected override int BuildHash() => HashCode.Combine( _visible, Label, (int)MathF.Ceiling( SecondsLeft ) );
+}
