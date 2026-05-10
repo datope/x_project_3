@@ -215,12 +215,12 @@ public sealed class TruckJobBoard : Component
 		var props = TruckCargoCatalog.RandomPropCount( entry.Size );
 		var distanceKm = MathF.Round( (loading.Position - unloading.Position).Length * WorldUnitToKilometer, 1 );
 		var lifetime = Random.Shared.Float( MissionMinLifetimeSeconds, MissionMaxLifetimeSeconds );
-		var baseRate = RoundToNearestTen( Random.Shared.Int( 100, 300 ) );
+		var baseRate = RoundToNearestTen( Random.Shared.Int( 50, 150 ) );
 		var hasFailurePenalty = Random.Shared.Float() < 0.3f;
 		var hasTimeLimit = Random.Shared.Float() < 0.4f;
-		var quietRouteMultiplier = loading.HasQuarryRateBonus ? 1.75f : 1f;
-		var successMultiplier = hasFailurePenalty ? 1.5f : 1f;
-		var timeLimitMultiplier = hasTimeLimit ? 1.5f : 1f;
+		var quietRouteMultiplier = loading.HasQuarryRateBonus ? 1.5f : 1f;
+		var successMultiplier = hasFailurePenalty ? 1.2f : 1f;
+		var timeLimitMultiplier = hasTimeLimit ? 1.2f : 1f;
 		var baseDistanceValue = distanceKm * baseRate;
 		var penalty = hasFailurePenalty
 			? RoundToNearestTen( baseDistanceValue * Random.Shared.Float( 0.1f, 0.3f ) )
@@ -242,6 +242,7 @@ public sealed class TruckJobBoard : Component
 			CargoName = entry.Name,
 			CargoIdent = entry.Ident,
 			PropCount = props,
+			CargoSize = entry.Size,
 			LoadingPointId = loading.Id,
 			LoadingPointName = loading.DisplayName,
 			UnloadingPointId = unloading.Id,
@@ -546,7 +547,7 @@ public sealed class TruckJobBoard : Component
 			* job.Mission.SuccessMultiplier
 			* job.Mission.TimeLimitMultiplier
 			* speedCoefficient;
-		var payout = Math.Max( 0L, RoundToNearestTen( beforeCargoLoss * deliveredFraction ) );
+		var payout = Math.Max( 0L, (long)Math.Round( beforeCargoLoss * deliveredFraction, MidpointRounding.AwayFromZero ) );
 		var averageSpeedKmh = job.SpeedSampleCount > 0 ? job.SpeedKmhSum / job.SpeedSampleCount : 0f;
 
 		var driverData = PlayerData.For( job.Driver );

@@ -9,6 +9,8 @@ public static class TruckJobSession
 	private static bool _active;
 	private static TruckJobMission _mission;
 	private static string _activeUnloadingPointId = "";
+	private static string _localUnloadingPointId = "";
+	private static GameObject _localUnloadingPointObject;
 	private static float _startedAt;
 	private static float _deliveryTimeLimitSeconds;
 	private static TimeSince _lastBeginLocal;
@@ -34,6 +36,8 @@ public static class TruckJobSession
 		{
 			if ( !_active || _mission?.Id != active.Mission.Id )
 				BeginLocal( active.Mission, active.StartedAtHost );
+			else
+				EnsureLocalUnloadingPoint();
 			return;
 		}
 
@@ -54,6 +58,7 @@ public static class TruckJobSession
 		_lastBeginLocal = 0;
 
 		TruckJobNavigationTarget.ShowUnloadingPoint( mission );
+		EnsureLocalUnloadingPoint();
 	}
 
 	public static void Cancel()
@@ -64,6 +69,7 @@ public static class TruckJobSession
 		_startedAt = 0f;
 		_deliveryTimeLimitSeconds = 0f;
 		TruckJobNavigationTarget.Clear();
+		DestroyLocalUnloadingPoint();
 	}
 
 	public static void RequestCancel()
@@ -108,5 +114,30 @@ public static class TruckJobSession
 			&& marker is { IsValid: true, PointKind: TruckJobPointKind.Unloading }
 			&& !string.IsNullOrWhiteSpace( _activeUnloadingPointId )
 			&& marker.PointId == _activeUnloadingPointId;
+	}
+
+	private static void EnsureLocalUnloadingPoint()
+	{
+		if ( !_active || string.IsNullOrWhiteSpace( _activeUnloadingPointId ) )
+		{
+			DestroyLocalUnloadingPoint();
+			return;
+		}
+
+		if ( _localUnloadingPointObject.IsValid() && _localUnloadingPointId == _activeUnloadingPointId )
+			return;
+
+		DestroyLocalUnloadingPoint();
+		_localUnloadingPointObject = GameManager.CreateLocalTruckUnloadingPointObject( _activeUnloadingPointId );
+		_localUnloadingPointId = _localUnloadingPointObject.IsValid() ? _activeUnloadingPointId : "";
+	}
+
+	private static void DestroyLocalUnloadingPoint()
+	{
+		if ( _localUnloadingPointObject.IsValid() )
+			_localUnloadingPointObject.Destroy();
+
+		_localUnloadingPointObject = null;
+		_localUnloadingPointId = "";
 	}
 }

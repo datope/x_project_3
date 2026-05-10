@@ -52,19 +52,8 @@ public sealed partial class GameManager
 
 	private void EnsureTruckUnloadingPointsHost()
 	{
-		if ( Networking.IsActive && !Networking.IsHost )
-			return;
-		if ( Scene is null || !Scene.IsValid || Scene.IsEditor )
-			return;
 		if ( _truckUnloadRuntimeRoot.IsValid() )
-			return;
-
-		_truckUnloadRuntimeRoot = new GameObject( true, "TruckUnloadObjects Runtime" );
-		_truckUnloadRuntimeRoot.Tags.Add( "truck" );
-		_truckUnloadRuntimeRoot.NetworkSpawn( true, null );
-
-		foreach ( var point in TruckUnloadingPoints )
-			CreateTruckUnloadingPointObject( point, _truckUnloadRuntimeRoot, debugOnly: false );
+			DestroyTruckUnloadingPointsHost();
 	}
 
 	private void DestroyTruckUnloadingPointsHost()
@@ -75,13 +64,26 @@ public sealed partial class GameManager
 		_truckUnloadRuntimeRoot = null;
 	}
 
-	private static GameObject CreateTruckUnloadingPointObject( TruckUnloadingPoint point, GameObject parent, bool debugOnly )
+	public static GameObject CreateLocalTruckUnloadingPointObject( string pointId )
+	{
+		foreach ( var point in TruckUnloadingPoints )
+		{
+			if ( point.Id == pointId )
+				return CreateTruckUnloadingPointObject( point, null, debugOnly: false, networked: false );
+		}
+
+		return null;
+	}
+
+	private static GameObject CreateTruckUnloadingPointObject( TruckUnloadingPoint point, GameObject parent, bool debugOnly, bool networked = true )
 	{
 		var go = new GameObject( true, point.Id );
 		go.WorldPosition = point.Position;
 		go.WorldRotation = Rotation.Identity;
 		go.WorldScale = point.Scale;
 		go.Tags.Add( "truck" );
+		if ( !networked )
+			go.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 
 		if ( parent.IsValid() )
 			go.Parent = parent;
@@ -103,7 +105,8 @@ public sealed partial class GameManager
 		marker.TriggerHalfHeight = 900f;
 		marker.MaxRenderDistance = 11800f;
 
-		go.NetworkSpawn( true, null );
+		if ( networked )
+			go.NetworkSpawn( true, null );
 		return go;
 	}
 }

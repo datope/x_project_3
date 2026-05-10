@@ -1,7 +1,58 @@
+using System.Globalization;
 using Sandbox;
 
 public static class TruckJobPointCatalog
 {
+	/// <summary> Грубая ячейка позиции водителя: меняется при сдвиге ~на <paramref name="cellWorldUnits"/> по X/Y, чтобы списки заказов перерисовывали «км до погрузки» без каждого кадра. </summary>
+	public static int LocalDriverDistanceGridHash( float cellWorldUnits = 500f )
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return 0;
+
+		var player = Player.FindLocalPlayer();
+		if ( player is null || !player.IsValid() )
+			return 0;
+
+		var from = player.GameObject.WorldPosition;
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
+			from = vehicle.WorldPosition;
+
+		var gx = (int)System.MathF.Floor( from.x / cellWorldUnits );
+		var gy = (int)System.MathF.Floor( from.y / cellWorldUnits );
+		return HashCode.Combine( gx, gy );
+	}
+
+	/// <summary> Горизонтальная дистанция от локального игрока (или его машины) до точки погрузки по каталогу; пусто если не в игре / нет игрока. </summary>
+	public static string FormatHorizontalDriveDistanceToLoadingPoint( string loadingPointId )
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return "";
+		if ( string.IsNullOrWhiteSpace( loadingPointId ) || !TryGetLoadingPoint( loadingPointId, out var point ) )
+			return "";
+
+		var player = Player.FindLocalPlayer();
+		if ( player is null || !player.IsValid() )
+			return "";
+
+		var from = player.GameObject.WorldPosition;
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
+			from = vehicle.WorldPosition;
+
+		var d = point.Position - from;
+		d.z = 0f;
+		return FormatHorizontalWorldUnitsAsDistance( d.Length );
+	}
+
+	private static string FormatHorizontalWorldUnitsAsDistance( float worldUnits )
+	{
+		var meters = worldUnits * 0.0254f;
+		var inv = CultureInfo.InvariantCulture;
+		if ( meters >= 1000f )
+			return $"{(meters / 1000f).ToString( "0.0", inv )} km";
+
+		return $"{MathF.Ceiling( meters ).ToString( "0", inv )} m";
+	}
+
 	public readonly record struct RoutePoint( string Id, string DisplayName, Vector3 Position, bool HasQuarryRateBonus = false );
 
 	public static readonly RoutePoint[] LoadingPoints =
@@ -25,7 +76,15 @@ public static class TruckJobPointCatalog
 		new( "truck_unload_010", "Village Construction Site", new Vector3( -25852.9668f, -99867.3438f, 3761.22266f ) )
 	};
 
-	public static RoutePoint RandomLoadingPoint() => LoadingPoints[Random.Shared.Int( 0, LoadingPoints.Length - 1 )];
+	/// <summary> Quarry — в ~3 раза реже равномерного (было ⅓, стало ¹⁄₉). </summary>
+	public static RoutePoint RandomLoadingPoint()
+	{
+		const int quarryIndex = 2;
+		var r = Random.Shared.Int( 0, 8 );
+		if ( r == 0 )
+			return LoadingPoints[quarryIndex];
+		return LoadingPoints[(r - 1) / 4];
+	}
 	public static RoutePoint RandomUnloadingPoint() => UnloadingPoints[Random.Shared.Int( 0, UnloadingPoints.Length - 1 )];
 
 	public static bool TryGetLoadingPoint( string id, out RoutePoint point )

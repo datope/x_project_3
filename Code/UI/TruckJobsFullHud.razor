@@ -39,6 +39,7 @@
 							var tier = ResolveTier( m.Payout );
 							var multipliers = MultipliersFor( m ).ToArray();
 							var shouldCompressMultipliers = multipliers.Length + 2 > 4;
+							var loadDriveDist = TruckJobPointCatalog.FormatHorizontalDriveDistanceToLoadingPoint( m.LoadingPointId );
 
 							<div class="tj-full-card tj-tier-@tier @(expired ? "is-expired" : "")">
 								<div class="tj-full-cargo-block">
@@ -59,6 +60,10 @@
 													<div class="tj-full-route-point is-load">
 														<div class="tj-full-route-label">Loading</div>
 														<div class="tj-full-route-name">@m.LoadingPointName</div>
+														@if ( !string.IsNullOrEmpty( loadDriveDist ) )
+														{
+															<div class="tj-full-route-sublabel">@loadDriveDist</div>
+														}
 													</div>
 													<div class="tj-full-route-link">
 														<div class="tj-full-route-arrow">→</div>
@@ -394,9 +399,9 @@
 			? new JobTag( "Illegal", "tj-full-tag is-danger" )
 			: new JobTag( "Legal", "tj-full-tag" );
 
-		if ( mission.CargoRewardMultiplier >= 4f )
+		if ( string.Equals( mission.CargoId, "explosive_barrels", StringComparison.Ordinal ) )
 			yield return new JobTag( "Explosive", "tj-full-tag is-danger" );
-		else if ( mission.CargoRewardMultiplier >= 2.5f )
+		else if ( string.Equals( mission.CargoId, "watermelons", StringComparison.Ordinal ) )
 			yield return new JobTag( "Food", "tj-full-tag is-bonus" );
 
 		if ( mission.HasTimeLimit )
@@ -425,18 +430,18 @@
 
 	private static string MultiplierClass( float multiplier )
 	{
-		if ( multiplier >= 3.5f )
+		if ( multiplier >= 1.85f )
 			return "is-mult-high";
-		if ( multiplier >= 2f )
+		if ( multiplier >= 1.28f )
 			return "is-mult-mid";
 		return "is-mult-low";
 	}
 
 	private static string CargoMultiplierName( TruckJobMission mission )
 	{
-		if ( mission.CargoRewardMultiplier >= 4f )
+		if ( string.Equals( mission.CargoId, "explosive_barrels", StringComparison.Ordinal ) )
 			return "Explosive cargo";
-		if ( mission.CargoRewardMultiplier >= 2.5f )
+		if ( string.Equals( mission.CargoId, "watermelons", StringComparison.Ordinal ) )
 			return "Food cargo";
 		if ( mission.IsIllegal )
 			return "Illegal cargo";
@@ -474,9 +479,9 @@
 
 	private static int ResolveTier( long payout )
 	{
-		if ( payout >= 5000 ) return 3;
-		if ( payout >= 3000 ) return 2;
-		if ( payout >= 1500 ) return 1;
+		if ( payout >= 2800 ) return 3;
+		if ( payout >= 1650 ) return 2;
+		if ( payout >= 800 ) return 1;
 		return 0;
 	}
 
@@ -501,6 +506,7 @@
 			rev,
 			timerSecond,
 			CurrentMissions.Count,
-			ShouldForceClose );
+			ShouldForceClose,
+			_open ? TruckJobPointCatalog.LocalDriverDistanceGridHash() : 0 );
 	}
 }

@@ -71,10 +71,12 @@ TruckJobsMiniHud {
 			transform: translateX(-6px);
 		}
 	}
-
+	
+	// Left accent by estimated payout band
 	.tj-mini-row.tj-tier-1 { border-left-color: #4ec3f7; }
 	.tj-mini-row.tj-tier-2 { border-left-color: #f0c844; }
 	.tj-mini-row.tj-tier-3 { border-left-color: #07de20; }
+	.tj-mini-row.tj-tier-4 { border-left-color: #ffaa00; }
 
 	.cargo-name {
 		font-size: 13px;

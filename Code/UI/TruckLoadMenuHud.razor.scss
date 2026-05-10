@@ -205,6 +205,7 @@ TruckLoadMenuHud
 	.tj-full-route-point.is-unload { align-items: flex-end; text-align: right; margin-left: auto; }
 	.tj-full-route-label { font-size: 9px; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: rgba( 255, 255, 255, 0.7 ); }
 	.tj-full-route-name { font-size: 15px; font-weight: 900; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+	.tj-full-route-sublabel { font-size: 11px; font-weight: 800; color: rgba( 255, 200, 120, 0.95 ); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; margin-top: 1px; }
 	.tj-full-route-distance { flex-shrink: 0; width: 86px; justify-content: center; font-size: 15px; font-weight: 900; color: #ffaa00; }
 	.tj-full-route-link { flex-grow: 1; flex-shrink: 0; justify-content: center; align-items: center; min-width: 34px; }
 	.tj-full-route-arrow { color: rgba( 255, 170, 0, 0.78 ); font-size: 16px; font-weight: 900; }

@@ -25,10 +25,16 @@ public sealed partial class GameManager
 	private const float SmallCargoMaxDimension = 65f;
 	private const float MediumCargoMaxDimension = 140f;
 	private const float MaxCargoMassKg = 1600f;
+	private const float MooseCargoMassKg = 500f;
+	private const float WatermelonCargoMassKg = 10f;
+	private const float WatermelonGibMassKg = 0.1f;
+	private const float WatermelonGibMassRadius = 120f;
+	private const float WatermelonGibCleanupSeconds = 10f;
 	private const float SecondaryForkliftCargoMassKg = 100f;
 	private const float LadaBodyCargoChance = 0.12f;
 	private const string LadaBodyModelPath = "xcars/2107new/2107body.vmdl";
 	private const string ForkliftCargoIdent = "starblue.forklifttruck";
+	private const string MooseCargoIdent = "fish.moose";
 	private const string WatermelonCargoIdent = "facepunch.watermelon";
 	private const float WatermelonSpawnGraceSeconds = 1f;
 
@@ -272,6 +278,10 @@ public sealed partial class GameManager
 	{
 		if ( cargo.Entry.Ident == ForkliftCargoIdent )
 			return MaxCargoMassKg;
+		if ( cargo.Entry.Ident == MooseCargoIdent )
+			return MooseCargoMassKg;
+		if ( cargo.Entry.Ident == WatermelonCargoIdent )
+			return WatermelonCargoMassKg;
 
 		return null;
 	}
@@ -380,17 +390,21 @@ public sealed partial class GameManager
 			go.AddComponent<Rigidbody>();
 		}
 
+		TruckCargoMassOverride.Setup( go, MaxCargoMassKg, forceMassKg, secondaryMassKg );
 		LimitCargoMass( go, forceMassKg, secondaryMassKg );
 
 		Ownable.Set( go, owner );
+
+		if ( protectOnSpawn )
+		{
+			TruckCargoSpawnGrace.Protect( prop, WatermelonSpawnGraceSeconds );
+			TruckWatermelonGibMassLimiter.Watch( prop, WatermelonGibMassKg, WatermelonGibMassRadius, WatermelonGibCleanupSeconds );
+		}
 
 		if ( Networking.IsActive )
 			go.NetworkSpawn( true, owner );
 
 		LimitCargoMass( go, forceMassKg, secondaryMassKg );
-
-		if ( protectOnSpawn )
-			TruckCargoSpawnGrace.Protect( prop, WatermelonSpawnGraceSeconds );
 
 		return go;
 	}
@@ -521,7 +535,13 @@ public sealed partial class GameManager
 
 	private static GameObject SpawnCargoForMissionModel( TruckJobMission mission, Model model, Transform spawnTransform, Connection owner )
 	{
-		var forceMass = mission.CargoId == "forklifts" ? MaxCargoMassKg : (float?)null;
+		float? forceMass = mission.CargoId switch
+		{
+			"forklifts" => MaxCargoMassKg,
+			"moose_bodies" => MooseCargoMassKg,
+			"watermelons" => WatermelonCargoMassKg,
+			_ => null
+		};
 		var protectOnSpawn = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent;
 		var secondaryMass = mission.CargoId == "forklifts" ? SecondaryForkliftCargoMassKg : (float?)null;
 		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass );
@@ -533,8 +553,11 @@ public sealed class TruckCargoSpawnGrace : Component
 	private const float ProtectedHealth = 100000f;
 
 	private Prop _prop;
-	private float _originalHealth;
+	private bool _started;
 	private RealTimeUntil _restoreAt;
+
+	[Property, Sync( SyncFlags.FromHost )] public float OriginalHealth { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public float GraceSeconds { get; set; }
 
 	public static void Protect( Prop prop, float seconds )
 	{
@@ -542,20 +565,209 @@ public sealed class TruckCargoSpawnGrace : Component
 			return;
 
 		var grace = prop.GameObject.AddComponent<TruckCargoSpawnGrace>();
-		grace._prop = prop;
-		grace._originalHealth = prop.Health;
-		grace._restoreAt = seconds;
+		grace.OriginalHealth = prop.Health;
+		grace.GraceSeconds = seconds;
 		prop.Health = ProtectedHealth;
+	}
+
+	protected override void OnStart()
+	{
+		TryStartGrace();
 	}
 
 	protected override void OnUpdate()
 	{
-		if ( _restoreAt > 0f )
+		if ( !TryStartGrace() )
 			return;
 
+		if ( _restoreAt > 0f )
+		{
+			if ( _prop.IsValid() )
+				_prop.Health = ProtectedHealth;
+			return;
+		}
+
 		if ( _prop.IsValid() )
-			_prop.Health = _originalHealth;
+			_prop.Health = OriginalHealth;
 
 		Destroy();
+	}
+
+	private bool TryStartGrace()
+	{
+		if ( _started )
+			return true;
+		if ( GraceSeconds <= 0f )
+			return false;
+
+		_prop = GameObject.Components.Get<Prop>();
+		if ( !_prop.IsValid() )
+			return false;
+
+		_started = true;
+		_restoreAt = GraceSeconds;
+		_prop.Health = ProtectedHealth;
+		return true;
+	}
+}
+
+public sealed class TruckWatermelonGibMassLimiter : Component
+{
+	[Property, Sync( SyncFlags.FromHost )] public float GibMassKg { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public float Radius { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public float CleanupSeconds { get; set; }
+
+	private Prop _prop;
+
+	public static void Watch( Prop prop, float gibMassKg, float radius, float cleanupSeconds )
+	{
+		if ( !prop.IsValid() )
+			return;
+
+		var limiter = prop.GameObject.AddComponent<TruckWatermelonGibMassLimiter>();
+		limiter.GibMassKg = gibMassKg;
+		limiter.Radius = radius;
+		limiter.CleanupSeconds = cleanupSeconds;
+	}
+
+	protected override void OnStart()
+	{
+		_prop = GameObject.Components.Get<Prop>();
+		if ( !_prop.IsValid() )
+			return;
+
+		_prop.OnPropBreak += OnPropBreak;
+	}
+
+	private void OnPropBreak()
+	{
+		if ( Network.Active && IsProxy )
+			return;
+
+		ApplyGibMassNearBreak( WorldPosition, GibMassKg, Radius, CleanupSeconds );
+	}
+
+	[Rpc.Broadcast]
+	private void ApplyGibMassNearBreak( Vector3 breakPosition, float gibMassKg, float radius, float cleanupSeconds )
+	{
+		_ = ApplyGibMassNearBreakAsync( breakPosition, gibMassKg, radius, cleanupSeconds );
+	}
+
+	private static async System.Threading.Tasks.Task ApplyGibMassNearBreakAsync( Vector3 breakPosition, float gibMassKg, float radius, float cleanupSeconds )
+	{
+		await GameTask.DelayRealtimeSeconds( 0.05f );
+
+		foreach ( var scene in Scene.All )
+		{
+			if ( scene is null || !scene.IsValid )
+				continue;
+
+			foreach ( var gib in scene.GetAllComponents<Gib>() )
+			{
+				if ( !gib.IsValid() || gib.WorldPosition.Distance( breakPosition ) > radius )
+					continue;
+
+				foreach ( var body in gib.GameObject.Components.GetAll<Rigidbody>( FindMode.EverythingInSelfAndDescendants ) )
+				{
+					if ( !body.IsValid() )
+						continue;
+
+					body.MassOverride = gibMassKg;
+					body.EnableImpactDamage = false;
+					body.ImpactDamage = 0f;
+				}
+
+				TruckWatermelonGibCleanup.Schedule( gib.GameObject, cleanupSeconds );
+			}
+		}
+	}
+}
+
+public sealed class TruckWatermelonGibCleanup : Component
+{
+	private RealTimeUntil _destroyAt;
+
+	[Property] public float Seconds { get; set; }
+
+	public static void Schedule( GameObject go, float seconds )
+	{
+		if ( !go.IsValid() )
+			return;
+		if ( go.Components.Get<TruckWatermelonGibCleanup>( FindMode.EverythingInSelf ).IsValid() )
+			return;
+
+		var cleanup = go.AddComponent<TruckWatermelonGibCleanup>();
+		cleanup.Seconds = seconds;
+	}
+
+	protected override void OnStart()
+	{
+		_destroyAt = Seconds;
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( _destroyAt > 0f )
+			return;
+
+		GameObject.Destroy();
+	}
+}
+
+public sealed class TruckCargoMassOverride : Component
+{
+	[Property, Sync( SyncFlags.FromHost )] public float MaxMassKg { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public float ForceMassKg { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public float SecondaryMassKg { get; set; }
+
+	public static void Setup( GameObject go, float maxMassKg, float? forceMassKg, float? secondaryMassKg )
+	{
+		if ( !go.IsValid() )
+			return;
+
+		var massOverride = go.AddComponent<TruckCargoMassOverride>();
+		massOverride.MaxMassKg = maxMassKg;
+		massOverride.ForceMassKg = forceMassKg ?? 0f;
+		massOverride.SecondaryMassKg = secondaryMassKg ?? 0f;
+	}
+
+	protected override void OnStart()
+	{
+		Apply();
+	}
+
+	protected override void OnUpdate()
+	{
+		Apply();
+	}
+
+	private void Apply()
+	{
+		var bodies = GameObject.Components.GetAll<Rigidbody>( FindMode.EverythingInSelfAndDescendants )
+			.Where( body => body.IsValid() )
+			.OrderByDescending( body => body.Mass )
+			.ToArray();
+
+		if ( bodies.Length == 0 )
+			return;
+
+		if ( ForceMassKg > 0f )
+		{
+			bodies[0].MassOverride = ForceMassKg;
+			if ( SecondaryMassKg > 0f )
+			{
+				foreach ( var body in bodies.Skip( 1 ) )
+					body.MassOverride = SecondaryMassKg;
+			}
+
+			return;
+		}
+
+		foreach ( var body in bodies )
+		{
+			var targetMass = MathF.Min( body.Mass, MaxMassKg );
+			if ( targetMass > 0f )
+				body.MassOverride = targetMass;
+		}
 	}
 }

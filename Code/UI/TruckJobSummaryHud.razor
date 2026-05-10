@@ -10,59 +10,72 @@
 	@if ( ShowCard )
 	{
 		<div class="truck-summary-wrap">
-			<div class="truck-summary-card @(Success ? "success" : "failed")">
-				<div class="truck-summary-header">
-					<div class="truck-summary-kicker">Truck Job Summary</div>
-					<div class="truck-summary-cargo">@CargoName</div>
-				</div>
+			@if ( Success )
+			{
+				<div class="truck-summary-card success">
+					<div class="truck-summary-header">
+						<div class="truck-summary-kicker">Job Complete</div>
+						<div class="truck-summary-cargo">@CargoName</div>
+					</div>
 
-				<div class="truck-summary-block">
-					<div class="truck-summary-details">
-						<div class="truck-summary-section-title">Delivery</div>
-						<div class="truck-summary-row">
-							<div class="truck-summary-label">Cargo delivered</div>
-							<div class="truck-summary-score">@DeliveredCargo / @InitialCargo</div>
+					<div class="truck-summary-block">
+						<div class="truck-summary-details">
+							<div class="truck-summary-section-title">Delivery</div>
+							<div class="truck-summary-row">
+								<div class="truck-summary-label">Cargo delivered</div>
+								<div class="truck-summary-score">@DeliveredCargo / @InitialCargo</div>
+							</div>
+							<div class="truck-summary-row">
+								<div class="truck-summary-label">Distance</div>
+								<div class="truck-summary-score">@FormatDistance( DistanceKm )</div>
+							</div>
+							<div class="truck-summary-muted">
+								<span>Time: @FormatDuration( ElapsedSeconds )</span>
+								<span>Avg speed: @FormatSpeed( AverageSpeedKmh )</span>
+							</div>
 						</div>
-						<div class="truck-summary-row">
-							<div class="truck-summary-label">Distance</div>
-							<div class="truck-summary-score">@FormatDistance( DistanceKm )</div>
-						</div>
-						<div class="truck-summary-muted">
-							<span>Time: @FormatDuration( ElapsedSeconds )</span>
-							<span>Avg speed: @FormatSpeed( AverageSpeedKmh )</span>
+						<div class="truck-summary-big">
+							<div class="truck-summary-big-label">Cargo kept</div>
+							<div class="truck-summary-big-value">@FormatPercent( CargoFraction )</div>
 						</div>
 					</div>
-					<div class="truck-summary-big">
-						<div class="truck-summary-big-label">Cargo kept</div>
-						<div class="truck-summary-big-value">@FormatPercent( CargoFraction )</div>
-					</div>
-				</div>
 
-				<div class="truck-summary-block">
-					<div class="truck-summary-details">
-						<div class="truck-summary-section-title">Payout</div>
-						<div class="truck-summary-row">
-							<div class="truck-summary-label">Pickup bonus</div>
-							<div class="truck-summary-money">@FormatMoney( PickupBonus )</div>
+					<div class="truck-summary-block">
+						<div class="truck-summary-details">
+							<div class="truck-summary-section-title">Payout</div>
+							<div class="truck-summary-row">
+								<div class="truck-summary-label">Pickup bonus</div>
+								<div class="truck-summary-money">@FormatMoney( PickupBonus )</div>
+							</div>
+							<div class="truck-summary-row">
+								<div class="truck-summary-label">Speed coef</div>
+								<div class="truck-summary-money">@FormatCoefficient( SpeedCoefficient )</div>
+							</div>
 						</div>
-						<div class="truck-summary-row">
-							<div class="truck-summary-label">Speed coef</div>
-							<div class="truck-summary-money">@FormatCoefficient( SpeedCoefficient )</div>
+						<div class="truck-summary-big payout">
+							<div class="truck-summary-big-label">Total Payout</div>
+							<div class="truck-summary-big-value">@FormatSignedMoney( FinalDelta )</div>
 						</div>
-						<div class="truck-summary-muted">
-							<span>Before cargo loss: @FormatMoney( BeforeCargoLoss )</span>
-							@if ( !Success && !string.IsNullOrWhiteSpace( FailureReason ) )
-							{
-								<span>Failed: @FailureReason</span>
-							}
-						</div>
-					</div>
-					<div class="truck-summary-big payout">
-						<div class="truck-summary-big-label">@(Success ? "Total Payout" : "Penalty")</div>
-						<div class="truck-summary-big-value">@FormatSignedMoney( FinalDelta )</div>
 					</div>
 				</div>
-			</div>
+			}
+			else
+			{
+				<div class="truck-summary-card failed">
+					<div class="truck-summary-failed-icon">✕</div>
+					<div class="truck-summary-failed-title">Job Failed</div>
+					<div class="truck-summary-failed-cargo">@CargoName</div>
+					@if ( !string.IsNullOrWhiteSpace( FailureReason ) )
+					{
+						<div class="truck-summary-failed-reason">@FailureReason</div>
+					}
+					@if ( FinalDelta < 0 )
+					{
+						<div class="truck-summary-failed-penalty-label">Fine</div>
+						<div class="truck-summary-failed-penalty">@FormatSignedMoney( FinalDelta )</div>
+					}
+				</div>
+			}
 		</div>
 	}
 </root>

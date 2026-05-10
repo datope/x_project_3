@@ -33,6 +33,64 @@ TruckJobSummaryHud
 	{
 		border-color: rgba( 255, 59, 59, 0.5 );
 		box-shadow: 0 10px 34px rgba( 0, 0, 0, 0.44 ), 0 0 24px rgba( 255, 59, 59, 0.12 );
+		width: 320px;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.truck-summary-failed-icon
+	{
+		font-size: 28px;
+		font-weight: 900;
+		color: #ff3b3b;
+		margin-bottom: 2px;
+	}
+
+	.truck-summary-failed-title
+	{
+		font-size: 18px;
+		font-weight: 900;
+		color: #ff3b3b;
+		text-transform: uppercase;
+		letter-spacing: 1px;
+	}
+
+	.truck-summary-failed-cargo
+	{
+		font-size: 13px;
+		font-weight: 700;
+		color: rgba( 255, 255, 255, 0.6 );
+		margin-bottom: 6px;
+	}
+
+	.truck-summary-failed-reason
+	{
+		font-size: 14px;
+		font-weight: 800;
+		color: rgba( 255, 255, 255, 0.85 );
+		text-align: center;
+		padding: 6px 12px;
+		border-radius: 6px;
+		background-color: rgba( 255, 59, 59, 0.1 );
+		border: 1px solid rgba( 255, 59, 59, 0.2 );
+	}
+
+	.truck-summary-failed-penalty-label
+	{
+		margin-top: 10px;
+		font-size: 10px;
+		font-weight: 900;
+		color: rgba( 255, 255, 255, 0.5 );
+		text-transform: uppercase;
+		letter-spacing: 1px;
+	}
+
+	.truck-summary-failed-penalty
+	{
+		font-size: 30px;
+		font-weight: 900;
+		font-family: Consolas, 'Cascadia Mono', monospace, sans-serif;
+		color: #ff3b3b;
 	}
 
 	.truck-summary-header, .truck-summary-block, .truck-summary-row

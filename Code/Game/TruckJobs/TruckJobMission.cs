@@ -24,6 +24,9 @@ public sealed class TruckJobMission
 	/// <summary> Сколько пропов (моделей) надо погрузить — для UI. </summary>
 	public int PropCount { get; set; }
 
+	/// <summary> Размер партии груза (UI мини-панели). </summary>
+	public TruckCargoSize CargoSize { get; set; } = TruckCargoSize.Medium;
+
 	public string LoadingPointId { get; set; } = "";
 	public string LoadingPointName { get; set; } = "";
 	public string UnloadingPointId { get; set; } = "";
@@ -69,8 +72,8 @@ public static class TruckCargoCatalog
 
 	public static readonly CargoEntry[] All =
 	{
-		new( "explosive_barrels", "Explosive Barrels", "facepunch.oildrumexplosive", TruckCargoSize.Medium, 4f ),
-		new( "watermelons", "Watermelons", "facepunch.watermelon", TruckCargoSize.Small, 2.5f ),
+		new( "explosive_barrels", "Explosive Barrels", "facepunch.oildrumexplosive", TruckCargoSize.Medium, 2f ),
+		new( "watermelons", "Watermelons", "facepunch.watermelon", TruckCargoSize.Small, 1.25f ),
 		new( "tool_chests", "Tool Chests", "facepunch.toolchest", TruckCargoSize.Medium ),
 		new( "cabinets", "Cabinets", "facepunch.cabinet_a3", TruckCargoSize.Medium ),
 		new( "wooden_chairs", "Wooden Chairs", "facepunch.wooden_chair_a", TruckCargoSize.Small ),
