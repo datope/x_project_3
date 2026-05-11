@@ -34,11 +34,15 @@ public sealed partial class GameManager
 	private const float WatermelonGibMassKg = 0.1f;
 	private const float WatermelonGibMassRadius = 120f;
 	private const float WatermelonGibCleanupSeconds = 10f;
+	private const float CargoGibCleanupSeconds = 10f;
 	private const float ExplosiveBarrelGibMassRadius = 180f;
 	private const float WaterDrumGibMassRadius = 160f;
+	private const float GiantWatermelonScale = 5f;
+	private const float GiantWatermelonHealthMultiplier = 5f;
 	private const float SecondaryForkliftCargoMassKg = 100f;
 	private const float LadaBodyCargoChance = 0.12f;
 	private const string LadaBodyModelPath = "xcars/2107new/2107body.vmdl";
+	private const string GiantWatermelonCargoId = "giant_watermelon";
 	private const string ExplosiveBarrelCargoIdent = "facepunch.oildrumexplosive";
 	private const string ForkliftCargoIdent = "starblue.forklifttruck";
 	private const string MooseCargoIdent = "fish.moose";
@@ -344,14 +348,14 @@ public sealed partial class GameManager
 		return slots.ToArray();
 	}
 
-	private static Transform CargoGridTransform( GameObject kamazGo, Vector3 localPosition, Model model )
+	private static Transform CargoGridTransform( GameObject kamazGo, Vector3 localPosition, Model model, float scale = 1f )
 	{
-		localPosition.z += -model.Bounds.Mins.z;
+		localPosition.z += -model.Bounds.Mins.z * scale;
 		var anchor = GetKamazModelCenterLocal( kamazGo );
 		return new Transform(
 			kamazGo.WorldTransform.PointToWorld( anchor + localPosition ),
 			kamazGo.WorldRotation * Rotation.FromYaw( Random.Shared.Float( -4f, 4f ) ),
-			1f
+			scale
 		);
 	}
 
@@ -387,12 +391,18 @@ public sealed partial class GameManager
 			_ => WatermelonGibMassRadius
 		};
 		var gibMass = cargo.Entry.Ident == WatermelonCargoIdent ? WatermelonGibMassKg : 0f;
-		var gibCleanup = cargo.Entry.Ident == WatermelonCargoIdent ? WatermelonGibCleanupSeconds : 0f;
+		var gibCleanup = cargo.Entry.Ident switch
+		{
+			WatermelonCargoIdent => WatermelonGibCleanupSeconds,
+			ExplosiveBarrelCargoIdent => CargoGibCleanupSeconds,
+			WaterDrumCargoIdent => CargoGibCleanupSeconds,
+			_ => 0f
+		};
 
 		return SpawnCargoModel( cargo.Model, spawnTransform, owner, forcedMass, protectOnSpawn, secondaryMass, gibTag, gibRadius, gibMass, gibCleanup );
 	}
 
-	private static GameObject SpawnCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null, bool protectOnSpawn = false, float? secondaryMassKg = null, string gibTag = null, float gibRadius = 0f, float gibMassKg = 0f, float gibCleanupSeconds = 0f )
+	private static GameObject SpawnCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null, bool protectOnSpawn = false, float? secondaryMassKg = null, string gibTag = null, float gibRadius = 0f, float gibMassKg = 0f, float gibCleanupSeconds = 0f, float healthMultiplier = 1f )
 	{
 		var go = new GameObject( false, "truck_cargo_debug" );
 		go.Tags.Add( "removable" );
@@ -401,6 +411,8 @@ public sealed partial class GameManager
 
 		var prop = go.AddComponent<Prop>();
 		prop.Model = model;
+		if ( healthMultiplier > 1f )
+			prop.Health *= healthMultiplier;
 
 		if ( (model.Physics?.Parts?.Count ?? 0) == 0 )
 		{
@@ -537,9 +549,11 @@ public sealed partial class GameManager
 		if ( cargoModel is null || cargoModel.IsError )
 			return spawned;
 
+		var cargoScale = mission.CargoId == GiantWatermelonCargoId ? GiantWatermelonScale : 1f;
+
 		if ( mission.PropCount == 1 )
 		{
-			var one = SpawnCargoForMissionModel( mission, cargoModel, CargoGridTransform( kamazGo, SingleLargeCargoLocalPosition, cargoModel ), owner );
+			var one = SpawnCargoForMissionModel( mission, cargoModel, CargoGridTransform( kamazGo, SingleLargeCargoLocalPosition, cargoModel, cargoScale ), owner );
 			if ( one.IsValid() )
 				spawned.Add( one );
 			return spawned;
@@ -548,7 +562,7 @@ public sealed partial class GameManager
 		var slots = PickCargoGridSlots( Math.Min( mission.PropCount, CargoGridX.Length * CargoGridY.Length ) );
 		for ( var i = 0; i < slots.Length; i++ )
 		{
-			var go = SpawnCargoForMissionModel( mission, cargoModel, CargoGridTransform( kamazGo, slots[i], cargoModel ), owner );
+			var go = SpawnCargoForMissionModel( mission, cargoModel, CargoGridTransform( kamazGo, slots[i], cargoModel, cargoScale ), owner );
 			if ( go.IsValid() )
 				spawned.Add( go );
 		}
@@ -563,9 +577,11 @@ public sealed partial class GameManager
 			"forklifts" => MaxCargoMassKg,
 			"moose_bodies" => MooseCargoMassKg,
 			"watermelons" => WatermelonCargoMassKg,
+			GiantWatermelonCargoId => WatermelonCargoMassKg * GiantWatermelonScale,
 			_ => null
 		};
-		var protectOnSpawn = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent;
+		var isWatermelonCargo = mission.CargoId == "watermelons" || mission.CargoId == GiantWatermelonCargoId || mission.CargoIdent == WatermelonCargoIdent;
+		var protectOnSpawn = isWatermelonCargo;
 		var secondaryMass = mission.CargoId == "forklifts" ? SecondaryForkliftCargoMassKg : (float?)null;
 		var gibTag = mission.CargoIdent switch
 		{
@@ -580,10 +596,17 @@ public sealed partial class GameManager
 			WaterDrumCargoIdent => WaterDrumGibMassRadius,
 			_ => WatermelonGibMassRadius
 		};
-		var gibMass = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent ? WatermelonGibMassKg : 0f;
-		var gibCleanup = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent ? WatermelonGibCleanupSeconds : 0f;
+		var gibMass = isWatermelonCargo ? WatermelonGibMassKg : 0f;
+		var gibCleanup = mission.CargoIdent switch
+		{
+			WatermelonCargoIdent => WatermelonGibCleanupSeconds,
+			ExplosiveBarrelCargoIdent => CargoGibCleanupSeconds,
+			WaterDrumCargoIdent => CargoGibCleanupSeconds,
+			_ => 0f
+		};
+		var healthMultiplier = mission.CargoId == GiantWatermelonCargoId ? GiantWatermelonHealthMultiplier : 1f;
 
-		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass, gibTag, gibRadius, gibMass, gibCleanup );
+		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass, gibTag, gibRadius, gibMass, gibCleanup, healthMultiplier );
 	}
 }
 

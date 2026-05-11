@@ -3,12 +3,17 @@ TruckCargoLoadingHud
 	position: absolute;
 	left: 0;
 	right: 0;
-	bottom: 142px;
+	bottom: 260px;
 	z-index: 1180;
 	pointer-events: none;
 	justify-content: center;
 	align-items: flex-end;
 	font-family: Poppins, 'Segoe UI', sans-serif;
+
+	&.no-control-hints
+	{
+		bottom: 240px;
+	}
 
 	&.hide
 	{
@@ -66,24 +71,27 @@ TruckCargoLoadingHud
 
 	.cargo-loading-bar
 	{
-		height: 5px;
-		min-height: 5px;
+		height: 8px;
+		min-height: 8px;
 		width: 100%;
 		flex-shrink: 0;
 		align-self: stretch;
-		overflow: hidden;
-		border-radius: 999px;
-		background-color: rgba( 255, 255, 255, 0.1 );
+		flex-direction: row;
+		gap: 3px;
 	}
 
-	.cargo-loading-fill
+	.cargo-loading-segment
 	{
 		height: 100%;
-		min-height: 5px;
-		flex-shrink: 0;
-		border-radius: 999px;
-		background-color: #ffaa00;
-		box-shadow: 0 0 12px rgba( 255, 170, 0, 0.55 );
-		transition: width 0.15s linear;
+		flex-grow: 1;
+		flex-shrink: 1;
+		border-radius: 2px;
+		background-color: rgba( 255, 255, 255, 0.14 );
+
+		&.active
+		{
+			background-color: #ffaa00;
+			box-shadow: 0 0 9px rgba( 255, 170, 0, 0.5 );
+		}
 	}
 }

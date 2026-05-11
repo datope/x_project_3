@@ -401,7 +401,7 @@
 
 		if ( string.Equals( mission.CargoId, "explosive_barrels", StringComparison.Ordinal ) )
 			yield return new JobTag( "Explosive", "tj-full-tag is-danger" );
-		else if ( string.Equals( mission.CargoId, "watermelons", StringComparison.Ordinal ) )
+		else if ( IsFoodCargo( mission ) )
 			yield return new JobTag( "Food", "tj-full-tag is-bonus" );
 
 		if ( mission.HasTimeLimit )
@@ -441,11 +441,17 @@
 	{
 		if ( string.Equals( mission.CargoId, "explosive_barrels", StringComparison.Ordinal ) )
 			return "Explosive cargo";
-		if ( string.Equals( mission.CargoId, "watermelons", StringComparison.Ordinal ) )
+		if ( IsFoodCargo( mission ) )
 			return "Food cargo";
 		if ( mission.IsIllegal )
 			return "Illegal cargo";
 		return "Cargo";
+	}
+
+	private static bool IsFoodCargo( TruckJobMission mission )
+	{
+		return string.Equals( mission.CargoId, "watermelons", StringComparison.Ordinal )
+			|| string.Equals( mission.CargoId, "giant_watermelon", StringComparison.Ordinal );
 	}
 
 	private static string FormatMultiplier( float multiplier )

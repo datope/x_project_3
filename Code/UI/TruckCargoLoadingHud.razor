@@ -5,7 +5,7 @@
 @namespace Sandbox.UI
 @inherits PanelComponent
 
-<root class="@(IsHidden ? "hide" : "")">
+<root class="@RootClass">
 	<div class="cargo-loading-card">
 		<div class="cargo-loading-header">
 			<label class="title">Cargo is loading</label>
@@ -13,13 +13,18 @@
 		</div>
 		<div class="cargo-loading-name">@CargoName</div>
 		<div class="cargo-loading-bar">
-			<div class="cargo-loading-fill" style="width: @(ProgressPercent)%"></div>
+			@for ( var i = 0; i < ProgressSegmentCount; i++ )
+			{
+				<div class="cargo-loading-segment @(i < ActiveProgressSegments ? "active" : "")"></div>
+			}
 		</div>
 	</div>
 </root>
 
 @code
 {
+	private const int ProgressSegmentCount = 20;
+
 	private static TruckCargoLoadingHud _hud;
 	private static GameObject _hudObject;
 	private static bool _isLoading;
@@ -33,9 +38,11 @@
 	private int _lastBuildHash = int.MinValue;
 
 	private bool IsHidden => !_isLoading && !_hasHideDeadline;
+	private string RootClass => $"{(IsHidden ? "hide" : "")} {(GamePreferences.ControlHints ? "" : "no-control-hints")}";
 	private string CargoName => string.IsNullOrWhiteSpace( _cargoName ) ? "Cargo" : _cargoName;
 	private string StatusText => string.IsNullOrWhiteSpace( _statusText ) ? "Downloading model" : _statusText;
 	private float ProgressPercent => CalculateProgressPercent();
+	private int ActiveProgressSegments => Math.Clamp( (int)MathF.Ceiling( ProgressPercent / 100f * ProgressSegmentCount ), 0, ProgressSegmentCount );
 
 	public static void Begin( string cargoName )
 	{
@@ -149,6 +156,6 @@
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( _isLoading, _cargoName, _statusText, IsHidden, MathF.Floor( ProgressPercent ) );
+		return HashCode.Combine( _isLoading, _cargoName, _statusText, IsHidden, GamePreferences.ControlHints, ActiveProgressSegments );
 	}
 }

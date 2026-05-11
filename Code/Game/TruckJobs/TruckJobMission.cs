@@ -73,7 +73,8 @@ public static class TruckCargoCatalog
 	public static readonly CargoEntry[] All =
 	{
 		new( "explosive_barrels", "Explosive Barrels", "facepunch.oildrumexplosive", TruckCargoSize.Medium, 2f ),
-		new( "watermelons", "Watermelons", "facepunch.watermelon", TruckCargoSize.Small, 1.25f ),
+		new( "watermelons", "Watermelons", "facepunch.watermelon", TruckCargoSize.Small, 1.75f ),
+		new( "giant_watermelon", "Giant Watermelon", "facepunch.watermelon", TruckCargoSize.Large, 2f ),
 		new( "tool_chests", "Tool Chests", "facepunch.toolchest", TruckCargoSize.Medium ),
 		new( "cabinets", "Cabinets", "facepunch.cabinet_a3", TruckCargoSize.Medium ),
 		new( "wooden_chairs", "Wooden Chairs", "facepunch.wooden_chair_a", TruckCargoSize.Small ),

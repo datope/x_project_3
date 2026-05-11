@@ -1481,18 +1481,6 @@
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
               "OnComponentUpdate": null
-            },
-            {
-              "__type": "Sandbox.UI.TruckUnloadZoneHint",
-              "__guid": "f37a8c10-4d21-4b0f-90cc-000000000004",
-              "__enabled": true,
-              "Flags": 0,
-              "OnComponentDestroy": null,
-              "OnComponentDisabled": null,
-              "OnComponentEnabled": null,
-              "OnComponentFixedUpdate": null,
-              "OnComponentStart": null,
-              "OnComponentUpdate": null
             }
           ],
           "Children": []
