@@ -16,6 +16,10 @@ using VeloxNeo.Vehicles.Kamaz;
 public sealed partial class GameManager
 {
 	public const string TruckCargoTag = "truck_cargo";
+	public const string TruckCargoGibTag = "truck_cargo_gib";
+	public const string TruckWatermelonGibTag = "truck_watermelon_gib";
+	public const string TruckExplosiveBarrelGibTag = "truck_explosive_barrel_gib";
+	public const string TruckWaterDrumGibTag = "truck_water_drum_gib";
 
 	private static readonly float[] CargoGridX = { 0f, -30f, -60f, -90f, -120f };
 	private static readonly float[] CargoGridY = { 30f, -30f };
@@ -30,11 +34,15 @@ public sealed partial class GameManager
 	private const float WatermelonGibMassKg = 0.1f;
 	private const float WatermelonGibMassRadius = 120f;
 	private const float WatermelonGibCleanupSeconds = 10f;
+	private const float ExplosiveBarrelGibMassRadius = 180f;
+	private const float WaterDrumGibMassRadius = 160f;
 	private const float SecondaryForkliftCargoMassKg = 100f;
 	private const float LadaBodyCargoChance = 0.12f;
 	private const string LadaBodyModelPath = "xcars/2107new/2107body.vmdl";
+	private const string ExplosiveBarrelCargoIdent = "facepunch.oildrumexplosive";
 	private const string ForkliftCargoIdent = "starblue.forklifttruck";
 	private const string MooseCargoIdent = "fish.moose";
+	private const string WaterDrumCargoIdent = "facepunch.water_drum_01";
 	private const string WatermelonCargoIdent = "facepunch.watermelon";
 	private const float WatermelonSpawnGraceSeconds = 1f;
 
@@ -363,15 +371,28 @@ public sealed partial class GameManager
 	private static GameObject SpawnFavoriteCargoModel( LoadedCargo cargo, Transform spawnTransform, Connection owner )
 	{
 		var forcedMass = ResolveForcedCargoMass( cargo );
-		if ( forcedMass.HasValue )
+		var secondaryMass = cargo.Entry.Ident == ForkliftCargoIdent ? SecondaryForkliftCargoMassKg : (float?)null;
+		var protectOnSpawn = cargo.Entry.Ident == WatermelonCargoIdent;
+		var gibTag = cargo.Entry.Ident switch
 		{
-			return SpawnCargoModel( cargo.Model, spawnTransform, owner, forcedMass.Value, secondaryMassKg: SecondaryForkliftCargoMassKg );
-		}
+			WatermelonCargoIdent => TruckWatermelonGibTag,
+			ExplosiveBarrelCargoIdent => TruckExplosiveBarrelGibTag,
+			WaterDrumCargoIdent => TruckWaterDrumGibTag,
+			_ => null
+		};
+		var gibRadius = cargo.Entry.Ident switch
+		{
+			ExplosiveBarrelCargoIdent => ExplosiveBarrelGibMassRadius,
+			WaterDrumCargoIdent => WaterDrumGibMassRadius,
+			_ => WatermelonGibMassRadius
+		};
+		var gibMass = cargo.Entry.Ident == WatermelonCargoIdent ? WatermelonGibMassKg : 0f;
+		var gibCleanup = cargo.Entry.Ident == WatermelonCargoIdent ? WatermelonGibCleanupSeconds : 0f;
 
-		return SpawnCargoModel( cargo.Model, spawnTransform, owner, protectOnSpawn: cargo.Entry.Ident == WatermelonCargoIdent );
+		return SpawnCargoModel( cargo.Model, spawnTransform, owner, forcedMass, protectOnSpawn, secondaryMass, gibTag, gibRadius, gibMass, gibCleanup );
 	}
 
-	private static GameObject SpawnCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null, bool protectOnSpawn = false, float? secondaryMassKg = null )
+	private static GameObject SpawnCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null, bool protectOnSpawn = false, float? secondaryMassKg = null, string gibTag = null, float gibRadius = 0f, float gibMassKg = 0f, float gibCleanupSeconds = 0f )
 	{
 		var go = new GameObject( false, "truck_cargo_debug" );
 		go.Tags.Add( "removable" );
@@ -398,8 +419,10 @@ public sealed partial class GameManager
 		if ( protectOnSpawn )
 		{
 			TruckCargoSpawnGrace.Protect( prop, WatermelonSpawnGraceSeconds );
-			TruckWatermelonGibMassLimiter.Watch( prop, WatermelonGibMassKg, WatermelonGibMassRadius, WatermelonGibCleanupSeconds );
 		}
+
+		if ( !string.IsNullOrWhiteSpace( gibTag ) )
+			TruckCargoGibWatcher.Watch( prop, gibTag, gibRadius, gibMassKg, gibCleanupSeconds );
 
 		if ( Networking.IsActive )
 			go.NetworkSpawn( true, owner );
@@ -544,7 +567,23 @@ public sealed partial class GameManager
 		};
 		var protectOnSpawn = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent;
 		var secondaryMass = mission.CargoId == "forklifts" ? SecondaryForkliftCargoMassKg : (float?)null;
-		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass );
+		var gibTag = mission.CargoIdent switch
+		{
+			WatermelonCargoIdent => TruckWatermelonGibTag,
+			ExplosiveBarrelCargoIdent => TruckExplosiveBarrelGibTag,
+			WaterDrumCargoIdent => TruckWaterDrumGibTag,
+			_ => null
+		};
+		var gibRadius = mission.CargoIdent switch
+		{
+			ExplosiveBarrelCargoIdent => ExplosiveBarrelGibMassRadius,
+			WaterDrumCargoIdent => WaterDrumGibMassRadius,
+			_ => WatermelonGibMassRadius
+		};
+		var gibMass = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent ? WatermelonGibMassKg : 0f;
+		var gibCleanup = mission.CargoId == "watermelons" || mission.CargoIdent == WatermelonCargoIdent ? WatermelonGibCleanupSeconds : 0f;
+
+		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass, gibTag, gibRadius, gibMass, gibCleanup );
 	}
 }
 
@@ -611,23 +650,25 @@ public sealed class TruckCargoSpawnGrace : Component
 	}
 }
 
-public sealed class TruckWatermelonGibMassLimiter : Component
+public sealed class TruckCargoGibWatcher : Component
 {
-	[Property, Sync( SyncFlags.FromHost )] public float GibMassKg { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public string GibTag { get; set; }
 	[Property, Sync( SyncFlags.FromHost )] public float Radius { get; set; }
+	[Property, Sync( SyncFlags.FromHost )] public float GibMassKg { get; set; }
 	[Property, Sync( SyncFlags.FromHost )] public float CleanupSeconds { get; set; }
 
 	private Prop _prop;
 
-	public static void Watch( Prop prop, float gibMassKg, float radius, float cleanupSeconds )
+	public static void Watch( Prop prop, string gibTag, float radius, float gibMassKg = 0f, float cleanupSeconds = 0f )
 	{
 		if ( !prop.IsValid() )
 			return;
 
-		var limiter = prop.GameObject.AddComponent<TruckWatermelonGibMassLimiter>();
-		limiter.GibMassKg = gibMassKg;
-		limiter.Radius = radius;
-		limiter.CleanupSeconds = cleanupSeconds;
+		var watcher = prop.GameObject.AddComponent<TruckCargoGibWatcher>();
+		watcher.GibTag = gibTag;
+		watcher.Radius = radius;
+		watcher.GibMassKg = gibMassKg;
+		watcher.CleanupSeconds = cleanupSeconds;
 	}
 
 	protected override void OnStart()
@@ -644,18 +685,23 @@ public sealed class TruckWatermelonGibMassLimiter : Component
 		if ( Network.Active && IsProxy )
 			return;
 
-		ApplyGibMassNearBreak( WorldPosition, GibMassKg, Radius, CleanupSeconds );
+		var ownerId = GameObject.Network.Owner?.Id
+			?? Ownable.FindInSelfOrAncestors( GameObject )?.Owner?.Id
+			?? Guid.Empty;
+
+		ApplyGibSetupNearBreak( WorldPosition, ownerId, GibTag, Radius, GibMassKg, CleanupSeconds );
 	}
 
 	[Rpc.Broadcast]
-	private void ApplyGibMassNearBreak( Vector3 breakPosition, float gibMassKg, float radius, float cleanupSeconds )
+	private void ApplyGibSetupNearBreak( Vector3 breakPosition, Guid ownerId, string gibTag, float radius, float gibMassKg, float cleanupSeconds )
 	{
-		_ = ApplyGibMassNearBreakAsync( breakPosition, gibMassKg, radius, cleanupSeconds );
+		_ = ApplyGibSetupNearBreakAsync( breakPosition, ownerId, gibTag, radius, gibMassKg, cleanupSeconds );
 	}
 
-	private static async System.Threading.Tasks.Task ApplyGibMassNearBreakAsync( Vector3 breakPosition, float gibMassKg, float radius, float cleanupSeconds )
+	private static async System.Threading.Tasks.Task ApplyGibSetupNearBreakAsync( Vector3 breakPosition, Guid ownerId, string gibTag, float radius, float gibMassKg, float cleanupSeconds )
 	{
 		await GameTask.DelayRealtimeSeconds( 0.05f );
+		var owner = ownerId == Guid.Empty ? null : Connection.Find( ownerId );
 
 		foreach ( var scene in Scene.All )
 		{
@@ -667,23 +713,37 @@ public sealed class TruckWatermelonGibMassLimiter : Component
 				if ( !gib.IsValid() || gib.WorldPosition.Distance( breakPosition ) > radius )
 					continue;
 
+				if ( !string.IsNullOrWhiteSpace( gibTag ) )
+					gib.GameObject.Tags.Add( gibTag );
+
+				gib.GameObject.Tags.Add( GameManager.TruckCargoGibTag );
+
 				foreach ( var body in gib.GameObject.Components.GetAll<Rigidbody>( FindMode.EverythingInSelfAndDescendants ) )
 				{
-					if ( !body.IsValid() )
+					if ( !body.IsValid() || body.IsProxy )
 						continue;
 
-					body.MassOverride = gibMassKg;
+					if ( gibMassKg > 0f )
+						body.MassOverride = gibMassKg;
+
 					body.EnableImpactDamage = false;
 					body.ImpactDamage = 0f;
 				}
 
-				TruckWatermelonGibCleanup.Schedule( gib.GameObject, cleanupSeconds );
+				if ( Networking.IsHost && owner is not null && gib.GameObject.Network.Active )
+				{
+					gib.GameObject.Network.AssignOwnership( owner );
+					Ownable.Set( gib.GameObject, owner );
+				}
+
+				if ( cleanupSeconds > 0f )
+					TruckCargoGibCleanup.Schedule( gib.GameObject, cleanupSeconds );
 			}
 		}
 	}
 }
 
-public sealed class TruckWatermelonGibCleanup : Component
+public sealed class TruckCargoGibCleanup : Component
 {
 	private RealTimeUntil _destroyAt;
 
@@ -693,10 +753,10 @@ public sealed class TruckWatermelonGibCleanup : Component
 	{
 		if ( !go.IsValid() )
 			return;
-		if ( go.Components.Get<TruckWatermelonGibCleanup>( FindMode.EverythingInSelf ).IsValid() )
+		if ( go.Components.Get<TruckCargoGibCleanup>( FindMode.EverythingInSelf ).IsValid() )
 			return;
 
-		var cleanup = go.AddComponent<TruckWatermelonGibCleanup>();
+		var cleanup = go.AddComponent<TruckCargoGibCleanup>();
 		cleanup.Seconds = seconds;
 	}
 
@@ -736,7 +796,7 @@ public sealed class TruckCargoMassOverride : Component
 		Apply();
 	}
 
-	protected override void OnUpdate()
+	protected override void OnFixedUpdate()
 	{
 		Apply();
 	}
@@ -744,7 +804,7 @@ public sealed class TruckCargoMassOverride : Component
 	private void Apply()
 	{
 		var bodies = GameObject.Components.GetAll<Rigidbody>( FindMode.EverythingInSelfAndDescendants )
-			.Where( body => body.IsValid() )
+			.Where( body => body.IsValid() && !body.IsProxy )
 			.OrderByDescending( body => body.Mass )
 			.ToArray();
 

@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using VeloxNeo.Driving;
 using VeloxNeo.Vehicles.Kamaz;
 
@@ -24,6 +25,7 @@ public sealed class TruckJobBoard : Component
 	private const float UnloadingCargoRadius = 650f;
 	private const float UnloadingZoneHalfHeight = 1200f;
 	private const float InchPerSecondToKmh = 0.0254f * 3.6f;
+	private const float CargoPreloadTimeoutSeconds = 45f;
 
 	/// <summary> Минимальное/максимальное «время жизни» заказа на доске (секунды). </summary>
 	private const float MissionMinLifetimeSeconds = 600f;
@@ -39,10 +41,18 @@ public sealed class TruckJobBoard : Component
 
 	private readonly List<TruckJobMission> _hostMissions = new();
 	private readonly Dictionary<Guid, ActiveTruckJob> _hostActiveJobsByDriver = new();
+	private readonly Dictionary<Guid, PendingCargoPreload> _hostPendingCargoPreloadsByDriver = new();
 	private readonly HashSet<Guid> _hostClaimingMissionIds = new();
 	private TimeSince _lastHostClockSync;
 	private float _hostNowSnapshot;
 	private float _hostNowLocalReceivedAt;
+
+	private sealed class PendingCargoPreload
+	{
+		public Guid MissionId { get; init; }
+		public Guid RequestId { get; init; }
+		public float StartedAtHost { get; init; }
+	}
 
 	public static TruckJobBoard Instance
 	{
@@ -157,6 +167,7 @@ public sealed class TruckJobBoard : Component
 			return;
 
 		UpdateHostClockSync();
+		UpdatePendingCargoPreloadsHost();
 		UpdateActiveJobsHost();
 
 		var mutated = ExpireOldMissionsHost();
@@ -335,7 +346,7 @@ public sealed class TruckJobBoard : Component
 	}
 
 	[Rpc.Host]
-	public async void ClaimMissionRpc( Guid missionId )
+	public void ClaimMissionRpc( Guid missionId )
 	{
 		if ( Networking.IsActive && !Networking.IsHost )
 			return;
@@ -353,6 +364,8 @@ public sealed class TruckJobBoard : Component
 			return;
 		if ( _hostActiveJobsByDriver.ContainsKey( caller.Id ) )
 			return;
+		if ( _hostPendingCargoPreloadsByDriver.ContainsKey( caller.Id ) )
+			return;
 
 		var idx = _hostMissions.FindIndex( m => m is not null && m.Id == missionId );
 		if ( idx < 0 )
@@ -361,6 +374,7 @@ public sealed class TruckJobBoard : Component
 			return;
 
 		var mission = _hostMissions[idx];
+		var preloadStarted = false;
 		try
 		{
 			if ( !TruckJobPointCatalog.TryGetLoadingPoint( mission.LoadingPointId, out var loading ) )
@@ -376,48 +390,208 @@ public sealed class TruckJobBoard : Component
 				return;
 			}
 
-			var cargo = await GameManager.SpawnTruckMissionCargoForHost( caller, kamaz, mission );
-			if ( cargo.Count <= 0 )
+			var requestId = Guid.NewGuid();
+			_hostPendingCargoPreloadsByDriver[caller.Id] = new PendingCargoPreload
 			{
-				caller.SendLog( LogLevel.Warn, "truck job: cargo could not be spawned." );
-				return;
-			}
-
-			var removeIdx = _hostMissions.FindIndex( m => m is not null && m.Id == missionId );
-			if ( removeIdx < 0 )
-			{
-				CleanupCargo( cargo );
-				caller.SendLog( LogLevel.Warn, "truck job: this contract is no longer available." );
-				return;
-			}
-
-			RestoreTruckHealthForCargoLoad( kamaz );
-
-			_hostMissions.RemoveAt( removeIdx );
-
-			var active = new ActiveTruckJob
-			{
-				SessionId = Guid.NewGuid(),
-				Driver = caller,
-				Mission = mission,
-				Kamaz = kamaz,
-				Cargo = cargo,
+				MissionId = missionId,
+				RequestId = requestId,
 				StartedAtHost = (float)Time.Now
 			};
-			_hostActiveJobsByDriver[caller.Id] = active;
-
-			EnsureFilledHost();
-			PushHostStateToSync();
+			preloadStarted = true;
 
 			using ( Rpc.FilterInclude( caller ) )
 			{
-				BeginActiveMissionClient( SerializeMission( mission ), active.StartedAtHost );
+				PreloadCargoForMissionClient( requestId, mission.Id, mission.CargoIdent, mission.CargoName );
 			}
+		}
+		catch
+		{
+			_hostPendingCargoPreloadsByDriver.Remove( caller.Id );
+			_hostClaimingMissionIds.Remove( missionId );
+			throw;
+		}
+		finally
+		{
+			if ( !preloadStarted )
+				_hostClaimingMissionIds.Remove( missionId );
+		}
+	}
+
+	[Rpc.Host]
+	public async void FinishCargoPreloadRpc( Guid requestId, Guid missionId, bool success )
+	{
+		if ( Networking.IsActive && !Networking.IsHost )
+			return;
+
+		var caller = Rpc.Caller;
+		if ( caller is null )
+			return;
+
+		if ( !_hostPendingCargoPreloadsByDriver.TryGetValue( caller.Id, out var pending ) )
+			return;
+		if ( pending.RequestId != requestId || pending.MissionId != missionId )
+			return;
+
+		_hostPendingCargoPreloadsByDriver.Remove( caller.Id );
+
+		try
+		{
+			if ( !success )
+			{
+				caller.SendLog( LogLevel.Warn, "truck job: cargo could not be loaded." );
+				EndCargoPreloadForClient( caller, "Cargo could not be loaded." );
+				return;
+			}
+
+			await CompletePreloadedCargoClaimHost( caller, missionId );
 		}
 		finally
 		{
 			_hostClaimingMissionIds.Remove( missionId );
 		}
+	}
+
+	private async Task CompletePreloadedCargoClaimHost( Connection caller, Guid missionId )
+	{
+		var pd = PlayerData.For( caller );
+		if ( pd is not { IsValid: true } || pd.JobTitle != GameManager.TruckDriverJobTitle )
+		{
+			EndCargoPreloadForClient( caller, "Truck job is no longer available." );
+			return;
+		}
+		if ( _hostActiveJobsByDriver.ContainsKey( caller.Id ) )
+		{
+			EndCargoPreloadForClient( caller );
+			return;
+		}
+
+		var idx = _hostMissions.FindIndex( m => m is not null && m.Id == missionId );
+		if ( idx < 0 )
+		{
+			EndCargoPreloadForClient( caller, "This contract is no longer available." );
+			return;
+		}
+
+		var mission = _hostMissions[idx];
+		if ( !TruckJobPointCatalog.TryGetLoadingPoint( mission.LoadingPointId, out var loading ) )
+		{
+			caller.SendLog( LogLevel.Warn, "truck job: loading point not found." );
+			EndCargoPreloadForClient( caller, "Loading point not found." );
+			return;
+		}
+
+		var kamaz = FindOwnedKamaz( caller );
+		if ( !kamaz.IsValid() || !ObjectBoundsIntersectCylinder( kamaz, loading.Position, LoadingZoneRadius, LoadingZoneHalfHeight ) )
+		{
+			caller.SendLog( LogLevel.Warn, "truck job: park your KamAZ inside this loading point." );
+			EndCargoPreloadForClient( caller, "Park your KamAZ inside the loading point." );
+			return;
+		}
+
+		var cargo = await GameManager.SpawnTruckMissionCargoForHost( caller, kamaz, mission );
+		if ( cargo.Count <= 0 )
+		{
+			caller.SendLog( LogLevel.Warn, "truck job: cargo could not be spawned." );
+			EndCargoPreloadForClient( caller, "Cargo could not be spawned." );
+			return;
+		}
+
+		var removeIdx = _hostMissions.FindIndex( m => m is not null && m.Id == missionId );
+		if ( removeIdx < 0 )
+		{
+			CleanupCargo( cargo );
+			caller.SendLog( LogLevel.Warn, "truck job: this contract is no longer available." );
+			EndCargoPreloadForClient( caller, "This contract is no longer available." );
+			return;
+		}
+
+		RestoreTruckHealthForCargoLoad( kamaz );
+
+		_hostMissions.RemoveAt( removeIdx );
+
+		var active = new ActiveTruckJob
+		{
+			SessionId = Guid.NewGuid(),
+			Driver = caller,
+			Mission = mission,
+			Kamaz = kamaz,
+			Cargo = cargo,
+			StartedAtHost = (float)Time.Now
+		};
+		_hostActiveJobsByDriver[caller.Id] = active;
+
+		EnsureFilledHost();
+		PushHostStateToSync();
+
+		using ( Rpc.FilterInclude( caller ) )
+		{
+			BeginActiveMissionClient( SerializeMission( mission ), active.StartedAtHost );
+		}
+	}
+
+	[Rpc.Broadcast]
+	private static async void PreloadCargoForMissionClient( Guid requestId, Guid missionId, string cargoIdent, string cargoName )
+	{
+		if ( Application.IsDedicatedServer )
+			return;
+
+		Sandbox.UI.TruckCargoLoadingHud.Begin( cargoName );
+
+		var success = false;
+		try
+		{
+			success = await TryPreloadCargoModelClient( cargoIdent );
+		}
+		catch ( Exception e )
+		{
+			Log.Warning( e, $"TruckJobBoard: failed to preload cargo '{cargoIdent}'" );
+		}
+
+		var board = Instance;
+		if ( !board.IsValid() )
+		{
+			Sandbox.UI.TruckCargoLoadingHud.End( "Cargo board is unavailable." );
+			return;
+		}
+
+		if ( success )
+			Sandbox.UI.TruckCargoLoadingHud.WaitForServer( cargoName );
+		else
+			Sandbox.UI.TruckCargoLoadingHud.End( "Cargo could not be loaded." );
+
+		board.FinishCargoPreloadRpc( requestId, missionId, success );
+	}
+
+	private static async Task<bool> TryPreloadCargoModelClient( string cargoIdent )
+	{
+		if ( string.IsNullOrWhiteSpace( cargoIdent ) )
+			return false;
+
+		var model = cargoIdent.EndsWith( ".vmdl", StringComparison.OrdinalIgnoreCase )
+			? await ResourceLibrary.LoadAsync<Model>( cargoIdent )
+			: await Cloud.Load<Model>( cargoIdent );
+
+		return model is not null && !model.IsError;
+	}
+
+	private static void EndCargoPreloadForClient( Connection target, string message = "" )
+	{
+		if ( target is null )
+			return;
+
+		using ( Rpc.FilterInclude( target ) )
+		{
+			EndCargoPreloadClient( message );
+		}
+	}
+
+	[Rpc.Broadcast]
+	private static void EndCargoPreloadClient( string message )
+	{
+		if ( Application.IsDedicatedServer )
+			return;
+
+		Sandbox.UI.TruckCargoLoadingHud.End( message );
 	}
 
 	[Rpc.Host]
@@ -431,6 +605,24 @@ public sealed class TruckJobBoard : Component
 			return;
 
 		FailActiveJobHost( caller.Id, "Cancelled" );
+	}
+
+	private void UpdatePendingCargoPreloadsHost()
+	{
+		var now = (float)Time.Now;
+		foreach ( var driverId in _hostPendingCargoPreloadsByDriver.Keys.ToArray() )
+		{
+			if ( !_hostPendingCargoPreloadsByDriver.TryGetValue( driverId, out var pending ) )
+				continue;
+			if ( now - pending.StartedAtHost < CargoPreloadTimeoutSeconds )
+				continue;
+
+			_hostPendingCargoPreloadsByDriver.Remove( driverId );
+			_hostClaimingMissionIds.Remove( pending.MissionId );
+
+			var driver = Connection.All.FirstOrDefault( c => c.Id == driverId );
+			EndCargoPreloadForClient( driver, "Cargo loading timed out." );
+		}
 	}
 
 	private void UpdateActiveJobsHost()
@@ -776,6 +968,8 @@ public sealed class TruckJobBoard : Component
 	{
 		if ( Application.IsDedicatedServer )
 			return;
+
+		Sandbox.UI.TruckCargoLoadingHud.End();
 
 		var mission = TryDeserializeMission( missionJson );
 		if ( mission is not null )

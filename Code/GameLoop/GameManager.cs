@@ -22,6 +22,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.SkillChainHud.UpdateRuntime, nameof( Sandbox.UI.SkillChainHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobsMiniHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobsMiniHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobsFullHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobsFullHud.UpdateRuntime ) );
+		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckCargoLoadingHud.UpdateRuntime, nameof( Sandbox.UI.TruckCargoLoadingHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, () => Sandbox.UI.TruckLoadingNavigationHud.UpdateRuntime( Game.ActiveScene ), nameof( Sandbox.UI.TruckLoadingNavigationHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobTimerHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobTimerHud.UpdateRuntime ) );
 	}

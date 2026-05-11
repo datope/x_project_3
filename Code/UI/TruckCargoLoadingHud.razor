@@ -1,0 +1,154 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(IsHidden ? "hide" : "")">
+	<div class="cargo-loading-card">
+		<div class="cargo-loading-header">
+			<label class="title">Cargo is loading</label>
+			<label class="status">@StatusText</label>
+		</div>
+		<div class="cargo-loading-name">@CargoName</div>
+		<div class="cargo-loading-bar">
+			<div class="cargo-loading-fill" style="width: @(ProgressPercent)%"></div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private static TruckCargoLoadingHud _hud;
+	private static GameObject _hudObject;
+	private static bool _isLoading;
+	private static string _cargoName = "Cargo";
+	private static string _statusText = "Downloading model";
+	private static bool _hasHideDeadline;
+	private static RealTimeUntil _hideAt;
+	private static RealTimeSince _progressTime;
+	private static float _progressFloor;
+
+	private int _lastBuildHash = int.MinValue;
+
+	private bool IsHidden => !_isLoading && !_hasHideDeadline;
+	private string CargoName => string.IsNullOrWhiteSpace( _cargoName ) ? "Cargo" : _cargoName;
+	private string StatusText => string.IsNullOrWhiteSpace( _statusText ) ? "Downloading model" : _statusText;
+	private float ProgressPercent => CalculateProgressPercent();
+
+	public static void Begin( string cargoName )
+	{
+		_cargoName = string.IsNullOrWhiteSpace( cargoName ) ? "Cargo" : cargoName;
+		_statusText = "Downloading model";
+		_isLoading = true;
+		_hasHideDeadline = false;
+		_hideAt = 0f;
+		_progressTime = 0f;
+		_progressFloor = 4f;
+		EnsureRuntimeHud();
+		_hud?.StateHasChanged();
+	}
+
+	public static void WaitForServer( string cargoName )
+	{
+		_cargoName = string.IsNullOrWhiteSpace( cargoName ) ? _cargoName : cargoName;
+		_statusText = "Preparing cargo";
+		_isLoading = true;
+		_hasHideDeadline = false;
+		_hideAt = 0f;
+		_progressFloor = MathF.Max( _progressFloor, 90f );
+		EnsureRuntimeHud();
+		_hud?.StateHasChanged();
+	}
+
+	public static void End( string message = "" )
+	{
+		_statusText = string.IsNullOrWhiteSpace( message ) ? "Cargo ready" : message;
+		_isLoading = false;
+		_hasHideDeadline = !string.IsNullOrWhiteSpace( message );
+		_hideAt = string.IsNullOrWhiteSpace( message ) ? 0f : 2.4f;
+		_progressFloor = string.IsNullOrWhiteSpace( message ) ? 100f : MathF.Max( _progressFloor, 96f );
+		_hud?.StateHasChanged();
+	}
+
+	public static void UpdateRuntime()
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		if ( _isLoading || (_hasHideDeadline && _hideAt > 0f) )
+		{
+			EnsureRuntimeHud();
+			return;
+		}
+
+		DestroyRuntimeHud();
+	}
+
+	private static ScreenPanel FindAnyScreenPanel()
+	{
+		return Sandbox.Scene.All
+			.Where( s => s is { IsValid: true } )
+			.SelectMany( s => s.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( p => p is { IsValid: true } );
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = FindAnyScreenPanel();
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Truck Cargo Loading HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<TruckCargoLoadingHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	private static float CalculateProgressPercent()
+	{
+		if ( !_isLoading )
+			return _progressFloor;
+
+		var elapsed = MathF.Max( 0f, _progressTime );
+		var target = _statusText == "Preparing cargo" ? 96f : 90f;
+		var secondsToTarget = _statusText == "Preparing cargo" ? 3f : 10f;
+		var t = 1f - MathF.Exp( -elapsed / secondsToTarget );
+		return Math.Clamp( MathF.Max( _progressFloor, target * t ), 0f, target );
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( _isLoading, _cargoName, _statusText, IsHidden, MathF.Floor( ProgressPercent ) );
+	}
+}
