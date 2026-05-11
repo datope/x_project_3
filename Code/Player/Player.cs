@@ -99,6 +99,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 	{
 		get
 		{
+			if ( IsLocalPlayer && UiOffMode.Hidden )
+				return true;
+
 			var weapon = GetComponent<PlayerInventory>()?.ActiveWeapon;
 			if ( weapon.IsValid() && weapon.WantsHideHud )
 				return true;

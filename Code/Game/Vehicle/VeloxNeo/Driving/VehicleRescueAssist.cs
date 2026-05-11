@@ -60,9 +60,14 @@ public sealed class VehicleRescueAssist : Component
 				or RaceStartCountdown.CountdownMode.TimeTrial3;
 	}
 
+	private static bool UseHornStyleRescueBinding()
+	{
+		return IsEventRescueActive() || TruckJobSession.IsActive;
+	}
+
 	public static string GetRescueButtonLabel()
 	{
-		if ( IsEventRescueActive() )
+		if ( UseHornStyleRescueBinding() )
 		{
 			var key = Input.GetButtonOrigin( "Horn" );
 			return string.IsNullOrWhiteSpace( key ) ? "F" : key;
@@ -399,7 +404,7 @@ public sealed class VehicleRescueAssist : Component
 
 	private static bool IsRescueButtonPressed()
 	{
-		return IsEventRescueActive()
+		return UseHornStyleRescueBinding()
 			? Sandbox.Input.Keyboard.Pressed( "f" )
 			: Sandbox.Input.Pressed( "TuneshopTune" );
 	}

@@ -33,12 +33,14 @@ public sealed partial class GameManager
 	private const float WatermelonCargoMassKg = 10f;
 	private const float WatermelonGibMassKg = 0.1f;
 	private const float WatermelonGibMassRadius = 120f;
-	private const float WatermelonGibCleanupSeconds = 10f;
+	private const float WatermelonGibCleanupSeconds = 1f;
 	private const float CargoGibCleanupSeconds = 10f;
 	private const float ExplosiveBarrelGibMassRadius = 180f;
 	private const float WaterDrumGibMassRadius = 160f;
 	private const float GiantWatermelonScale = 5f;
-	private const float GiantWatermelonHealthMultiplier = 5f;
+	private const float GiantWatermelonGibMassRadius = WatermelonGibMassRadius * GiantWatermelonScale;
+	private const float WatermelonHealthMultiplier = 10f;
+	private const float GiantWatermelonHealthMultiplier = 10f;
 	private const float SecondaryForkliftCargoMassKg = 100f;
 	private const float LadaBodyCargoChance = 0.12f;
 	private const string LadaBodyModelPath = "xcars/2107new/2107body.vmdl";
@@ -374,6 +376,9 @@ public sealed partial class GameManager
 
 	private static GameObject SpawnFavoriteCargoModel( LoadedCargo cargo, Transform spawnTransform, Connection owner )
 	{
+		if ( cargo.Entry.Ident == WaterDrumCargoIdent )
+			return SpawnPlainRigidBodyCargoModel( cargo.Model, spawnTransform, owner );
+
 		var forcedMass = ResolveForcedCargoMass( cargo );
 		var secondaryMass = cargo.Entry.Ident == ForkliftCargoIdent ? SecondaryForkliftCargoMassKg : (float?)null;
 		var protectOnSpawn = cargo.Entry.Ident == WatermelonCargoIdent;
@@ -465,6 +470,34 @@ public sealed partial class GameManager
 		if ( Networking.IsActive )
 			go.NetworkSpawn( true, owner );
 
+		return go;
+	}
+
+	private static GameObject SpawnPlainRigidBodyCargoModel( Model model, Transform spawnTransform, Connection owner, float? forceMassKg = null )
+	{
+		var go = new GameObject( false, "truck_cargo_rigidbody" );
+		go.Tags.Add( "removable" );
+		go.Tags.Add( TruckCargoTag );
+		go.WorldTransform = spawnTransform;
+
+		var renderer = go.AddComponent<ModelRenderer>();
+		renderer.Model = model;
+
+		var collider = go.AddComponent<ModelCollider>();
+		collider.Model = model;
+
+		var body = go.AddComponent<Rigidbody>();
+		if ( forceMassKg.HasValue )
+			body.MassOverride = forceMassKg.Value;
+
+		TruckCargoMassOverride.Setup( go, MaxCargoMassKg, forceMassKg, null );
+		LimitCargoMass( go, forceMassKg, null );
+		Ownable.Set( go, owner );
+
+		if ( Networking.IsActive )
+			go.NetworkSpawn( true, owner );
+
+		LimitCargoMass( go, forceMassKg, null );
 		return go;
 	}
 
@@ -572,6 +605,9 @@ public sealed partial class GameManager
 
 	private static GameObject SpawnCargoForMissionModel( TruckJobMission mission, Model model, Transform spawnTransform, Connection owner )
 	{
+		if ( mission.CargoIdent == WaterDrumCargoIdent )
+			return SpawnPlainRigidBodyCargoModel( model, spawnTransform, owner );
+
 		float? forceMass = mission.CargoId switch
 		{
 			"forklifts" => MaxCargoMassKg,
@@ -596,6 +632,9 @@ public sealed partial class GameManager
 			WaterDrumCargoIdent => WaterDrumGibMassRadius,
 			_ => WatermelonGibMassRadius
 		};
+		if ( mission.CargoId == GiantWatermelonCargoId )
+			gibRadius = GiantWatermelonGibMassRadius;
+
 		var gibMass = isWatermelonCargo ? WatermelonGibMassKg : 0f;
 		var gibCleanup = mission.CargoIdent switch
 		{
@@ -604,7 +643,9 @@ public sealed partial class GameManager
 			WaterDrumCargoIdent => CargoGibCleanupSeconds,
 			_ => 0f
 		};
-		var healthMultiplier = mission.CargoId == GiantWatermelonCargoId ? GiantWatermelonHealthMultiplier : 1f;
+		var healthMultiplier = mission.CargoId == GiantWatermelonCargoId
+			? GiantWatermelonHealthMultiplier
+			: (isWatermelonCargo ? WatermelonHealthMultiplier : 1f);
 
 		return SpawnCargoModel( model, spawnTransform, owner, forceMass, protectOnSpawn, secondaryMass, gibTag, gibRadius, gibMass, gibCleanup, healthMultiplier );
 	}

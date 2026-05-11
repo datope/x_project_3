@@ -357,6 +357,7 @@ public partial class VeloxNeoWheel : Component
 					   .UseHitPosition( false )
 					   .IgnoreGameObjectHierarchy( vehicle.GameObject )
 					   .WithCollisionRules( vehicle.GameObject.Tags )
+					   .WithoutTags( GameManager.TruckCargoTag, GameManager.TruckCargoGibTag )
 					   .Run();
 
 		if ( trace.StartedSolid )
@@ -366,6 +367,7 @@ public partial class VeloxNeoWheel : Component
 							.UseHitPosition( false )
 							.IgnoreGameObjectHierarchy( vehicle.GameObject )
 							.WithCollisionRules( vehicle.GameObject.Tags )
+							.WithoutTags( GameManager.TruckCargoTag, GameManager.TruckCargoGibTag )
 							.Run();
 			trace.EndPosition += vehicle.WorldRotation.Up * Math.Min( wheel.Radius.MeterToInch(), trace.Distance );
 		}
