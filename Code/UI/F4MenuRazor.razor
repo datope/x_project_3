@@ -1179,6 +1179,22 @@
                                         <div class="f4-lb-panel">
                                             <div class="f4-lb-head">
                                                 <div class="f4-lb-head-bar"></div>
+                                                <span class="f4-lb-ico">🔊</span>
+                                                <span class="f4-lb-ttl">@T.ComboChainSoundsTitle</span>
+                                                <div class="f4-settings-switch-push">
+                                                    <div class="f4-switch-row f4-switch-row--trailing" @onclick=@ToggleComboChainSounds>
+                                                        <div class="f4-switch-track @(ComboChainSoundsEnabled ? "active" : "")">
+                                                            <div class="f4-switch-thumb"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="f4-settings-subtitle dim">@T.ComboChainSoundsHint</div>
+                                        </div>
+
+                                        <div class="f4-lb-panel">
+                                            <div class="f4-lb-head">
+                                                <div class="f4-lb-head-bar"></div>
                                                 <span class="f4-lb-ico">📐</span>
                                                 <span class="f4-lb-ttl">@T.MaxFovTitle</span>
                                                 <span class="f4-param-val">@FovSpeedExtraValue.ToString( "0" )°</span>

@@ -1171,6 +1171,14 @@ public sealed partial class F4MenuRazor : PanelComponent
 		StateHasChanged();
 	}
 
+	private bool ComboChainSoundsEnabled => GamePreferences.ComboChainSounds;
+
+	private void ToggleComboChainSounds()
+	{
+		GamePreferences.ComboChainSounds = !GamePreferences.ComboChainSounds;
+		StateHasChanged();
+	}
+
 	public void Close()
 	{
 		if ( !IsOpen )
@@ -1375,7 +1383,7 @@ public sealed partial class F4MenuRazor : PanelComponent
 			_steamNameRevision,
 			IsTaxiModeActive,
 			statsHash );
-		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra, GamePreferences.ControlHints ) );
+		return HashCode.Combine( HashCode.Combine( core, lb?.Revision ?? 0 ), HashCode.Combine( musicPlaylist, _musicPlaylistInput ?? "", _discordRevision, GamePreferences.PostProcessing, GamePreferences.FovSpeedExtra, GamePreferences.ControlHints, GamePreferences.ComboChainSounds ) );
 	}
 
 	public readonly record struct LbRow( string Name, long SteamId, string Stat, string Detail );
@@ -1448,6 +1456,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 		public string PostProcessingHint { get; init; }
 		public string ControlHintsTitle { get; init; }
 		public string ControlHintsHint { get; init; }
+		public string ComboChainSoundsTitle { get; init; }
+		public string ComboChainSoundsHint { get; init; }
 		public string MusicPlaylistTitle { get; init; }
 		public string MusicPlaylistDescription { get; init; }
 		public string MusicPlaylistPlaceholder { get; init; }
@@ -1536,6 +1546,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			PostProcessingHint = "Отключите, если у вас есть артефакты изображения.",
 			ControlHintsTitle = "Подсказки управления",
 			ControlHintsHint = "Показывать нижние полоски, хинт миникарты и хинты музыкального плеера.",
+			ComboChainSoundsTitle = "Звуки combo chain",
+			ComboChainSoundsHint = "Проигрывать звуки при наборе combo chain.",
 			MusicPlaylistTitle = "Плейлист SoundCloud",
 			MusicPlaylistDescription = "Вставь ссылку на плейлист или embed SoundCloud. Пустое поле вернет стандартный плейлист сервера.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
@@ -1618,6 +1630,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			PostProcessingHint = "Turn off if you have image artifacts.",
 			ControlHintsTitle = "Control hints",
 			ControlHintsHint = "Show the bottom hint strips, minimap hint, and vehicle music hints.",
+			ComboChainSoundsTitle = "Combo chain sounds",
+			ComboChainSoundsHint = "Play sounds when building a combo chain.",
 			MusicPlaylistTitle = "SoundCloud Playlist",
 			MusicPlaylistDescription = "Paste a SoundCloud playlist link or embed. Leave it empty to use the server default playlist.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",
@@ -1700,6 +1714,8 @@ public sealed partial class F4MenuRazor : PanelComponent
 			PostProcessingHint = "Desactivez si vous avez des artefacts d'image.",
 			ControlHintsTitle = "Aides des controles",
 			ControlHintsHint = "Affiche les barres d'aide, l'aide de la minimap et les aides du lecteur musique.",
+			ComboChainSoundsTitle = "Sons combo chain",
+			ComboChainSoundsHint = "Joue les sons pendant la construction du combo chain.",
 			MusicPlaylistTitle = "Playlist SoundCloud",
 			MusicPlaylistDescription = "Colle un lien de playlist SoundCloud ou un embed. Laisse vide pour utiliser la playlist par defaut du serveur.",
 			MusicPlaylistPlaceholder = "https://soundcloud.com/.../sets/...",

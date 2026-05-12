@@ -50,4 +50,11 @@ public static class GamePreferences
 	[ConVar( "sb.controlhints", ConVarFlags.Saved )]
 	[Group( "UI" )]
 	public static bool ControlHints { get; set; } = true;
+
+	/// <summary>
+	/// Plays local combo chain UI sounds.
+	/// </summary>
+	[ConVar( "sb.combo_chain_sounds", ConVarFlags.Saved )]
+	[Group( "UI" )]
+	public static bool ComboChainSounds { get; set; } = true;
 }

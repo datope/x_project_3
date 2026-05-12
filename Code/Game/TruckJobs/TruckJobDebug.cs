@@ -11,6 +11,7 @@ using VeloxNeo.Vehicles.Kamaz;
 /// truckdebug 1  — spawn 1-10 random spawnmenu props into Kamaz bed + start 1-s proximity log.
 /// truckdebug 2  — show all unloading points.
 /// truckdebug 3  — force refresh truck job board.
+/// truckdebug 4  — force refresh truck job board with one fixed giant watermelon job.
 /// truckdebug 0  — stop logging.
 /// </summary>
 public sealed partial class GameManager
@@ -82,7 +83,7 @@ public sealed partial class GameManager
 	private readonly record struct LoadedCargo( FavoriteCargoEntry Entry, Model Model, CargoSize Size );
 	private enum CargoSize { Small, Medium, Large }
 
-	[ConCmd( "truckdebug", ConVarFlags.Server, Help = "Truck cargo debug. Usage: truckdebug 1 (spawn + log), truckdebug 2 (show unload points), truckdebug 3 (refresh jobs), truckdebug 0 (stop). Developer only." )]
+	[ConCmd( "truckdebug", ConVarFlags.Server, Help = "Truck cargo debug. Usage: truckdebug 1 (spawn + log), truckdebug 2 (show unload points), truckdebug 3 (refresh jobs), truckdebug 4 (refresh jobs + fixed watermelon job), truckdebug 0 (stop). Developer only." )]
 	public static async void TruckDebugCommand( Connection source, int state = 1 )
 	{
 		if ( !XAdmin.IsDeveloper( source ) )
@@ -121,6 +122,20 @@ public sealed partial class GameManager
 
 			board.ForceRefreshHost();
 			source.SendLog( LogLevel.Info, "truckdebug: refreshed truck job board." );
+			return;
+		}
+
+		if ( state == 4 )
+		{
+			var board = TruckJobBoard.Instance;
+			if ( !board.IsValid() )
+			{
+				source.SendLog( LogLevel.Warn, "truckdebug: truck job board not found." );
+				return;
+			}
+
+			board.ForceRefreshDebugFixedMissionHost();
+			source.SendLog( LogLevel.Info, "truckdebug: refreshed truck job board with one fixed giant watermelon job." );
 			return;
 		}
 

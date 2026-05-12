@@ -108,6 +108,7 @@ public sealed class VehicleMusicPanel : Component
 		if ( Scene.IsEditor )
 			return;
 
+		var localPlayerDead = IsLocalPlayerDead();
 		var currentPlayers = Scene.GetAll<Player>().Count();
 		if ( _lastPlayerCount != -1 && currentPlayers > _lastPlayerCount )
 		{
@@ -136,6 +137,13 @@ public sealed class VehicleMusicPanel : Component
 		EnsureWeb();
 		if ( _web is null || !_web.IsValid() )
 			return;
+
+		if ( localPlayerDead )
+		{
+			TeardownWebPanelCompletely();
+			TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( false );
+			return;
+		}
 
 		if ( inVehicle )
 		{
@@ -166,6 +174,13 @@ public sealed class VehicleMusicPanel : Component
 		}
 		else
 		{
+			if ( !_activeRadio.IsValid() )
+			{
+				TeardownWebPanelCompletely();
+				TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( false );
+				return;
+			}
+
 			if ( _visible )
 			{
 				var radioStillExists = _activeRadio.IsValid();
@@ -370,6 +385,12 @@ public sealed class VehicleMusicPanel : Component
 
 		chair = scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == pc );
 		return chair is { IsValid: true };
+	}
+
+	private static bool IsLocalPlayerDead()
+	{
+		var player = Player.FindLocalPlayer();
+		return player.IsValid() && player.Health <= 0f;
 	}
 
 	public bool IsMusicPanelVisible => _visible;

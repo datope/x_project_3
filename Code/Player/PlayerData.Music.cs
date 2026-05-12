@@ -5,7 +5,7 @@ public sealed partial class PlayerData
 	[Sync( SyncFlags.FromHost )]
 	public string SoundCloudPlaylistUrl { get; set; } = SoundCloudPlaylistHelper.DefaultPlaylistUrl;
 
-	[Rpc.Host( NetFlags.OwnerOnly | NetFlags.Reliable )]
+	[Rpc.Host( NetFlags.Reliable )]
 	public void RpcSetSoundCloudPlaylistUrl( string url )
 	{
 		if ( !Networking.IsHost )

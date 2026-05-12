@@ -16,6 +16,11 @@ using VeloxNeo.Vehicles.Kamaz;
 public sealed class TruckJobBoard : Component
 {
 	public const int MissionSlotCount = 5;
+	private const string DebugFixedCargoId = "giant_watermelon";
+	private const string DebugFixedLoadingPointId = "truck_load_001";
+	private const string DebugFixedUnloadingPointId = "truck_unload_005";
+	private const int DebugFixedBaseRatePerKm = 100;
+	private const float DebugFixedDeliverySecondsPerKm = 90f;
 	private const float WorldUnitToKilometer = 0.0254f / 1000f;
 	private const float BaseSpeedPayoutCoefficient = 1f;
 	private const long PickupBonus = 100;
@@ -46,6 +51,7 @@ public sealed class TruckJobBoard : Component
 	private TimeSince _lastHostClockSync;
 	private float _hostNowSnapshot;
 	private float _hostNowLocalReceivedAt;
+	private bool _debugFixedMissionEnabled;
 
 	private sealed class PendingCargoPreload
 	{
@@ -181,6 +187,18 @@ public sealed class TruckJobBoard : Component
 		if ( Networking.IsActive && !Networking.IsHost )
 			return;
 
+		_debugFixedMissionEnabled = false;
+		_hostMissions.Clear();
+		EnsureFilledHost();
+		PushHostStateToSync();
+	}
+
+	public void ForceRefreshDebugFixedMissionHost()
+	{
+		if ( Networking.IsActive && !Networking.IsHost )
+			return;
+
+		_debugFixedMissionEnabled = true;
 		_hostMissions.Clear();
 		EnsureFilledHost();
 		PushHostStateToSync();
@@ -215,7 +233,37 @@ public sealed class TruckJobBoard : Component
 			_hostMissions.Add( CreateRandomMissionHost() );
 			added = true;
 		}
+		added |= EnsureDebugFixedMissionHost();
 		return added;
+	}
+
+	private bool EnsureDebugFixedMissionHost()
+	{
+		if ( !_debugFixedMissionEnabled )
+			return false;
+
+		if ( _hostMissions.Any( IsDebugFixedMission ) )
+			return false;
+
+		var mission = CreateDebugFixedMissionHost();
+		if ( _hostMissions.Count < MissionSlotCount )
+		{
+			_hostMissions.Add( mission );
+			return true;
+		}
+
+		var index = Random.Shared.Int( 0, MissionSlotCount - 1 );
+		_hostMissions[index] = mission;
+		return true;
+	}
+
+	private static bool IsDebugFixedMission( TruckJobMission mission )
+	{
+		return mission is not null
+			&& mission.CargoId == DebugFixedCargoId
+			&& mission.LoadingPointId == DebugFixedLoadingPointId
+			&& mission.UnloadingPointId == DebugFixedUnloadingPointId
+			&& mission.HasTimeLimit;
 	}
 
 	private static TruckJobMission CreateRandomMissionHost()
@@ -271,6 +319,47 @@ public sealed class TruckJobBoard : Component
 			QuietRouteMultiplier = quietRouteMultiplier,
 			Payout = payout,
 			ExpiresAtHost = (float)Time.Now + lifetime
+		};
+	}
+
+	private static TruckJobMission CreateDebugFixedMissionHost()
+	{
+		var entry = TruckCargoCatalog.All.First( x => x.Id == DebugFixedCargoId );
+		if ( !TruckJobPointCatalog.TryGetLoadingPoint( DebugFixedLoadingPointId, out var loading ) )
+			throw new InvalidOperationException( $"Truck debug loading point is missing: {DebugFixedLoadingPointId}" );
+		if ( !TruckJobPointCatalog.TryGetUnloadingPoint( DebugFixedUnloadingPointId, out var unloading ) )
+			throw new InvalidOperationException( $"Truck debug unloading point is missing: {DebugFixedUnloadingPointId}" );
+
+		var distanceKm = MathF.Round( (loading.Position - unloading.Position).Length * WorldUnitToKilometer, 1 );
+		var deliveryLimitSeconds = RoundToNearestTen( distanceKm * DebugFixedDeliverySecondsPerKm );
+		var baseDistanceValue = distanceKm * DebugFixedBaseRatePerKm;
+		var timeLimitMultiplier = 1.2f;
+		var payout = PickupBonus + RoundToNearestTen( baseDistanceValue
+			* entry.RewardMultiplier
+			* timeLimitMultiplier
+			* BaseSpeedPayoutCoefficient );
+
+		return new TruckJobMission
+		{
+			Id = Guid.NewGuid(),
+			CargoId = entry.Id,
+			CargoName = entry.Name,
+			CargoIdent = entry.Ident,
+			PropCount = 1,
+			CargoSize = entry.Size,
+			LoadingPointId = loading.Id,
+			LoadingPointName = loading.DisplayName,
+			UnloadingPointId = unloading.Id,
+			UnloadingPointName = unloading.DisplayName,
+			DistanceKm = distanceKm,
+			BaseRatePerKm = DebugFixedBaseRatePerKm,
+			IsIllegal = entry.IsIllegal,
+			HasTimeLimit = true,
+			DeliveryTimeLimitSeconds = deliveryLimitSeconds,
+			CargoRewardMultiplier = entry.RewardMultiplier,
+			TimeLimitMultiplier = timeLimitMultiplier,
+			Payout = payout,
+			ExpiresAtHost = (float)Time.Now + MissionMaxLifetimeSeconds
 		};
 	}
 

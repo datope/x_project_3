@@ -550,6 +550,8 @@ public sealed partial class SkillChainHud : PanelComponent
 	{
 		if ( Application.IsDedicatedServer )
 			return;
+		if ( !GamePreferences.ComboChainSounds )
+			return;
 
 		var index = Math.Clamp( (int)MathF.Floor( multiplier ) - 1, 0, ComboSoundPaths.Length - 1 );
 		Sound.Play( ComboSoundPaths[index] );
