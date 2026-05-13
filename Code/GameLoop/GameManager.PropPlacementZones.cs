@@ -6,6 +6,7 @@ using System.Linq;
 
 /// <summary>
 /// Removes player-spawned removable props that enter forbidden spheres (spawn points + MapObjects hierarchy world positions).
+/// Toolgun constraints cannot attach endpoints inside those spheres (<see cref="BaseConstraintToolMode"/> RPC host path).
 /// Does not affect vehicles tagged <see cref="XCarLadaTag"/> or <see cref="XCarKamazTag"/>, or truck job cargo (<see cref="GameManager.TruckCargoTag"/>).
 /// </summary>
 public sealed partial class GameManager
@@ -150,7 +151,7 @@ public sealed partial class GameManager
 		return nearest is null ? null : MathF.Sqrt( nearest.Value );
 	}
 
-	private static bool IsForbiddenPlacementPosition( Vector3 position, Scene scene, out float nearestDistance )
+	public static bool IsForbiddenPlacementPosition( Vector3 position, Scene scene, out float nearestDistance )
 	{
 		nearestDistance = float.MaxValue;
 

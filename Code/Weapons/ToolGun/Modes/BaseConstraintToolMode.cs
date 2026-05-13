@@ -100,6 +100,14 @@ public abstract class BaseConstraintToolMode : ToolMode
 			return;
 		}
 
+		var scene = GameObject.Scene;
+		if ( GameManager.IsForbiddenPlacementPosition( point1.WorldPosition(), scene, out _ )
+		    || GameManager.IsForbiddenPlacementPosition( point2.WorldPosition(), scene, out _ ) )
+		{
+			Ownable.SendPropPlacementZoneNotice( Rpc.Caller );
+			return;
+		}
+
 		if ( !Ownable.CanSpawnMoreConstraints( Rpc.Caller, GameObject.Scene, ConstraintNetworkedObjectCount ) )
 		{
 			Ownable.SendConstraintSpawnLimitWarning( Rpc.Caller );
