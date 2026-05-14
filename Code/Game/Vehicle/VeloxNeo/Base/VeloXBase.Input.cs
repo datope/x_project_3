@@ -14,6 +14,9 @@ public abstract partial class VeloxNeoBase
 	public bool IsDriver => Connection.Local == Driver;
 	protected bool IsDriverActive => Driver is not null;
 
+	/// <summary> If true, UpdateInput will not overwrite Throttle/Steering/Brakes (used by AI bots). </summary>
+	public bool IsAiControlled { get; set; }
+
 	public Vector2 MouseDelta => IsDriverActive ? Input.MouseDelta : default;
 	public Vector2 MouseWheel => IsDriverActive ? Input.MouseWheel : default;
 	public Angles AnalogLook => IsDriverActive ? Input.AnalogLook : default;
@@ -118,6 +121,10 @@ public abstract partial class VeloxNeoBase
 			Handbrake = 1;
 			return;
 		}
+
+		// AI bots control input manually - don't overwrite
+		if ( IsAiControlled )
+			return;
 
 		if ( IsDriverActive )
 		{

@@ -43,8 +43,14 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 			if ( !Vehicle.CanPlayerUseOtherPlayerVehicleSeatAtCurrentSpeed( player, entering: true ) )
 				return false;
 
+			// Bot blocks only driver seat; passenger seats remain available
+			if ( IsDriver && BotOccupant.IsValid() )
+				return false;
+
 			return base.CanEnter( player );
 		}
+
+		[Sync( SyncFlags.FromHost )] public Sandbox.Npcs.RaceBotNpc BotOccupant { get; set; }
 
 		protected override void OnAwake()
 		{
@@ -568,10 +574,12 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		if ( !seat.IsValid() || IsSeatActuallyOccupied( seat ) )
 			return false;
 
+		if ( seat.BotOccupant.IsValid() )
+			return false;
+
 		if ( e.Source.Components.TryGet<PlayerController>( out var controller ) )
 			FreezeOtherPlayerVehicleForSeatTransition( controller );
 
-		seat.Press( e );
-		return true;
+		return seat.Press( e );
 	}
 }

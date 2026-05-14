@@ -1,0 +1,312 @@
+@using Sandbox;
+@using Sandbox.Npcs;
+@using Sandbox.UI;
+@using System;
+@using System.Collections.Generic;
+@using System.Globalization;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root class="@(_visible ? "" : "hide")">
+	@foreach ( var marker in _waypointMarkers )
+	{
+		<div class="racebot-debug-waypoint @marker.CssClass" style="@marker.Style">
+			<div class="racebot-debug-dot">@marker.Index</div>
+			<div class="racebot-debug-label">
+				<div class="racebot-debug-title">@marker.Title</div>
+				<div class="racebot-debug-subtitle">@marker.Subtitle</div>
+			</div>
+		</div>
+	}
+
+	@foreach ( var bot in _botPanels )
+	{
+		<div class="racebot-debug-bot" style="@bot.Style">
+			<div class="racebot-debug-bot-title">Race Bot</div>
+			<div class="racebot-debug-row">state: @bot.State</div>
+			<div class="racebot-debug-row">target: @bot.Target</div>
+			<div class="racebot-debug-row">pos: @bot.Position</div>
+			<div class="racebot-debug-row">thr @bot.Throttle  brk @bot.Brake</div>
+			<div class="racebot-debug-row">gear @bot.Gear  speed @bot.Speed</div>
+			<div class="racebot-debug-row">front @bot.Front  L @bot.Left  R @bot.Right</div>
+			<div class="racebot-debug-row">rear @bot.Rear  revNeed @bot.ReverseNeeded</div>
+			<div class="racebot-debug-row">avoid @bot.AvoidSide</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private const float WaypointMarkerHeight = 135f;
+	private const float BotPanelHeight = 115f;
+
+	private static RaceBotDebugHud _hud;
+	private static GameObject _hudObject;
+
+	private readonly List<WaypointMarker> _waypointMarkers = new();
+	private readonly List<BotPanel> _botPanels = new();
+	private int _lastBuildHash = int.MinValue;
+	private int _viewHash;
+	private bool _visible;
+
+	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
+
+	public static void UpdateRuntime()
+	{
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		var player = Player.FindLocalPlayer();
+		var scene = player?.Scene;
+		if ( scene is null || !scene.IsValid || scene.IsEditor )
+			return;
+
+		var hasDebugBot = scene.GetAllComponents<RaceBotController>().Any( c => c.IsValid() && c.IsDriving );
+		var shouldExist = hasDebugBot
+			&& !(player?.WantsHideHud ?? false)
+			&& VeloxNeoDriveTuneHud.TuneHud == 0;
+
+		if ( shouldExist )
+			EnsureRuntimeHud();
+		else
+			DestroyRuntimeHud();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( s => s is { IsValid: true } )
+			.SelectMany( s => s.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( p => p is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Race Bot Debug HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+
+		_hud = _hudObject.AddComponent<RaceBotDebugHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 119;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+		UpdateView();
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private void UpdateView()
+	{
+		_visible = false;
+		_viewHash = 0;
+		_waypointMarkers.Clear();
+		_botPanels.Clear();
+
+		if ( HideHud || VeloxNeoDriveTuneHud.TuneHud != 0 )
+			return;
+
+		var scene = Player.FindLocalPlayer()?.Scene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		var cam = scene.Camera;
+		if ( !cam.IsValid() )
+			return;
+
+		var controllers = scene.GetAllComponents<RaceBotController>()
+			.Where( c => c.IsValid() && c.IsDriving )
+			.ToList();
+
+		if ( controllers.Count == 0 )
+			return;
+
+		var currentIndexes = controllers
+			.Select( c => c.DebugCurrentWaypointIndex )
+			.Where( i => i >= 0 )
+			.ToHashSet();
+
+		foreach ( var wp in scene.GetAllComponents<RaceBotWaypoint>().Where( w => w.IsValid() ).OrderBy( w => w.Index ) )
+		{
+			AddWaypointMarker( cam, wp, currentIndexes.Contains( wp.Index ) );
+		}
+
+		var bots = scene.GetAllComponents<RaceBotNpc>()
+			.Where( b => b.IsValid() )
+			.ToList();
+
+		foreach ( var controller in controllers )
+		{
+			AddBotPanel( cam, controller, bots );
+		}
+
+		_visible = _waypointMarkers.Count > 0 || _botPanels.Count > 0;
+	}
+
+	private void AddWaypointMarker( CameraComponent cam, RaceBotWaypoint wp, bool isCurrent )
+	{
+		var worldPos = wp.WorldPosition + Vector3.Up * WaypointMarkerHeight;
+		var px = cam.PointToScreenPixels( worldPos, out var behind );
+		if ( behind )
+			return;
+
+		var status = wp.WasPassed ? "passed" : "not passed";
+		var css = wp.WasPassed ? "passed" : "pending";
+		if ( isCurrent )
+			css += " current";
+
+		var marker = new WaypointMarker(
+			wp.Index,
+			MakeScreenStyle( px ),
+			css,
+			isCurrent ? $"WP {wp.Index} -> current" : $"WP {wp.Index}",
+			status );
+
+		_waypointMarkers.Add( marker );
+		_viewHash = HashCode.Combine( _viewHash, marker.GetHashCode(), wp.WorldPosition, MathF.Round( px.x ), MathF.Round( px.y ) );
+	}
+
+	private void AddBotPanel( CameraComponent cam, RaceBotController controller, List<RaceBotNpc> bots )
+	{
+		var anchor = GetBotAnchor( controller, bots );
+		var px = cam.PointToScreenPixels( anchor + Vector3.Up * BotPanelHeight, out var behind );
+		if ( behind )
+			return;
+
+		var panel = new BotPanel(
+			MakeScreenStyle( px ),
+			controller.DebugDriveState,
+			FormatTarget( controller ),
+			FormatVector( controller.WorldPosition ),
+			Format01( controller.DebugThrottle ),
+			Format01( controller.DebugBrakes ),
+			FormatGear( controller.DebugGear ),
+			$"{controller.DebugSpeedKmh.ToString( "0", CultureInfo.InvariantCulture )} km/h",
+			FormatDistanceInMeters( controller.DebugFrontDistance ),
+			FormatDistanceInMeters( controller.DebugLeftClearance ),
+			FormatDistanceInMeters( controller.DebugRightClearance ),
+			FormatDistanceInMeters( controller.DebugRearClearance ),
+			FormatDistanceInMeters( controller.DebugReverseNeeded ),
+			FormatAvoidSide( controller.DebugAvoidSide ) );
+
+		_botPanels.Add( panel );
+		_viewHash = HashCode.Combine( _viewHash, panel.GetHashCode(), MathF.Round( px.x ), MathF.Round( px.y ) );
+	}
+
+	private static Vector3 GetBotAnchor( RaceBotController controller, List<RaceBotNpc> bots )
+	{
+		var controllerPos = controller.WorldPosition;
+		var nearestBot = bots
+			.OrderBy( b => (b.WorldPosition - controllerPos).LengthSquared )
+			.FirstOrDefault();
+
+		if ( nearestBot.IsValid() && (nearestBot.WorldPosition - controllerPos).LengthSquared < 900f * 900f )
+			return nearestBot.WorldPosition;
+
+		return controllerPos;
+	}
+
+	private string MakeScreenStyle( Vector2 px )
+	{
+		var inv = CultureInfo.InvariantCulture;
+		var scale = Panel.ScaleFromScreen;
+		var lx = px.x * scale;
+		var ly = px.y * scale;
+		return $"left: {lx.ToString( inv )}px; top: {ly.ToString( inv )}px;";
+	}
+
+	private static string FormatTarget( RaceBotController controller )
+	{
+		if ( controller.DebugCurrentWaypointIndex < 0 )
+			return "none";
+
+		return $"WP {controller.DebugCurrentWaypointIndex} {FormatVector( controller.DebugCurrentWaypointPosition )}";
+	}
+
+	private static string FormatVector( Vector3 pos )
+	{
+		var inv = CultureInfo.InvariantCulture;
+		return $"{pos.x.ToString( "0", inv )}, {pos.y.ToString( "0", inv )}, {pos.z.ToString( "0", inv )}";
+	}
+
+	private static string Format01( float value )
+	{
+		return value.ToString( "0.00", CultureInfo.InvariantCulture );
+	}
+
+	private static string FormatGear( int gear )
+	{
+		if ( gear < 0 )
+			return "R";
+		if ( gear == 0 )
+			return "N";
+		return gear.ToString( CultureInfo.InvariantCulture );
+	}
+
+	private static string FormatDistanceInMeters( float inches )
+	{
+		return $"{inches.InchToMeter().ToString( "0.0", CultureInfo.InvariantCulture )}m";
+	}
+
+	private static string FormatAvoidSide( float side )
+	{
+		if ( side > 0.05f )
+			return "left";
+		if ( side < -0.05f )
+			return "right";
+
+		return "none";
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( _visible, HideHud, VeloxNeoDriveTuneHud.TuneHud, _viewHash );
+	}
+
+	private sealed record WaypointMarker( int Index, string Style, string CssClass, string Title, string Subtitle );
+	private sealed record BotPanel(
+		string Style,
+		string State,
+		string Target,
+		string Position,
+		string Throttle,
+		string Brake,
+		string Gear,
+		string Speed,
+		string Front,
+		string Left,
+		string Right,
+		string Rear,
+		string ReverseNeeded,
+		string AvoidSide );
+}
