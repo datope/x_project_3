@@ -31,6 +31,8 @@
 	private string _distance = "";
 	private string _arrowStyle = "";
 
+	public static bool HasVisibleNavigation => _hud.IsValid() && _hud._visible;
+
 	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
 	private bool ShowNavigation => _visible && !HideHud && !OnboardingFlow.IsActive && !OnboardingFlow.IsFinishedWaitingForHint;
 

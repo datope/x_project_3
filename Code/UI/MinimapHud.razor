@@ -5,7 +5,7 @@
 @using VeloxNeo.Driving;
 @inherits PanelComponent
 
-<root class="@(IsVisible ? "" : "hidden") @(MinimapSource?.IsExpanded == true ? "expanded" : "")">
+<root class="@GetRootClass()">
     @if ( GamePreferences.ControlHints && MinimapSource?.IsExpanded != true )
     {
         <div class="minimap-hint">
@@ -16,6 +16,37 @@
     @if ( MinimapSource?.IsExpanded == true )
     {
         <div class="close-big-map" onclick=@(() => MinimapSource.ToggleExpanded())>×</div>
+        <div class="map-destinations-panel">
+            <div class="destinations-title">Navigator</div>
+            <div class="destinations-list">
+                @foreach ( var destination in GetMapNavigationDestinations() )
+                {
+                    var activeClass = MapNavigationTarget.TargetId == destination.Id ? "active" : "";
+                    <div class="destination-item @(destination.Id == "lada" ? "has-teleport" : "")">
+                        <div class="destination-btn @activeClass" onclick=@(() => MapNavigationTarget.SetTarget( destination ))>
+                            <div class="destination-icon" style="background-image: url('@destination.IconPath');"></div>
+                            <div class="destination-label">@destination.Title</div>
+                        </div>
+                        @if ( destination.Id == "lada" )
+                        {
+                            <div class="destination-teleport" onclick=@(() => MapNavigationTarget.TeleportToLadaButton())>
+                                <div class="teleport-dot"></div>
+                                <div class="teleport-label">Teleport here if lost</div>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+            @if ( MapNavigationTarget.HasTarget )
+            {
+                <div class="destination-clear" onclick=@(() => MapNavigationTarget.Clear())>Clear route</div>
+            }
+            <div class="small-icons-toggle @(GamePreferences.ShowAllSmallMinimapIconsDuringJobs ? "checked" : "")"
+                 onclick=@(() => ToggleSmallMapJobIcons())>
+                <div class="toggle-box">@GetSmallMapJobIconsCheck()</div>
+                <div class="toggle-label">Show all icons on small minimap during jobs</div>
+            </div>
+        </div>
     }
 
     <div class="minimap-wrapper">
@@ -84,41 +115,41 @@
                     continue;
                 }
 
-                @if ( TruckJobNavigationTarget.HasTarget || TruckJobSession.IsActive )
+                @if ( ShouldApplySmallMapJobIconFilters() && (TruckJobNavigationTarget.HasTarget || TruckJobSession.IsActive) )
                 {
                     var activeTruckPoint = icon.Components.Get<TruckJobPointMarker>();
                     if ( activeTruckPoint == null || !activeTruckPoint.ShouldShowMinimapIconToLocalPlayer() )
                         continue;
                 }
 
-                @if ( icon.Components.Get<TruckJobMinimapIcon>() != null && !TruckJobPointMarker.IsLocalPlayerTruckDriver() )
+                @if ( ShouldApplySmallMapJobIconFilters() && icon.Components.Get<TruckJobMinimapIcon>() != null && !TruckJobPointMarker.IsLocalPlayerTruckDriver() )
                 {
                     continue;
                 }
 
-                @if ( icon.Components.Get<TruckJobPointMarker>() is { } truckPoint && !truckPoint.ShouldShowMinimapIconToLocalPlayer() )
+                @if ( ShouldApplySmallMapJobIconFilters() && icon.Components.Get<TruckJobPointMarker>() is { } truckPoint && !truckPoint.ShouldShowMinimapIconToLocalPlayer() )
                 {
                     continue;
                 }
 
-                @if ( OnboardingFlow.IsActive && !ShouldShowOnboardingIcon( icon ) )
+                @if ( ShouldApplyMinimapIconFilters() && OnboardingFlow.IsActive && !ShouldShowOnboardingIcon( icon ) )
                 {
                     continue;
                 }
 
-                @if ( DragSession.IsActive )
+                @if ( ShouldApplyMinimapIconFilters() && DragSession.IsActive )
                 {
                     var dragIcon = icon.Components.Get<MinimapTimeTrialIcon>();
                     if ( dragIcon == null || dragIcon.TimeTrialId != DragData.DragId )
                         continue;
                 }
-                else if ( !TruckJobNavigationTarget.HasTarget && !TruckJobSession.IsActive && TaxiRidePoint.TryGetLocalTaxiVehicle( Scene, out _ ) )
+                else if ( ShouldApplySmallMapJobIconFilters() && !TruckJobNavigationTarget.HasTarget && !TruckJobSession.IsActive && TaxiRidePoint.TryGetLocalTaxiVehicle( Scene, out _ ) )
                 {
                     var taxiPoint = icon.Components.Get<TaxiRidePoint>();
                     if ( taxiPoint == null || !taxiPoint.IsLocalTargetPoint() )
                         continue;
                 }
-                else if ( TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive )
+                else if ( ShouldApplyMinimapIconFilters() && (TimeTrial1Session.IsActive || TimeTrial2Session.IsActive || TimeTrial3Session.IsActive) )
                 {
                     // Во время таймтриала показываем только иконки чекпоинтов (MinimapTimeTrialIcon)
                     var ttIcon = icon.Components.Get<MinimapTimeTrialIcon>();
@@ -140,6 +171,13 @@
                     {
                         <div class="icon-debug-label">@GetIconDebugInfo(icon)</div>
                     }
+                </div>
+            }
+
+            @if ( MapNavigationTarget.HasTarget )
+            {
+                <div class="map-icon map-icon-navigation-target @(IsNavigationTargetOutOfBounds() ? "out" : "")" style=@GetNavigationTargetStyle()>
+                    <div class="icon-img" style="background-image: url('@MapNavigationTarget.IconPath');"></div>
                 </div>
             }
 
@@ -243,6 +281,7 @@
     private int _localPlayerMarkerHash;
     /// <summary> Таймтриал: иначе при неподвижном игроке маркер не сдвинется при смене чекпоинта. </summary>
     private int _timeTrialMinimapHash;
+    private int _navigationDestinationsHash;
     private Vector3 _localPlayerMarkerPosition;
     private float _localPlayerMarkerYaw;
     private bool _hasLocalPlayerMarkerSnapshot;
@@ -343,6 +382,13 @@
                 TimeTrial2Session.ProgressCompleted,
                 TimeTrial3Session.IsActive,
                 TimeTrial3Session.ProgressCompleted );
+
+            _navigationDestinationsHash = HashCode.Combine(
+                MapNavigationTarget.HasTarget,
+                MapNavigationTarget.TargetId,
+                MapNavigationTarget.Position,
+                MapNavigationTarget.Revision,
+                GamePreferences.ShowAllSmallMinimapIconsDuringJobs );
         }
 
         StateHasChanged();
@@ -395,6 +441,45 @@
         _lastMapTexture = MinimapSource?.MapTexture;
         if ( _lastMapTexture.IsValid() )
             _mapImagePanel.Style.SetBackgroundImage( _lastMapTexture );
+    }
+
+    private string GetRootClass()
+    {
+        var classes = "";
+        if ( !IsVisible )
+            classes += "hidden ";
+        if ( MinimapSource?.IsExpanded == true )
+            classes += "expanded ";
+
+        return classes.Trim();
+    }
+
+    private bool ShouldApplyMinimapIconFilters()
+    {
+        return MinimapSource?.IsExpanded != true;
+    }
+
+    private bool ShouldApplySmallMapJobIconFilters()
+    {
+        return MinimapSource?.IsExpanded != true && !GamePreferences.ShowAllSmallMinimapIconsDuringJobs;
+    }
+
+    private void ToggleSmallMapJobIcons()
+    {
+        GamePreferences.ShowAllSmallMinimapIconsDuringJobs = !GamePreferences.ShowAllSmallMinimapIconsDuringJobs;
+    }
+
+    private static string GetSmallMapJobIconsCheck()
+    {
+        return GamePreferences.ShowAllSmallMinimapIconsDuringJobs ? "✓" : "";
+    }
+
+    private System.Collections.Generic.IReadOnlyList<MapNavigationDestination> GetMapNavigationDestinations()
+    {
+        var player = Player.FindLocalPlayer();
+        var scene = player?.Scene ?? Scene;
+        var from = player?.GameObject.WorldPosition ?? Vector3.Zero;
+        return MapNavigationTarget.GetDestinations( scene, from );
     }
 
     /// <summary> Eye yaw on foot; seat/vehicle yaw when in a <see cref="BaseChair"/>. </summary>
@@ -535,6 +620,33 @@
         return IsMinimapNormalOutOfBounds( n.x, n.y );
     }
 
+    private bool IsNavigationTargetOutOfBounds()
+    {
+        if ( MinimapSource?.MapCamera == null || !MapNavigationTarget.HasTarget )
+            return false;
+
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( MapNavigationTarget.Position );
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
+        return IsMinimapNormalOutOfBounds( nx, ny );
+    }
+
+    private string GetNavigationTargetStyle()
+    {
+        if ( MinimapSource?.MapCamera == null || !MapNavigationTarget.HasTarget )
+            return "display: none;";
+
+        var sn = MinimapSource.MapCamera.PointToScreenNormal( MapNavigationTarget.Position );
+        float nx = sn.x - 0.5f;
+        float ny = sn.y - 0.5f;
+        ClampMinimapNormalToEdge( ref nx, ref ny );
+
+        float leftPercent = (nx + 0.5f) * 100f;
+        float topPercent = (ny + 0.5f) * 100f;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        return $"left: {leftPercent.ToString( inv )}%; top: {topPercent.ToString( inv )}%; transform: translate(-50%, -50%) scale(1.25);";
+    }
+
     private string CalculateIconStyle( MinimapIcon icon )
     {
         if ( MinimapSource?.MapCamera == null ) return "display: none;";
@@ -645,7 +757,7 @@
             th = (int)tex.Size.y;
         }
         var mapHash = HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
-        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady, GamePreferences.ControlHints );
+        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady, GamePreferences.ControlHints, _navigationDestinationsHash );
     }
 }
 

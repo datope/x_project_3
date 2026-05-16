@@ -60,7 +60,10 @@ public sealed class VehicleRadio : Component
 		var localPlayer = Scene.GetAllComponents<PlayerController>().FirstOrDefault( x => !x.IsProxy );
 		if ( !localPlayer.IsValid() ) return false;
 
-		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == localPlayer );
+		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x =>
+			x is not SurfaceSitChair
+			&& x.IsOccupied
+			&& x.GetOccupant() == localPlayer );
 		if ( !chair.IsValid() ) return false;
 
 		return chair.GameObject.IsDescendant( GameObject );
@@ -74,6 +77,7 @@ public sealed class VehicleRadio : Component
 		var allChairs = Components.GetAll<BaseChair>( FindMode.EverythingInSelfAndDescendants );
 		foreach ( var chair in allChairs )
 		{
+			if ( chair is SurfaceSitChair ) continue;
 			if ( !chair.IsOccupied ) continue;
 			var occupant = chair.GetOccupant();
 			if ( occupant.IsValid() && occupant.Network.Owner == Rpc.Caller )

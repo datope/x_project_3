@@ -1,0 +1,188 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@using System.Linq;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+	@if ( ShowNavigation )
+	{
+		<div class="map-nav-wrap @(_stackedWithJobNavigation ? "stacked" : "") @(GamePreferences.ControlHints ? "" : "no-control-hints")">
+			<div class="map-nav-card">
+				<div class="map-nav-arrow" style="@_arrowStyle"></div>
+				<div class="map-nav-text">
+					<div class="map-nav-title">@_title</div>
+					<div class="map-nav-distance">@_distance</div>
+				</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private static MapNavigationHud _hud;
+	private static GameObject _hudObject;
+	private int _lastBuildHash = int.MinValue;
+	private int _navHash;
+	private bool _visible;
+	private string _title = "";
+	private string _distance = "";
+	private string _arrowStyle = "";
+	private bool _stackedWithJobNavigation;
+
+	private bool HideHud => Player.FindLocalPlayer()?.WantsHideHud ?? false;
+	private bool ShowNavigation => _visible && !HideHud && !OnboardingFlow.IsActive && !OnboardingFlow.IsFinishedWaitingForHint;
+
+	public static void UpdateRuntime()
+	{
+		MapNavigationTarget.UpdateRuntime();
+
+		if ( Application.IsDedicatedServer || !Game.IsPlaying )
+			return;
+
+		var player = Player.FindLocalPlayer();
+		var scene = player?.Scene;
+		if ( scene is null || !scene.IsValid || scene.IsEditor )
+			return;
+
+		var shouldExist = MapNavigationTarget.HasTarget
+			&& !(player?.WantsHideHud ?? false)
+			&& !OnboardingFlow.IsActive
+			&& !OnboardingFlow.IsFinishedWaitingForHint
+			&& VeloxNeoDriveTuneHud.TuneHud == 0;
+
+		if ( shouldExist )
+			EnsureRuntimeHud();
+		else
+			DestroyRuntimeHud();
+
+		MapNavigationWorldHud.UpdateRuntime();
+	}
+
+	private static void EnsureRuntimeHud()
+	{
+		if ( _hud.IsValid() )
+			return;
+
+		var screenPanel = Sandbox.Scene.All
+			.Where( scene => scene is { IsValid: true } )
+			.SelectMany( scene => scene.GetAllComponents<ScreenPanel>() )
+			.FirstOrDefault( panel => panel is { IsValid: true } );
+
+		if ( !screenPanel.IsValid() )
+			return;
+
+		_hudObject = new GameObject( true, "Map Navigation HUD Runtime" );
+		_hudObject.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
+		_hudObject.Parent = screenPanel.GameObject;
+		_hud = _hudObject.AddComponent<MapNavigationHud>();
+	}
+
+	private static void DestroyRuntimeHud()
+	{
+		if ( _hudObject.IsValid() )
+			_hudObject.Destroy();
+
+		_hud = null;
+		_hudObject = null;
+	}
+
+	protected override void OnStart()
+	{
+		Panel.AcceptsFocus = false;
+		Panel.Style.Position = PositionMode.Absolute;
+		Panel.Style.Left = 0;
+		Panel.Style.Top = 0;
+		Panel.Style.Width = Length.Percent( 100 );
+		Panel.Style.Height = Length.Percent( 100 );
+		Panel.Style.ZIndex = 115;
+	}
+
+	protected override void OnUpdate()
+	{
+		Panel.AcceptsFocus = false;
+		UpdateNavigation();
+
+		var hash = BuildHash();
+		if ( hash == _lastBuildHash )
+			return;
+
+		_lastBuildHash = hash;
+		StateHasChanged();
+	}
+
+	private void UpdateNavigation()
+	{
+		_visible = false;
+		_title = "";
+		_distance = "";
+		_arrowStyle = "";
+		_stackedWithJobNavigation = TruckLoadingNavigationHud.HasVisibleNavigation || TaxiNavigationHud.HasVisibleNavigation;
+		_navHash = 0;
+
+		var player = Player.FindLocalPlayer();
+		if ( HideHud || player is not { IsValid: true } || !MapNavigationTarget.HasTarget )
+			return;
+
+		var from = player.GameObject.WorldPosition;
+		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
+			from = vehicle.WorldPosition;
+
+		var toTarget = MapNavigationTarget.Position - from;
+		toTarget.z = 0f;
+		if ( toTarget.LengthSquared < 1f )
+			return;
+
+		var facing = GetPlayerFacingRotation( player );
+		var forward = facing.Forward.WithZ( 0f ).Normal;
+		var right = facing.Right.WithZ( 0f ).Normal;
+		var direction = toTarget.Normal;
+		var signedAngle = MathX.RadianToDegree( MathF.Atan2( Vector3.Dot( direction, right ), Vector3.Dot( direction, forward ) ) );
+		var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+		_visible = true;
+		_title = MapNavigationTarget.Title;
+		_distance = FormatDistance( toTarget.Length );
+		_arrowStyle = $"transform: rotate({signedAngle.ToString( inv )}deg);";
+		_navHash = HashCode.Combine( _title, _distance, MapNavigationTarget.Revision, MathF.Round( signedAngle / 2f ) );
+	}
+
+	private static Rotation GetPlayerFacingRotation( Player player )
+	{
+		if ( player?.Scene is { IsValid: true } scene && player.Controller.IsValid() )
+		{
+			var chair = scene.GetAll<BaseChair>()
+				.FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == player.Controller );
+			if ( chair.IsValid() )
+				return chair.GameObject.WorldRotation;
+		}
+
+		return player?.EyeTransform.Rotation ?? Rotation.Identity;
+	}
+
+	private static string FormatDistance( float worldUnits )
+	{
+		var meters = worldUnits * 0.0254f;
+		if ( meters >= 1000f )
+			return $"{(meters / 1000f).ToString( "0.0", System.Globalization.CultureInfo.InvariantCulture )} km";
+
+		return $"{MathF.Ceiling( meters ).ToString( "0", System.Globalization.CultureInfo.InvariantCulture )} m";
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine(
+			_visible,
+			HideHud,
+			OnboardingFlow.IsActive,
+			OnboardingFlow.IsFinishedWaitingForHint,
+			GamePreferences.ControlHints,
+			_stackedWithJobNavigation,
+			HashCode.Combine(
+				MapNavigationTarget.HasTarget,
+				MapNavigationTarget.Revision,
+				_navHash ) );
+	}
+}

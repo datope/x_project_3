@@ -271,7 +271,10 @@ public sealed class RadioAudioSystem : Component
 		if ( !localPlayer.IsValid() )
 			return;
 
-		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == localPlayer );
+		var chair = Scene.GetAll<BaseChair>().FirstOrDefault( x =>
+			x is not SurfaceSitChair
+			&& x.IsOccupied
+			&& x.GetOccupant() == localPlayer );
 		if ( !chair.IsValid() )
 			return;
 

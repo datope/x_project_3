@@ -52,6 +52,13 @@ public static class GamePreferences
 	public static bool ControlHints { get; set; } = true;
 
 	/// <summary>
+	/// Keeps regular minimap icons visible on the small minimap while taxi/truck navigation is active.
+	/// </summary>
+	[ConVar( "sb.minimap_show_all_icons_during_jobs", ConVarFlags.Saved )]
+	[Group( "UI" )]
+	public static bool ShowAllSmallMinimapIconsDuringJobs { get; set; } = false;
+
+	/// <summary>
 	/// Plays local combo chain UI sounds.
 	/// </summary>
 	[ConVar( "sb.combo_chain_sounds", ConVarFlags.Saved )]

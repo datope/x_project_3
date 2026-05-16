@@ -383,7 +383,11 @@ public sealed class VehicleMusicPanel : Component
 		if ( !pc.IsValid() )
 			return false;
 
-		chair = scene.GetAll<BaseChair>().FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == pc );
+		chair = scene.GetAll<BaseChair>().FirstOrDefault( x =>
+			x is not SurfaceSitChair
+			&& x.IsOccupied
+			&& x.GetOccupant() == pc
+			&& x.GameObject.Components.GetInAncestorsOrSelf<Sandbox.Driving.VehicleRadio>().IsValid() );
 		return chair is { IsValid: true };
 	}
 

@@ -14,7 +14,7 @@ MinimapHud {
 
 	&.expanded {
 		top: 5vh;
-		left: 50%;
+		left: 42%;
 		transform: translateX(-50%);
 		bottom: auto;
 		width: 80vh;
@@ -52,6 +52,187 @@ MinimapHud {
 				border-width: 4px;
 			}
 		}
+	}
+
+	.map-destinations-panel {
+		position: absolute;
+		top: 44px;
+		right: -292px;
+		width: 260px;
+		flex-direction: column;
+		gap: 10px;
+		padding: 14px;
+		background-color: rgba(0, 0, 0, 0.68);
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: 12px;
+		backdrop-filter: blur(12px);
+		box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+		pointer-events: all;
+		z-index: 80;
+	}
+
+	.destinations-title {
+		color: #07de20;
+		font-size: 13px;
+		font-weight: 900;
+		letter-spacing: 1px;
+		text-transform: uppercase;
+	}
+
+	.destinations-list {
+		flex-direction: column;
+		gap: 6px;
+	}
+
+	.destination-item {
+		flex-direction: column;
+	}
+
+	.destination-item.has-teleport {
+		gap: 0;
+
+		.destination-btn {
+			border-radius: 8px 8px 0 0;
+		}
+	}
+
+	.destination-btn {
+		flex-direction: row;
+		align-items: center;
+		gap: 10px;
+		min-height: 42px;
+		padding: 8px 10px;
+		border-radius: 8px;
+		background-color: rgba(255, 255, 255, 0.06);
+		border: 1px solid rgba(255, 255, 255, 0.06);
+		cursor: pointer;
+
+		&:hover {
+			background-color: rgba(255, 255, 255, 0.12);
+		}
+
+		&.active {
+			background-color: rgba(7, 222, 32, 0.14);
+			border-color: rgba(7, 222, 32, 0.42);
+		}
+	}
+
+	.destination-icon {
+		width: 26px;
+		height: 26px;
+		flex-shrink: 0;
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: contain;
+		filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.8));
+	}
+
+	.destination-label {
+		color: #ffffff;
+		font-size: 13px;
+		font-weight: 800;
+		letter-spacing: 0.2px;
+		text-transform: uppercase;
+	}
+
+	.destination-clear {
+		align-items: center;
+		justify-content: center;
+		padding: 8px 10px;
+		border-radius: 8px;
+		background-color: rgba(220, 38, 38, 0.18);
+		border: 1px solid rgba(220, 38, 38, 0.42);
+		color: #ffffff;
+		font-size: 12px;
+		font-weight: 900;
+		text-transform: uppercase;
+		cursor: pointer;
+
+		&:hover {
+			background-color: rgba(220, 38, 38, 0.28);
+		}
+	}
+
+	.destination-teleport {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		width: 100%;
+		gap: 5px;
+		margin-top: -1px;
+		padding: 3px 10px 4px;
+		border-radius: 0 0 8px 8px;
+		background-color: rgba(255, 255, 255, 0.038);
+		border: 1px solid rgba(255, 255, 255, 0.06);
+		border-top-color: rgba(255, 255, 255, 0.025);
+		color: rgba(255, 255, 255, 0.62);
+		font-size: 10px;
+		font-weight: 800;
+		letter-spacing: 0.25px;
+		text-transform: uppercase;
+		cursor: pointer;
+
+		&:hover {
+			background-color: rgba(7, 222, 32, 0.11);
+			border-color: rgba(7, 222, 32, 0.28);
+			border-top-color: rgba(7, 222, 32, 0.12);
+			color: #d9ffe0;
+		}
+	}
+
+	.teleport-dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background-color: #07de20;
+		box-shadow: 0 0 8px rgba(7, 222, 32, 0.45);
+	}
+
+	.teleport-label {
+		color: rgba(255, 255, 255, 0.62);
+		font-size: 10px;
+		font-weight: 800;
+		letter-spacing: 0.25px;
+		text-transform: uppercase;
+	}
+
+	.destination-teleport:hover .teleport-label {
+		color: #d9ffe0;
+	}
+
+	.small-icons-toggle {
+		flex-direction: row;
+		align-items: center;
+		gap: 8px;
+		padding-top: 10px;
+		border-top: 1px solid rgba(255, 255, 255, 0.08);
+		cursor: pointer;
+	}
+
+	.toggle-box {
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		background-color: rgba(255, 255, 255, 0.06);
+		border: 1px solid rgba(255, 255, 255, 0.28);
+		border-radius: 4px;
+		color: #061109;
+		font-size: 13px;
+		font-weight: 900;
+	}
+
+	.small-icons-toggle.checked .toggle-box {
+		background-color: #07de20;
+		border-color: #07de20;
+	}
+
+	.toggle-label {
+		color: rgba(255, 255, 255, 0.78);
+		font-size: 12px;
+		font-weight: 700;
+		line-height: 1.2em;
 	}
 
 	.minimap-hint {
@@ -284,6 +465,14 @@ MinimapHud {
 
 			.icon-img {
 				filter: drop-shadow( 0 0 4px rgba( 0, 0, 0, 0.85 ) );
+			}
+		}
+
+		&.map-icon-navigation-target {
+			z-index: 24;
+
+			.icon-img {
+				filter: drop-shadow( 0 0 7px rgba( 7, 222, 32, 0.95 ) ) drop-shadow( 0 0 4px rgba( 0, 0, 0, 0.9 ) );
 			}
 		}
 	}

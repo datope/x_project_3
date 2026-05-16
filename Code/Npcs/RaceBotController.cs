@@ -11,10 +11,54 @@ namespace Sandbox.Npcs;
 [Icon( "smart_toy" )]
 public sealed class RaceBotController : Component
 {
+	private const float SidePreferGapDrivingInches = 40f;
+	private const float SidePreferGapScanInches = 35f;
+	private const float ForwardRayPreferGapInches = 25f;
+	private const float ForwardConeYawDegrees = 24f;
+	private const float ForwardConeLengthFactor = 0.9f;
+	private const float MidOriginBehindFactor = 0.55f;
+	private const float MidOriginSideFactor = 0.8f;
+	private const float SideRayForwardMix = 0.7f;
+	private const float RearOriginExtraForward = 30f;
+	private const float AvoidWaypointSteerBlend = 1f;
+	private const float AvoidFarBlendWeight = 0.4f;
+	private const float AvoidExitDistanceMultiplier = 1.15f;
+	private const float AvoidCloseBlendClampMin = 0.2f;
+	private const float AvoidCloseBlendClampMax = 1f;
+	private const float AvoidSoftSteerMin = 0.18f;
+	private const float AvoidSoftSteerMax = 0.7f;
+	private const float AvoidSoftSideFullBiasInches = 240f;
+	private const float AvoidBrakeBase = 0.15f;
+	private const float AvoidBrakeCloseScale = 0.45f;
+	private const float AvoidBrakeClampMax = 0.65f;
+	private const float AvoidThrottleBump = 0.1f;
+	private const float AvoidThrottleBrakeScale = 0.35f;
+	private const float AvoidThrottleFloor = 0.22f;
+	private const float AvoidThrottleCeilingRatio = 0.65f;
+	private const float UnstickBrakingSteerScale = 0.35f;
+	private const float RecoverForwardThrottleAfterShift = 0.25f;
+	private const float RecoverForwardThrottleWhileShifting = 0.2f;
+	private const float RecoverForwardThrottleCruise = 0.45f;
+	private const float RearClearanceRequiredFactor = 0.8f;
+	private const float ThrottleStickThreshold = 0.2f;
+	private const float StuckLowSpeedMultiplier = 2f;
+	private const float TurnAngleSharp = 0.5f;
+	private const float TurnAngleMid = 0.2f;
+	private const float TurnSpeedBrakeThreshold = 300f;
+	private const float TurnHardBrake = 0.45f;
+	private const float CruiseThrottleMidRatio = 0.72f;
+	private const float RepeatedObstacleMemoryDistance = 157.48f;
+	private const float RepeatedObstacleReverseExtra = 80f;
+	private const float WaypointBehindPassMaxDistance = 393.7f;
+
 	[Property] public float MaxSteerAngle { get; set; } = 1f;
 	[Property] public float MaxThrottle { get; set; } = 0.8f;
 	[Property] public float TurnThrottle { get; set; } = 0.4f;
-	[Property] public float StopDistance { get; set; } = 100f;
+	[Property] public float StopDistance { get; set; } = 39.37f;
+	[Property] public float PassedWaypointMissDistance { get; set; } = 157.48f;
+	[Property] public int MaxWaypointSkipCount { get; set; } = 3;
+	[Property] public float SkippedWaypointMissDistance { get; set; } = 393.7f;
+	[Property] public int MaxWaypointLookaheadCount { get; set; } = 3;
 
 	[Property] public float ObstacleRayDistance { get; set; } = 720f;
 	[Property] public float SideRayDistance { get; set; } = 420f;
@@ -22,6 +66,7 @@ public sealed class RaceBotController : Component
 	[Property] public float RayHeight { get; set; } = 85f;
 	[Property] public float RaySize { get; set; } = 32f;
 	[Property] public float BumperHalfWidth { get; set; } = 78f;
+	[Property] public float MaxObstacleHitHeight { get; set; } = 105f;
 	[Property] public float ObstacleMaxNormalZ { get; set; } = 0.45f;
 	[Property] public float CloseObstacleInches { get; set; } = 140f;
 	[Property] public float AvoidObstacleInches { get; set; } = 420f;
@@ -60,8 +105,12 @@ public sealed class RaceBotController : Component
 	private bool _checkingFallbackBlocked;
 	private int _gearFixStep;
 	private Vector3 _reverseStartPosition;
+	private Vector3 _lastWaypointCheckPosition;
+	private Vector3 _lastObstacleHitPosition;
 	private float _neededReverseDistance;
 	private int _unstickAttemptCount;
+	private int _repeatedObstacleHitCount;
+	private bool _hasLastObstacleHitPosition;
 
 	private enum DriveState
 	{
@@ -114,6 +163,7 @@ public sealed class RaceBotController : Component
 		_unstickAttemptCount = 0;
 
 		FindChassis();
+		_lastWaypointCheckPosition = VehiclePosition;
 		UpdateWaypointsList();
 		ResetWaypointDebugState();
 		UpdateDebugState();
@@ -151,24 +201,27 @@ public sealed class RaceBotController : Component
 	}
 
 	private GameObject VehicleRoot => _chassis.IsValid() ? _chassis.GameObject.Root : GameObject.Root;
+	private Vector3 VehiclePosition => _chassis.IsValid() ? _chassis.GameObject.WorldPosition : WorldPosition;
 
 	private Vector3 RayOrigin()
 	{
-		var pos = _chassis.IsValid() ? _chassis.GameObject.WorldPosition : WorldPosition;
+		var pos = VehiclePosition;
 		var fwd = ForwardFlat();
 		return pos + fwd * RayStartForward + Vector3.Up * RayHeight;
 	}
 
 	private Vector3 ForwardFlat()
 	{
-		var f = WorldRotation.Forward;
+		var rotation = _chassis.IsValid() ? _chassis.GameObject.WorldRotation : WorldRotation;
+		var f = rotation.Forward;
 		f = f.WithZ( 0 );
 		return f.LengthSquared > 0.01f ? f.Normal : Vector3.Forward;
 	}
 
 	private Vector3 RightFlat()
 	{
-		var r = WorldRotation.Right;
+		var rotation = _chassis.IsValid() ? _chassis.GameObject.WorldRotation : WorldRotation;
+		var r = rotation.Right;
 		r = r.WithZ( 0 );
 		return r.LengthSquared > 0.01f ? r.Normal : Vector3.Right;
 	}
@@ -269,7 +322,6 @@ public sealed class RaceBotController : Component
 		DebugAvoidSide = _avoidBias;
 	}
 
-	/// <summary> If transmission is in R while AI is driving forward, force N then D (one frame each). </summary>
 	private bool TryRecoverFromReverseGear()
 	{
 		var tr = _chassis.Transmission;
@@ -303,18 +355,19 @@ public sealed class RaceBotController : Component
 
 	private bool IsBlockedByObstacle( ObstacleScan scan )
 	{
-		var frontBlocked = scan.FrontBlocked && scan.ClosestFrontDistance < BlockedObstacleInches;
-		var lowSpeed = _chassis.TotalSpeed < StuckSpeedInches * 2f && Math.Abs( _chassis.ForwardSpeed ) < StuckSpeedInches;
-		var pushingForward = _state == DriveState.AvoidingObstacle || _chassis.Throttle > 0.2f;
+		var frontTooClose = scan.FrontBlocked && scan.ClosestFrontDistance < BlockedObstacleInches;
+		var lowSpeed = _chassis.TotalSpeed < StuckSpeedInches * StuckLowSpeedMultiplier
+			&& Math.Abs( _chassis.ForwardSpeed ) < StuckSpeedInches;
+		var demandingForwardMotion = _state == DriveState.AvoidingObstacle || _chassis.Throttle > ThrottleStickThreshold;
 
-		if ( !lowSpeed || !pushingForward )
+		if ( !lowSpeed || !demandingForwardMotion )
 		{
 			_checkingBlocked = false;
 			_checkingFallbackBlocked = false;
 			return false;
 		}
 
-		if ( frontBlocked )
+		if ( frontTooClose )
 		{
 			if ( !_checkingBlocked )
 			{
@@ -341,14 +394,18 @@ public sealed class RaceBotController : Component
 
 	private void StartUnstick( ObstacleScan scan )
 	{
+		var repeatedObstacleCount = RegisterObstacleHit( scan );
 		_avoidBias = PickSideSteer( scan );
 		_unstickAttemptCount++;
-		if ( _unstickAttemptCount % 3 == 0 )
+		if ( _unstickAttemptCount % 3 == 0 || repeatedObstacleCount % 2 == 1 )
 			_avoidBias *= -1f;
 
 		var frontShortfall = MathF.Max( 0f, RequiredFrontClearance - scan.ClosestFrontDistance );
 		var sideBlockedBonus = HasClearanceForAvoidSide( scan ) ? 0f : RequiredSideClearance * 0.5f;
-		_neededReverseDistance = MathX.Clamp( frontShortfall + ReverseDistanceExtra + sideBlockedBonus, MinSmartReverseDistance, UnstickReverseMaxDistance );
+		_neededReverseDistance = MathX.Clamp(
+			frontShortfall + ReverseDistanceExtra + sideBlockedBonus + repeatedObstacleCount * RepeatedObstacleReverseExtra,
+			MinSmartReverseDistance,
+			UnstickReverseMaxDistance );
 		_state = DriveState.Braking;
 		_stateClock = 0;
 		_stateStepTicks = 0;
@@ -357,6 +414,19 @@ public sealed class RaceBotController : Component
 		DebugReverseNeeded = _neededReverseDistance;
 		DebugAvoidSide = _avoidBias;
 		Log.Info( $"[RaceBot] Blocked — reverse out. side={_avoidBias:F2} need={_neededReverseDistance:F0}" );
+	}
+
+	private int RegisterObstacleHit( ObstacleScan scan )
+	{
+		var hitDistance = MathX.Clamp( scan.ClosestFrontDistance, 0f, ObstacleRayDistance );
+		var hitPosition = VehiclePosition + ForwardFlat() * hitDistance;
+		var isSameObstacle = _hasLastObstacleHitPosition
+			&& (hitPosition - _lastObstacleHitPosition).WithZ( 0 ).Length <= RepeatedObstacleMemoryDistance;
+
+		_repeatedObstacleHitCount = isSameObstacle ? _repeatedObstacleHitCount + 1 : 0;
+		_lastObstacleHitPosition = hitPosition;
+		_hasLastObstacleHitPosition = true;
+		return _repeatedObstacleHitCount;
 	}
 
 	private bool HasClearanceForAvoidSide( ObstacleScan scan )
@@ -378,79 +448,97 @@ public sealed class RaceBotController : Component
 		switch ( _state )
 		{
 			case DriveState.Braking:
-				ApplyInput( _avoidBias * 0.35f, 0f, 1f, 0f );
-				if ( _stateClock > UnstickBrakeSeconds )
-				{
-					tr?.ShiftInto( -1, instant: true );
-					_state = DriveState.ReversingOut;
-					_stateStepTicks = 0;
-					_stateClock = 0;
-					_reverseStartPosition = WorldPosition;
-					Log.Info( $"[RaceBot] Unstick: short reverse. gear={tr?.Gear}" );
-				}
+				RunUnstickBraking( tr );
 				break;
-
 			case DriveState.ReversingOut:
-				if ( tr is { IsValid: true } && tr.Gear >= 0 )
-					tr.ShiftInto( -1, instant: true );
-
-				ApplyReverseInput( _avoidBias, ReverseGas );
-				_stateStepTicks++;
-				var reverseDistance = (WorldPosition - _reverseStartPosition).WithZ( 0 ).Length;
-				var canLeaveReverse = _stateClock > UnstickReverseMinSeconds;
-				var hasEnoughReverseDistance = reverseDistance >= _neededReverseDistance;
-				var hasFrontClearance = scan.ClosestFrontDistance >= RequiredFrontClearance;
-				var hasSideClearance = HasClearanceForAvoidSide( scan );
-				var hasRearRoom = scan.RearClearance > RequiredFrontClearance * 0.8f;
-				if ( canLeaveReverse && (
-					_stateClock > UnstickReverseSeconds
-					|| _stateStepTicks >= UnstickReverseMaxTicks
-					|| reverseDistance > UnstickReverseMaxDistance
-					|| !hasRearRoom
-					|| (hasEnoughReverseDistance && (hasFrontClearance || scan.ClosestFrontDistance > ReverseObstacleClearDistance) && hasSideClearance)
-					|| _chassis.ForwardSpeed < -88f ) )
-				{
-					tr?.ShiftInto( 0, instant: true );
-					tr?.ShiftInto( 1, instant: true );
-					ApplyInput( _avoidBias, 0.25f, 0f, 0f );
-					_state = DriveState.RecoveringForward;
-					_stateStepTicks = 0;
-					_stateClock = 0;
-					Log.Info( $"[RaceBot] Unstick: D after short reverse. gear={tr?.Gear}" );
-				}
+				RunUnstickReversing( scan, tr );
 				break;
-
 			case DriveState.RecoveringForward:
-				if ( tr is { IsValid: true } && tr.Gear < 1 )
-				{
-					ApplyInput( _avoidBias, 0.2f, 0f, 0f );
-					tr.ShiftInto( 1, instant: true );
-					break;
-				}
-
-				ApplyInput( _avoidBias, 0.45f, 0f, 0f );
-				if ( _stateClock > RecoverForwardSeconds
-					&& scan.ClosestFrontDistance >= RequiredFrontClearance
-					&& HasClearanceForAvoidSide( scan ) )
-				{
-					_state = DriveState.Driving;
-					_avoidBias = 0f;
-					_unstickAttemptCount = 0;
-					Log.Info( $"[RaceBot] Unstick done. gear={tr?.Gear}" );
-				}
-				else if ( _stateClock > RecoverForwardMaxSeconds )
-				{
-					if ( scan.ClosestFrontDistance < RequiredFrontClearance || !HasClearanceForAvoidSide( scan ) )
-					{
-						StartUnstick( scan );
-						break;
-					}
-
-					_state = DriveState.Driving;
-					_avoidBias = 0f;
-				}
+				RunUnstickRecovering( scan, tr );
 				break;
 		}
+	}
+
+	private void RunUnstickBraking( Transmission tr )
+	{
+		ApplyInput( _avoidBias * UnstickBrakingSteerScale, 0f, 1f, 0f );
+		if ( _stateClock > UnstickBrakeSeconds )
+		{
+			tr?.ShiftInto( -1, instant: true );
+			_state = DriveState.ReversingOut;
+			_stateStepTicks = 0;
+			_stateClock = 0;
+			_reverseStartPosition = VehiclePosition;
+			Log.Info( $"[RaceBot] Unstick: short reverse. gear={tr?.Gear}" );
+		}
+	}
+
+	private void RunUnstickReversing( ObstacleScan scan, Transmission tr )
+	{
+		if ( tr is { IsValid: true } && tr.Gear >= 0 )
+			tr.ShiftInto( -1, instant: true );
+
+		ApplyReverseInput( -_avoidBias, ReverseGas );
+		_stateStepTicks++;
+
+		var reverseDistance = (VehiclePosition - _reverseStartPosition).WithZ( 0 ).Length;
+		var canLeaveReverse = _stateClock > UnstickReverseMinSeconds;
+		var hasEnoughReverseDistance = reverseDistance >= _neededReverseDistance;
+		var hasFrontClearance = scan.ClosestFrontDistance >= RequiredFrontClearance;
+		var hasSideClearance = HasClearanceForAvoidSide( scan );
+		var hasRearRoom = scan.RearClearance > RequiredFrontClearance * RearClearanceRequiredFactor;
+		var frontOkForExit = hasFrontClearance || scan.ClosestFrontDistance > ReverseObstacleClearDistance;
+		var shouldLeaveReverse = canLeaveReverse && (
+			_stateClock > UnstickReverseSeconds
+			|| _stateStepTicks >= UnstickReverseMaxTicks
+			|| reverseDistance > UnstickReverseMaxDistance
+			|| !hasRearRoom
+			|| (hasEnoughReverseDistance && frontOkForExit && hasSideClearance) );
+
+		if ( !shouldLeaveReverse )
+			return;
+
+		tr?.ShiftInto( 0, instant: true );
+		tr?.ShiftInto( 1, instant: true );
+		ApplyInput( _avoidBias, RecoverForwardThrottleAfterShift, 0f, 0f );
+		_state = DriveState.RecoveringForward;
+		_stateStepTicks = 0;
+		_stateClock = 0;
+		Log.Info( $"[RaceBot] Unstick: D after short reverse. gear={tr?.Gear}" );
+	}
+
+	private void RunUnstickRecovering( ObstacleScan scan, Transmission tr )
+	{
+		if ( tr is { IsValid: true } && tr.Gear < 1 )
+		{
+			ApplyInput( _avoidBias, RecoverForwardThrottleWhileShifting, 0f, 0f );
+			tr.ShiftInto( 1, instant: true );
+			return;
+		}
+
+		ApplyInput( _avoidBias, RecoverForwardThrottleCruise, 0f, 0f );
+
+		var clearEnough = scan.ClosestFrontDistance >= RequiredFrontClearance && HasClearanceForAvoidSide( scan );
+		if ( _stateClock > RecoverForwardSeconds && clearEnough )
+		{
+			_state = DriveState.Driving;
+			_avoidBias = 0f;
+			_unstickAttemptCount = 0;
+			Log.Info( $"[RaceBot] Unstick done. gear={tr?.Gear}" );
+			return;
+		}
+
+		if ( _stateClock <= RecoverForwardMaxSeconds )
+			return;
+
+		if ( scan.ClosestFrontDistance < RequiredFrontClearance || !HasClearanceForAvoidSide( scan ) )
+		{
+			StartUnstick( scan );
+			return;
+		}
+
+		_state = DriveState.Driving;
+		_avoidBias = 0f;
 	}
 
 	private void ApplyReverseInput( float steer, float reverseGas )
@@ -464,9 +552,32 @@ public sealed class RaceBotController : Component
 
 	private float PickSideSteer( ObstacleScan scan )
 	{
-		if ( scan.LeftClearance > scan.RightClearance + 40f ) return AvoidSteerStrong;
-		if ( scan.RightClearance > scan.LeftClearance + 40f ) return -AvoidSteerStrong;
-		return _avoidBias != 0 ? _avoidBias : (Random.Shared.Float() > 0.5f ? AvoidSteerStrong : -AvoidSteerStrong);
+		if ( scan.LeftClearance > scan.RightClearance + SidePreferGapDrivingInches )
+			return AvoidSteerStrong;
+		if ( scan.RightClearance > scan.LeftClearance + SidePreferGapDrivingInches )
+			return -AvoidSteerStrong;
+
+		return _avoidBias != 0
+			? _avoidBias
+			: (Random.Shared.Float() > 0.5f ? AvoidSteerStrong : -AvoidSteerStrong);
+	}
+
+	private float PickDrivingAvoidSteer( ObstacleScan scan )
+	{
+		var sideDelta = scan.LeftClearance - scan.RightClearance;
+		float direction = MathF.Abs( sideDelta ) > SidePreferGapDrivingInches
+			? MathF.Sign( sideDelta )
+			: MathF.Sign( _avoidBias );
+		if ( direction == 0f )
+			direction = Random.Shared.Float() > 0.5f ? 1f : -1f;
+
+		var sideNeed = MathX.Clamp(
+			(MathF.Abs( sideDelta ) - SidePreferGapDrivingInches) / AvoidSoftSideFullBiasInches,
+			0f,
+			1f );
+		var closeNeed = MathX.Clamp( 1f - scan.ClosestFrontDistance / AvoidObstacleInches, 0f, 1f );
+		var strength = MathX.Lerp( AvoidSoftSteerMin, AvoidSoftSteerMax, MathF.Max( sideNeed, closeNeed ) );
+		return direction * strength;
 	}
 
 	private void DriveToWaypoint( ObstacleScan scan )
@@ -477,83 +588,247 @@ public sealed class RaceBotController : Component
 			return;
 		}
 
-		var target = _waypoints[_currentWaypointIndex];
-		if ( !target.IsValid() )
+		var progressTarget = _waypoints[_currentWaypointIndex];
+		if ( !progressTarget.IsValid() )
 		{
 			_currentWaypointIndex++;
 			return;
 		}
 
-		var vehiclePos = WorldPosition;
-		var targetPos = target.WorldPosition;
-		var distance = (targetPos - vehiclePos).Length;
+		var previousVehiclePos = _lastWaypointCheckPosition;
+		var vehiclePos = VehiclePosition;
+		var progressTargetPos = progressTarget.WorldPosition;
 
-		if ( distance < StopDistance )
+		if ( HasPassedWaypoint( previousVehiclePos, vehiclePos, progressTargetPos ) )
 		{
-			target.WasPassed = true;
+			progressTarget.WasPassed = true;
 			_currentWaypointIndex++;
+			_lastWaypointCheckPosition = vehiclePos;
 			UpdateDebugState();
 			return;
 		}
 
+		if ( TrySkipMissedWaypoints( vehiclePos, scan ) )
+		{
+			_lastWaypointCheckPosition = vehiclePos;
+			UpdateDebugState();
+			return;
+		}
+		_lastWaypointCheckPosition = vehiclePos;
+
+		UpdateAvoidStateForScan( scan );
+
+		var driveTargetIndex = PickDriveTargetWaypointIndex( scan, vehiclePos );
+		var driveTarget = _waypoints[driveTargetIndex];
+		var targetPos = driveTarget.IsValid() ? driveTarget.WorldPosition : progressTargetPos;
 		var toTarget = (targetPos - vehiclePos).WithZ( 0 ).Normal;
 		var forward = ForwardFlat();
 		var angle = MathF.Atan2( forward.Cross( toTarget ).z, forward.Dot( toTarget ) );
 		var baseSteer = MathX.Clamp( angle / MathF.PI, -MaxSteerAngle, MaxSteerAngle );
 
 		var close = scan.ClosestFrontDistance < CloseObstacleInches;
+		var steer = ComputeSteerForDriving( scan, baseSteer, close );
+		var absAngle = MathF.Abs( angle );
+		var (throttle, brake) = ComputeThrottleBrakeForDriving( scan, absAngle, close );
+
+		ApplyInput( steer, throttle, brake, 0f );
+	}
+
+	private int PickDriveTargetWaypointIndex( ObstacleScan scan, Vector3 vehiclePos )
+	{
+		if ( !scan.FrontBlocked || scan.ClosestFrontDistance > AvoidObstacleInches )
+			return _currentWaypointIndex;
+
+		var maxIndex = Math.Min(
+			_currentWaypointIndex + Math.Max( 0, MaxWaypointLookaheadCount ),
+			_waypoints.Count - 1 );
+		if ( maxIndex <= _currentWaypointIndex )
+			return _currentWaypointIndex;
+
+		var forward = ForwardFlat();
+		var right = RightFlat();
+		var avoidSide = MathF.Sign( _avoidBias );
+		var bestIndex = _currentWaypointIndex;
+		var bestScore = float.MaxValue;
+
+		for ( var i = _currentWaypointIndex; i <= maxIndex; i++ )
+		{
+			var waypoint = _waypoints[i];
+			if ( !waypoint.IsValid() )
+				continue;
+
+			var toWaypoint = (waypoint.WorldPosition - vehiclePos).WithZ( 0 );
+			var distance = toWaypoint.Length;
+			if ( distance <= 1f )
+				continue;
+
+			var direction = toWaypoint.Normal;
+			var ahead = direction.Dot( forward );
+			if ( ahead < -0.2f )
+				continue;
+
+			var side = direction.Dot( right );
+			var sideMatchesAvoid = avoidSide == 0f || MathF.Sign( side ) == avoidSide;
+			var angleCost = MathF.Abs( MathF.Atan2( forward.Cross( direction ).z, ahead ) );
+			var skipCost = (i - _currentWaypointIndex) * 0.08f;
+			var sideCost = sideMatchesAvoid ? -0.25f : 0.25f;
+			var score = angleCost + skipCost + sideCost;
+
+			if ( score >= bestScore )
+				continue;
+
+			bestScore = score;
+			bestIndex = i;
+		}
+
+		return bestIndex;
+	}
+
+	private bool TrySkipMissedWaypoints( Vector3 vehiclePos, ObstacleScan scan )
+	{
+		var skipped = false;
+		var maxSkipIndex = Math.Min( _currentWaypointIndex + Math.Max( 0, MaxWaypointSkipCount ), _waypoints.Count - 1 );
+
+		while ( _currentWaypointIndex <= maxSkipIndex && _currentWaypointIndex < _waypoints.Count )
+		{
+			var waypoint = _waypoints[_currentWaypointIndex];
+			if ( !waypoint.IsValid() )
+			{
+				_currentWaypointIndex++;
+				skipped = true;
+				continue;
+			}
+
+			if ( !ShouldSkipWaypoint( vehiclePos, waypoint.WorldPosition, scan ) )
+				break;
+
+			waypoint.WasPassed = true;
+			_currentWaypointIndex++;
+			skipped = true;
+		}
+
+		return skipped;
+	}
+
+	private bool ShouldSkipWaypoint( Vector3 vehiclePos, Vector3 waypointPos, ObstacleScan scan )
+	{
+		var toWaypoint = (waypointPos - vehiclePos).WithZ( 0 );
+		var forward = ForwardFlat();
+		var right = RightFlat();
+		var aheadDistance = toWaypoint.Dot( forward );
+		var sideMiss = MathF.Abs( toWaypoint.Dot( right ) );
+
+		if ( aheadDistance < -StopDistance && sideMiss <= SkippedWaypointMissDistance )
+			return true;
+
+		if ( !scan.FrontBlocked || scan.ClosestFrontDistance > AvoidObstacleInches )
+			return false;
+
+		var targetIsNearObstacle = aheadDistance > 0f
+			&& aheadDistance <= scan.ClosestFrontDistance + StopDistance
+			&& sideMiss <= SkippedWaypointMissDistance;
+		return targetIsNearObstacle;
+	}
+
+	private bool HasPassedWaypoint( Vector3 previousPos, Vector3 currentPos, Vector3 waypointPos )
+	{
+		var previousFlat = previousPos.WithZ( 0 );
+		var currentFlat = currentPos.WithZ( 0 );
+		var waypointFlat = waypointPos.WithZ( 0 );
+		var movement = currentFlat - previousFlat;
+
+		if ( (waypointFlat - currentFlat).Length <= StopDistance )
+			return true;
+
+		var moveLengthSquared = movement.LengthSquared;
+		if ( moveLengthSquared <= 0.01f )
+			return false;
+
+		var t = MathX.Clamp( (waypointFlat - previousFlat).Dot( movement ) / moveLengthSquared, 0f, 1f );
+		var closestPoint = previousFlat + movement * t;
+		if ( (waypointFlat - closestPoint).Length <= StopDistance )
+			return true;
+
+		var toWaypoint = waypointFlat - currentFlat;
+		var forward = ForwardFlat();
+		var right = RightFlat();
+		var behindDistance = -toWaypoint.Dot( forward );
+		var sideMiss = MathF.Abs( toWaypoint.Dot( right ) );
+		return behindDistance > 0f
+			&& behindDistance <= WaypointBehindPassMaxDistance
+			&& sideMiss <= PassedWaypointMissDistance;
+	}
+
+	private void UpdateAvoidStateForScan( ObstacleScan scan )
+	{
 		var shouldAvoid = scan.FrontBlocked && scan.ClosestFrontDistance < AvoidObstacleInches;
 
 		if ( shouldAvoid && _state == DriveState.Driving )
 		{
-			_avoidBias = PickSideSteer( scan );
+			_avoidBias = PickDrivingAvoidSteer( scan );
 			_state = DriveState.AvoidingObstacle;
 			_stateClock = 0;
+			return;
 		}
-		else if ( _state == DriveState.AvoidingObstacle
+
+		var shouldExitAvoid =
+			_state == DriveState.AvoidingObstacle
 			&& _stateClock > AvoidHoldSeconds
-			&& (!scan.FrontBlocked || scan.ClosestFrontDistance > AvoidObstacleInches * 1.15f) )
+			&& (!scan.FrontBlocked || scan.ClosestFrontDistance > AvoidObstacleInches * AvoidExitDistanceMultiplier);
+
+		if ( shouldExitAvoid )
 		{
 			_state = DriveState.Driving;
 			_avoidBias = 0f;
 		}
+	}
 
-		float steer;
+	private float ComputeSteerForDriving( ObstacleScan scan, float baseSteer, bool close )
+	{
+		if ( _state != DriveState.AvoidingObstacle )
+			return baseSteer;
+
+		var blendedTarget = MathX.Clamp(
+			_avoidBias + baseSteer * AvoidWaypointSteerBlend,
+			-1f,
+			1f );
+
+		var closeWeight = MathX.Clamp(
+			1f - scan.ClosestFrontDistance / CloseObstacleInches,
+			AvoidCloseBlendClampMin,
+			AvoidCloseBlendClampMax );
+		var blendWeight = close ? closeWeight : AvoidFarBlendWeight;
+
+		return MathX.Clamp( MathX.Lerp( baseSteer, blendedTarget, blendWeight ), -1f, 1f );
+	}
+
+	private (float Throttle, float Brake) ComputeThrottleBrakeForDriving( ObstacleScan scan, float absAngle, bool close )
+	{
 		if ( _state == DriveState.AvoidingObstacle )
 		{
-			var targetSteer = MathX.Clamp( _avoidBias + baseSteer * 0.25f, -1f, 1f );
-			var w = close ? MathX.Clamp( 1f - scan.ClosestFrontDistance / CloseObstacleInches, 0.45f, 1f ) : 0.7f;
-			steer = MathX.Clamp( MathX.Lerp( baseSteer, targetSteer, w ), -1f, 1f );
-		}
-		else
-			steer = baseSteer;
-
-		var absAngle = MathF.Abs( angle );
-		float throttle;
-		float brake;
-
-		if ( _state == DriveState.AvoidingObstacle )
-		{
-			brake = close ? MathX.Clamp( 0.15f + (1f - scan.ClosestFrontDistance / CloseObstacleInches) * 0.45f, 0f, 0.65f ) : 0f;
-			throttle = MathX.Clamp( TurnThrottle + 0.1f - brake * 0.35f, 0.22f, MaxThrottle * 0.65f );
-		}
-		else if ( absAngle > 0.5f )
-		{
-			throttle = TurnThrottle;
-			brake = _chassis.TotalSpeed > 300 ? 0.45f : 0f;
-		}
-		else if ( absAngle > 0.2f )
-		{
-			throttle = MaxThrottle * 0.72f;
-			brake = 0f;
-		}
-		else
-		{
-			throttle = MaxThrottle;
-			brake = 0f;
+			var brake = close
+				? MathX.Clamp(
+					AvoidBrakeBase + (1f - scan.ClosestFrontDistance / CloseObstacleInches) * AvoidBrakeCloseScale,
+					0f,
+					AvoidBrakeClampMax )
+				: 0f;
+			var throttle = MathX.Clamp(
+				TurnThrottle + AvoidThrottleBump - brake * AvoidThrottleBrakeScale,
+				AvoidThrottleFloor,
+				MaxThrottle * AvoidThrottleCeilingRatio );
+			return (throttle, brake);
 		}
 
-		ApplyInput( steer, throttle, brake, 0f );
+		if ( absAngle > TurnAngleSharp )
+		{
+			var brake = _chassis.TotalSpeed > TurnSpeedBrakeThreshold ? TurnHardBrake : 0f;
+			return (TurnThrottle, brake);
+		}
+
+		if ( absAngle > TurnAngleMid )
+			return (MaxThrottle * CruiseThrottleMidRatio, 0f);
+
+		return (MaxThrottle, 0f);
 	}
 
 	private readonly record struct ObstacleScan(
@@ -561,137 +836,129 @@ public sealed class RaceBotController : Component
 		float ClosestFrontDistance,
 		float LeftClearance,
 		float RightClearance,
-		float RearClearance,
-		float AvoidSteer,
-		bool HitVehicleOrHardObstacle );
+		float RearClearance );
 
 	private ObstacleScan ScanObstacles()
 	{
 		var scene = Scene;
 		if ( scene?.IsValid != true )
-			return new ObstacleScan( false, ObstacleRayDistance, SideRayDistance, SideRayDistance, SideRayDistance, 0f, false );
+		{
+			return new ObstacleScan(
+				false,
+				ObstacleRayDistance,
+				SideRayDistance,
+				SideRayDistance,
+				SideRayDistance );
+		}
 
 		var origin = RayOrigin();
 		var forward = ForwardFlat();
 		var right = RightFlat();
 		var root = VehicleRoot;
 
-		SceneTraceResult CastRay( Vector3 start, Vector3 dir, float len )
-		{
-			return scene.Trace.Ray( start, start + dir * len )
-				.Size( RaySize )
-				.WithoutTags( "trigger" )
-				.IgnoreGameObjectHierarchy( root )
-				.Run();
-		}
-
-		bool IsVehicleHit( SceneTraceResult hit )
-		{
-			var go = hit.GameObject;
-			if ( !go.IsValid() )
-				return false;
-
-			var hitRoot = go.Root;
-			return hitRoot.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants ).IsValid()
-				|| hitRoot.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants ).IsValid();
-		}
-
-		bool IsObstacleHit( SceneTraceResult hit, out bool hardObstacle )
-		{
-			hardObstacle = false;
-			if ( !hit.Hit )
-				return false;
-
-			if ( hit.StartedSolid )
-			{
-				hardObstacle = true;
-				return true;
-			}
-
-			if ( IsVehicleHit( hit ) )
-			{
-				hardObstacle = true;
-				return true;
-			}
-
-			var isWallLike = hit.Normal.z <= ObstacleMaxNormalZ;
-			if ( isWallLike )
-				hardObstacle = true;
-
-			return isWallLike;
-		}
-
-		float ObstacleDistance( SceneTraceResult hit, float fallback, out bool hardObstacle )
-		{
-			return IsObstacleHit( hit, out hardObstacle ) ? hit.Distance : fallback;
-		}
-
 		var frontLeftOrigin = origin - right * BumperHalfWidth;
-		var frontCenterOrigin = origin;
 		var frontRightOrigin = origin + right * BumperHalfWidth;
-		var midOrigin = origin - forward * RayStartForward * 0.55f;
-
-		var frontLeft = CastRay( frontLeftOrigin, forward, ObstacleRayDistance );
-		var frontCenter = CastRay( frontCenterOrigin, forward, ObstacleRayDistance );
-		var frontRight = CastRay( frontRightOrigin, forward, ObstacleRayDistance );
+		var midOrigin = origin - forward * (RayStartForward * MidOriginBehindFactor);
 
 		var yaw = WorldRotation.Angles().yaw;
-		var leftForwardDir = Rotation.FromYaw( yaw + 24f ).Forward.WithZ( 0 ).Normal;
-		var rightForwardDir = Rotation.FromYaw( yaw - 24f ).Forward.WithZ( 0 ).Normal;
-		var leftForward = CastRay( frontLeftOrigin, leftForwardDir, ObstacleRayDistance * 0.9f );
-		var rightForward = CastRay( frontRightOrigin, rightForwardDir, ObstacleRayDistance * 0.9f );
+		var leftForwardDir = Rotation.FromYaw( yaw + ForwardConeYawDegrees ).Forward.WithZ( 0 ).Normal;
+		var rightForwardDir = Rotation.FromYaw( yaw - ForwardConeYawDegrees ).Forward.WithZ( 0 ).Normal;
 
-		var leftSide = CastRay( midOrigin - right * BumperHalfWidth * 0.8f, (forward - right * 0.7f).Normal, SideRayDistance );
-		var rightSide = CastRay( midOrigin + right * BumperHalfWidth * 0.8f, (forward + right * 0.7f).Normal, SideRayDistance );
+		var frontLeft = TraceObstacleRay( scene, root, frontLeftOrigin, forward, ObstacleRayDistance );
+		var frontCenter = TraceObstacleRay( scene, root, origin, forward, ObstacleRayDistance );
+		var frontRight = TraceObstacleRay( scene, root, frontRightOrigin, forward, ObstacleRayDistance );
+		var leftForward = TraceObstacleRay( scene, root, frontLeftOrigin, leftForwardDir, ObstacleRayDistance * ForwardConeLengthFactor );
+		var rightForward = TraceObstacleRay( scene, root, frontRightOrigin, rightForwardDir, ObstacleRayDistance * ForwardConeLengthFactor );
 
-		var rearOrigin = origin - forward * (RayStartForward + 30f);
-		var rearLeft = CastRay( rearOrigin - right * BumperHalfWidth, -forward, SideRayDistance );
-		var rearCenter = CastRay( rearOrigin, -forward, SideRayDistance );
-		var rearRight = CastRay( rearOrigin + right * BumperHalfWidth, -forward, SideRayDistance );
+		var leftSideDir = (forward - right * SideRayForwardMix).Normal;
+		var rightSideDir = (forward + right * SideRayForwardMix).Normal;
+		var leftSide = TraceObstacleRay(
+			scene,
+			root,
+			midOrigin - right * (BumperHalfWidth * MidOriginSideFactor),
+			leftSideDir,
+			SideRayDistance );
+		var rightSide = TraceObstacleRay(
+			scene,
+			root,
+			midOrigin + right * (BumperHalfWidth * MidOriginSideFactor),
+			rightSideDir,
+			SideRayDistance );
 
-		var hard = false;
-		var frontLeftDist = ObstacleDistance( frontLeft, ObstacleRayDistance, out var hardFrontLeft );
-		var frontCenterDist = ObstacleDistance( frontCenter, ObstacleRayDistance, out var hardFrontCenter );
-		var frontRightDist = ObstacleDistance( frontRight, ObstacleRayDistance, out var hardFrontRight );
-		var leftForwardDist = ObstacleDistance( leftForward, ObstacleRayDistance, out var hardLeftForward );
-		var rightForwardDist = ObstacleDistance( rightForward, ObstacleRayDistance, out var hardRightForward );
-		var leftClearance = ObstacleDistance( leftSide, SideRayDistance, out var hardLeftSide );
-		var rightClearance = ObstacleDistance( rightSide, SideRayDistance, out var hardRightSide );
+		var rearOrigin = origin - forward * (RayStartForward + RearOriginExtraForward);
+		var rearLeft = TraceObstacleRay( scene, root, rearOrigin - right * BumperHalfWidth, -forward, SideRayDistance );
+		var rearCenter = TraceObstacleRay( scene, root, rearOrigin, -forward, SideRayDistance );
+		var rearRight = TraceObstacleRay( scene, root, rearOrigin + right * BumperHalfWidth, -forward, SideRayDistance );
+
+		var frontLeftDist = ObstacleHitDistance( frontLeft, ObstacleRayDistance );
+		var frontCenterDist = ObstacleHitDistance( frontCenter, ObstacleRayDistance );
+		var frontRightDist = ObstacleHitDistance( frontRight, ObstacleRayDistance );
+		var leftForwardDist = ObstacleHitDistance( leftForward, ObstacleRayDistance );
+		var rightForwardDist = ObstacleHitDistance( rightForward, ObstacleRayDistance );
+		var leftClearance = ObstacleHitDistance( leftSide, SideRayDistance );
+		var rightClearance = ObstacleHitDistance( rightSide, SideRayDistance );
 		var rearClearance = MathF.Min(
-			ObstacleDistance( rearLeft, SideRayDistance, out var hardRearLeft ),
+			ObstacleHitDistance( rearLeft, SideRayDistance ),
 			MathF.Min(
-				ObstacleDistance( rearCenter, SideRayDistance, out var hardRearCenter ),
-				ObstacleDistance( rearRight, SideRayDistance, out var hardRearRight ) ) );
-
-		hard = hardFrontLeft
-			|| hardFrontCenter
-			|| hardFrontRight
-			|| hardLeftForward
-			|| hardRightForward
-			|| hardLeftSide
-			|| hardRightSide
-			|| hardRearLeft
-			|| hardRearCenter
-			|| hardRearRight;
+				ObstacleHitDistance( rearCenter, SideRayDistance ),
+				ObstacleHitDistance( rearRight, SideRayDistance ) ) );
 
 		var closestFront = MathF.Min( frontLeftDist, MathF.Min( frontCenterDist, frontRightDist ) );
 		var closestForwardCone = MathF.Min( closestFront, MathF.Min( leftForwardDist, rightForwardDist ) );
 		var frontBlocked = closestForwardCone < ObstacleRayDistance;
 
-		float avoid = 0f;
-		if ( frontBlocked )
+		return new ObstacleScan( frontBlocked, closestForwardCone, leftClearance, rightClearance, rearClearance );
+	}
+
+	private SceneTraceResult TraceObstacleRay( Scene scene, GameObject root, Vector3 start, Vector3 direction, float length )
+	{
+		var hits = scene.Trace.Ray( start, start + direction * length )
+			.Size( RaySize )
+			.UseHitPosition( true )
+			.WithoutTags( "trigger" )
+			.IgnoreGameObjectHierarchy( root )
+			.RunAll();
+
+		return hits.FirstOrDefault( hit => ClassifyObstacleHit( hit, out _ ) );
+	}
+
+	private float ObstacleHitDistance( SceneTraceResult hit, float fallbackLength )
+	{
+		return ClassifyObstacleHit( hit, out _ ) ? hit.Distance : fallbackLength;
+	}
+
+	private bool ClassifyObstacleHit( SceneTraceResult hit, out bool hardObstacle )
+	{
+		hardObstacle = false;
+		if ( !hit.Hit )
+			return false;
+
+		if ( hit.HitPosition.z - VehiclePosition.z > MaxObstacleHitHeight )
+			return false;
+
+		if ( ObstacleHitIsVehicle( hit ) )
 		{
-			if ( leftClearance > rightClearance + 35f ) avoid = AvoidSteerStrong;
-			else if ( rightClearance > leftClearance + 35f ) avoid = -AvoidSteerStrong;
-			else if ( leftForwardDist > rightForwardDist + 25f ) avoid = AvoidSteerStrong * 0.9f;
-			else if ( rightForwardDist > leftForwardDist + 25f ) avoid = -AvoidSteerStrong * 0.9f;
-			else if ( frontLeftDist > frontRightDist + 25f ) avoid = AvoidSteerStrong * 0.75f;
-			else if ( frontRightDist > frontLeftDist + 25f ) avoid = -AvoidSteerStrong * 0.75f;
-			else
-				avoid = _avoidBias != 0f ? _avoidBias : (Random.Shared.Float() > 0.5f ? AvoidSteerStrong * 0.75f : -AvoidSteerStrong * 0.75f);
+			hardObstacle = true;
+			return true;
 		}
 
-		return new ObstacleScan( frontBlocked, closestForwardCone, leftClearance, rightClearance, rearClearance, avoid, hard );
+		var wallLike = hit.Normal.z <= ObstacleMaxNormalZ;
+		if ( wallLike )
+			hardObstacle = true;
+
+		return wallLike;
+	}
+
+	private static bool ObstacleHitIsVehicle( SceneTraceResult hit )
+	{
+		var go = hit.GameObject;
+		if ( !go.IsValid() )
+			return false;
+
+		return go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndAncestors ).IsValid()
+			|| go.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndAncestors ).IsValid()
+			|| go.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants ).IsValid()
+			|| go.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants ).IsValid();
 	}
 
 	private void ApplyInput( float steer, float throttle, float brake, float handbrake )

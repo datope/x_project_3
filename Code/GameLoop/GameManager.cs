@@ -17,6 +17,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 	{
 		Listen( Stage.FinishUpdate, 0, PropPlacementForbiddenZoneTick, nameof( PropPlacementForbiddenZoneTick ) );
 		Listen( Stage.FinishUpdate, 0, TaxiRidePointRuntimeTick, nameof( TaxiRidePointRuntimeTick ) );
+		Listen( Stage.FinishUpdate, 0, RaceBotWaypointTrackRuntimeTick, nameof( RaceBotWaypointTrackRuntimeTick ) );
 		Listen( Stage.FinishUpdate, 0, TruckJobBoardRuntimeTick, nameof( TruckJobBoardRuntimeTick ) );
 		Listen( Stage.FinishUpdate, 0, TruckJobSession.UpdateRuntime, nameof( TruckJobSession.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.SkillChainHud.UpdateRuntime, nameof( Sandbox.UI.SkillChainHud.UpdateRuntime ) );
@@ -24,6 +25,7 @@ public sealed partial class GameManager : GameObjectSystem<GameManager>, Compone
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobsFullHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobsFullHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckCargoLoadingHud.UpdateRuntime, nameof( Sandbox.UI.TruckCargoLoadingHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, () => Sandbox.UI.TruckLoadingNavigationHud.UpdateRuntime( Game.ActiveScene ), nameof( Sandbox.UI.TruckLoadingNavigationHud.UpdateRuntime ) );
+		Listen( Stage.FinishUpdate, 0, Sandbox.UI.MapNavigationHud.UpdateRuntime, nameof( Sandbox.UI.MapNavigationHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.TruckJobTimerHud.UpdateRuntime, nameof( Sandbox.UI.TruckJobTimerHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, Sandbox.UI.RaceBotDebugHud.UpdateRuntime, nameof( Sandbox.UI.RaceBotDebugHud.UpdateRuntime ) );
 		Listen( Stage.FinishUpdate, 0, UiOffMode.Maintain, nameof( UiOffMode.Maintain ) );

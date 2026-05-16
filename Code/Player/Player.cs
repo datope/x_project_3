@@ -368,6 +368,13 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 			}
 		}
 
+		if ( IsSurfaceSitInputPressed() )
+		{
+			RequestSurfaceSit();
+			Input.Clear( "use" );
+			return;
+		}
+
 		if ( Input.Pressed( "undo" ) )
 		{
 			ConsoleSystem.Run( "undo" );

@@ -12,7 +12,13 @@ public sealed partial class GameManager
 	private const string RaceBotTag = "race_bot";
 	private const string RaceBotVehicleTag = "race_bot_vehicle";
 	private const string RaceBotWaypointTag = "race_bot_waypoint";
+	private const float RaceBotWaypointTrackPollInterval = 0.15f;
+	private const float RaceBotWaypointTrackMinSpacing = 157.48f;
 	private readonly List<GameObject> _botWaypoints = new();
+	private Connection _raceBotWaypointTrackOwner;
+	private Vector3 _raceBotWaypointTrackLastPosition;
+	private float _raceBotWaypointTrackPollAccumulator;
+	private bool _raceBotWaypointTrackActive;
 
 	/// <summary>
 	/// Spawn a Lada 2107 with a race bot sitting in the driver seat.
@@ -208,8 +214,8 @@ public sealed partial class GameManager
 	/// Add a waypoint at your current position.
 	/// Usage: botwaypoint add
 	/// </summary>
-	[ConCmd( "botwaypoint", ConVarFlags.Server, Help = "Add race bot waypoint. Usage: botwaypoint add | botwaypoint clear. Developer only." )]
-	private static void BotWaypointCommand( Connection source, string action = "add" )
+	[ConCmd( "botwaypoint", ConVarFlags.Server, Help = "Race bot waypoint tools. Usage: botwaypoint add | clear | track start | track stop | track clear. Developer only." )]
+	private static void BotWaypointCommand( Connection source, string action = "add", string mode = "" )
 	{
 		if ( !XAdmin.IsDeveloper( source ) )
 		{
@@ -240,22 +246,112 @@ public sealed partial class GameManager
 				source.SendLog( LogLevel.Info, "botwaypoint: cleared all waypoints." );
 				break;
 
+			case "track":
+				manager.HandleWaypointTrackCommand( source, player, mode );
+				break;
+
 			default:
-				source.SendLog( LogLevel.Warn, "botwaypoint: use 'add' or 'clear'." );
+				source.SendLog( LogLevel.Warn, "botwaypoint: use 'add', 'clear', 'track start', 'track stop' or 'track clear'." );
 				break;
 		}
 	}
 
-	private void AddWaypointAtPlayer( Player player )
+	private void HandleWaypointTrackCommand( Connection source, Player player, string mode )
 	{
-		if ( !player.IsValid() || !player.Controller.IsValid() )
+		switch ( mode.ToLower() )
+		{
+			case "start":
+				StartWaypointTrack( source, player );
+				break;
+
+			case "stop":
+				StopWaypointTrack();
+				source.SendLog( LogLevel.Info, $"botwaypoint track: stopped with {_botWaypoints.Count} waypoints." );
+				break;
+
+			case "clear":
+				StopWaypointTrack();
+				ClearWaypoints();
+				source.SendLog( LogLevel.Info, "botwaypoint track: stopped and cleared." );
+				break;
+
+			default:
+				source.SendLog( LogLevel.Warn, "botwaypoint track: use 'start', 'stop' or 'clear'." );
+				break;
+		}
+	}
+
+	private void StartWaypointTrack( Connection source, Player player )
+	{
+		if ( !TryGetWaypointTrackPosition( player, out var pos ) )
+		{
+			source.SendLog( LogLevel.Warn, "botwaypoint track: no valid player or vehicle position." );
+			return;
+		}
+
+		ClearWaypoints();
+		_raceBotWaypointTrackOwner = source;
+		_raceBotWaypointTrackActive = true;
+		_raceBotWaypointTrackPollAccumulator = 0f;
+		_raceBotWaypointTrackLastPosition = pos;
+		AddWaypointAtPosition( pos, source );
+		source.SendLog( LogLevel.Info, "botwaypoint track: started. Drive the route, then use 'botwaypoint track stop'." );
+	}
+
+	private void StopWaypointTrack()
+	{
+		_raceBotWaypointTrackActive = false;
+		_raceBotWaypointTrackOwner = null;
+		_raceBotWaypointTrackPollAccumulator = 0f;
+	}
+
+	private void RaceBotWaypointTrackRuntimeTick()
+	{
+		if ( !_raceBotWaypointTrackActive || !Networking.IsHost )
 			return;
 
+		_raceBotWaypointTrackPollAccumulator += Time.Delta;
+		if ( _raceBotWaypointTrackPollAccumulator < RaceBotWaypointTrackPollInterval )
+			return;
+
+		_raceBotWaypointTrackPollAccumulator = 0f;
+
+		var owner = _raceBotWaypointTrackOwner;
+		if ( owner is null || !owner.IsActive )
+		{
+			StopWaypointTrack();
+			return;
+		}
+
+		var player = Player.FindForConnection( owner );
+		if ( player is null || !TryGetWaypointTrackPosition( player, out var pos ) )
+		{
+			StopWaypointTrack();
+			return;
+		}
+
+		var distance = (pos - _raceBotWaypointTrackLastPosition).WithZ( 0 ).Length;
+		if ( distance < RaceBotWaypointTrackMinSpacing )
+			return;
+
+		_raceBotWaypointTrackLastPosition = pos;
+		AddWaypointAtPosition( pos, owner );
+	}
+
+	private void AddWaypointAtPlayer( Player player )
+	{
+		if ( !TryGetWaypointTrackPosition( player, out var pos ) )
+			return;
+
+		AddWaypointAtPosition( pos, player.Network.Owner );
+	}
+
+	private void AddWaypointAtPosition( Vector3 pos, Connection owner )
+	{
 		var scene = Scene ?? Game.ActiveScene;
 		if ( scene is null || !scene.IsValid )
 			return;
 
-		var pos = player.Controller.WorldPosition;
 		var index = _botWaypoints.Count;
 
 		var go = new GameObject( true, $"BotWaypoint_{index}" );
@@ -266,10 +362,35 @@ public sealed partial class GameManager
 		var wp = go.Components.Create<RaceBotWaypoint>();
 		wp.Index = index;
 
-		go.NetworkSpawn( true, player.Network.Owner );
+		go.NetworkSpawn( true, owner );
 		_botWaypoints.Add( go );
 
 		Log.Info( $"[RaceBot] Waypoint {index} added at: {pos.x:F0}, {pos.y:F0}, {pos.z:F0}" );
+	}
+
+	private bool TryGetWaypointTrackPosition( Player player, out Vector3 pos )
+	{
+		pos = default;
+		if ( !player.IsValid() || !player.Controller.IsValid() )
+			return false;
+
+		var chair = player.Scene.GetAll<BaseChair>()
+			.FirstOrDefault( x => x.IsOccupied && x.GetOccupant() == player.Controller );
+		if ( chair.IsValid() )
+		{
+			var vehicle = chair.GameObject.Root.Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndDescendants );
+			if ( vehicle.IsValid() )
+			{
+				pos = vehicle.WorldPosition;
+				return true;
+			}
+
+			pos = chair.GameObject.Root.WorldPosition;
+			return true;
+		}
+
+		pos = player.Controller.WorldPosition;
+		return true;
 	}
 
 	private void ClearWaypoints()
