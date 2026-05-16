@@ -866,6 +866,12 @@ VeloxNeoDriveTuneHud
 			pointer-events: none;
 		}
 
+		&.th-switch-row--last
+		{
+			border-bottom: none;
+			margin-bottom: 2px;
+		}
+
 		&.stage-locked
 		{
 			opacity: 0.38;

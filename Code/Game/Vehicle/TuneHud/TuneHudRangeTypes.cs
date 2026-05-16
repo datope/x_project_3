@@ -170,7 +170,7 @@ public sealed class TuneHudPowertrainRanges
 	public float MaxDownforceSpeedStep { get; init; }
 }
 
-/// <summary> Full tune HUD bounds for one vehicle + max kW cap per tune stage index 0..5. </summary>
+/// <summary> Full tune HUD bounds for one vehicle + max kW cap per tune stage index 0..5 (HUD rounds caps to 10 metric hp via <see cref="VehicleTuneHudRanges.GetMaxPowerKwCap"/>). </summary>
 public sealed class VehicleTuneHudRangeProfile
 {
 	public required TuneHudSuspensionRanges Suspension { get; init; }

@@ -315,7 +315,7 @@
             SyncMapTexturePanel();
             UpdateIconWarmup();
 
-            // Закрытие большой карты крестиком не проходит через slot9 — отпускаем мышь здесь
+            // Закрытие большой карты крестиком не проходит через MinimapExpand — отпускаем мышь здесь
             if ( _wasExpanded && !MinimapSource.IsExpanded )
             {
                 Mouse.Visibility = MouseVisibility.Auto;
@@ -323,7 +323,7 @@
                 _panY = 0;
             }
 
-            if ( Input.Pressed( "slot9" ) )
+            if ( Input.Pressed( "MinimapExpand" ) )
             {
                 MinimapSource.ToggleExpanded();
                 if ( MinimapSource.IsExpanded )
@@ -338,8 +338,8 @@
                 }
             }
 
-            if ( Input.Pressed( "zoom_in" ) || Input.Pressed( "slot7" ) ) MinimapSource.ZoomIn();
-            if ( Input.Pressed( "zoom_out" ) || Input.Pressed( "slot8" ) ) MinimapSource.ZoomOut();
+            if ( Input.Pressed( "MinimapZoomIn" ) ) MinimapSource.ZoomIn();
+            if ( Input.Pressed( "MinimapZoomOut" ) ) MinimapSource.ZoomOut();
 
             if ( MinimapSource.IsExpanded )
             {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using VeloxNeo;
 using VeloxNeo.Vehicles.Kamaz;
+using Sandbox.Citizen;
 using Sandbox.Driving;
 
 namespace VeloxNeo.Driving;
@@ -56,6 +57,14 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 		{
 			Vehicle = Components.Get<VeloxNeoVehicle>( FindMode.EverythingInSelfAndAncestors );
 			base.OnAwake();
+		}
+
+		public override void UpdatePlayerAnimator( PlayerController player, SkinnedModelRenderer renderer )
+		{
+			base.UpdatePlayerAnimator( player, renderer );
+
+			renderer.Set( "holdtype", (int)CitizenAnimationHelper.HoldTypes.None );
+			renderer.Set( "attack_hold", 0f );
 		}
 
 		[Property] public bool IsDriver { get; set; } = true;
@@ -496,7 +505,7 @@ public partial class VeloxNeoVehicle : Component, Component.IPressable, PlayerCo
 
 		if ( !IsProxy && Driver.IsValid() && !Driver.IsProxy )
 		{
-			if ( Input.Keyboard.Pressed( "b" ) )
+			if ( Input.Pressed( "VehicleFixedCam" ) )
 			{
 				VehicleFix3rdView.Enabled = !VehicleFix3rdView.Enabled;
 			}

@@ -7,7 +7,7 @@
 	{
 		<div class="music-hint">
 			<div class="hint-item">
-				<div class="key">@(Source?.ToggleKey ?? "M")</div>
+				<div class="key">@(Input.GetButtonOrigin( "VehicleMusicToggle" ) ?? "?")</div>
 				<div class="label">@(Source?.IsMusicPanelInteractive == true ? "Hide" : "Show more")</div>
 			</div>
 		</div>
@@ -178,14 +178,15 @@
 	protected override int BuildHash()
 	{
 		return HashCode.Combine(
-			Source?.IsMusicPanelVisible,
-			Source?.IsMusicPanelInteractive,
-			Source?.MusicHintLeft,
-			Source?.MusicHintTop,
-			Source?.MusicHintWidth,
-			Source?.MusicPanelHeight,
-			PlaylistDraft,
-			GamePreferences.ControlHints
-		);
+			HashCode.Combine(
+				Source?.IsMusicPanelVisible,
+				Source?.IsMusicPanelInteractive,
+				Source?.MusicHintLeft,
+				Source?.MusicHintTop,
+				Source?.MusicHintWidth,
+				Source?.MusicPanelHeight,
+				PlaylistDraft,
+				GamePreferences.ControlHints ),
+			Input.GetButtonOrigin( "VehicleMusicToggle" ) );
 	}
 }

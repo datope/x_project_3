@@ -173,8 +173,8 @@ public sealed partial class DragyHud : PanelComponent
 			? MathX.InchToMeter( chassis.TotalSpeed ) * 3.6f
 			: 0f;
 
-		// Toggle on "0" — only while in seat; time trial always blocks Dragy.
-		if ( inSeat && Input.Keyboard.Pressed( "0" ) && !TimeTrials.IsAnyActive )
+		// Toggle Dragy — only while in seat; time trial always blocks Dragy.
+		if ( inSeat && Input.Pressed( "DragyToggle" ) && !TimeTrials.IsAnyActive )
 		{
 			IsOpen = !IsOpen;
 			if ( IsOpen )

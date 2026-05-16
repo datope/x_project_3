@@ -168,6 +168,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	private float GetMaxPowerStageMax() => GetMaxPowerStageCapForStage( GetActiveTuneStage() );
 
+	private float GetMaxPowerHudMinKw() => VehicleTuneHudRanges.GetMaxPowerKwMinHud( HudVid );
+
 	private static string GetStageShortLabel( int stage ) => stage <= 0 ? "stock" : $"s{Math.Clamp( stage, 1, MaxTuneStage )}";
 
 	private static string GetVehiclePresetShortLabel( string vehicleId ) => (vehicleId ?? "").Trim() switch
@@ -181,10 +183,12 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 	private TuneStageRow[] GetMaxPowerStageRows()
 	{
+		var minHp = VehicleTuneHudRanges.KilowattsToHorsepower( GetMaxPowerHudMinKw() ).ToString( "0" );
 		var rows = new TuneStageRow[MaxTuneStage + 1];
 		for ( var stage = 0; stage <= MaxTuneStage; stage++ )
 		{
-			rows[stage] = new TuneStageRow( TuneStageLabels[stage], TuneStageCssClasses[stage], $"{HudP.MaxPowerKwMin.ToString( "0" )} - {GetMaxPowerStageCapForStage( stage ).ToString( "0" )} kW" );
+			var maxHp = VehicleTuneHudRanges.KilowattsToHorsepower( GetMaxPowerStageCapForStage( stage ) ).ToString( "0" );
+			rows[stage] = new TuneStageRow( TuneStageLabels[stage], TuneStageCssClasses[stage], $"{minHp} - {maxHp} HP" );
 		}
 
 		return rows;
@@ -320,7 +324,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		{
 			var maxAllowed = GetMaxPowerStageMax();
 
-			var clamped = Math.Clamp( value, HudP.MaxPowerKwMin, maxAllowed );
+			var clamped = Math.Clamp( value, GetMaxPowerHudMinKw(), maxAllowed );
 			if ( _sliderMaxPowerKw != clamped )
 			{
 				_sliderMaxPowerKw = clamped;
@@ -333,6 +337,34 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			}
 		}
 	}
+
+	/// <summary> Same engine power as <c>SliderMaxPowerKw</c> for HUD sliders in metric hp (step 10). </summary>
+	public float SliderMaxPowerHp
+	{
+		get => VehicleTuneHudRanges.KilowattsToHorsepower( _sliderMaxPowerKw );
+		set
+		{
+			var hpSnapped = MathF.Round( value / VehicleTuneHudRanges.PowerSliderHorsepowerStep ) * VehicleTuneHudRanges.PowerSliderHorsepowerStep;
+			var kw = VehicleTuneHudRanges.HorsepowerToKilowatts( hpSnapped );
+			var minKw = GetMaxPowerHudMinKw();
+			var maxKw = GetMaxPowerStageMax();
+			var clamped = Math.Clamp( kw, minKw, maxKw );
+			clamped = VehicleTuneHudRanges.RoundKilowattsToNearestTenHorsepower( clamped );
+			clamped = Math.Clamp( clamped, minKw, maxKw );
+			if ( _sliderMaxPowerKw != clamped )
+			{
+				_sliderMaxPowerKw = clamped;
+				StateHasChanged();
+			}
+			else if ( MathF.Abs( value - VehicleTuneHudRanges.KilowattsToHorsepower( clamped ) ) > 0.01f )
+				StateHasChanged();
+		}
+	}
+
+	public float HudMaxPowerSliderHpMin => VehicleTuneHudRanges.KilowattsToHorsepower( GetMaxPowerHudMinKw() );
+
+	public float HudMaxPowerSliderHpMax => VehicleTuneHudRanges.KilowattsToHorsepower( GetMaxPowerStageMax() );
+
 	public float SliderRevLimiter      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.RevLimiterRpm;
 	public float SliderEngineInertia   { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.Inertia;
 	public float SliderEngineLoss      { get; set; } = VeloxNeo.Vehicles.Lada2107.Lada2107Tune.Motor.EngineLossPercent;
@@ -424,23 +456,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 				MathF.Min( HudS.CasterMax, c0 * 1.22f ),
 				t );
 			SliderGripBalance = Lerp( 0.25f, -0.35f, t );
-		}
-	}
-
-	public float SimpleHandbrake
-	{
-		get
-		{
-			var hb0 = VehicleTuneHudBaseline.BrakesHandbrakeForce( HudVid );
-			return PercentFromRange( SliderHandbrakeForce, hb0 * 0.45f, hb0 * 1.10f );
-		}
-		set
-		{
-			var t = PercentToT( value );
-			var bf0 = VehicleTuneHudBaseline.BrakesBrakeForce( HudVid );
-			var hb0 = VehicleTuneHudBaseline.BrakesHandbrakeForce( HudVid );
-			SliderBrakeForce = Lerp( bf0 * 0.70f, bf0 * 1.12f, t );
-			SliderHandbrakeForce = Lerp( hb0 * 0.45f, hb0 * 1.10f, t );
 		}
 	}
 
@@ -659,7 +674,6 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 
 		var profile = VehicleTuneHudRanges.Resolve( vehicleId );
 		var s = profile.Suspension;
-		var p = profile.Powertrain;
 
 		for ( var stage = 0; stage <= MaxTuneStage; stage++ )
 		{
@@ -674,7 +688,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 				continue;
 			if ( !ValueFitsTuneStage( tune.Downforce ?? VehicleTuneHudBaseline.DownforceStrength( vehicleId ), s.DownforceMin, s.DownforceMax, TuneStageProfile.ProgressiveMax, s.DownforceMin, VehicleTuneHudBaseline.DownforceStrength( vehicleId ), stage, vehicleId ) )
 				continue;
-			if ( !ValueFitsTuneStage( tune.MaxPowerKw ?? VehicleTuneHudBaseline.MotorMaxPowerKw( vehicleId ), p.MaxPowerKwMin, maxKw, TuneStageProfile.StageFree, p.MaxPowerKwMin, maxKw, stage, vehicleId ) )
+			if ( !ValueFitsTuneStage( tune.MaxPowerKw ?? VehicleTuneHudBaseline.MotorMaxPowerKw( vehicleId ), VehicleTuneHudRanges.GetMaxPowerKwMinHud( vehicleId ), maxKw, TuneStageProfile.StageFree, VehicleTuneHudRanges.GetMaxPowerKwMinHud( vehicleId ), maxKw, stage, vehicleId ) )
 				continue;
 
 			if ( tune.DifferentialType == Differential.DifferentialType.LimitedSlip && stage < 3 )
@@ -897,7 +911,9 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		SliderMaxRollDegrees = ClampTuneStageValue( SliderMaxRollDegrees, HudS.BodyAngleLimitMin, HudS.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VehicleTuneHudBaseline.MaxRollDegrees( vid ), HudS.BodyAngleLimitMax );
 		SliderMaxPitchDegrees = ClampTuneStageValue( SliderMaxPitchDegrees, HudS.BodyAngleLimitMin, HudS.BodyAngleLimitMax, TuneStageProfile.StageOneFull, VehicleTuneHudBaseline.MaxPitchDegrees( vid ), HudS.BodyAngleLimitMax );
 
-		SliderMaxPowerKw = Math.Clamp( SliderMaxPowerKw, HudP.MaxPowerKwMin, GetMaxPowerStageMax() );
+		var minPowerKw = VehicleTuneHudRanges.GetMaxPowerKwMinHud( vid );
+		var maxPowerKw = GetMaxPowerStageMax();
+		SliderMaxPowerKw = Math.Clamp( VehicleTuneHudRanges.RoundKilowattsToNearestTenHorsepower( Math.Clamp( SliderMaxPowerKw, minPowerKw, maxPowerKw ) ), minPowerKw, maxPowerKw );
 		SliderRevLimiter = ClampTuneStageValue( SliderRevLimiter, HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, HudP.RevLimiterRpmMin, VehicleTuneHudBaseline.MotorRevLimiterRpm( vid ) );
 		SliderEngineInertia = ClampTuneStageValue( SliderEngineInertia, HudP.EngineInertiaMin, HudP.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorInertia( vid ), HudP.EngineInertiaMax );
 		SliderEngineLoss = ClampTuneStageValue( SliderEngineLoss, HudP.EngineLossPercentMin, HudP.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorEngineLossPercent( vid ), HudP.EngineLossPercentMax );
@@ -1628,6 +1644,8 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 			LicensePlateTextDraft = car.EffectiveLicensePlateText;
 		}
 
+		ClampSlidersToActiveTuneStage();
+
 		StorePrev();
 		StateHasChanged();
 	}
@@ -1834,7 +1852,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 		pt.TransmissionType = SwitchIsManualGearbox ? Transmission.TransmissionShiftType.Manual : Transmission.TransmissionShiftType.Automatic;
 		pt.IsSequential = SwitchIsManualGearbox && SwitchIsSequential;
 
-		pt.MaxPowerKw = Math.Clamp( SliderMaxPowerKw, HudP.MaxPowerKwMin, GetMaxPowerStageMax() );
+		pt.MaxPowerKw = Math.Clamp( SliderMaxPowerKw, VehicleTuneHudRanges.GetMaxPowerKwMinHud( hudVid ), GetMaxPowerStageMax() );
 		pt.RevLimiterRpm = ClampTuneStageValue( SliderRevLimiter, HudP.RevLimiterRpmMin, HudP.RevLimiterRpmMax, TuneStageProfile.ProgressiveMax, HudP.RevLimiterRpmMin, VehicleTuneHudBaseline.MotorRevLimiterRpm( hudVid ) );
 		pt.EngineInertia = ClampTuneStageValue( SliderEngineInertia, HudP.EngineInertiaMin, HudP.EngineInertiaMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorInertia( hudVid ), HudP.EngineInertiaMax );
 		pt.EngineLossPercent = ClampTuneStageValue( SliderEngineLoss, HudP.EngineLossPercentMin, HudP.EngineLossPercentMax, TuneStageProfile.ProgressiveMin, VehicleTuneHudBaseline.MotorEngineLossPercent( hudVid ), HudP.EngineLossPercentMax );
@@ -2696,7 +2714,7 @@ public sealed partial class VeloxNeoDriveTuneHud : PanelComponent
 						(int)SliderSpring,
 						(int)SliderRebound,
 						(int)SliderCompression,
-						(int)SliderMaxPowerKw,
+						(int)SliderMaxPowerHp,
 						(int)SliderRevLimiter,
 						(int)(SliderLossTorqueMult * 1000f),
 						SwitchIsManualGearbox ? 1 : 0

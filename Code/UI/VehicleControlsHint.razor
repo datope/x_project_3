@@ -39,7 +39,7 @@
         var inSeat = Player.IsLocalPlayerInSeat();
         Panel.Style.Bottom = 24f * Hud.Scale;
 
-        if ( inSeat && Input.Keyboard.Pressed( "O" ) )
+        if ( inSeat && Input.Pressed( "ControlHintsToggle" ) )
         {
             IsOpen = !IsOpen;
             StateHasChanged();

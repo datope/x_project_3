@@ -1839,15 +1839,15 @@
               "Flags": 0,
               "EvictionThreshold": 1.3,
               "MaxSimultaneousStreams": 2,
-              "RecreateCooldownSeconds": 0.75,
-              "RecreateDebounceSeconds": 0.35,
-              "StoppedStreamKeepAliveSeconds": 8,
               "OnComponentDestroy": null,
               "OnComponentDisabled": null,
               "OnComponentEnabled": null,
               "OnComponentFixedUpdate": null,
               "OnComponentStart": null,
-              "OnComponentUpdate": null
+              "OnComponentUpdate": null,
+              "RecreateCooldownSeconds": 0.75,
+              "RecreateDebounceSeconds": 0.35,
+              "StoppedStreamKeepAliveSeconds": 8
             }
           ],
           "Children": []

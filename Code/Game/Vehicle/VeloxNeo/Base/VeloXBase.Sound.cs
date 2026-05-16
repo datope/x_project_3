@@ -158,9 +158,9 @@ public abstract partial class VeloxNeoBase : Component, Component.ICollisionList
 
 	private void UpdateHornInput()
 	{
-		if ( Sandbox.Input.Keyboard.Pressed( "f" ) )
+		if ( Sandbox.Input.Pressed( "VehicleHorn" ) )
 			StartHorn();
-		else if ( Sandbox.Input.Keyboard.Released( "f" ) )
+		else if ( Sandbox.Input.Released( "VehicleHorn" ) )
 			StopHorn();
 	}
 

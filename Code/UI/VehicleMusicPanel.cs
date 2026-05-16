@@ -21,8 +21,6 @@ public sealed class VehicleMusicPanel : Component
 	/// </summary>
 	[Property] public string WebPlayerBaseUrl { get; set; } = "https://f4menu-web-production.up.railway.app";
 
-	[Property] public string ToggleKey { get; set; } = "M";
-
 	[Property] public float WidthHudUnits { get; set; } = HudPainterExtensions.RightHudPanelWidthUnits;
 
 	/// <summary> Высота (юниты HUD), когда плеер не в фокусе (M не нажат, клик по плееру выкл). </summary>
@@ -218,7 +216,7 @@ public sealed class VehicleMusicPanel : Component
 
 		RefreshUrl();
 
-		if ( !string.IsNullOrWhiteSpace( ToggleKey ) && Input.Keyboard.Pressed( ToggleKey ) )
+		if ( Input.Pressed( "VehicleMusicToggle" ) )
 		{
 			_interactive = !_interactive;
 			ApplyPointer();

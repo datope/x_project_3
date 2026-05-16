@@ -13,6 +13,7 @@ public static class MapNavigationTarget
 {
 	private const float ArrivalDistance = 950f;
 	private static readonly Vector3 LadaButtonTeleportPosition = new( -18999.9355f, 95856.625f, 175.087479f );
+	private static readonly Vector3 LadaDriverOwnerTeleportPosition = new( -19579.418f, 95859.6797f, 351.18811f );
 
 	private static string _targetId = "";
 	private static string _title = "";
@@ -76,13 +77,54 @@ public static class MapNavigationTarget
 		if ( player is not { IsValid: true } )
 			return;
 
-		if ( TimeTrial1Session.TryGetLocalVehicle( out var vehicle ) && vehicle.IsValid() )
+		if ( VeloxNeoRaceRecords.TryGetLocalDrivenVeloxVehicle( out var drivenVehicle )
+		     && drivenVehicle.IsValid()
+		     && IsVehicleOwnedByLocalPlayer( drivenVehicle, player ) )
 		{
-			TeleportObject( vehicle.GameObject.Root );
+			TeleportObject( drivenVehicle.GameObject.Root, LadaDriverOwnerTeleportPosition );
 			return;
 		}
 
-		TeleportObject( player.GameObject.Root );
+		EjectLocalPlayerFromAnyChair( player );
+		var body = player.Controller.GameObject;
+		if ( !body.IsValid() )
+			return;
+
+		body.SetParent( null, true );
+		TeleportObject( body, LadaButtonTeleportPosition );
+	}
+
+	private static bool IsVehicleOwnedByLocalPlayer( VeloxNeoVehicle vehicle, Player player )
+	{
+		if ( !vehicle.IsValid() || !player.IsValid() )
+			return false;
+		var playerOwner = player.Network.Owner;
+		if ( playerOwner is null )
+			return false;
+		var vehicleOwner = vehicle.GameObject.Network.Owner;
+		if ( vehicleOwner is null )
+			vehicleOwner = Ownable.FindInSelfOrAncestors( vehicle.GameObject )?.Owner;
+		return vehicleOwner is not null && vehicleOwner == playerOwner;
+	}
+
+	private static void EjectLocalPlayerFromAnyChair( Player player )
+	{
+		if ( player.Controller is not { IsValid: true } pc )
+			return;
+		var scene = player.Scene;
+		if ( scene is null || !scene.IsValid )
+			return;
+
+		foreach ( var chair in scene.GetAll<BaseChair>() )
+		{
+			if ( !chair.IsValid() || !chair.IsOccupied )
+				continue;
+			if ( chair.GetOccupant() != pc )
+				continue;
+
+			chair.Eject( pc );
+			return;
+		}
 	}
 
 	public static void UpdateRuntime()
@@ -102,12 +144,12 @@ public static class MapNavigationTarget
 			Clear();
 	}
 
-	private static void TeleportObject( GameObject target )
+	private static void TeleportObject( GameObject target, Vector3 worldPosition )
 	{
 		if ( !target.IsValid() || target.IsProxy )
 			return;
 
-		target.WorldPosition = LadaButtonTeleportPosition;
+		target.WorldPosition = worldPosition;
 		target.Transform.ClearInterpolation();
 
 		var chassis = target.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );

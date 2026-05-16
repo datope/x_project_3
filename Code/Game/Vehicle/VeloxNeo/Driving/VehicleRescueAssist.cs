@@ -69,7 +69,7 @@ public sealed class VehicleRescueAssist : Component
 	{
 		if ( UseHornStyleRescueBinding() )
 		{
-			var key = Input.GetButtonOrigin( "Horn" );
+			var key = Input.GetButtonOrigin( "VehicleHorn" );
 			return string.IsNullOrWhiteSpace( key ) ? "F" : key;
 		}
 
@@ -405,7 +405,7 @@ public sealed class VehicleRescueAssist : Component
 	private static bool IsRescueButtonPressed()
 	{
 		return UseHornStyleRescueBinding()
-			? Sandbox.Input.Keyboard.Pressed( "f" )
+			? Sandbox.Input.Pressed( "VehicleHorn" )
 			: Sandbox.Input.Pressed( "TuneshopTune" );
 	}
 

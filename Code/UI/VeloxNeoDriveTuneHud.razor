@@ -203,6 +203,16 @@
 							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.ProgressiveMax, 0f, 65f ))" step="1" Value:bind=@SimpleStability NumberFormat="0" />
 						</div>
 
+						<div class="th-slider-row">
+							<div class="th-slider-head">
+								<span class="th-param-name">Drift Angle</span>
+								<span class="th-param-val">@SimpleDriftAngle.ToString( "0" )%</span>
+								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageFree, 0f, 100f, "0", "%" )
+							</div>
+							<div class="th-param-desc">More gives extra steering lock and makes sideways control easier.</div>
+							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleDriftAngle NumberFormat="0" />
+						</div>
+
 						<div class="th-switch-row @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchABSEnabled = !SwitchABSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
 							<div class="th-switch-text">
 								<div class="th-param-name">ABS</div>
@@ -214,7 +224,7 @@
 							</div>
 						</div>
 
-						<div class="th-switch-row @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
+						<div class="th-switch-row th-switch-row--last @StageLockedSwitchClass( 1 )" @onclick=@(() => { if ( IsTuneStageUnlocked( 1 ) ) { SwitchTCSEnabled = !SwitchTCSEnabled; ApplyToVehicle(); StateHasChanged(); } })>
 							<div class="th-switch-text">
 								<div class="th-param-name">Traction Control</div>
 								<div class="th-param-desc">Brakes spinning wheels to reduce wheelspin. Disable for drag launches or drifting.</div>
@@ -223,26 +233,6 @@
 							<div class="th-switch-track @(SwitchTCSEnabled && IsTuneStageUnlocked( 1 ) ? "active" : "")">
 								<div class="th-switch-thumb"></div>
 							</div>
-						</div>
-
-						<div class="th-slider-row">
-							<div class="th-slider-head">
-								<span class="th-param-name">Drift Angle</span>
-								<span class="th-param-val">@SimpleDriftAngle.ToString( "0" )%</span>
-								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageFree, 0f, 100f, "0", "%" )
-							</div>
-							<div class="th-param-desc">More gives extra steering lock and makes sideways control easier.</div>
-							<SliderControl min="0" max="100" step="1" Value:bind=@SimpleDriftAngle NumberFormat="0" />
-						</div>
-
-						<div class="th-slider-row th-slider-row--last">
-							<div class="th-slider-head">
-								<span class="th-param-name">Handbrake / Initiation</span>
-								<span class="th-param-val">@SimpleHandbrake.ToString( "0" )%</span>
-								@TuneStageInfo( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f, "0", "%" )
-							</div>
-							<div class="th-param-desc">More gives stronger brakes and handbrake for sharper drift entries.</div>
-							<SliderControl min="0" max="@(TuneStageMax( 0f, 100f, TuneStageProfile.StageOneFull, 0f, 70f ))" step="1" Value:bind=@SimpleHandbrake NumberFormat="0" />
 						</div>
 						}
 
@@ -590,11 +580,11 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Power</span>
-								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
+								<span class="th-param-val">@SliderMaxPowerHp.ToString( "0" ) HP</span>
 								@MaxPowerStageInfo()
 							</div>
 							<div class="th-param-desc">More gives a stronger engine and a higher useful rev range.</div>
-							<SliderControl min="@(HudP.MaxPowerKwMin)" max="@(GetMaxPowerStageMax())" step="@(HudP.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
+							<SliderControl min="@(HudMaxPowerSliderHpMin)" max="@(HudMaxPowerSliderHpMax)" step="@(VehicleTuneHudRanges.PowerSliderHorsepowerStep)" Value:bind=@SliderMaxPowerHp NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">
@@ -682,11 +672,11 @@
 						<div class="th-slider-row">
 							<div class="th-slider-head">
 								<span class="th-param-name">Max Power</span>
-								<span class="th-param-val">@SliderMaxPowerKw.ToString( "0" ) kW (@((SliderMaxPowerKw * 1.36f).ToString( "0" )) HP)</span>
+								<span class="th-param-val">@SliderMaxPowerHp.ToString( "0" ) HP</span>
 								@MaxPowerStageInfo()
 							</div>
 							<div class="th-param-desc">Peak power output. Higher means more top speed and acceleration</div>
-							<SliderControl min="@(HudP.MaxPowerKwMin)" max="@(GetMaxPowerStageMax())" step="@(HudP.MaxPowerKwStep)" Value:bind=@SliderMaxPowerKw NumberFormat="0" />
+							<SliderControl min="@(HudMaxPowerSliderHpMin)" max="@(HudMaxPowerSliderHpMax)" step="@(VehicleTuneHudRanges.PowerSliderHorsepowerStep)" Value:bind=@SliderMaxPowerHp NumberFormat="0" />
 						</div>
 
 						<div class="th-slider-row">

@@ -35,7 +35,7 @@
     void UpdateSpawnMenuState()
     {
         var openSpawnMenu = Input.Down("spawnmenu");
-        var openInspectMenu = Input.Down("inspectmenu") && XAdmin.IsDeveloper( Connection.Local );
+        var openInspectMenu = Input.Keyboard.Down( "c" ) && XAdmin.IsDeveloper( Connection.Local );
         var openAnyMenu = openSpawnMenu || openInspectMenu;
 
         stickOpen = stickOpen || (Sandbox.UI.InputFocus.Current?.Ancestors.Contains(Panel) ?? false);
@@ -59,7 +59,7 @@
             {
                 Sandbox.Services.Stats.Increment( "spawnmenus_opened", 1 );
 
-                if (Input.Pressed("inspectmenu") && XAdmin.IsDeveloper( Connection.Local ))
+                if (Input.Keyboard.Pressed("c") && XAdmin.IsDeveloper( Connection.Local ))
                 {
                     SwitchMode("ContextMenuHost", false);
                     PanelSwitcher.SkipTransitions();
