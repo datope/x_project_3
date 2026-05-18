@@ -1795,7 +1795,6 @@
               "OnComponentStart": null,
               "OnComponentUpdate": null,
               "RightEdgeInsetHudUnits": 32,
-              "ToggleKey": "M",
               "VolumeWheelStep": 5,
               "WebPlayerBaseUrl": "https://f4menu-web-production.up.railway.app",
               "WebWarmupFallbackSeconds": 2,
@@ -8064,18 +8063,18 @@
       "CustomBounds": false
     },
     "GameObjectSystems": {
-      "Sandbox.MovieMaker.MovieRecorderSystem": {
-        "DisableClientRecording": false
+      "Sandbox.SelectionSetsSystem": {
+        "Data": {
+          "SelectionSets": []
+        }
       },
       "Sandbox.Clutter.ClutterGridSystem": {
         "Storage": {
           "$blob": "ddbc3c60-18af-4565-ab50-735a55b3b7ec"
         }
       },
-      "Sandbox.SelectionSetsSystem": {
-        "Data": {
-          "SelectionSets": []
-        }
+      "Sandbox.MovieMaker.MovieRecorderSystem": {
+        "DisableClientRecording": false
       }
     }
   },

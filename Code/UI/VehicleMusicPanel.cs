@@ -478,8 +478,8 @@ public sealed class VehicleMusicPanel : Component
 		if ( !chair.IsValid() )
 			return;
 
-		var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
-		var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
+		var isForward = Input.Down( "Forward" );
+		var isBackward = Input.Down( "Backward" );
 		throttle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
 		brake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );
 

@@ -1,6 +1,6 @@
 {
-  "hint.discord": "Discord ({input:OpenDiscordTab})",
-  "hint.bugreport": "Нашёл баг? Сообщи нам в Discord — каждый репорт помогает улучшить игру!",
+  "hint.discord": "Нажми {input:OpenDiscordTab}, чтобы открыть наш Discord",
+  "hint.bugreport": "Нашёл баг? Сообщи нам в Discord",
   "hint.gamemenu": "Нажми {input:F4Menu}, чтобы открыть игровое меню",
   "hint.minimapexpand": "Нажми {input:MinimapExpand}, чтобы развернуть миникарту"
 }

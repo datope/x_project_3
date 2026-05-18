@@ -8,20 +8,20 @@
     <div class="controls-wrap">
         <div class="bar">
             <div class="chat_entry">
-                <div class="key">V</div>
+                <div class="key">@(Input.GetButtonOrigin( "Voice" ) ?? "?")</div>
                 <div class="author">Voice</div>
-                <div class="key">Enter</div>
+                <div class="key">@(Input.GetButtonOrigin( "Chat" ) ?? "?")</div>
                 <div class="author">Chat</div>
-                <div class="key">P</div>
+                <div class="key">@(Input.GetButtonOrigin( "F4Menu" ) ?? "?")</div>
                 <div class="author">Game menu</div>
-                <div class="key">O</div>
+                <div class="key">@(Input.GetButtonOrigin( "ControlHintsToggle" ) ?? "?")</div>
                 <div class="author">Hide controls</div>
             </div>
         </div>
 
         <div class="collapsed-bar">
             <div class="chat_entry">
-                <div class="key">O</div>
+                <div class="key">@(Input.GetButtonOrigin( "ControlHintsToggle" ) ?? "?")</div>
                 <div class="author">Show controls</div>
             </div>
         </div>
@@ -48,4 +48,12 @@
         SetClass( "hide", !GamePreferences.ControlHints || (Player.FindLocalPlayer()?.WantsHideHud ?? false) || inSeat || TuneshopTuneSession.IsActive );
         SetClass( "collapsed", !IsOpen );
     }
+
+    protected override int BuildHash() => HashCode.Combine(
+        IsOpen,
+        GamePreferences.ControlHints,
+        Input.GetButtonOrigin( "Voice" ) ?? "",
+        Input.GetButtonOrigin( "Chat" ) ?? "",
+        Input.GetButtonOrigin( "F4Menu" ) ?? "",
+        Input.GetButtonOrigin( "ControlHintsToggle" ) ?? "" );
 }

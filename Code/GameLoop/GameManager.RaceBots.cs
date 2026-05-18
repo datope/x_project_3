@@ -164,6 +164,7 @@ public sealed partial class GameManager
 		{
 			controller = vehicle.Components.Create<RaceBotController>();
 		}
+		controller.DebugDrawRaycasts = true;
 
 		// Start driving if waypoints exist
 		controller.StartDriving();

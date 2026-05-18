@@ -725,9 +725,9 @@ public sealed partial class Player : Component, Component.IDamageable, PlayerCon
 
 			if ( showPedals )
 			{
-				// Считываем ввод только у водителя (имена из Input.config + старые алиасы).
-				var isForward = Input.Down( "Forward" ) || Input.Down( "forward" ) || Input.Down( "moveforward" );
-				var isBackward = Input.Down( "Backward" ) || Input.Down( "backward" ) || Input.Down( "back" ) || Input.Down( "moveback" );
+				// Считываем ввод только у водителя (Forward / Backward — единые имена в Input.config).
+				var isForward = Input.Down( "Forward" );
+				var isBackward = Input.Down( "Backward" );
 
 				var rawThrottle = Math.Max( isForward ? 1f : 0f, Input.GetAnalog( InputAnalog.RightTrigger ) );
 				var rawBrake = Math.Max( isBackward ? 1f : 0f, Input.GetAnalog( InputAnalog.LeftTrigger ) );

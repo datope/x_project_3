@@ -1,6 +1,6 @@
 {
-  "hint.discord": "Discord ({input:OpenDiscordTab})",
-  "hint.bugreport": "Found a bug? Report it in our Discord — every report helps us improve the game!",
+  "hint.discord": "Press {input:OpenDiscordTab} to open our Discord",
+  "hint.bugreport": "Found a bug? Report it in our Discord",
   "hint.gamemenu": "Press {input:F4Menu} to open the game menu",
   "hint.minimapexpand": "Press {input:MinimapExpand} to expand the minimap"
 }

@@ -9,8 +9,8 @@
     @if ( GamePreferences.ControlHints && MinimapSource?.IsExpanded != true )
     {
         <div class="minimap-hint">
-            <div class="hint-item"><div class="key">7 / 8</div><div class="label">Zoom</div></div>
-            <div class="hint-item"><div class="key">9</div><div class="label">Big map</div></div>
+            <div class="hint-item"><div class="key">@( $"{Input.GetButtonOrigin( "MinimapZoomIn" ) ?? "?"} / {Input.GetButtonOrigin( "MinimapZoomOut" ) ?? "?"}")</div><div class="label">Zoom</div></div>
+            <div class="hint-item"><div class="key">@(Input.GetButtonOrigin( "MinimapExpand" ) ?? "?")</div><div class="label">Big map</div></div>
         </div>
     }
     @if ( MinimapSource?.IsExpanded == true )
@@ -757,7 +757,11 @@
             th = (int)tex.Size.y;
         }
         var mapHash = HashCode.Combine( IsVisible, MapDebug, tex, tw, th, _otherPlayersHash, _localPlayerMarkerHash, _timeTrialMinimapHash );
-        return HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady, GamePreferences.ControlHints, _navigationDestinationsHash );
+        return HashCode.Combine(
+            HashCode.Combine( mapHash, OnboardingFlow.Revision, OnboardingFlow.CurrentTask, OnboardingFlow.IsActive, _iconsReady, GamePreferences.ControlHints, _navigationDestinationsHash ),
+            Input.GetButtonOrigin( "MinimapZoomIn" ) ?? "",
+            Input.GetButtonOrigin( "MinimapZoomOut" ) ?? "",
+            Input.GetButtonOrigin( "MinimapExpand" ) ?? "" );
     }
 }
 
