@@ -129,7 +129,39 @@ public sealed class RaceBotController : Component
 	[Property] public float RecoverForwardSeconds { get; set; } = 0.65f;
 	[Property] public float RecoverForwardMaxSeconds { get; set; } = 2f;
 	[Property] public float ReverseGas { get; set; } = 0.5f;
-	[Property] public bool DebugDrawRaycasts { get; set; }
+	public const int DebugDrawPoints = 1 << 0;
+	public const int DebugDrawRays = 1 << 1;
+	public const int DebugDrawArcs = 1 << 2;
+	public const int DebugDrawSlope = 1 << 3;
+
+	[Property] public int DebugDrawMode { get; set; } // Bitmask: 1=points, 2=rays, 4=arcs, 8=slope crawler
+
+	private const float Wheelbase = 106f;
+	private const float ArcCheckDistance = 600f;
+	private const float ArcPlannerMaxDistance = 1800f;
+	private const float ArcPlannerReactionSeconds = 0.75f;
+	private const float ArcPlannerBrakeAcceleration = 650f;
+	private const float ArcPlannerTraceSize = 18f;
+	private const float ArcPlannerHardImpact = 0.72f;
+	private const float ArcPlannerGrazingImpact = 0.25f;
+	private const float ArcPlannerHardBrakeDistance = 330f;
+	private const float ArcPlannerAvoidMaxDistance = 900f;
+	private const float ArcPlannerPanicTimeSeconds = 0.55f;
+	private const float ArcPlannerBrakeTimeSeconds = 1.15f;
+	private const float ArcPlannerFarBrakeMax = 0.18f;
+	private const float ArcPlannerNearBrakeMax = 0.42f;
+	private const int ArcPlannerSegments = 18;
+	private const int ArcSegments = 28;
+	private const float ArcWidth = 40f;
+	private const float SlopeCrawlerLength = 420f;
+	private const int SlopeCrawlerSteps = 4;
+	private const float SlopeCrawlerSideFactor = 0.72f;
+	private const float SlopeCrawlerProbeUp = 90f;
+	private const float SlopeCrawlerProbeDown = 160f;
+	private const float SlopeCrawlerInitialMaxHeightDelta = 180f;
+	private const float SlopeCrawlerStepMaxHeightDelta = 95f;
+	private const float SlopeCrawlerMaxDriveableAngle = 50f;
+	private const float SlopeCrawlerGroundMinNormalZ = 0.45f;
 
 	private VeloxNeoChassis _chassis;
 	private int _currentWaypointIndex;
@@ -151,8 +183,6 @@ public sealed class RaceBotController : Component
 	private int _unstickAttemptCount;
 	private int _repeatedObstacleHitCount;
 	private bool _hasLastObstacleHitPosition;
-	private bool _routeLineOfSightBlocked;
-	private Vector3 _routeLineOfSightBlockPosition;
 	private bool _softFootprintTurnActive;
 	private float _softFootprintSteer;
 	private TimeSince _softFootprintTurnClock;
@@ -172,6 +202,11 @@ public sealed class RaceBotController : Component
 	private TimeSince _stateClock;
 	private int _stateStepTicks;
 
+	/// <summary>Фокус wp за тик — нужен для дуги во время ReversingOut.</summary>
+	private Vector3 _lastRouteFocusWorld;
+	private float _surfaceCenterAngleDegrees;
+	private bool _surfaceCenterDriveable = true;
+
 	[Sync( SyncFlags.FromHost )] public bool IsDriving { get; private set; }
 	[Sync( SyncFlags.FromHost )] public int DebugCurrentWaypointIndex { get; private set; } = -1;
 	[Sync( SyncFlags.FromHost )] public Vector3 DebugCurrentWaypointPosition { get; private set; }
@@ -187,6 +222,10 @@ public sealed class RaceBotController : Component
 	[Sync( SyncFlags.FromHost )] public int DebugDriveTargetWaypointIndex { get; private set; } = -1;
 	[Sync( SyncFlags.FromHost )] public Vector3 DebugDriveTargetPosition { get; private set; }
 	public string DebugDriveState => IsDriving ? ((DriveState)DebugDriveStateId).ToString() : "Idle";
+	[Sync( SyncFlags.FromHost )] public string DebugBehaviorScript { get; private set; } = "Idle";
+	[Sync( SyncFlags.FromHost )] public float DebugSurfaceAngleDegrees { get; private set; }
+	[Sync( SyncFlags.FromHost )] public bool DebugSurfaceDriveable { get; private set; } = true;
+	public bool DebugShowPoints => HasDebugDraw( DebugDrawPoints );
 	public float DebugThrottle => _chassis.IsValid() ? _chassis.Throttle : 0f;
 	public float DebugBrakes => _chassis.IsValid() ? _chassis.Brakes : 0f;
 	public int DebugGear => _chassis.IsValid() ? _chassis.Transmission?.Gear ?? 0 : 0;
@@ -233,6 +272,7 @@ public sealed class RaceBotController : Component
 		DebugReverseNeeded = 0f;
 		DebugAvoidSide = 0f;
 		UpdateDebugState();
+		DebugBehaviorScript = "Idle";
 		ApplyInput( 0, 0, 0.3f, 1 );
 	}
 
@@ -282,6 +322,11 @@ public sealed class RaceBotController : Component
 		var r = rotation.Right;
 		r = r.WithZ( 0 );
 		return r.LengthSquared > 0.01f ? r.Normal : Vector3.Right;
+	}
+
+	private bool HasDebugDraw( int flag )
+	{
+		return (DebugDrawMode & flag) != 0;
 	}
 
 	private void UpdateWaypointsList()
@@ -342,7 +387,12 @@ public sealed class RaceBotController : Component
 
 		if ( !_engineStarted )
 		{
-			if ( _engineStartDelay > 0 ) return;
+			if ( _engineStartDelay > 0 )
+			{
+				DebugBehaviorScript = "Engine start";
+				return;
+			}
+
 			_chassis.EngineIgnition = true;
 			_engineStarted = true;
 		}
@@ -351,6 +401,7 @@ public sealed class RaceBotController : Component
 		if ( _waypoints.Count == 0 )
 		{
 			UpdateDebugState();
+			DebugBehaviorScript = "No waypoints";
 			ApplyInput( 0, 0, 0.2f, 1 );
 			return;
 		}
@@ -358,7 +409,10 @@ public sealed class RaceBotController : Component
 		UpdateDebugState();
 
 		if ( _state == DriveState.Driving && TryRecoverFromReverseGear() )
+		{
+			DebugBehaviorScript = "Gear fix";
 			return;
+		}
 
 		var vehiclePos = VehiclePosition;
 		var hasRouteFocus = TryPickFarthestVisibleWaypointWorld( vehiclePos, out var routeFocusWorld, out var routeFocusWaypointIndex );
@@ -368,11 +422,15 @@ public sealed class RaceBotController : Component
 			routeFocusWaypointIndex = DebugCurrentWaypointIndex;
 		}
 		UpdateDriveTargetDebug( routeFocusWaypointIndex, routeFocusWorld );
+		_lastRouteFocusWorld = routeFocusWorld;
 
 		var scan = ScanObstacles( routeFocusWorld );
 		UpdateDebugScan( scan );
+		UpdateDebugSurfaceScan();
 
-		if ( (_state == DriveState.Driving || _state == DriveState.AvoidingObstacle) && IsBlockedByObstacle( scan ) )
+		if ( !SurfaceAllowsForwardDriving()
+			&& (_state == DriveState.Driving || _state == DriveState.AvoidingObstacle)
+			&& IsBlockedByObstacle( scan ) )
 			StartUnstick( scan );
 
 		if ( _nextLog <= 0 )
@@ -385,10 +443,52 @@ public sealed class RaceBotController : Component
 		if ( _state is not DriveState.Driving and not DriveState.AvoidingObstacle )
 		{
 			RunUnstick( scan );
+			UpdateDebugBehaviorScript( scan );
 			return;
 		}
 
 		DriveToWaypoint( scan, routeFocusWorld, hasRouteFocus );
+		UpdateDebugBehaviorScript( scan );
+	}
+
+	private void UpdateDebugBehaviorScript( ObstacleScan? scan )
+	{
+		if ( !_engineStarted && _engineStartDelay > 0f )
+		{
+			DebugBehaviorScript = "Engine start";
+			return;
+		}
+
+		if ( _waypoints.Count == 0 )
+		{
+			DebugBehaviorScript = "No waypoints";
+			return;
+		}
+
+		switch ( _state )
+		{
+			case DriveState.Driving:
+				DebugBehaviorScript = _sharpTurnFullBrake ? "Hard cornering" : "Route driving";
+				return;
+			case DriveState.AvoidingObstacle:
+				DebugBehaviorScript = scan is { } s && IsHeavyAvoid( s ) ? "Heavy avoid" : "Light avoid";
+				return;
+			case DriveState.Braking:
+				DebugBehaviorScript = "Unstick braking";
+				return;
+			case DriveState.ReversingOut:
+				DebugBehaviorScript = "Unstick reverse";
+				return;
+			case DriveState.StoppingAfterReverse:
+				DebugBehaviorScript = "Unstick stop";
+				return;
+			case DriveState.RecoveringForward:
+				DebugBehaviorScript = "Unstick recover";
+				return;
+			default:
+				DebugBehaviorScript = "Unknown";
+				return;
+		}
 	}
 
 	private void UpdateDebugScan( ObstacleScan scan )
@@ -399,6 +499,193 @@ public sealed class RaceBotController : Component
 		DebugRearClearance = scan.RearClearance;
 		DebugReverseNeeded = _neededReverseDistance;
 		DebugAvoidSide = _avoidBias != 0f ? _avoidBias : scan.BestClearPathSteer;
+	}
+
+	private void UpdateDebugSurfaceScan()
+	{
+		var scene = Scene;
+		var root = VehicleRoot;
+		DebugSurfaceAngleDegrees = 0f;
+		DebugSurfaceDriveable = true;
+		_surfaceCenterAngleDegrees = 0f;
+		_surfaceCenterDriveable = true;
+
+		if ( scene?.IsValid != true )
+			return;
+
+		var forward = ForwardFlat();
+		var right = RightFlat();
+		var origin = VehiclePosition;
+		var side = BumperHalfWidth * SlopeCrawlerSideFactor;
+		var laneOffsets = new[] { 0f, -side, side };
+		var drawDebug = HasDebugDraw( DebugDrawSlope );
+		var expectedGroundZ = VehiclePosition.z - VehicleBaseHeightFromFloor;
+
+		foreach ( var laneOffset in laneOffsets )
+		{
+			var laneAngle = 0f;
+			var laneDriveable = true;
+
+			if ( !TrySampleCrawlerGround(
+				scene,
+				root,
+				origin + right * laneOffset,
+				expectedGroundZ,
+				SlopeCrawlerInitialMaxHeightDelta,
+				out var previous ) )
+			{
+				laneDriveable = false;
+				laneAngle = 90f;
+				ApplySlopeCrawlerLaneResult( laneOffset, laneAngle, laneDriveable );
+				continue;
+			}
+
+			for ( var step = 1; step <= SlopeCrawlerSteps; step++ )
+			{
+				var dist = SlopeCrawlerLength * step / SlopeCrawlerSteps;
+				var probe = origin + forward * dist + right * laneOffset;
+				if ( TryTraceSlopeCrawlerWall( scene, root, previous, probe, out var wallHit ) )
+				{
+					laneAngle = 90f;
+					laneDriveable = false;
+
+					if ( drawDebug )
+						DrawDebugSlopeCrawlerWall( previous, wallHit.HitPosition );
+
+					break;
+				}
+
+				if ( !TrySampleCrawlerGround(
+					scene,
+					root,
+					probe,
+					previous.z,
+					SlopeCrawlerStepMaxHeightDelta,
+					out var current ) )
+				{
+					laneDriveable = false;
+					break;
+				}
+
+				var horizontal = (current - previous).WithZ( 0f ).Length;
+				var angle = horizontal > 1f
+					? MathF.Atan2( current.z - previous.z, horizontal ) * 180f / MathF.PI
+					: 0f;
+				var absAngle = MathF.Abs( angle );
+				if ( absAngle > MathF.Abs( laneAngle ) )
+					laneAngle = angle;
+
+				var driveable = absAngle <= SlopeCrawlerMaxDriveableAngle;
+				laneDriveable &= driveable;
+
+				if ( drawDebug )
+					DrawDebugSlopeCrawlerSegment( previous, current, driveable );
+
+				previous = current;
+			}
+
+			ApplySlopeCrawlerLaneResult( laneOffset, laneAngle, laneDriveable );
+		}
+	}
+
+	private void ApplySlopeCrawlerLaneResult( float laneOffset, float laneAngle, bool laneDriveable )
+	{
+		if ( MathF.Abs( laneAngle ) > MathF.Abs( DebugSurfaceAngleDegrees ) )
+			DebugSurfaceAngleDegrees = laneAngle;
+
+		DebugSurfaceDriveable &= laneDriveable;
+
+		if ( MathF.Abs( laneOffset ) > 0.01f )
+			return;
+
+		_surfaceCenterAngleDegrees = laneAngle;
+		_surfaceCenterDriveable = laneDriveable;
+	}
+
+	private bool TrySampleCrawlerGround(
+		Scene scene,
+		GameObject root,
+		Vector3 xyPosition,
+		float expectedGroundZ,
+		float maxHeightDelta,
+		out Vector3 groundPosition )
+	{
+		var baseXY = xyPosition.WithZ( 0f );
+		var start = baseXY.WithZ( expectedGroundZ + SlopeCrawlerProbeUp );
+		var end = start + Vector3.Down * SlopeCrawlerProbeDown;
+		var hit = scene.Trace.Ray( start, end )
+			.Size( LowObstacleRaySize )
+			.UseHitPosition( true )
+			.WithoutTags( "trigger" )
+			.IgnoreGameObjectHierarchy( root )
+			.RunAll()
+			.Where( h => SlopeCrawlerHitLooksLikeGround( h ) )
+			.Where( h => MathF.Abs( h.HitPosition.z - expectedGroundZ ) <= maxHeightDelta )
+			.OrderBy( h => MathF.Abs( h.HitPosition.z - expectedGroundZ ) )
+			.FirstOrDefault();
+
+		if ( !hit.Hit )
+		{
+			groundPosition = default;
+			return false;
+		}
+
+		groundPosition = hit.HitPosition;
+		return true;
+	}
+
+	private static bool SlopeCrawlerHitLooksLikeGround( SceneTraceResult hit )
+	{
+		if ( !hit.Hit || !hit.GameObject.IsValid() )
+			return false;
+
+		return hit.Normal.z >= SlopeCrawlerGroundMinNormalZ;
+	}
+
+	private bool TryTraceSlopeCrawlerWall( Scene scene, GameObject root, Vector3 previousGround, Vector3 nextProbe, out SceneTraceResult wallHit )
+	{
+		var start = previousGround + Vector3.Up * LowObstacleScanHeightFromFloor;
+		var end = nextProbe.WithZ( previousGround.z ) + Vector3.Up * LowObstacleScanHeightFromFloor;
+		var delta = end - start;
+		var flat = delta.WithZ( 0f );
+		var direction = flat.LengthSquared > 1f ? flat.Normal : ForwardFlat();
+
+		var hits = scene.Trace.Ray( start, end )
+			.Size( LowObstacleRaySize )
+			.UseHitPosition( true )
+			.WithoutTags( "trigger" )
+			.IgnoreGameObjectHierarchy( root )
+			.RunAll();
+
+		wallHit = hits
+			.OrderBy( h => h.Distance )
+			.FirstOrDefault( h =>
+				!TraceHitIsOwnVehicle( h, root )
+				&& h.Hit
+				&& h.GameObject.IsValid()
+				&& h.Normal.z < SlopeCrawlerGroundMinNormalZ );
+
+		return wallHit.Hit;
+	}
+
+	private void DrawDebugSlopeCrawlerSegment( Vector3 from, Vector3 to, bool driveable )
+	{
+		var color = driveable ? Color.Green : Color.Red;
+		DebugOverlay.Line( from + Vector3.Up * 8f, to + Vector3.Up * 8f, color );
+		DebugOverlay.Sphere( new Sphere( to + Vector3.Up * 8f, 5f ), color );
+	}
+
+	private void DrawDebugSlopeCrawlerWall( Vector3 fromGround, Vector3 hitPosition )
+	{
+		var from = fromGround + Vector3.Up * LowObstacleScanHeightFromFloor;
+		DebugOverlay.Line( from, hitPosition, Color.Red );
+		DebugOverlay.Sphere( new Sphere( hitPosition, 7f ), Color.Red );
+	}
+
+	private bool SurfaceAllowsForwardDriving()
+	{
+		return _surfaceCenterDriveable
+			&& MathF.Abs( _surfaceCenterAngleDegrees ) <= SlopeCrawlerMaxDriveableAngle;
 	}
 
 	private bool TryRecoverFromReverseGear()
@@ -574,7 +861,16 @@ public sealed class RaceBotController : Component
 		if ( tr is { IsValid: true } && tr.Gear >= 0 )
 			tr.ShiftInto( -1, instant: true );
 
-		ApplyReverseInput( PickReverseSteerForWaypoint(), ReverseGas );
+		var revSteer = PickReverseSteerForWaypoint();
+		ApplyReverseInput( revSteer, ReverseGas );
+
+		var drawArcReverse = HasDebugDraw( DebugDrawArcs );
+		if ( drawArcReverse )
+		{
+			var canMk = CanMakeTurnAtCurrentSpeed( revSteer );
+			DrawDebugTurnArc( revSteer, canMk, _lastRouteFocusWorld, forceReversingVisualization: true );
+		}
+
 		_stateStepTicks++;
 
 		var reverseDistance = (VehiclePosition - _reverseStartPosition).WithZ( 0 ).Length;
@@ -622,6 +918,18 @@ public sealed class RaceBotController : Component
 		{
 			ApplyInput( _avoidBias, 1f, 0f, 0f );
 			tr.ShiftInto( 1, instant: true );
+			return;
+		}
+
+		if ( SurfaceAllowsForwardDriving() )
+		{
+			ApplyInput( 0f, 1f, 0f, 0f );
+			_state = DriveState.Driving;
+			_avoidBias = 0f;
+			_unstickAttemptCount = 0;
+			_checkingBlocked = false;
+			_checkingFallbackBlocked = false;
+			Log.Info( $"[RaceBot] Unstick recover skipped: driveable slope. surf={DebugSurfaceAngleDegrees:F0}" );
 			return;
 		}
 
@@ -810,10 +1118,45 @@ public sealed class RaceBotController : Component
 		var angle = MathF.Atan2( forward.Cross( toTarget ).z, forward.Dot( toTarget ) );
 		var baseSteer = MathX.Clamp( angle / MathF.PI, -MaxSteerAngle, MaxSteerAngle );
 
-		var close = scan.ClosestFrontDistance < CloseObstacleInches || IsForwardDangerCloserThan( scan, CloseObstacleInches );
-		var steer = ComputeSteerForDriving( scan, baseSteer, close );
+		var slopeOverride = SurfaceAllowsForwardDriving();
+		var close = !slopeOverride && (scan.ClosestFrontDistance < CloseObstacleInches || IsForwardDangerCloserThan( scan, CloseObstacleInches ));
+		var heavyAvoid = !slopeOverride && IsHeavyAvoid( scan );
+		var legacyAvoidSteer = ComputeSteerForDriving( scan, baseSteer, close );
+		var desiredSteer = heavyAvoid ? legacyAvoidSteer : baseSteer;
 		var absAngle = MathF.Abs( angle );
-		var (throttle, brake) = ComputeThrottleBrakeForDriving( scan, absAngle, close );
+		var arcPlan = PlanArcDrive( desiredSteer, baseSteer );
+		var arcBlocked = arcPlan.Blocked && !slopeOverride;
+		var steer = slopeOverride ? desiredSteer : arcPlan.Steer;
+
+		if ( arcBlocked )
+		{
+			_avoidBias = steer;
+			if ( _state == DriveState.Driving )
+			{
+				_state = DriveState.AvoidingObstacle;
+				_stateClock = 0;
+			}
+		}
+		else if ( _state == DriveState.AvoidingObstacle && (!heavyAvoid || slopeOverride) )
+		{
+			_state = DriveState.Driving;
+			_avoidBias = 0f;
+		}
+
+		var emergencyBrake = 0f;
+		if ( heavyAvoid && close )
+		{
+			var legacyBrake = ComputeThrottleBrakeForDriving( scan, absAngle, close ).Brake;
+			emergencyBrake = scan.LowFrontBlocked
+				? legacyBrake
+				: MathF.Min( legacyBrake, ArcPlannerNearBrakeMax );
+		}
+		var throttle = 1f;
+		var brake = slopeOverride
+			? MathF.Min( arcPlan.Brake, ArcPlannerFarBrakeMax )
+			: MathF.Max( arcPlan.Brake, emergencyBrake );
+
+		DrawDebugTurnArc( steer, !arcBlocked && arcPlan.SpeedOk, routeFocusWorld, forceReversingVisualization: false );
 
 		ApplyInput( steer, throttle, brake, 0f );
 	}
@@ -949,6 +1292,16 @@ public sealed class RaceBotController : Component
 		var avoidDistance = ComputeAvoidEnterDistance();
 		var shouldAvoid = scan.FrontBlocked && scan.ClosestFrontDistance < avoidDistance;
 
+		if ( SurfaceAllowsForwardDriving() )
+		{
+			if ( _state == DriveState.AvoidingObstacle && _stateClock > AvoidHoldSeconds )
+			{
+				_state = DriveState.Driving;
+				_avoidBias = 0f;
+			}
+			return;
+		}
+
 		if ( scan.FootprintForwardBlocked && scan.FootprintAvoidSteer != 0f )
 		{
 			_avoidBias = scan.FootprintAvoidSteer;
@@ -985,6 +1338,17 @@ public sealed class RaceBotController : Component
 		}
 	}
 
+	private bool IsHeavyAvoid( ObstacleScan scan )
+	{
+		if ( SurfaceAllowsForwardDriving() )
+			return false;
+
+		var close = scan.ClosestFrontDistance < CloseObstacleInches
+			|| IsForwardDangerCloserThan( scan, CloseObstacleInches );
+		return (scan.FootprintForwardBlocked && scan.FootprintAvoidSteer != 0f)
+			|| (scan.LowFrontBlocked && close);
+	}
+
 	private float ComputeAvoidEnterDistance()
 	{
 		var speedFactor = MathX.Clamp( _chassis.TotalSpeed / SpeedAvoidFullSpeedInches, 0f, 1f );
@@ -995,6 +1359,9 @@ public sealed class RaceBotController : Component
 	{
 		if ( _state != DriveState.AvoidingObstacle )
 			return baseSteer;
+
+		if ( !IsHeavyAvoid( scan ) )
+			return MathX.Clamp( _avoidBias, -1f, 1f );
 
 		if ( scan.FootprintForwardBlocked && scan.FootprintAvoidSteer != 0f )
 			return scan.FootprintAvoidSteer;
@@ -1017,6 +1384,9 @@ public sealed class RaceBotController : Component
 		if ( _state == DriveState.AvoidingObstacle )
 		{
 			_sharpTurnFullBrake = false;
+			if ( !IsHeavyAvoid( scan ) )
+				return (1f, 0f);
+
 			if ( scan.LowFrontBlocked && close )
 				return (1f, AvoidBrakeClampMax);
 
@@ -1072,6 +1442,20 @@ public sealed class RaceBotController : Component
 		float BestAvoidSteer,
 		float BestClearPathSteer,
 		float ForwardDanger );
+
+	private readonly record struct ArcTraceResult(
+		bool Blocked,
+		float HitDistance,
+		float Impact );
+
+	private readonly record struct ArcDrivePlan(
+		float Steer,
+		float Brake,
+		bool Blocked,
+		float HitDistance,
+		float Impact,
+		bool SpeedOk,
+		float Score );
 
 	private ObstacleScan ScanObstacles( Vector3 routeFocusWorld )
 	{
@@ -1355,7 +1739,6 @@ public sealed class RaceBotController : Component
 		waypointIndex = -1;
 		var scene = Scene ?? Game.ActiveScene;
 		var root = VehicleRoot;
-		_routeLineOfSightBlocked = false;
 
 		if ( _currentWaypointIndex < 0 || _currentWaypointIndex >= _waypoints.Count )
 			return false;
@@ -1380,7 +1763,6 @@ public sealed class RaceBotController : Component
 			if ( !HasClearLineOfSightToPoint( scene, root, vehiclePos, p ) )
 				continue;
 
-			_routeLineOfSightBlocked = false;
 			UpdateNearestVisibleWaypointDebug( wp.Index, vehiclePos, p );
 			waypointWorld = p;
 			waypointIndex = wp.Index;
@@ -1400,7 +1782,7 @@ public sealed class RaceBotController : Component
 	private bool HasClearLineOfSightToPoint( Scene scene, GameObject root, Vector3 vehiclePos, Vector3 targetWorld )
 	{
 		var lowStart = LineOfSightLowRayStart( vehiclePos );
-		if ( !LosSegmentFreeOfBlockingHits( scene, root, lowStart, targetWorld, true ) )
+		if ( !LosSegmentFreeOfBlockingHits( scene, root, lowStart, targetWorld ) )
 			return false;
 
 		return LosCorridorSideSegmentsClear( scene, root, lowStart, targetWorld );
@@ -1424,12 +1806,12 @@ public sealed class RaceBotController : Component
 
 		var leftStart = start + side * halfWidth;
 		var leftEnd = targetWorld + side * halfWidth;
-		if ( !LosSegmentFreeOfBlockingHits( scene, root, leftStart, leftEnd, false ) )
+		if ( !LosSegmentFreeOfBlockingHits( scene, root, leftStart, leftEnd ) )
 			return false;
 
 		var rightStart = start - side * halfWidth;
 		var rightEnd = targetWorld - side * halfWidth;
-		return LosSegmentFreeOfBlockingHits( scene, root, rightStart, rightEnd, false );
+		return LosSegmentFreeOfBlockingHits( scene, root, rightStart, rightEnd );
 	}
 
 	private bool LosSegmentFreeOfBlockingHits(
@@ -1437,9 +1819,11 @@ public sealed class RaceBotController : Component
 		GameObject root,
 		Vector3 start,
 		Vector3 targetWorld,
-		bool updateRouteBlock,
 		bool drawDebug = true )
 	{
+		if ( drawDebug && HasDebugDraw( DebugDrawPoints ) )
+			drawDebug = false;
+
 		var delta = targetWorld - start;
 		var len = delta.Length;
 		if ( len < 6f )
@@ -1463,11 +1847,6 @@ public sealed class RaceBotController : Component
 
 			if ( hit.Distance < len - WaypointLosEndShrinkInches )
 			{
-				if ( updateRouteBlock )
-				{
-					_routeLineOfSightBlocked = true;
-					_routeLineOfSightBlockPosition = hit.HitPosition;
-				}
 				if ( drawDebug )
 					DrawDebugRay( start, dir, len, hit, Color.Red );
 				return false;
@@ -1591,7 +1970,8 @@ public sealed class RaceBotController : Component
 			.RunAll();
 
 		var hit = hits.FirstOrDefault( h => ClassifyObstacleHit( scene, root, h, direction, out _ ) );
-		DrawDebugRay( start, direction, length, hit, hit.Hit ? Color.Red : Color.Green );
+		if ( HasDebugDraw( DebugDrawRays ) )
+			DrawDebugRay( start, direction, length, hit, hit.Hit ? Color.Red : Color.Green );
 		return hit;
 	}
 
@@ -1605,16 +1985,13 @@ public sealed class RaceBotController : Component
 			.RunAll();
 
 		var hit = hits.FirstOrDefault( h => ClassifyObstacleHit( scene, root, h, direction, out _ ) );
-		if ( drawDebug )
+		if ( drawDebug && HasDebugDraw( DebugDrawRays ) )
 			DrawDebugRay( start, direction, length, hit, hit.Hit ? Color.Red : Color.Yellow );
 		return hit;
 	}
 
 	private void DrawDebugRay( Vector3 start, Vector3 direction, float length, SceneTraceResult hit, Color clearColor )
 	{
-		if ( !DebugDrawRaycasts )
-			return;
-
 		var end = hit.Hit
 			? hit.HitPosition
 			: start + direction * length;
@@ -1627,7 +2004,7 @@ public sealed class RaceBotController : Component
 
 	private void DrawDebugThickLineOfSight( Vector3 start, Vector3 targetWorld, Color color )
 	{
-		if ( !DebugDrawRaycasts )
+		if ( !HasDebugDraw( DebugDrawPoints ) )
 			return;
 
 		var end = targetWorld;
@@ -1639,6 +2016,396 @@ public sealed class RaceBotController : Component
 		DebugOverlay.Line( start + up, end + up, color );
 		DebugOverlay.Line( start - up, end - up, color );
 		DebugOverlay.Sphere( new Sphere( end, 10f ), color );
+	}
+
+	private ArcDrivePlan PlanArcDrive( float desiredSteer, float baseSteer )
+	{
+		var lookahead = ComputeArcLookaheadDistance();
+		var current = BuildArcDrivePlan( MathX.Clamp( desiredSteer, -1f, 1f ), desiredSteer, baseSteer, lookahead );
+		if ( !current.Blocked )
+			return current;
+
+		var searchSide = PickArcSearchSide( desiredSteer, baseSteer );
+		var best = current;
+		var offsets = new[] { 0.22f, 0.45f, 0.7f, 1f, -0.3f, -0.58f, -0.88f, -1f };
+
+		foreach ( var offset in offsets )
+		{
+			var steer = MathX.Clamp( desiredSteer + searchSide * offset, -1f, 1f );
+			if ( MathF.Abs( steer - best.Steer ) < 0.01f )
+				continue;
+
+			var candidate = BuildArcDrivePlan( steer, desiredSteer, baseSteer, lookahead );
+			if ( !candidate.Blocked )
+				return candidate;
+
+			if ( candidate.Score > best.Score )
+				best = candidate;
+		}
+
+		return best;
+	}
+
+	private ArcDrivePlan BuildArcDrivePlan( float steer, float desiredSteer, float baseSteer, float lookahead )
+	{
+		var trace = TraceSteerArc( steer, reversing: false, lookahead, ArcPlannerSegments );
+		var curvatureBrake = ComputeRacingCurvatureBrake( steer );
+		var speedOk = curvatureBrake <= 0f;
+
+		if ( !trace.Blocked )
+		{
+			var clearScore = 10000f
+				- MathF.Abs( steer - desiredSteer ) * 120f
+				- MathF.Abs( steer - baseSteer ) * 35f
+				- MathF.Abs( steer ) * 8f;
+			return new ArcDrivePlan( steer, curvatureBrake, false, lookahead, 0f, speedOk, clearScore );
+		}
+
+		var distanceRisk = 1f - MathX.Clamp( trace.HitDistance / lookahead, 0f, 1f );
+		var speed = MathF.Max( _chassis.TotalSpeed, MathF.Abs( _chassis.ForwardSpeed ) );
+		var timeToHit = speed > 25f ? trace.HitDistance / speed : 99f;
+		var timeRisk = 1f - MathX.Clamp(
+			(timeToHit - ArcPlannerPanicTimeSeconds) / (ArcPlannerBrakeTimeSeconds - ArcPlannerPanicTimeSeconds),
+			0f,
+			1f );
+		var brake = MathX.Clamp( timeRisk * trace.Impact * 0.42f + distanceRisk * 0.12f, 0f, ArcPlannerNearBrakeMax );
+		var hardBrakeDistance = MathF.Max( ArcPlannerHardBrakeDistance, _chassis.TotalSpeed * ArcPlannerReactionSeconds );
+		var avoidDistance = ComputeArcAvoidDistance();
+		var shouldAvoidNow = trace.HitDistance <= avoidDistance;
+
+		if ( trace.Impact >= ArcPlannerHardImpact
+			&& trace.HitDistance <= hardBrakeDistance
+			&& timeToHit <= ArcPlannerPanicTimeSeconds )
+			brake = 1f;
+		else if ( trace.Impact <= ArcPlannerGrazingImpact && trace.HitDistance > CloseObstacleInches )
+			brake = MathF.Min( brake, 0.15f );
+
+		brake = MathF.Max( brake, curvatureBrake );
+
+		if ( !shouldAvoidNow )
+		{
+			brake = MathF.Min( brake, ArcPlannerFarBrakeMax );
+			var farScore = 9000f
+				+ trace.HitDistance * 0.1f
+				- MathF.Abs( steer - desiredSteer ) * 120f
+				- MathF.Abs( steer - baseSteer ) * 35f;
+			return new ArcDrivePlan( steer, brake, false, trace.HitDistance, trace.Impact, speedOk, farScore );
+		}
+
+		var score = trace.HitDistance
+			- trace.Impact * 320f
+			- MathF.Abs( steer - desiredSteer ) * 90f
+			- MathF.Abs( steer - baseSteer ) * 25f
+			- brake * 80f;
+
+		return new ArcDrivePlan( steer, brake, true, trace.HitDistance, trace.Impact, speedOk, score );
+	}
+
+	private float PickArcSearchSide( float desiredSteer, float baseSteer )
+	{
+		if ( MathF.Abs( desiredSteer ) > 0.05f )
+			return MathF.Sign( desiredSteer );
+		if ( MathF.Abs( baseSteer ) > 0.05f )
+			return MathF.Sign( baseSteer );
+		if ( _avoidBias != 0f )
+			return MathF.Sign( _avoidBias );
+		return 1f;
+	}
+
+	private float ComputeArcLookaheadDistance()
+	{
+		if ( !_chassis.IsValid() )
+			return ArcCheckDistance;
+
+		var speed = MathF.Max( _chassis.TotalSpeed, MathF.Abs( _chassis.ForwardSpeed ) );
+		var brakingDistance = speed * speed / (2f * ArcPlannerBrakeAcceleration);
+		var lookahead = ArcCheckDistance + speed * ArcPlannerReactionSeconds + brakingDistance * 0.35f;
+		return MathX.Clamp( lookahead, ArcCheckDistance, ArcPlannerMaxDistance );
+	}
+
+	private float ComputeArcAvoidDistance()
+	{
+		if ( !_chassis.IsValid() )
+			return AvoidObstacleInches;
+
+		var speed = MathF.Max( _chassis.TotalSpeed, MathF.Abs( _chassis.ForwardSpeed ) );
+		var brakingDistance = speed * speed / (2f * ArcPlannerBrakeAcceleration);
+		var actionDistance = AvoidObstacleInches + speed * 0.35f + brakingDistance * 0.2f;
+		return MathX.Clamp( actionDistance, AvoidObstacleInches, ArcPlannerAvoidMaxDistance );
+	}
+
+	private float ComputeRacingCurvatureBrake( float steer )
+	{
+		if ( !_chassis.IsValid() )
+			return 0f;
+
+		var maxWheelDeg = _chassis.MaxSteerAngle;
+		var steerAngleDeg = steer * maxWheelDeg;
+		if ( MathF.Abs( steerAngleDeg ) < 2f )
+			return 0f;
+
+		var steerAngleRad = steerAngleDeg * MathF.PI / 180f;
+		var turnRadius = Wheelbase / MathF.Tan( MathF.Abs( steerAngleRad ) );
+		var maxSpeed = MathF.Sqrt( turnRadius * 0.7f * 386.22f );
+		var speedRatio = _chassis.TotalSpeed / MathF.Max( maxSpeed, 1f );
+
+		if ( speedRatio <= 1.08f )
+			return 0f;
+		if ( speedRatio <= 1.25f )
+			return MathX.Lerp( 0f, 0.12f, (speedRatio - 1.08f) / 0.17f );
+
+		return MathX.Clamp( 0.12f + (speedRatio - 1.25f) * 0.35f, 0.12f, 0.28f );
+	}
+
+	private ArcTraceResult TraceSteerArc( float steerInput, bool reversing, float lookahead, int segments )
+	{
+		var scene = Scene;
+		if ( scene?.IsValid != true )
+			return new ArcTraceResult( false, lookahead, 0f );
+
+		var root = VehicleRoot;
+		var centerPoints = new Vector3[segments + 1];
+		var leftPoints = new Vector3[segments + 1];
+		var rightPoints = new Vector3[segments + 1];
+		BuildTurnArcPoints( steerInput, reversing, lookahead, segments, centerPoints, leftPoints, rightPoints );
+
+		var traveled = 0f;
+		for ( var i = 0; i < segments; i++ )
+		{
+			var from = centerPoints[i];
+			var to = centerPoints[i + 1];
+			var seg = (to - from).WithZ( 0f );
+			var segLength = seg.Length;
+			if ( segLength <= 0.01f )
+				continue;
+
+			var dir = seg / segLength;
+			if ( TryTraceArcSegmentSet( scene, root, centerPoints[i], centerPoints[i + 1], leftPoints[i], leftPoints[i + 1], rightPoints[i], rightPoints[i + 1], dir, out var hit ) )
+			{
+				var impact = ComputeArcImpact( dir, hit.Normal );
+				return new ArcTraceResult( true, traveled + hit.Distance, impact );
+			}
+
+			traveled += segLength;
+		}
+
+		return new ArcTraceResult( false, lookahead, 0f );
+	}
+
+	private bool TryTraceArcSegmentSet(
+		Scene scene,
+		GameObject root,
+		Vector3 centerFrom,
+		Vector3 centerTo,
+		Vector3 leftFrom,
+		Vector3 leftTo,
+		Vector3 rightFrom,
+		Vector3 rightTo,
+		Vector3 direction,
+		out SceneTraceResult bestHit )
+	{
+		bestHit = default;
+		var closestHit = default( SceneTraceResult );
+		var hasHit = false;
+
+		void pick( Vector3 from, Vector3 to, float zOffset, float size )
+		{
+			if ( !TryTraceArcSegment( scene, root, from + Vector3.Up * zOffset, to + Vector3.Up * zOffset, direction, size, out var hit ) )
+				return;
+
+			if ( !hasHit || hit.Distance < closestHit.Distance )
+			{
+				closestHit = hit;
+				hasHit = true;
+			}
+		}
+
+		var lowOffset = HeightFromFloorToVehicleOffset( LowObstacleScanHeightFromFloor );
+		pick( centerFrom, centerTo, RayHeight, ArcPlannerTraceSize );
+		pick( leftFrom, leftTo, RayHeight, ArcPlannerTraceSize );
+		pick( rightFrom, rightTo, RayHeight, ArcPlannerTraceSize );
+		pick( centerFrom, centerTo, lowOffset, LowObstacleRaySize );
+		pick( leftFrom, leftTo, lowOffset, LowObstacleRaySize );
+		pick( rightFrom, rightTo, lowOffset, LowObstacleRaySize );
+
+		bestHit = closestHit;
+		return hasHit;
+	}
+
+	private bool TryTraceArcSegment(
+		Scene scene,
+		GameObject root,
+		Vector3 start,
+		Vector3 end,
+		Vector3 direction,
+		float size,
+		out SceneTraceResult hit )
+	{
+		var hits = scene.Trace.Ray( start, end )
+			.Size( size )
+			.UseHitPosition( true )
+			.WithoutTags( "trigger" )
+			.IgnoreGameObjectHierarchy( root )
+			.RunAll();
+
+		hit = hits.FirstOrDefault( h =>
+			!TraceHitIsOwnVehicle( h, root )
+			&& ClassifyObstacleHit( scene, root, h, direction, out _ ) );
+		return hit.Hit;
+	}
+
+	private bool TraceHitIsOwnVehicle( SceneTraceResult hit, GameObject root )
+	{
+		if ( !hit.Hit || !hit.GameObject.IsValid() )
+			return false;
+
+		if ( root.IsValid() && hit.GameObject.Root == root )
+			return true;
+
+		var hitChassis = hit.GameObject.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndAncestors );
+		return _chassis.IsValid() && hitChassis.IsValid() && hitChassis == _chassis;
+	}
+
+	private static float ComputeArcImpact( Vector3 direction, Vector3 normal )
+	{
+		var normalFlat = normal.WithZ( 0f );
+		if ( normalFlat.LengthSquared <= 0.001f )
+			return 1f;
+
+		return MathX.Clamp( -direction.Dot( normalFlat.Normal ), 0f, 1f );
+	}
+
+	private bool IsRaceBotTravelReverse()
+	{
+		if ( !_chassis.IsValid() )
+			return false;
+		var tr = _chassis.Transmission;
+		if ( tr is { IsValid: true, Gear: < 0 } )
+			return true;
+		return !(tr is { IsValid: true }) && _chassis.ForwardSpeed < -20f;
+	}
+
+	private Vector3 ArcDebugAnchorWorld( bool reversing )
+	{
+		var pos = VehiclePosition;
+		var fwd = ForwardFlat();
+		var rearOffset = RayStartForward + RearOriginExtraForward;
+		// Rear: body -forward — path preview must start behind the vehicle when reversing.
+		return reversing ? pos - fwd * rearOffset : pos + fwd * RayStartForward;
+	}
+
+	private void BuildTurnArcPoints(
+		float steerInput,
+		bool reversing,
+		float arcDistance,
+		int segments,
+		Vector3[] centerPoints,
+		Vector3[] leftPoints,
+		Vector3[] rightPoints )
+	{
+		var forward = ForwardFlat();
+		var anchor = ArcDebugAnchorWorld( reversing );
+		var maxWheelDeg = _chassis.IsValid() ? _chassis.MaxSteerAngle : 40f;
+		var travelTangent = reversing ? -forward : forward;
+		var arcSteer = reversing ? -steerInput : steerInput;
+		var steerAngleDeg = arcSteer * maxWheelDeg;
+
+		// Up × tangent = geometric left (+SteeringAngle = nose left in Velox).
+		var planeLeftDir = Vector3.Cross( Vector3.Up, travelTangent ).Normal;
+
+		if ( MathF.Abs( steerAngleDeg ) < 2f )
+		{
+			for ( var i = 0; i <= segments; i++ )
+			{
+				var dist = arcDistance * i / segments;
+				var point = anchor + travelTangent * dist;
+				centerPoints[i] = point;
+				leftPoints[i] = point + planeLeftDir * ArcWidth;
+				rightPoints[i] = point - planeLeftDir * ArcWidth;
+			}
+			return;
+		}
+
+		var steerAngleRad = steerAngleDeg * MathF.PI / 180f;
+		var tanDelta = MathF.Tan( MathF.Abs( steerAngleRad ) );
+		if ( tanDelta < 0.004f )
+			tanDelta = 0.004f;
+
+		var turnRadius = Wheelbase / tanDelta;
+		var iccAlongLeft = MathF.Abs( arcSteer ) < 0.002f ? 1f : MathF.Sign( steerAngleDeg );
+		var turnCenter = anchor + planeLeftDir * iccAlongLeft * turnRadius;
+		var radialFlat = (anchor - turnCenter).WithZ( 0 );
+		if ( radialFlat.LengthSquared < 25f )
+			radialFlat = (-planeLeftDir * iccAlongLeft * turnRadius).WithZ( 0 );
+
+		var radialN = radialFlat.Normal;
+		var tangentForPositiveSweep = Vector3.Cross( radialN, Vector3.Up ).Normal;
+		var sweepSign = Vector3.Dot( tangentForPositiveSweep, travelTangent ) >= 0f ? 1f : -1f;
+		var arcSweep = sweepSign * arcDistance / turnRadius;
+		var toCenter = anchor - turnCenter;
+
+		void fillArcPoints( float sweep )
+		{
+			for ( var i = 0; i <= segments; i++ )
+			{
+				var angle = sweep * i / segments;
+				var rot = Rotation.FromAxis( Vector3.Up, angle * 180f / MathF.PI );
+				var basePoint = turnCenter + rot * toCenter;
+				var planar = (basePoint - turnCenter).WithZ( 0 );
+				var radialOut = planar.LengthSquared > 9f ? planar.Normal : radialN;
+				leftPoints[i] = basePoint + radialOut * ArcWidth;
+				rightPoints[i] = basePoint - radialOut * ArcWidth;
+				centerPoints[i] = basePoint;
+			}
+		}
+
+		fillArcPoints( arcSweep );
+		var firstStep = (centerPoints[1] - anchor).WithZ( 0 );
+		if ( firstStep.LengthSquared > 4f && Vector3.Dot( firstStep.Normal, travelTangent ) < 0f )
+			fillArcPoints( -arcSweep );
+	}
+
+	private void DrawDebugTurnArc( float steerInput, bool speedOkForCurvatureRough, Vector3 routeFocusWorld, bool forceReversingVisualization )
+	{
+		if ( !HasDebugDraw( DebugDrawArcs ) )
+			return;
+
+		_ = routeFocusWorld;
+
+		// Cyan/Yellow — эвристика скорости из DriveToWaypoint; изгиб по знаку руля (Velox: + = влево).
+		var arcColor = speedOkForCurvatureRough ? Color.Cyan : Color.Yellow;
+		var reversing = forceReversingVisualization || IsRaceBotTravelReverse();
+		var centerPoints = new Vector3[ArcSegments + 1];
+		var leftPoints = new Vector3[ArcSegments + 1];
+		var rightPoints = new Vector3[ArcSegments + 1];
+		BuildTurnArcPoints( steerInput, reversing, ComputeArcLookaheadDistance(), ArcSegments, centerPoints, leftPoints, rightPoints );
+
+		for ( var i = 0; i < ArcSegments; i++ )
+		{
+			DebugOverlay.Line( centerPoints[i], centerPoints[i + 1], arcColor );
+			DebugOverlay.Line( leftPoints[i], leftPoints[i + 1], arcColor );
+			DebugOverlay.Line( rightPoints[i], rightPoints[i + 1], arcColor );
+		}
+	}
+
+	private bool CanMakeTurnAtCurrentSpeed( float steer )
+	{
+		if ( !_chassis.IsValid() )
+			return true;
+
+		var maxWheelDeg = _chassis.MaxSteerAngle;
+		var steerAngleDeg = steer * maxWheelDeg;
+		if ( MathF.Abs( steerAngleDeg ) < 2f )
+			return true;
+
+		var steerAngleRad = steerAngleDeg * MathF.PI / 180f;
+		var turnRadius = Wheelbase / MathF.Tan( MathF.Abs( steerAngleRad ) );
+
+		// Максимальная скорость для этого радиуса (0.7g lateral)
+		var maxSpeed = MathF.Sqrt( turnRadius * 0.7f * 386.22f );
+		var currentSpeed = _chassis.TotalSpeed;
+
+		return currentSpeed < maxSpeed * 0.9f;
 	}
 
 	private float ObstacleRayBlockedDistance( Scene scene, GameObject root, SceneTraceResult hit, float fallbackLength, Vector3 rayDirectionWorld )

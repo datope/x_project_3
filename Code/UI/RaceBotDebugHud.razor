@@ -14,12 +14,14 @@
 		<div class="racebot-debug-bot" style="@bot.Style">
 			<div class="racebot-debug-bot-title">Race Bot</div>
 			<div class="racebot-debug-row">state: @bot.State</div>
+			<div class="racebot-debug-row">script: @bot.Script</div>
 			<div class="racebot-debug-row">current: @bot.Current</div>
 			<div class="racebot-debug-row">drive: @bot.DriveTarget</div>
 			<div class="racebot-debug-row">visible: @bot.NearestVisible</div>
 			<div class="racebot-debug-row">pos: @bot.Position</div>
 			<div class="racebot-debug-row">thr @bot.Throttle  brk @bot.Brake</div>
 			<div class="racebot-debug-row">gear @bot.Gear  speed @bot.Speed</div>
+			<div class="racebot-debug-row">surf @bot.SurfaceAngle</div>
 			<div class="racebot-debug-row">front @bot.Front  L @bot.Left  R @bot.Right</div>
 			<div class="racebot-debug-row">rear @bot.Rear  revNeed @bot.ReverseNeeded</div>
 			<div class="racebot-debug-row">avoid @bot.AvoidSide</div>
@@ -31,7 +33,7 @@
 {
 	private const float WaypointMarkerTextHeight = 45f;
 	private const float WaypointMarkerRadius = 14f;
-	private const float BotPanelHeight = 115f;
+	private const float BotPanelHeight = 144f;
 
 	private static RaceBotDebugHud _hud;
 	private static GameObject _hudObject;
@@ -141,14 +143,20 @@
 		if ( controllers.Count == 0 )
 			return;
 
-		var currentIndexes = controllers
-			.Select( c => c.DebugCurrentWaypointIndex )
-			.Where( i => i >= 0 )
-			.ToHashSet();
+		var showPoints = controllers.Any( c => c.DebugShowPoints );
+		var currentIndexes = showPoints
+			? controllers
+				.Select( c => c.DebugCurrentWaypointIndex )
+				.Where( i => i >= 0 )
+				.ToHashSet()
+			: new HashSet<int>();
 
-		foreach ( var wp in scene.GetAllComponents<RaceBotWaypoint>().Where( w => w.IsValid() ).OrderBy( w => w.Index ) )
+		if ( showPoints )
 		{
-			DrawWaypointMarker( wp, currentIndexes.Contains( wp.Index ) );
+			foreach ( var wp in scene.GetAllComponents<RaceBotWaypoint>().Where( w => w.IsValid() ).OrderBy( w => w.Index ) )
+			{
+				DrawWaypointMarker( wp, currentIndexes.Contains( wp.Index ) );
+			}
 		}
 
 		var bots = scene.GetAllComponents<RaceBotNpc>()
@@ -201,6 +209,7 @@
 		var panel = new BotPanel(
 			MakeScreenStyle( px ),
 			controller.DebugDriveState,
+			controller.DebugBehaviorScript,
 			FormatCurrentTarget( controller ),
 			FormatDriveTarget( controller ),
 			FormatNearestVisibleWaypoint( controller ),
@@ -209,6 +218,7 @@
 			Format01( controller.DebugBrakes ),
 			FormatGear( controller.DebugGear ),
 			$"{controller.DebugSpeedKmh.ToString( "0", CultureInfo.InvariantCulture )} km/h",
+			FormatSurfaceAngle( controller ),
 			FormatDistanceInMeters( controller.DebugFrontDistance ),
 			FormatDistanceInMeters( controller.DebugLeftClearance ),
 			FormatDistanceInMeters( controller.DebugRightClearance ),
@@ -301,6 +311,13 @@
 		return "none";
 	}
 
+	private static string FormatSurfaceAngle( RaceBotController controller )
+	{
+		var sign = controller.DebugSurfaceAngleDegrees > 0f ? "+" : "";
+		var status = controller.DebugSurfaceDriveable ? "ok" : "steep";
+		return $"{sign}{controller.DebugSurfaceAngleDegrees.ToString( "0", CultureInfo.InvariantCulture )}deg {status}";
+	}
+
 	protected override int BuildHash()
 	{
 		return HashCode.Combine( _visible, HideHud, VeloxNeoDriveTuneHud.TuneHud, _viewHash );
@@ -309,6 +326,7 @@
 	private sealed record BotPanel(
 		string Style,
 		string State,
+		string Script,
 		string Current,
 		string DriveTarget,
 		string NearestVisible,
@@ -317,6 +335,7 @@
 		string Brake,
 		string Gear,
 		string Speed,
+		string SurfaceAngle,
 		string Front,
 		string Left,
 		string Right,

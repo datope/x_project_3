@@ -21,10 +21,10 @@ public sealed partial class GameManager
 	private bool _raceBotWaypointTrackActive;
 
 	/// <summary>
-	/// Spawn a Lada 2107 with a race bot sitting in the driver seat.
-	/// Usage: botdebug 1 (spawn), botdebug 0 (cleanup)
+	/// Spawn/toggle race bot debug.
+	/// Usage: botdebug 1 (spawn with points), botdebug 2 (toggle obstacle rays), botdebug 3 (toggle arcs), botdebug 4 (toggle slope crawler)
 	/// </summary>
-	[ConCmd( "botdebug", ConVarFlags.Server, Help = "Spawn Lada with race bot driver. Usage: botdebug 1 (spawn), botdebug 0 (cleanup). Developer only." )]
+	[ConCmd( "botdebug", ConVarFlags.Server, Help = "Race bot debug. 0 cleanup, 1 spawn with points, 2 rays, 3 arcs, 4 slope crawler. Developer only." )]
 	private static void BotDebugCommand( Connection source, int state = 1 )
 	{
 		if ( !XAdmin.IsDeveloper( source ) )
@@ -47,17 +47,77 @@ public sealed partial class GameManager
 			return;
 		}
 
+		if ( state is >= 2 and <= 4 && manager.TryToggleRaceBotDebugFlag( state, out var enabled ) )
+		{
+			source.SendLog( LogLevel.Info, $"botdebug: {DebugFlagName( state )} {(enabled ? "on" : "off")}." );
+			return;
+		}
+
+		if ( state is >= 2 and <= 4 )
+		{
+			source.SendLog( LogLevel.Info, "botdebug: no race bots to toggle." );
+			return;
+		}
+
 		var player = Player.FindForConnection( source );
 		if ( player is null )
 			return;
 
 		var spawnTransform = ComputeBotSpawnFromPlayerLook( player );
-		var vehicle = manager.SpawnLadaWithBot( source, spawnTransform );
+		var vehicle = manager.SpawnLadaWithBot( source, spawnTransform, RaceBotController.DebugDrawPoints );
 
 		if ( vehicle.IsValid() )
 			source.SendLog( LogLevel.Info, "botdebug: spawned Lada with race bot driver." );
 		else
 			source.SendLog( LogLevel.Error, "botdebug: failed to spawn vehicle or bot." );
+	}
+
+	private bool TryToggleRaceBotDebugFlag( int state, out bool enabled )
+	{
+		enabled = false;
+		var flag = DebugFlagForBotDebugState( state );
+		if ( flag == 0 )
+			return false;
+
+		var controllers = (Scene ?? Game.ActiveScene)?.GetAllComponents<RaceBotController>()
+			.Where( c => c.IsValid() )
+			.ToList();
+		if ( controllers is null || controllers.Count == 0 )
+			return false;
+
+		enabled = controllers.Any( c => (c.DebugDrawMode & flag) == 0 );
+		foreach ( var controller in controllers )
+		{
+			controller.DebugDrawMode = enabled
+				? controller.DebugDrawMode | flag
+				: controller.DebugDrawMode & ~flag;
+		}
+
+		return true;
+	}
+
+	private static int DebugFlagForBotDebugState( int state )
+	{
+		return state switch
+		{
+			1 => RaceBotController.DebugDrawPoints,
+			2 => RaceBotController.DebugDrawRays,
+			3 => RaceBotController.DebugDrawArcs,
+			4 => RaceBotController.DebugDrawSlope,
+			_ => 0
+		};
+	}
+
+	private static string DebugFlagName( int state )
+	{
+		return state switch
+		{
+			1 => "points",
+			2 => "raycasts",
+			3 => "turn arcs",
+			4 => "slope crawler",
+			_ => "unknown"
+		};
 	}
 
 	private static Transform ComputeBotSpawnFromPlayerLook( Player player )
@@ -76,7 +136,7 @@ public sealed partial class GameManager
 		return new Transform( trace.EndPosition, facingAngle );
 	}
 
-	private VeloxNeoVehicle SpawnLadaWithBot( Connection owner, Transform spawnTransform )
+	private VeloxNeoVehicle SpawnLadaWithBot( Connection owner, Transform spawnTransform, int debugMode = 1 )
 	{
 		var scene = Scene ?? Game.ActiveScene;
 		if ( scene is null || !scene.IsValid )
@@ -130,12 +190,12 @@ public sealed partial class GameManager
 		}
 
 		// Spawn and seat the bot
-		SpawnBotInSeat( driverSeat, owner );
+		SpawnBotInSeat( driverSeat, owner, debugMode );
 
 		return vehicle;
 	}
 
-	private void SpawnBotInSeat( VeloxNeoVehicle.Seat seat, Connection owner )
+	private void SpawnBotInSeat( VeloxNeoVehicle.Seat seat, Connection owner, int debugMode = 1 )
 	{
 		if ( !seat.IsValid() )
 			return;
@@ -164,7 +224,7 @@ public sealed partial class GameManager
 		{
 			controller = vehicle.Components.Create<RaceBotController>();
 		}
-		controller.DebugDrawRaycasts = true;
+		controller.DebugDrawMode = debugMode;
 
 		// Start driving if waypoints exist
 		controller.StartDriving();
