@@ -71,6 +71,9 @@ public sealed class RaceBotController : Component
 	private const float RecoverForwardThrottleWhileShifting = 0.2f;
 	private const float RecoverForwardThrottleCruise = 0.45f;
 	private const float RearClearanceRequiredFactor = 0.8f;
+	private const float NarrowUnstickSideClearanceFactor = 0.42f;
+	private const float NarrowUnstickRearBlockedInches = 72f;
+	private const float NarrowUnstickMinReverseBeforeRearExitInches = 55f;
 	private const float ThrottleStickThreshold = 0.2f;
 	private const float StuckLowSpeedMultiplier = 2f;
 	private const float TurnAngleSharp = 0.5f;
@@ -833,6 +836,12 @@ public sealed class RaceBotController : Component
 
 	private bool IsStuckWithThrottle()
 	{
+		if ( SurfaceAllowsForwardDriving() )
+		{
+			ResetStuckProgressTracking();
+			return false;
+		}
+
 		if ( !_chassis.IsValid() || _chassis.Throttle <= ThrottleStickThreshold )
 		{
 			ResetStuckProgressTracking();
@@ -916,6 +925,22 @@ public sealed class RaceBotController : Component
 		return scan.LeftClearance >= RequiredSideClearance || scan.RightClearance >= RequiredSideClearance;
 	}
 
+	private bool HasUnstickSideClearance( ObstacleScan scan, float avoidBias )
+	{
+		if ( IsNarrowCorridor( scan ) )
+		{
+			var minSide = MathF.Min( scan.LeftClearance, scan.RightClearance );
+			return minSide >= RequiredSideClearance * NarrowUnstickSideClearanceFactor;
+		}
+
+		if ( avoidBias > 0f )
+			return scan.LeftClearance >= RequiredSideClearance;
+		if ( avoidBias < 0f )
+			return scan.RightClearance >= RequiredSideClearance;
+
+		return scan.LeftClearance >= RequiredSideClearance || scan.RightClearance >= RequiredSideClearance;
+	}
+
 	private void RunUnstick( ObstacleScan scan )
 	{
 		var tr = _chassis.Transmission;
@@ -958,7 +983,7 @@ public sealed class RaceBotController : Component
 		if ( tr is { IsValid: true } && tr.Gear >= 0 )
 			tr.ShiftInto( -1, instant: true );
 
-		var revSteer = PickReverseSteerForWaypoint();
+		var revSteer = PickReverseSteerForUnstick( scan );
 		ApplyReverseInput( revSteer, ReverseGas );
 
 		var drawArcReverse = HasDebugDraw( DebugDrawArcs );
@@ -974,14 +999,15 @@ public sealed class RaceBotController : Component
 		var canLeaveReverse = _stateClock > UnstickReverseMinSeconds;
 		var hasEnoughReverseDistance = reverseDistance >= _neededReverseDistance;
 		var hasFrontClearance = scan.ClosestFrontDistance >= RequiredFrontClearance;
-		var hasSideClearance = HasClearanceForAvoidSide( scan );
-		var hasRearRoom = scan.RearClearance > RequiredFrontClearance * RearClearanceRequiredFactor;
+		var hasSideClearance = HasUnstickSideClearance( scan, _avoidBias );
+		var rearReallyBlocked = scan.RearClearance < NarrowUnstickRearBlockedInches;
+		var rearBlockedExit = rearReallyBlocked && reverseDistance >= NarrowUnstickMinReverseBeforeRearExitInches;
 		var frontOkForExit = hasFrontClearance || scan.ClosestFrontDistance > ReverseObstacleClearDistance;
 		var shouldLeaveReverse = canLeaveReverse && (
 			_stateClock > UnstickReverseSeconds
 			|| _stateStepTicks >= UnstickReverseMaxTicks
 			|| reverseDistance > UnstickReverseMaxDistance
-			|| !hasRearRoom
+			|| rearBlockedExit
 			|| (hasEnoughReverseDistance && frontOkForExit && hasSideClearance) );
 
 		if ( !shouldLeaveReverse )
@@ -1031,7 +1057,7 @@ public sealed class RaceBotController : Component
 
 		ApplyInput( _avoidBias, 1f, 0f, 0f );
 
-		var clearEnough = scan.ClosestFrontDistance >= RequiredFrontClearance && HasClearanceForAvoidSide( scan );
+		var clearEnough = scan.ClosestFrontDistance >= RequiredFrontClearance && HasUnstickSideClearance( scan, _avoidBias );
 		if ( _stateClock > RecoverForwardSeconds && clearEnough )
 		{
 			_state = DriveState.Driving;
@@ -1070,6 +1096,21 @@ public sealed class RaceBotController : Component
 			return -waypointSteer * AvoidSteerStrong;
 
 		return -_avoidBias;
+	}
+
+	private float PickReverseSteerForUnstick( ObstacleScan scan )
+	{
+		if ( _avoidBias != 0f )
+			return _avoidBias;
+
+		if ( IsNarrowCorridor( scan ) )
+		{
+			var openSide = PickClearanceSteerSide( scan );
+			if ( openSide != 0f )
+				return openSide * AvoidSteerStrong;
+		}
+
+		return PickReverseSteerForWaypoint();
 	}
 
 	private float PickSideSteer( ObstacleScan scan )
@@ -1252,7 +1293,7 @@ public sealed class RaceBotController : Component
 		var turnFit = ComputeTurnFitDrive( scan, routeFocusWorld, turnSteer, DebugCornerDanger, absAngle );
 		DebugTurnArcFits = turnFit.TurnArcFits;
 
-		if ( IsStuckWithThrottle() )
+		if ( IsStuckWithThrottle() && scan.ClosestFrontDistance < AvoidObstacleInches )
 		{
 			StartUnstick( scan );
 			return;
@@ -1262,17 +1303,17 @@ public sealed class RaceBotController : Component
 		float brake;
 		float handbrake;
 		var cornerCommitted = absAngle <= TurnFitHeadingAlignedRad && DebugCornerDanger < 0.42f;
-		if ( routeCornerBrake > CornerBrakeApplyThreshold && !cornerCommitted && !heavyAvoid && !close )
+		if ( routeCornerBrake > CornerBrakeApplyThreshold && !slopeOverride && !cornerCommitted && !heavyAvoid && !close )
 		{
 			throttle = 0f;
 			brake = 0f;
 			handbrake = 1f;
 			DebugCornerBrakeApplied = routeCornerBrake;
 		}
-		else if ( turnFit.TurnArcFits && !heavyAvoid && !close && !slopeOverride )
+		else if ( !heavyAvoid && !close && (slopeOverride || turnFit.TurnArcFits) )
 		{
 			throttle = 1f;
-			brake = 0f;
+			brake = slopeOverride ? MathF.Min( arcPlan.Brake, ArcPlannerFarBrakeMax ) : 0f;
 			handbrake = 0f;
 			DebugCornerBrakeApplied = 0f;
 		}
@@ -1322,6 +1363,13 @@ public sealed class RaceBotController : Component
 
 	private float ComputeCornerEntryBrakePlanned( Vector3 vehiclePos )
 	{
+		if ( SurfaceAllowsForwardDriving() )
+		{
+			DebugCornerBrake = 0f;
+			DebugCornerDanger = 0f;
+			return 0f;
+		}
+
 		UpdateRouteCornerDebug( vehiclePos, out var bestAngleRad, out var pathLengthInches );
 
 		if ( bestAngleRad <= 0f || !_chassis.IsValid() )
