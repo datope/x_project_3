@@ -106,9 +106,16 @@ public abstract partial class VeloxNeoBase : Component, IGameObjectNetworkEvents
 			return;
 		FixedUpdate();
 	}
+	/// <summary>Вызывается из <see cref="FixedUpdate"/> перед физикой, когда <see cref="IsAiControlled"/>.</summary>
+	public Action AiApplyDriveInput { get; set; }
+
 	protected virtual void FixedUpdate()
 	{
-		UpdateInput();
+		if ( IsAiControlled )
+			AiApplyDriveInput?.Invoke();
+		else
+			UpdateInput();
+
 		PhysicsSimulate();
 	}
 

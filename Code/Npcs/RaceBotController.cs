@@ -116,8 +116,13 @@ public sealed class RaceBotController : Component
 
 	[Property] public float StuckSpeedInches { get; set; } = 22f;
 	[Property] public float BlockedObstacleInches { get; set; } = 115f;
-	[Property] public float BlockedTimeSeconds { get; set; } = 0.3f;
-	[Property] public float FallbackBlockedTimeSeconds { get; set; } = 1.5f;
+
+	// Corner entry — 2 ползунка (~стр. 120). Остальное: SampleCornerEntryTuning ниже (~стр. 1675)
+	[Property, Group( "Corner entry" ), Range( 0f, 1f )]
+	public float CornerBrakeSafety { get; set; } = 0.5f;
+
+	[Property, Group( "Corner entry" ), Range( 0f, 1f )]
+	public float CornerEntryTiming { get; set; } = 0.1f;
 	[Property] public float UnstickBrakeSeconds { get; set; } = 0.18f;
 	[Property] public float UnstickReverseMinSeconds { get; set; } = 0.3f;
 	[Property] public float UnstickReverseSeconds { get; set; } = 1.25f;
@@ -150,6 +155,53 @@ public sealed class RaceBotController : Component
 	private const float ArcPlannerBrakeTimeSeconds = 1.15f;
 	private const float ArcPlannerFarBrakeMax = 0.18f;
 	private const float ArcPlannerNearBrakeMax = 0.42f;
+	private const float CornerBrakeMax = 0.95f;
+	private const float CornerBrakeMinSegmentInches = 40f;
+	private const float CornerBrakeSharpAngleBoost = 0.78f;
+	private const float CornerBrakeMinSpeedInches = 160f;
+	private const int CornerRouteLookaheadMinWaypoints = 4;
+	private static readonly float DegToRad = MathF.PI / 180f;
+	private int CornerRouteLookaheadWaypoints => (int)MathF.Round( SampleCornerEntryTuning( CornerEntryTiming, 8f, 10f, 12f ) );
+	private float CornerBrakeApplyThreshold => SampleCornerEntryTuning( CornerEntryTiming, 0.82f, 0.8f, 0.76f );
+	private float CornerBrakeStartAngleRad => SampleCornerEntryTuning( CornerEntryTiming, 24f, 20f, 17f ) * DegToRad;
+	private float CornerBrakeSharpAngleRad => SampleCornerEntryTuning( CornerEntryTiming, 68f, 66f, 62f ) * DegToRad;
+	private float CornerBrakeMidAngleRad => (CornerBrakeStartAngleRad + CornerBrakeSharpAngleRad) * 0.5f;
+	private float CornerDangerSharpAngleRad => (SampleCornerEntryTuning( CornerEntryTiming, 52f, 49f, 46f )) * DegToRad;
+	private float CornerBrakeLateralG => SampleCornerEntryTuning( 1f - CornerEntryTiming, 0.55f, 0.62f, 0.7f );
+	private float CornerBrakeBaselineDeceleration => SampleCornerEntryTuning( CornerEntryTiming, 560f, 480f, 400f );
+	private float CornerBrakeBaselineReactionSeconds => SampleCornerEntryTuning( CornerEntryTiming, 0.38f, 0.55f, 0.68f );
+	private float CornerBrakeBaselineEarlinessScale => SampleCornerEntryTuning( CornerEntryTiming, 0.88f, 1f, 1.12f );
+	private float CornerBrakeBaselineStopRampStart => SampleCornerEntryTuning( CornerEntryTiming, 0.26f, 0.18f, 0.12f );
+	private float CornerBrakeBaselineStopRampFull => SampleCornerEntryTuning( CornerEntryTiming, 0.65f, 0.58f, 0.48f );
+	private float CornerDangerRacingLateralG => SampleCornerEntryTuning( CornerEntryTiming, 0.92f, 0.88f, 0.84f );
+	private float CornerDangerRacePlanMin => SampleCornerEntryTuning( CornerEntryTiming, 0.45f, 0.5f, 0.58f );
+	private float CornerDangerTurnFitBlockThreshold => SampleCornerEntryTuning( CornerEntryTiming, 0.52f, 0.45f, 0.35f );
+	private float TurnFitMinApexSpeedInches => SampleCornerEntryTuning( 1f - CornerEntryTiming, 300f, 340f, 380f );
+	private float TurnFitLateralG => SampleCornerEntryTuning( 1f - CornerEntryTiming, 0.88f, 0.92f, 0.98f );
+	private float TurnFitTrailThrottleMin => SampleCornerEntryTuning( 1f - CornerEntryTiming, 0.45f, 0.55f, 0.65f );
+	private float TurnFitTrailMaxSpeedRatio => SampleCornerEntryTuning( 1f - CornerEntryTiming, 1.15f, 1.3f, 1.38f );
+	private float TurnFitUnwindThrottleBoost => SampleCornerEntryTuning( 1f - CornerEntryTiming, 0.88f, 0.94f, 0.99f );
+	private float TurnFitHeadingAlignedRad => SampleCornerEntryTuning( 1f - CornerEntryTiming, 0.38f, 0.30f, 0.22f );
+	private const float TurnFitUnwindSteerDrop = 0.035f;
+	private const float TurnFitGiveUpSpeedInches = 14f;
+	private const float TurnFitTargetSpeedRatio = 1.05f;
+	private const float TurnFitMinSteerForApexFloor = 0.12f;
+	private const float TurnFitAttackSpeedRatio = 1.1f;
+	private const float TurnFitLatchOffSpeedRatio = 1.38f;
+	private const float TurnFitSpeedControlBandRatio = 0.62f;
+	private const float TurnFitMaxEntryBrake = 0.58f;
+	private const float TurnFitMaxSpeedBrake = 0.52f;
+	private const float TurnFitMaxPathBrake = 0.48f;
+	private const float TurnFitTrailBrakeMax = 0.28f;
+	private const float TurnFitGrazeOkInches = 72f;
+	private const float TurnFitPathBrakeScale = 0.55f;
+	private const float CorridorSideClearanceInches = 200f;
+	private const float CorridorMinCruiseSpeedInches = 220f;
+	private const float CorridorMaxTurnFitBrake = 0.42f;
+	private const float CorridorCruiseThrottle = 0.58f;
+	private const float TurnFitStallFrontInches = 90f;
+	private const float StuckNoProgressSeconds = 0.2f;
+	private const float StuckProgressInches = 2f;
 	private const int ArcPlannerSegments = 18;
 	private const int ArcSegments = 28;
 	private const float ArcWidth = 40f;
@@ -171,10 +223,6 @@ public sealed class RaceBotController : Component
 	private bool _engineStarted;
 
 	private float _avoidBias;
-	private TimeSince _blockedClock;
-	private TimeSince _fallbackBlockedClock;
-	private bool _checkingBlocked;
-	private bool _checkingFallbackBlocked;
 	private int _gearFixStep;
 	private Vector3 _reverseStartPosition;
 	private Vector3 _lastWaypointCheckPosition;
@@ -187,6 +235,11 @@ public sealed class RaceBotController : Component
 	private float _softFootprintSteer;
 	private TimeSince _softFootprintTurnClock;
 	private bool _sharpTurnFullBrake;
+	private bool _turnArcFitsLatched;
+	private float _lastAbsTurnSteer;
+	private Vector3 _stuckProgressAnchor;
+	private bool _stuckTracking;
+	private TimeSince _stuckNoProgressClock;
 
 	private enum DriveState
 	{
@@ -225,6 +278,14 @@ public sealed class RaceBotController : Component
 	[Sync( SyncFlags.FromHost )] public string DebugBehaviorScript { get; private set; } = "Idle";
 	[Sync( SyncFlags.FromHost )] public float DebugSurfaceAngleDegrees { get; private set; }
 	[Sync( SyncFlags.FromHost )] public bool DebugSurfaceDriveable { get; private set; } = true;
+	[Sync( SyncFlags.FromHost )] public float DebugCornerAngleDegrees { get; private set; }
+	[Sync( SyncFlags.FromHost )] public float DebugCornerDistanceInches { get; private set; }
+	[Sync( SyncFlags.FromHost )] public float DebugCornerBrake { get; private set; }
+	[Sync( SyncFlags.FromHost )] public float DebugCornerBrakeApplied { get; private set; }
+	[Sync( SyncFlags.FromHost )] public float DebugCornerBrakeSafety { get; private set; }
+	[Sync( SyncFlags.FromHost )] public float DebugCornerDanger { get; private set; }
+	[Sync( SyncFlags.FromHost )] public bool DebugTurnArcFits { get; private set; }
+	[Sync( SyncFlags.FromHost )] public bool DebugStuck { get; private set; }
 	public bool DebugShowPoints => HasDebugDraw( DebugDrawPoints );
 	public float DebugThrottle => _chassis.IsValid() ? _chassis.Throttle : 0f;
 	public float DebugBrakes => _chassis.IsValid() ? _chassis.Brakes : 0f;
@@ -247,11 +308,12 @@ public sealed class RaceBotController : Component
 		_state = DriveState.Driving;
 		_avoidBias = 0f;
 		_sharpTurnFullBrake = false;
-		_checkingBlocked = false;
-		_checkingFallbackBlocked = false;
 		_gearFixStep = 0;
 		_neededReverseDistance = MinSmartReverseDistance;
 		_unstickAttemptCount = 0;
+		_turnArcFitsLatched = false;
+		_lastAbsTurnSteer = 0f;
+		ResetStuckProgressTracking();
 
 		FindChassis();
 		_lastWaypointCheckPosition = VehiclePosition;
@@ -267,30 +329,56 @@ public sealed class RaceBotController : Component
 		IsDriving = false;
 		_state = DriveState.Driving;
 		_sharpTurnFullBrake = false;
+		DebugCornerBrakeApplied = 0f;
 		DebugCurrentWaypointIndex = -1;
 		DebugCurrentWaypointPosition = Vector3.Zero;
 		DebugReverseNeeded = 0f;
 		DebugAvoidSide = 0f;
 		UpdateDebugState();
 		DebugBehaviorScript = "Idle";
+		ClearChassisAiDriveBinding();
 		ApplyInput( 0, 0, 0.3f, 1 );
 	}
 
 	private void FindChassis()
 	{
-		if ( _chassis.IsValid() ) return;
-
-		_chassis = Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
-		if ( !_chassis.IsValid() && GameObject.Parent.IsValid() )
-			_chassis = GameObject.Parent.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
 		if ( !_chassis.IsValid() )
-			_chassis = GameObject.Root.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
-
-		if ( _chassis.IsValid() )
 		{
-			_chassis.DriverId = Connection.Local.Id;
-			_chassis.IsAiControlled = true;
+			_chassis = Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
+			if ( !_chassis.IsValid() && GameObject.Parent.IsValid() )
+				_chassis = GameObject.Parent.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
+			if ( !_chassis.IsValid() )
+				_chassis = GameObject.Root.Components.Get<VeloxNeoChassis>( FindMode.EverythingInSelfAndDescendants );
 		}
+
+		if ( !_chassis.IsValid() )
+			return;
+
+		BindChassisForAiDriving();
+	}
+
+	private void BindChassisForAiDriving()
+	{
+		_chassis.DriverId = Connection.Local.Id;
+		_chassis.IsAiControlled = true;
+		_chassis.AiApplyDriveInput = HostDrivingBeforePhysicsStep;
+	}
+
+	private void ClearChassisAiDriveBinding()
+	{
+		if ( !_chassis.IsValid() )
+			return;
+
+		_chassis.IsAiControlled = false;
+		_chassis.AiApplyDriveInput = null;
+	}
+
+	private void HostDrivingBeforePhysicsStep()
+	{
+		if ( !IsDriving || !_chassis.IsValid() )
+			return;
+
+		RunHostDrivingFixedTick();
 	}
 
 	private GameObject VehicleRoot => _chassis.IsValid() ? _chassis.GameObject.Root : GameObject.Root;
@@ -377,11 +465,18 @@ public sealed class RaceBotController : Component
 
 	protected override void OnFixedUpdate()
 	{
-		if ( !Networking.IsHost ) return;
-
-		if ( !IsDriving ) return;
+		if ( !Networking.IsHost || !IsDriving )
+			return;
 
 		FindChassis();
+		if ( _chassis.IsValid() && _chassis.AiApplyDriveInput != null )
+			return;
+
+		RunHostDrivingFixedTick();
+	}
+
+	private void RunHostDrivingFixedTick()
+	{
 		if ( !_chassis.IsValid() )
 			return;
 
@@ -428,9 +523,9 @@ public sealed class RaceBotController : Component
 		UpdateDebugScan( scan );
 		UpdateDebugSurfaceScan();
 
-		if ( !SurfaceAllowsForwardDriving()
-			&& (_state == DriveState.Driving || _state == DriveState.AvoidingObstacle)
-			&& IsBlockedByObstacle( scan ) )
+		var stuck = IsStuckWithThrottle();
+		DebugStuck = stuck;
+		if ( (_state == DriveState.Driving || _state == DriveState.AvoidingObstacle) && stuck )
 			StartUnstick( scan );
 
 		if ( _nextLog <= 0 )
@@ -447,6 +542,7 @@ public sealed class RaceBotController : Component
 			return;
 		}
 
+		UpdateRouteCornerDebug( vehiclePos, out _, out _ );
 		DriveToWaypoint( scan, routeFocusWorld, hasRouteFocus );
 		UpdateDebugBehaviorScript( scan );
 	}
@@ -468,7 +564,18 @@ public sealed class RaceBotController : Component
 		switch ( _state )
 		{
 			case DriveState.Driving:
-				DebugBehaviorScript = _sharpTurnFullBrake ? "Hard cornering" : "Route driving";
+				if ( DebugCornerDanger > CornerDangerTurnFitBlockThreshold && DebugCornerBrake > CornerBrakeApplyThreshold )
+					DebugBehaviorScript = "Danger corner handbrake";
+				else if ( DebugCornerBrake > CornerBrakeApplyThreshold && DebugCornerBrakeApplied > CornerBrakeApplyThreshold )
+					DebugBehaviorScript = "Route corner handbrake";
+				else if ( DebugTurnArcFits )
+					DebugBehaviorScript = "Turn fit — attack";
+				else if ( DebugCornerBrakeApplied > 0.12f && DebugCornerBrakeApplied < 0.35f )
+					DebugBehaviorScript = "Turn fit — trail";
+				else if ( DebugCornerBrakeApplied > 0.12f )
+					DebugBehaviorScript = "Turn fit — entry brake";
+				else
+					DebugBehaviorScript = _sharpTurnFullBrake ? "Hard cornering" : "Route driving";
 				return;
 			case DriveState.AvoidingObstacle:
 				DebugBehaviorScript = scan is { } s && IsHeavyAvoid( s ) ? "Heavy avoid" : "Light avoid";
@@ -477,7 +584,7 @@ public sealed class RaceBotController : Component
 				DebugBehaviorScript = "Unstick braking";
 				return;
 			case DriveState.ReversingOut:
-				DebugBehaviorScript = "Unstick reverse";
+				DebugBehaviorScript = DebugStuck ? "Stuck reverse" : "Unstick reverse";
 				return;
 			case DriveState.StoppingAfterReverse:
 				DebugBehaviorScript = "Unstick stop";
@@ -719,48 +826,36 @@ public sealed class RaceBotController : Component
 		return false;
 	}
 
-	private bool IsBlockedByObstacle( ObstacleScan scan )
+	private void ResetStuckProgressTracking()
 	{
-		var frontTooClose = scan.FrontBlocked && (
-			scan.ClosestFrontDistance < BlockedObstacleInches
-			|| IsForwardDangerCloserThan( scan, BlockedObstacleInches ) );
-		var forwardNearlyStopped = Math.Abs( _chassis.ForwardSpeed ) < StuckSpeedInches;
-		var demandingForwardMotion = _state == DriveState.AvoidingObstacle || _chassis.Throttle > ThrottleStickThreshold;
+		_stuckTracking = false;
+	}
 
-		if ( frontTooClose && forwardNearlyStopped && demandingForwardMotion )
-			return true;
-
-		var lowSpeed = _chassis.TotalSpeed < StuckSpeedInches * StuckLowSpeedMultiplier && forwardNearlyStopped;
-		if ( !lowSpeed || !demandingForwardMotion )
+	private bool IsStuckWithThrottle()
+	{
+		if ( !_chassis.IsValid() || _chassis.Throttle <= ThrottleStickThreshold )
 		{
-			_checkingBlocked = false;
-			_checkingFallbackBlocked = false;
+			ResetStuckProgressTracking();
 			return false;
 		}
 
-		if ( frontTooClose )
+		var flatPos = VehiclePosition.WithZ( 0 );
+		if ( !_stuckTracking )
 		{
-			if ( !_checkingBlocked )
-			{
-				_checkingBlocked = true;
-				_blockedClock = 0;
-			}
-
-			if ( _blockedClock > BlockedTimeSeconds )
-				return true;
-		}
-		else
-		{
-			_checkingBlocked = false;
+			_stuckProgressAnchor = flatPos;
+			_stuckTracking = true;
+			_stuckNoProgressClock = 0;
+			return false;
 		}
 
-		if ( !_checkingFallbackBlocked )
+		if ( (flatPos - _stuckProgressAnchor).Length >= StuckProgressInches )
 		{
-			_checkingFallbackBlocked = true;
-			_fallbackBlockedClock = 0;
+			_stuckProgressAnchor = flatPos;
+			_stuckNoProgressClock = 0;
+			return false;
 		}
 
-		return _fallbackBlockedClock > FallbackBlockedTimeSeconds;
+		return _stuckNoProgressClock > StuckNoProgressSeconds;
 	}
 
 	private bool IsForwardDangerCloserThan( ObstacleScan scan, float distance )
@@ -786,14 +881,16 @@ public sealed class RaceBotController : Component
 			frontShortfall + ReverseDistanceExtra + sideBlockedBonus + repeatedObstacleCount * RepeatedObstacleReverseExtra,
 			MinSmartReverseDistance,
 			UnstickReverseMaxDistance );
-		_state = DriveState.Braking;
 		_stateClock = 0;
 		_stateStepTicks = 0;
-		_checkingBlocked = false;
-		_checkingFallbackBlocked = false;
+		ResetStuckProgressTracking();
 		DebugReverseNeeded = _neededReverseDistance;
 		DebugAvoidSide = _avoidBias;
-		Log.Info( $"[RaceBot] Blocked — reverse out. side={_avoidBias:F2} need={_neededReverseDistance:F0}" );
+
+		_chassis.Transmission?.ShiftInto( -1, instant: true );
+		_state = DriveState.ReversingOut;
+		_reverseStartPosition = VehiclePosition;
+		Log.Info( $"[RaceBot] Stuck — reverse now. thr={_chassis.Throttle:F2} spd={DebugSpeedKmh:F1}km/h" );
 	}
 
 	private int RegisterObstacleHit( ObstacleScan scan )
@@ -927,8 +1024,7 @@ public sealed class RaceBotController : Component
 			_state = DriveState.Driving;
 			_avoidBias = 0f;
 			_unstickAttemptCount = 0;
-			_checkingBlocked = false;
-			_checkingFallbackBlocked = false;
+			ResetStuckProgressTracking();
 			Log.Info( $"[RaceBot] Unstick recover skipped: driveable slope. surf={DebugSurfaceAngleDegrees:F0}" );
 			return;
 		}
@@ -948,7 +1044,7 @@ public sealed class RaceBotController : Component
 		if ( _stateClock <= RecoverForwardMaxSeconds )
 			return;
 
-		if ( scan.ClosestFrontDistance < RequiredFrontClearance || !HasClearanceForAvoidSide( scan ) )
+		if ( IsStuckWithThrottle() )
 		{
 			StartUnstick( scan );
 			return;
@@ -1151,14 +1247,54 @@ public sealed class RaceBotController : Component
 				? legacyBrake
 				: MathF.Min( legacyBrake, ArcPlannerNearBrakeMax );
 		}
-		var throttle = 1f;
-		var brake = slopeOverride
-			? MathF.Min( arcPlan.Brake, ArcPlannerFarBrakeMax )
-			: MathF.Max( arcPlan.Brake, emergencyBrake );
+		var routeCornerBrake = ComputeCornerEntryBrakePlanned( vehiclePos );
+		var turnSteer = MathX.Clamp( baseSteer, -1f, 1f );
+		var turnFit = ComputeTurnFitDrive( scan, routeFocusWorld, turnSteer, DebugCornerDanger, absAngle );
+		DebugTurnArcFits = turnFit.TurnArcFits;
 
-		DrawDebugTurnArc( steer, !arcBlocked && arcPlan.SpeedOk, routeFocusWorld, forceReversingVisualization: false );
+		if ( IsStuckWithThrottle() )
+		{
+			StartUnstick( scan );
+			return;
+		}
 
-		ApplyInput( steer, throttle, brake, 0f );
+		float throttle;
+		float brake;
+		float handbrake;
+		var cornerCommitted = absAngle <= TurnFitHeadingAlignedRad && DebugCornerDanger < 0.42f;
+		if ( routeCornerBrake > CornerBrakeApplyThreshold && !cornerCommitted && !heavyAvoid && !close )
+		{
+			throttle = 0f;
+			brake = 0f;
+			handbrake = 1f;
+			DebugCornerBrakeApplied = routeCornerBrake;
+		}
+		else if ( turnFit.TurnArcFits && !heavyAvoid && !close && !slopeOverride )
+		{
+			throttle = 1f;
+			brake = 0f;
+			handbrake = 0f;
+			DebugCornerBrakeApplied = 0f;
+		}
+		else
+		{
+			throttle = turnFit.Throttle;
+			brake = turnFit.Brake;
+			handbrake = 0f;
+			DebugCornerBrakeApplied = turnFit.Brake;
+			if ( turnFit.Brake < 0.12f )
+			{
+				brake = slopeOverride
+					? MathF.Min( arcPlan.Brake, ArcPlannerFarBrakeMax )
+					: MathF.Max( arcPlan.Brake, emergencyBrake );
+				if ( throttle < 1f )
+					throttle = 1f;
+			}
+		}
+
+		DrawDebugTurnArc( turnSteer, turnFit.TurnArcFits, routeFocusWorld, forceReversingVisualization: false );
+
+		ApplyInput( steer, throttle, brake, handbrake );
 	}
 
 	private int EffectiveRouteLookaheadCount( bool frontBlocked, float closestFront )
@@ -1182,6 +1318,515 @@ public sealed class RaceBotController : Component
 		return waypoint.IsValid()
 			? waypoint.WorldPosition
 			: vehiclePos + ForwardFlat() * WaypointLosNoTargetForwardInches;
+	}
+
+	private float ComputeCornerEntryBrakePlanned( Vector3 vehiclePos )
+	{
+		UpdateRouteCornerDebug( vehiclePos, out var bestAngleRad, out var pathLengthInches );
+
+		if ( bestAngleRad <= 0f || !_chassis.IsValid() )
+		{
+			DebugCornerBrake = 0f;
+			return 0f;
+		}
+
+		var speed = MathF.Max( _chassis.TotalSpeed, MathF.Abs( _chassis.ForwardSpeed ) );
+		if ( speed < CornerBrakeMinSpeedInches )
+		{
+			DebugCornerBrake = 0f;
+			return 0f;
+		}
+
+		DebugCornerBrakeSafety = CornerBrakeSafety;
+		var planned = ComputeCornerBrakeForRouteTurn( bestAngleRad, pathLengthInches, speed, out var cornerDanger );
+		DebugCornerDanger = cornerDanger;
+		DebugCornerBrake = planned;
+		return planned;
+	}
+
+	private void UpdateRouteCornerDebug( Vector3 vehiclePos, out float bestAngleRad, out float pathLengthInches )
+	{
+		bestAngleRad = 0f;
+		pathLengthInches = 0f;
+		DebugCornerAngleDegrees = 0f;
+		DebugCornerDistanceInches = 0f;
+
+		if ( _waypoints.Count < 2 || _currentWaypointIndex < 0 || _currentWaypointIndex >= _waypoints.Count )
+			return;
+
+		for ( var span = CornerRouteLookaheadWaypoints; span >= CornerRouteLookaheadMinWaypoints; span -= 2 )
+		{
+			if ( !TryMeasureRouteTurnSpan( vehiclePos, span, out var turnAngleRad, out var spanPathLength ) )
+				continue;
+
+			if ( turnAngleRad <= bestAngleRad )
+				continue;
+
+			bestAngleRad = turnAngleRad;
+			pathLengthInches = spanPathLength;
+		}
+
+		if ( bestAngleRad <= 0f )
+			TryMeasureChordToLookaheadWaypoint( vehiclePos, CornerRouteLookaheadWaypoints, out bestAngleRad, out pathLengthInches );
+
+		DebugCornerAngleDegrees = bestAngleRad * 180f / MathF.PI;
+		DebugCornerDistanceInches = pathLengthInches;
+	}
+
+	private bool TryMeasureChordToLookaheadWaypoint( Vector3 vehiclePos, int lookaheadIndexOffset, out float turnAngleRad, out float pathLengthInches )
+	{
+		turnAngleRad = 0f;
+		pathLengthInches = 0f;
+
+		var targetIndex = Math.Min( _currentWaypointIndex + lookaheadIndexOffset, _waypoints.Count - 1 );
+		if ( targetIndex <= _currentWaypointIndex )
+			targetIndex = Math.Min( _currentWaypointIndex + 1, _waypoints.Count - 1 );
+
+		var wp = _waypoints[targetIndex];
+		if ( !wp.IsValid() )
+			return false;
+
+		var chord = (wp.WorldPosition - vehiclePos).WithZ( 0 );
+		pathLengthInches = chord.Length;
+		if ( pathLengthInches < 1f )
+			return false;
+
+		turnAngleRad = FlatAngleBetween( ForwardFlat(), chord.Normal );
+		return true;
+	}
+
+	private bool TryMeasureRouteTurnSpan( Vector3 vehiclePos, int spanWaypoints, out float turnAngleRad, out float pathLengthInches )
+	{
+		turnAngleRad = 0f;
+		pathLengthInches = 0f;
+
+		var start = _currentWaypointIndex;
+		var end = Math.Min( start + spanWaypoints, _waypoints.Count - 1 );
+		if ( end <= start + 1 )
+			return false;
+
+		if ( !TryGetRouteSegmentDirection( start, out var dirStart ) )
+			dirStart = ForwardFlat();
+
+		if ( !TryGetRouteSegmentDirection( end - 1, out var dirEnd ) )
+			return false;
+
+		var forward = ForwardFlat();
+		var bearingChange = FlatAngleBetween( dirStart, dirEnd );
+		var headingToRouteEnd = FlatAngleBetween( forward, dirEnd );
+		var accumulated = 0f;
+		for ( var j = start; j < end - 1; j++ )
+		{
+			if ( !TryGetRouteSegmentDirection( j, out var segA ) )
+				continue;
+			if ( !TryGetRouteSegmentDirection( j + 1, out var segB ) )
+				continue;
+
+			accumulated += FlatAngleBetween( segA, segB );
+		}
+
+		var chordTurn = 0f;
+		var endWp = _waypoints[end];
+		if ( endWp.IsValid() )
+		{
+			var chord = (endWp.WorldPosition - vehiclePos).WithZ( 0 );
+			if ( chord.Length > CornerBrakeMinSegmentInches )
+				chordTurn = FlatAngleBetween( forward, chord.Normal );
+		}
+
+		turnAngleRad = MathF.Max( MathF.Max( bearingChange, accumulated ), MathF.Max( headingToRouteEnd, chordTurn ) );
+		pathLengthInches = DistanceAlongRouteToWaypoint( end, vehiclePos );
+		return pathLengthInches > 1f;
+	}
+
+	private bool TryGetRouteSegmentDirection( int segmentStartIndex, out Vector3 direction )
+	{
+		direction = Vector3.Zero;
+		if ( segmentStartIndex < 0 || segmentStartIndex >= _waypoints.Count - 1 )
+			return false;
+
+		var from = _waypoints[segmentStartIndex];
+		var to = _waypoints[segmentStartIndex + 1];
+		if ( !from.IsValid() || !to.IsValid() )
+			return false;
+
+		var seg = (to.WorldPosition - from.WorldPosition).WithZ( 0 );
+		if ( seg.Length < 1f )
+			return false;
+
+		direction = seg.Normal;
+		return true;
+	}
+
+	private static float FlatAngleBetween( Vector3 a, Vector3 b )
+	{
+		var dot = MathX.Clamp( a.Normal.Dot( b.Normal ), -1f, 1f );
+		return MathF.Acos( dot );
+	}
+
+	private readonly record struct TurnFitDrivePlan(
+		float Throttle,
+		float Brake,
+		bool TurnArcFits,
+		float PlannedBrake );
+
+	private TurnFitDrivePlan ComputeTurnFitDrive( ObstacleScan scan, Vector3 targetWorld, float steer, float cornerDanger, float headingErrorRad )
+	{
+		if ( !_chassis.IsValid() )
+			return new TurnFitDrivePlan( 1f, 0f, true, 0f );
+
+		var absSteer = MathF.Abs( steer );
+		var prevAbsSteer = _lastAbsTurnSteer;
+		_lastAbsTurnSteer = absSteer;
+		var headingAligned = headingErrorRad <= TurnFitHeadingAlignedRad;
+		var steerUnwinding = absSteer < prevAbsSteer - TurnFitUnwindSteerDrop
+			&& prevAbsSteer >= TurnFitMinSteerForApexFloor;
+
+		var blockRacingThrottle = cornerDanger > CornerDangerTurnFitBlockThreshold
+			&& !(headingAligned && cornerDanger < 0.62f);
+		var narrowCorridor = IsNarrowCorridor( scan );
+		var lookahead = ComputeArcLookaheadDistance();
+		var trace = TraceSteerArcTowardTarget( steer, targetWorld, lookahead, ArcPlannerSegments );
+		var targetSpeed = ComputeTurnFitTargetSpeed( steer );
+		var speed = MathF.Max( _chassis.TotalSpeed, MathF.Abs( _chassis.ForwardSpeed ) );
+		var pathOk = IsArcTurnPathAcceptable( trace, narrowCorridor );
+		var pathAttackable = IsArcTurnPathAttackable( trace, narrowCorridor );
+		var speedRatio = speed / MathF.Max( targetSpeed, 1f );
+		var inCorner = MathF.Abs( steer ) >= TurnFitMinSteerForApexFloor;
+
+		if ( !blockRacingThrottle && pathAttackable && speedRatio <= TurnFitAttackSpeedRatio )
+			_turnArcFitsLatched = true;
+		else if ( blockRacingThrottle || !pathAttackable || speedRatio > TurnFitLatchOffSpeedRatio )
+			_turnArcFitsLatched = false;
+
+		if ( !blockRacingThrottle && _turnArcFitsLatched )
+			return new TurnFitDrivePlan( 1f, 0f, true, 0f );
+
+		var speedBrake = MathF.Min(
+			ComputeTurnFitOverspeedBrake( speed, targetSpeed ),
+			TurnFitMaxSpeedBrake );
+		var pathBrake = narrowCorridor
+			? ComputeTurnFitCorridorPathBrake( trace, speed )
+			: ComputeTurnFitPathBrake( trace, speed ) * TurnFitPathBrakeScale;
+		pathBrake = MathF.Min( pathBrake, TurnFitMaxPathBrake );
+		var brake = MathX.Clamp( MathF.Max( speedBrake, pathBrake ), 0f, TurnFitMaxEntryBrake );
+
+		if ( narrowCorridor )
+			brake = MathF.Min( brake, CorridorMaxTurnFitBrake );
+
+		float throttle = 0f;
+
+		if ( narrowCorridor
+			&& speed < CorridorMinCruiseSpeedInches
+			&& _chassis.ForwardSpeed > 8f
+			&& scan.ClosestFrontDistance > TurnFitStallFrontInches )
+		{
+			var cruiseT = MathX.Clamp(
+				(CorridorMinCruiseSpeedInches - speed) / MathF.Max( CorridorMinCruiseSpeedInches * 0.45f, 1f ),
+				0f,
+				1f );
+			throttle = MathX.Lerp( CorridorCruiseThrottle * 0.7f, CorridorCruiseThrottle, cruiseT );
+			brake = MathF.Min( brake, CorridorMaxTurnFitBrake * 0.7f );
+		}
+		else if ( !blockRacingThrottle && inCorner && pathAttackable && speedRatio <= TurnFitTrailMaxSpeedRatio )
+		{
+			var trailT = MathX.Clamp(
+				(TurnFitTrailMaxSpeedRatio - speedRatio) / (TurnFitTrailMaxSpeedRatio - TurnFitAttackSpeedRatio),
+				0f,
+				1f );
+			throttle = MathX.Lerp( TurnFitTrailThrottleMin, 1f, trailT );
+			brake = MathF.Min( brake * (1f - trailT * 0.65f), TurnFitTrailBrakeMax );
+		}
+		else if ( !blockRacingThrottle && pathOk && speedRatio <= TurnFitAttackSpeedRatio * 1.05f )
+		{
+			throttle = MathX.Clamp( 0.85f + (TurnFitAttackSpeedRatio - speedRatio) * 0.5f, 0.75f, 1f );
+			brake = MathF.Min( brake, TurnFitTrailBrakeMax * 0.5f );
+		}
+
+		if ( !blockRacingThrottle && pathOk && (headingAligned || steerUnwinding) )
+		{
+			var unwindT = headingAligned
+				? 1f
+				: MathX.Clamp( (prevAbsSteer - absSteer) / 0.14f, 0.35f, 1f );
+			var boost = MathX.Lerp( MathF.Max( throttle, TurnFitTrailThrottleMin ), TurnFitUnwindThrottleBoost, unwindT );
+			throttle = MathF.Max( throttle, boost );
+			brake *= 1f - unwindT * 0.55f;
+		}
+
+		var turnArcFits = throttle >= 0.98f && brake <= 0.06f;
+		return new TurnFitDrivePlan( throttle, brake, turnArcFits, brake );
+	}
+
+	private static bool IsNarrowCorridor( ObstacleScan scan )
+	{
+		var sideClearance = MathF.Min( scan.LeftClearance, scan.RightClearance );
+		return sideClearance < CorridorSideClearanceInches;
+	}
+
+	private float ComputeTurnFitTargetSpeed( float steer )
+	{
+		var turnRadius = ComputeTurnRadiusFromSteer( steer );
+		if ( turnRadius <= 1f )
+			return SpeedAvoidFullSpeedInches;
+
+		var maxSpeed = MathF.Sqrt( turnRadius * TurnFitLateralG * 386.22f ) * TurnFitTargetSpeedRatio;
+		if ( MathF.Abs( steer ) < TurnFitMinSteerForApexFloor )
+			return maxSpeed;
+
+		return MathF.Max( maxSpeed, TurnFitMinApexSpeedInches );
+	}
+
+	private float ComputeTurnRadiusFromSteer( float steer )
+	{
+		if ( !_chassis.IsValid() )
+			return 99999f;
+
+		var steerAngleDeg = steer * _chassis.MaxSteerAngle;
+		if ( MathF.Abs( steerAngleDeg ) < 2f )
+			return 99999f;
+
+		var steerAngleRad = steerAngleDeg * MathF.PI / 180f;
+		return Wheelbase / MathF.Tan( MathF.Abs( steerAngleRad ) );
+	}
+
+	private static float ComputeTurnFitOverspeedBrake( float speed, float targetSpeed )
+	{
+		if ( speed <= targetSpeed * 1.04f )
+			return 0f;
+
+		var overspeed = speed - targetSpeed * 1.04f;
+		var band = MathF.Max( targetSpeed * TurnFitSpeedControlBandRatio, 80f );
+		return MathX.Clamp( overspeed / band, 0f, 1f );
+	}
+
+	private static bool IsArcTurnPathAttackable( ArcTraceResult trace, bool narrowCorridor )
+	{
+		if ( !trace.Blocked )
+			return true;
+
+		if ( narrowCorridor )
+			return trace.Impact < ArcPlannerHardImpact;
+
+		return trace.Impact < ArcPlannerHardImpact;
+	}
+
+	private bool IsArcTurnPathAcceptable( ArcTraceResult trace, bool narrowCorridor )
+	{
+		if ( IsArcTurnPathAttackable( trace, narrowCorridor ) )
+			return true;
+
+		return trace.Impact <= ArcPlannerGrazingImpact && trace.HitDistance > TurnFitGrazeOkInches;
+	}
+
+	private float ComputeTurnFitPathBrake( ArcTraceResult trace, float speed )
+	{
+		if ( !trace.Blocked )
+			return 0f;
+
+		if ( trace.Impact < ArcPlannerHardImpact )
+			return 0f;
+
+		var lookahead = MathF.Max( ComputeArcLookaheadDistance(), 1f );
+		var distanceRisk = 1f - MathX.Clamp( trace.HitDistance / lookahead, 0f, 1f );
+		var timeToHit = speed > 25f ? trace.HitDistance / speed : 99f;
+		var timeRisk = 1f - MathX.Clamp(
+			(timeToHit - ArcPlannerPanicTimeSeconds) / (ArcPlannerBrakeTimeSeconds - ArcPlannerPanicTimeSeconds),
+			0f,
+			1f );
+		var brake = MathX.Clamp( timeRisk * trace.Impact * 0.38f + distanceRisk * 0.14f, 0f, TurnFitMaxPathBrake );
+
+		if ( trace.Impact >= ArcPlannerHardImpact && timeToHit <= ArcPlannerPanicTimeSeconds )
+			brake = MathF.Max( brake, 0.68f );
+
+		return brake;
+	}
+
+	private static float ComputeTurnFitCorridorPathBrake( ArcTraceResult trace, float speed )
+	{
+		if ( !trace.Blocked || trace.Impact < ArcPlannerHardImpact )
+			return 0f;
+
+		var timeToHit = speed > 25f ? trace.HitDistance / speed : 99f;
+		if ( timeToHit > ArcPlannerPanicTimeSeconds )
+			return 0.25f;
+
+		return MathX.Clamp( trace.Impact * 0.55f, 0.3f, 0.85f );
+	}
+
+	private ArcTraceResult TraceSteerArcTowardTarget( float steerInput, Vector3 targetWorld, float lookahead, int segments )
+	{
+		var toTarget = (targetWorld - VehiclePosition).WithZ( 0 );
+		Vector3? travelTangent = toTarget.LengthSquared > 4f ? toTarget.Normal : null;
+		return TraceSteerArc( steerInput, reversing: false, lookahead, segments, travelTangent );
+	}
+
+	private static float SampleCornerBrakeSafety( float safety, float atZero, float atHalf, float atOne )
+	{
+		safety = MathX.Clamp( safety, 0f, 1f );
+		if ( safety <= 0.5f )
+			return MathX.Lerp( atZero, atHalf, safety / 0.5f );
+
+		return MathX.Lerp( atHalf, atOne, (safety - 0.5f) / 0.5f );
+	}
+
+	private static float SampleCornerEntryTuning( float timing, float atLate, float atMid, float atEarly )
+	{
+		var t = MathX.Clamp( timing, 0f, 1f );
+		if ( t <= 0.5f )
+			return MathX.Lerp( atLate, atMid, t / 0.5f );
+
+		return MathX.Lerp( atMid, atEarly, (t - 0.5f) / 0.5f );
+	}
+
+	private float GetCornerBrakePlanScale()
+	{
+		return SampleCornerBrakeSafety( CornerBrakeSafety, 0.1f, 1f, 2f );
+	}
+
+	private float ComputeCornerDanger( float turnAngleRad, float pathLengthInches, float speed )
+	{
+		if ( turnAngleRad < CornerBrakeStartAngleRad )
+			return 0f;
+
+		var halfAngle = MathF.Max( turnAngleRad * 0.5f, 0.1f );
+		var turnRadius = MathF.Max( pathLengthInches / (2f * MathF.Sin( halfAngle )), 100f );
+		var apexSpeed = MathF.Sqrt( CornerDangerRacingLateralG * 386.22f * turnRadius );
+		var overspeed = speed / MathF.Max( apexSpeed, 1f ) - 1f;
+		var speedUrgency = MathX.Clamp( overspeed / 0.75f, 0f, 1f );
+
+		var angleUrgency = 0f;
+		if ( turnAngleRad >= CornerDangerSharpAngleRad )
+		{
+			angleUrgency = MathX.Clamp(
+				(turnAngleRad - CornerDangerSharpAngleRad) / MathF.Max( CornerBrakeSharpAngleRad - CornerDangerSharpAngleRad, 0.01f ),
+				0f,
+				1f );
+			angleUrgency = MathX.Lerp( 0.55f, 1f, angleUrgency );
+		}
+		else
+		{
+			angleUrgency = MathX.Clamp(
+				(turnAngleRad - CornerBrakeStartAngleRad) / (CornerDangerSharpAngleRad - CornerBrakeStartAngleRad),
+				0f,
+				1f ) * 0.35f;
+		}
+
+		var timeToApex = pathLengthInches / MathF.Max( speed, 80f );
+		var distanceUrgency = MathX.Clamp( 1.2f - timeToApex, 0f, 1f );
+
+		return MathX.Clamp( speedUrgency * angleUrgency * distanceUrgency, 0f, 1f );
+	}
+
+	private float ComputeCornerRacePlan( float cornerDanger )
+	{
+		if ( cornerDanger <= 0.01f )
+			return 0f;
+
+		return MathX.Lerp( CornerDangerRacePlanMin, CornerBrakeMax, cornerDanger * cornerDanger );
+	}
+
+	private float ComputeCornerBrakeForRouteTurn( float turnAngleRad, float pathLengthInches, float speed, out float cornerDanger )
+	{
+		cornerDanger = ComputeCornerDanger( turnAngleRad, pathLengthInches, speed );
+		if ( turnAngleRad < CornerBrakeStartAngleRad )
+			return 0f;
+
+		float angleBrake;
+		if ( turnAngleRad < CornerBrakeMidAngleRad )
+		{
+			var t = (turnAngleRad - CornerBrakeStartAngleRad) / (CornerBrakeMidAngleRad - CornerBrakeStartAngleRad);
+			angleBrake = MathX.Lerp( 0.15f, 0.48f, t );
+		}
+		else if ( turnAngleRad < CornerBrakeSharpAngleRad )
+		{
+			var t = (turnAngleRad - CornerBrakeMidAngleRad) / (CornerBrakeSharpAngleRad - CornerBrakeMidAngleRad);
+			angleBrake = MathX.Lerp( 0.48f, 0.82f, t );
+		}
+		else
+		{
+			var t = MathX.Clamp( (turnAngleRad - CornerBrakeSharpAngleRad) / 0.85f, 0f, 1f );
+			angleBrake = MathX.Lerp( 0.82f, CornerBrakeMax, t );
+		}
+
+		var halfAngle = MathF.Max( turnAngleRad * 0.5f, 0.1f );
+		var turnRadius = pathLengthInches / (2f * MathF.Sin( halfAngle ));
+		turnRadius = MathF.Max( turnRadius, 100f );
+		var safeSpeed = MathF.Sqrt( CornerBrakeLateralG * 386.22f * turnRadius );
+		var cornerSpeedBrake = MathX.Clamp( (speed / MathF.Max( safeSpeed, 1f ) - 0.75f) / 0.45f, 0f, 1f );
+
+		var brakingDistance = speed * speed / (2f * CornerBrakeBaselineDeceleration)
+			+ speed * CornerBrakeBaselineReactionSeconds;
+		var pathDistance = MathF.Max( pathLengthInches, 1f );
+		var stopDistanceRatio = brakingDistance / pathDistance * CornerBrakeBaselineEarlinessScale;
+		var rampStart = CornerBrakeBaselineStopRampStart;
+		var rampFull = CornerBrakeBaselineStopRampFull;
+		var stoppingBrake = 0f;
+		if ( stopDistanceRatio >= rampFull )
+			stoppingBrake = 1f;
+		else if ( stopDistanceRatio > rampStart )
+		{
+			var t = (stopDistanceRatio - rampStart) / MathF.Max( rampFull - rampStart, 0.01f );
+			stoppingBrake = MathX.Clamp( t, 0f, 1f );
+		}
+
+		var turnSeverity = MathX.Clamp(
+			(turnAngleRad - CornerBrakeStartAngleRad) / (CornerBrakeSharpAngleRad - CornerBrakeStartAngleRad),
+			0f,
+			1f );
+		stoppingBrake *= MathX.Lerp( 0.15f, 1f, turnSeverity * turnSeverity );
+
+		if ( turnAngleRad >= CornerBrakeSharpAngleRad )
+			stoppingBrake = MathF.Max( stoppingBrake, CornerBrakeSharpAngleBoost );
+
+		var rawComfort = MathF.Max( angleBrake * MathF.Max( cornerSpeedBrake, 0.4f ), stoppingBrake );
+		rawComfort = MathX.Clamp( rawComfort, 0f, CornerBrakeMax );
+		var comfortPlan = rawComfort * GetCornerBrakePlanScale();
+		var racePlan = ComputeCornerRacePlan( cornerDanger );
+
+		return MathX.Clamp( MathF.Max( comfortPlan, racePlan ), 0f, CornerBrakeMax );
+	}
+
+	private float DistanceAlongRouteToWaypoint( int waypointIndex, Vector3 vehiclePos )
+	{
+		if ( waypointIndex < 0 || waypointIndex >= _waypoints.Count )
+			return float.MaxValue;
+
+		if ( waypointIndex <= _currentWaypointIndex )
+			return (_waypoints[waypointIndex].WorldPosition - vehiclePos).WithZ( 0 ).Length;
+
+		var distance = 0f;
+		var idx = _currentWaypointIndex;
+		if ( idx >= 0 && idx < _waypoints.Count - 1 )
+		{
+			var wp0 = _waypoints[idx];
+			var wp1 = _waypoints[idx + 1];
+			if ( wp0.IsValid() && wp1.IsValid() )
+			{
+				var seg = (wp1.WorldPosition - wp0.WorldPosition).WithZ( 0 );
+				var segLen = seg.Length;
+				if ( segLen > 1f )
+				{
+					var along = (vehiclePos - wp0.WorldPosition).WithZ( 0 ).Dot( seg.Normal );
+					along = MathX.Clamp( along, 0f, segLen );
+					distance += segLen - along;
+				}
+			}
+		}
+
+		for ( var j = idx + 1; j < waypointIndex; j++ )
+		{
+			if ( j + 1 >= _waypoints.Count )
+				break;
+
+			var from = _waypoints[j];
+			var to = _waypoints[j + 1];
+			if ( !from.IsValid() || !to.IsValid() )
+				continue;
+
+			distance += (to.WorldPosition - from.WorldPosition).WithZ( 0 ).Length;
+		}
+
+		return distance;
 	}
 
 	private bool TrySkipMissedWaypoints( Vector3 vehiclePos, ObstacleScan scan )
@@ -1430,6 +2075,7 @@ public sealed class RaceBotController : Component
 		bool LowFrontBlocked,
 		bool FootprintForwardBlocked,
 		float ClosestFrontDistance,
+		float ClosestForwardThreat,
 		float LeftClearance,
 		float RightClearance,
 		float RearClearance,
@@ -1466,6 +2112,7 @@ public sealed class RaceBotController : Component
 				false,
 				false,
 				false,
+				ObstacleRayDistance,
 				ObstacleRayDistance,
 				SideRayDistance,
 				SideRayDistance,
@@ -1549,6 +2196,14 @@ public sealed class RaceBotController : Component
 		var closestBodyFront = MathF.Min( frontLeftDist, MathF.Min( frontCenterDist, frontRightDist ) );
 		var closestLowFront = MathF.Min( lowFrontLeftDist, MathF.Min( lowFrontCenterDist, lowFrontRightDist ) );
 		var closestFront = MathF.Min( closestBodyFront, closestLowFront );
+		var closestFootprintForward = MathF.Min(
+			footprintLeftDist,
+			MathF.Min( footprintCenterDist, footprintRightDist ) );
+		var closestForwardThreat = MathF.Min(
+			closestFront,
+			MathF.Min(
+				MathF.Min( leftForwardDist, rightForwardDist ),
+				closestFootprintForward ) );
 		var frontBlocked = closestFront < ObstacleRayDistance;
 		var lowFrontBlocked = closestLowFront < ObstacleRayDistance;
 		var footprintForwardBlocked =
@@ -1580,6 +2235,7 @@ public sealed class RaceBotController : Component
 			lowFrontBlocked,
 			footprintForwardBlocked,
 			closestFront,
+			closestForwardThreat,
 			leftClearance,
 			rightClearance,
 			rearClearance,
@@ -2157,7 +2813,12 @@ public sealed class RaceBotController : Component
 		return MathX.Clamp( 0.12f + (speedRatio - 1.25f) * 0.35f, 0.12f, 0.28f );
 	}
 
-	private ArcTraceResult TraceSteerArc( float steerInput, bool reversing, float lookahead, int segments )
+	private ArcTraceResult TraceSteerArc(
+		float steerInput,
+		bool reversing,
+		float lookahead,
+		int segments,
+		Vector3? travelTangentOverride = null )
 	{
 		var scene = Scene;
 		if ( scene?.IsValid != true )
@@ -2167,7 +2828,7 @@ public sealed class RaceBotController : Component
 		var centerPoints = new Vector3[segments + 1];
 		var leftPoints = new Vector3[segments + 1];
 		var rightPoints = new Vector3[segments + 1];
-		BuildTurnArcPoints( steerInput, reversing, lookahead, segments, centerPoints, leftPoints, rightPoints );
+		BuildTurnArcPoints( steerInput, reversing, lookahead, segments, centerPoints, leftPoints, rightPoints, travelTangentOverride );
 
 		var traveled = 0f;
 		for ( var i = 0; i < segments; i++ )
@@ -2301,12 +2962,15 @@ public sealed class RaceBotController : Component
 		int segments,
 		Vector3[] centerPoints,
 		Vector3[] leftPoints,
-		Vector3[] rightPoints )
+		Vector3[] rightPoints,
+		Vector3? travelTangentOverride = null )
 	{
 		var forward = ForwardFlat();
 		var anchor = ArcDebugAnchorWorld( reversing );
 		var maxWheelDeg = _chassis.IsValid() ? _chassis.MaxSteerAngle : 40f;
-		var travelTangent = reversing ? -forward : forward;
+		var travelTangent = travelTangentOverride.HasValue
+			? travelTangentOverride.Value.Normal
+			: reversing ? -forward : forward;
 		var arcSteer = reversing ? -steerInput : steerInput;
 		var steerAngleDeg = arcSteer * maxWheelDeg;
 
@@ -2365,20 +3029,27 @@ public sealed class RaceBotController : Component
 			fillArcPoints( -arcSweep );
 	}
 
-	private void DrawDebugTurnArc( float steerInput, bool speedOkForCurvatureRough, Vector3 routeFocusWorld, bool forceReversingVisualization )
+	private void DrawDebugTurnArc( float steerInput, bool turnArcFits, Vector3 routeFocusWorld, bool forceReversingVisualization )
 	{
 		if ( !HasDebugDraw( DebugDrawArcs ) )
 			return;
 
-		_ = routeFocusWorld;
-
-		// Cyan/Yellow — эвристика скорости из DriveToWaypoint; изгиб по знаку руля (Velox: + = влево).
-		var arcColor = speedOkForCurvatureRough ? Color.Cyan : Color.Yellow;
+		var arcColor = turnArcFits ? Color.Cyan : Color.Yellow;
 		var reversing = forceReversingVisualization || IsRaceBotTravelReverse();
 		var centerPoints = new Vector3[ArcSegments + 1];
 		var leftPoints = new Vector3[ArcSegments + 1];
 		var rightPoints = new Vector3[ArcSegments + 1];
-		BuildTurnArcPoints( steerInput, reversing, ComputeArcLookaheadDistance(), ArcSegments, centerPoints, leftPoints, rightPoints );
+		var toTarget = (routeFocusWorld - VehiclePosition).WithZ( 0 );
+		Vector3? travelTangent = toTarget.LengthSquared > 4f ? toTarget.Normal : null;
+		BuildTurnArcPoints(
+			steerInput,
+			reversing,
+			ComputeArcLookaheadDistance(),
+			ArcSegments,
+			centerPoints,
+			leftPoints,
+			rightPoints,
+			travelTangent );
 
 		for ( var i = 0; i < ArcSegments; i++ )
 		{
@@ -2553,11 +3224,15 @@ public sealed class RaceBotController : Component
 
 	private void ApplyInput( float steer, float throttle, float brake, float handbrake )
 	{
-		if ( !_chassis.IsValid() ) return;
+		FindChassis();
+		if ( !_chassis.IsValid() )
+			return;
 
+		_chassis.IsAiControlled = true;
 		_chassis.SteeringAngle = steer;
 		_chassis.Throttle = MathX.Clamp( throttle, 0, 1 );
 		_chassis.Brakes = MathX.Clamp( brake, 0, 1 );
 		_chassis.Handbrake = MathX.Clamp( handbrake, 0, 1 );
 	}
+
 }

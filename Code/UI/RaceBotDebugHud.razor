@@ -22,6 +22,7 @@
 			<div class="racebot-debug-row">thr @bot.Throttle  brk @bot.Brake</div>
 			<div class="racebot-debug-row">gear @bot.Gear  speed @bot.Speed</div>
 			<div class="racebot-debug-row">surf @bot.SurfaceAngle</div>
+			<div class="racebot-debug-row">corner @bot.Corner</div>
 			<div class="racebot-debug-row">front @bot.Front  L @bot.Left  R @bot.Right</div>
 			<div class="racebot-debug-row">rear @bot.Rear  revNeed @bot.ReverseNeeded</div>
 			<div class="racebot-debug-row">avoid @bot.AvoidSide</div>
@@ -33,7 +34,7 @@
 {
 	private const float WaypointMarkerTextHeight = 45f;
 	private const float WaypointMarkerRadius = 14f;
-	private const float BotPanelHeight = 144f;
+	private const float BotPanelHeight = 158f;
 
 	private static RaceBotDebugHud _hud;
 	private static GameObject _hudObject;
@@ -219,6 +220,7 @@
 			FormatGear( controller.DebugGear ),
 			$"{controller.DebugSpeedKmh.ToString( "0", CultureInfo.InvariantCulture )} km/h",
 			FormatSurfaceAngle( controller ),
+			FormatCornerBrake( controller ),
 			FormatDistanceInMeters( controller.DebugFrontDistance ),
 			FormatDistanceInMeters( controller.DebugLeftClearance ),
 			FormatDistanceInMeters( controller.DebugRightClearance ),
@@ -318,6 +320,18 @@
 		return $"{sign}{controller.DebugSurfaceAngleDegrees.ToString( "0", CultureInfo.InvariantCulture )}deg {status}";
 	}
 
+	private static string FormatCornerBrake( RaceBotController controller )
+	{
+		var inv = CultureInfo.InvariantCulture;
+		var angle = controller.DebugCornerAngleDegrees.ToString( "0", inv );
+		var span = controller.DebugCornerDistanceInches.InchToMeter().ToString( "0", inv );
+		var planned = controller.DebugCornerBrake.ToString( "0.00", inv );
+		var applied = controller.DebugCornerBrakeApplied.ToString( "0.00", inv );
+		var safety = controller.DebugCornerBrakeSafety.ToString( "0.00", inv );
+		var danger = controller.DebugCornerDanger.ToString( "0.00", inv );
+		return $"{angle}deg span {span}m saf {safety} dng {danger} plan {planned} app {applied}";
+	}
+
 	protected override int BuildHash()
 	{
 		return HashCode.Combine( _visible, HideHud, VeloxNeoDriveTuneHud.TuneHud, _viewHash );
@@ -336,6 +350,7 @@
 		string Gear,
 		string Speed,
 		string SurfaceAngle,
+		string Corner,
 		string Front,
 		string Left,
 		string Right,
