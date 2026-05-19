@@ -78,6 +78,8 @@ public sealed class VehicleMusicPanel : Component
 
 	private int _lastPlayerCount = -1;
 
+	private bool _wasInVehicle;
+
 	[ConCmd( "scdebug", Help = "Toggle SoundCloud/scoreboard debug. Developer only." )]
 	public static void ConCmdScDebug( int level = 1 )
 	{
@@ -138,24 +140,27 @@ public sealed class VehicleMusicPanel : Component
 
 		if ( localPlayerDead )
 		{
-			TeardownWebPanelCompletely();
+			TeardownWebPanelCompletely( "local player dead" );
 			TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( false );
 			return;
 		}
 
 		if ( inVehicle )
 		{
+			_wasInVehicle = true;
+
 			// Если мы сели в ДРУГУЮ машину (и у нас уже есть активное радио, но это другое) — убиваем старый веб-плеер
-			if ( _activeRadio.IsValid() && _activeRadio != currentRadio )
+			if ( IsActiveRadioAlive() && _activeRadio != currentRadio )
 			{
-				TeardownWebPanelCompletely();
+				TeardownWebPanelCompletely( "switched to another vehicle" );
 				EnsureWeb();
 			}
-			
+
 			_activeRadio = currentRadio;
 
 			if ( !_visible )
 			{
+				ScLog( $"panel shown — entered vehicle ({DescribeRadio( currentRadio )})" );
 				_visible = true;
 				_web.Style.Display = DisplayMode.Flex;
 				// Take surface out of background mode immediately so JS can run and SC widget can initialize.
@@ -172,39 +177,21 @@ public sealed class VehicleMusicPanel : Component
 		}
 		else
 		{
-			if ( !_activeRadio.IsValid() )
+			if ( !IsActiveRadioAlive() )
 			{
-				TeardownWebPanelCompletely();
+				TeardownWebPanelCompletely( DescribeRadioDeadReason() );
+				_wasInVehicle = false;
 				TuneshopTuneSession.SetOrbitMouseWheelDeferToMusicVolume( false );
 				return;
 			}
 
-			if ( _visible )
+			if ( _wasInVehicle )
 			{
-				var radioStillExists = _activeRadio.IsValid();
-				if ( !radioStillExists )
-				{
-					TeardownWebPanelCompletely();
-				}
-				else
-				{
-					// Оставляем 2D-плеер жить в фоне,
-					// чтобы он продолжал переключать треки из плейлиста для 3D-радио.
-					// Музыка не ставится на паузу!
-					_visible = false;
-					_interactive = false;
-					IsPlaylistPromptOpen = false;
-					_web.Style.Opacity = 0.001f;
-					_web.Style.Left = -9999f;
-					if ( _web.Surface != null ) _web.Surface.InBackgroundMode = false;
-					ReleaseMouse();
-					ApplyPointer();
-					BridgeMute( true );
-				}
+				_wasInVehicle = false;
+				HideWebPanelForVehicleExit();
 			}
-			
-			// If we are not in a vehicle, but the web panel is still alive in the background,
-			// we must continue ticking the sync and refresh logic, but skip the UI layout and inputs.
+
+			// WebPanel живёт в фоне для плейлиста 3D-радио; ввод (стрелки/колесо) только в салоне.
 			if ( _web is not null && _web.IsValid() )
 			{
 				RefreshUrl();
@@ -499,9 +486,61 @@ public sealed class VehicleMusicPanel : Component
 			gearRpmRowH = 40f * scale + 4f * scale;
 	}
 
+	private bool IsActiveRadioAlive()
+	{
+		if ( _activeRadio is null || !_activeRadio.IsValid() )
+			return false;
+
+		return _activeRadio.GameObject.IsValid();
+	}
+
+	/// <summary> Спрятать 2D UI при выходе из машины; WebPanel остаётся для фонового плейлиста и 3D-радио. </summary>
+	private void HideWebPanelForVehicleExit()
+	{
+		ScLog( $"panel hidden — exited vehicle ({DescribeRadio( _activeRadio )}), 2D muted, web kept for 3D" );
+		_visible = false;
+		_interactive = false;
+		IsPlaylistPromptOpen = false;
+
+		if ( _web is { IsValid: true } )
+		{
+			_web.Style.Opacity = 0.001f;
+			_web.Style.Left = -9999f;
+			if ( _web.Surface != null )
+				_web.Surface.InBackgroundMode = false;
+		}
+
+		ReleaseMouse();
+		ApplyPointer();
+		BridgeMute( true );
+	}
+
+	private static string DescribeRadio( Sandbox.Driving.VehicleRadio radio )
+	{
+		if ( radio is null || !radio.IsValid() )
+			return "no radio";
+
+		var go = radio.GameObject;
+		return go.IsValid() ? go.Name : "radio (gameobject gone)";
+	}
+
+	private string DescribeRadioDeadReason()
+	{
+		if ( _activeRadio is null )
+			return "active radio cleared — panel killed";
+
+		if ( !_activeRadio.IsValid() )
+			return $"radio component destroyed — panel killed (was {DescribeRadio( _activeRadio )})";
+
+		if ( !_activeRadio.GameObject.IsValid() )
+			return $"vehicle destroyed — panel killed (was {DescribeRadio( _activeRadio )})";
+
+		return "active radio gone — panel killed";
+	}
+
 	private Sandbox.Driving.VehicleRadio GetCurrentVehicleRadio()
 	{
-		if ( _activeRadio is not null && !_activeRadio.IsValid() )
+		if ( !IsActiveRadioAlive() )
 			_activeRadio = null;
 		return _activeRadio;
 	}
@@ -729,8 +768,9 @@ public sealed class VehicleMusicPanel : Component
 		}
 	}
 
-	private void TeardownWebPanelCompletely()
+	private void TeardownWebPanelCompletely( string reason )
 	{
+		ScLog( $"panel killed — {reason} ({DescribeRadio( _activeRadio )})" );
 		UnsubscribeWarmupTextureHook();
 		ReleaseMouse();
 		_visible = false;
@@ -745,6 +785,7 @@ public sealed class VehicleMusicPanel : Component
 		_warmupPendingSince = 0;
 		_scWidgetReady = false;
 		_activeRadio = null;
+		_wasInVehicle = false;
 		_lastSyncTitle = null;
 		_shouldAutoplayOnWarmup = false;
 	}
@@ -834,9 +875,8 @@ public sealed class VehicleMusicPanel : Component
 		ScLog( "→ sbox-scclientconnect" );
 		var baseUrl = _loadedUrl.Split( '#' )[0];
 		_bridgeNonce++;
-		// Same mute semantics as RefreshUrl / BridgeMute: фоновый плеер (не в машине) → заглушить 2D.
-		var scMute = _visible ? 0 : 1;
-		_web.Url = $"{baseUrl}#sbox-scclientconnect={_bridgeNonce}&sbox-scmute={scMute}";
+		_web.Url = $"{baseUrl}#sbox-scclientconnect={_bridgeNonce}";
+		BridgeMute( !_visible );
 	}
 
 	private void BridgeMute( bool mute )

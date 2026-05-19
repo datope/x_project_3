@@ -99,6 +99,7 @@ public sealed class RaceBotController : Component
 	[Property] public float PassedWaypointMissDistance { get; set; } = 157.48f;
 	[Property] public int MaxWaypointSkipCount { get; set; } = 3;
 	[Property] public float SkippedWaypointMissDistance { get; set; } = 393.7f;
+	[Property] public float SkippedWaypointMissHeight { get; set; } = 100f;
 	[Property] public int DriveLookaheadCount { get; set; } = 10;
 	[Property] public int LineOfSightWaypointWindow { get; set; } = 15;
 
@@ -1903,9 +1904,17 @@ public sealed class RaceBotController : Component
 		return skipped;
 	}
 
+	private bool IsWithinSkippedWaypointHeight( Vector3 vehiclePos, Vector3 waypointPos )
+	{
+		return MathF.Abs( waypointPos.z - vehiclePos.z ) <= SkippedWaypointMissHeight;
+	}
+
 	private bool ShouldSkipWaypoint( Vector3 vehiclePos, int waypointListIndex, RaceBotWaypoint waypoint, ObstacleScan scan )
 	{
 		var waypointPos = waypoint.WorldPosition;
+		if ( !IsWithinSkippedWaypointHeight( vehiclePos, waypointPos ) )
+			return false;
+
 		var toWaypoint = (waypointPos - vehiclePos).WithZ( 0 );
 		var forward = ForwardFlat();
 		var right = RightFlat();
@@ -1935,6 +1944,9 @@ public sealed class RaceBotController : Component
 		var waypoint = _waypoints[waypointIndex];
 		var nextWaypoint = _waypoints[waypointIndex + 1];
 		if ( !waypoint.IsValid() || !nextWaypoint.IsValid() )
+			return false;
+
+		if ( !IsWithinSkippedWaypointHeight( vehiclePos, waypoint.WorldPosition ) )
 			return false;
 
 		var route = (nextWaypoint.WorldPosition - waypoint.WorldPosition).WithZ( 0 );
